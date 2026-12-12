@@ -1,6 +1,10 @@
-import React from 'react';
-import { Tabs } from 'expo-router';
+import React, { useCallback } from 'react';
+import { BackHandler, Platform } from 'react-native';
+import { Tabs, useFocusEffect, usePathname } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
+import { useAccount } from '@/context/AccountContext';
+import { goToTab, tabForPath } from '@/lib/navigation/goToTab';
+import { startTabFor } from '@/lib/navigation/start-tab';
 
 /**
  * The main sections: Austausch (`/`), Erkunden (`/explore`), Dashboard (`/dashboard`), Chat
@@ -18,13 +22,36 @@ import { useTheme } from '@/context/ThemeContext';
  *
  * The system tab bar is hidden: every section draws components/BottomNavigation itself, which
  * switches via lib/navigation/goToTab.
+ *
+ * Android Back between sections: from any section back to the start section (Erkunden,
+ * lib/navigation/start-tab.ts), from the start section out of the app. The navigator itself
+ * keeps no tab history (`backBehavior="none"`): its "initialRoute" was Austausch, so Back on
+ * Erkunden used to land on the feed.
  */
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const { activeAccount } = useAccount();
+  const pathname = usePathname();
+
+  // Only while a section is on screen: a detail page on top handles Back itself.
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'android') return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        const current = tabForPath(pathname);
+        const start = startTabFor(activeAccount);
+        if (!current || current === start) return false; // leave the app
+        goToTab(start, pathname);
+        return true;
+      });
+      return () => sub.remove();
+    }, [pathname, activeAccount]),
+  );
+
   return (
     <Tabs
       tabBar={() => null}
-      backBehavior="initialRoute"
+      backBehavior="none"
       screenOptions={{
         headerShown: false,
         lazy: true,

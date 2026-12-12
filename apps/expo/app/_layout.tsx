@@ -60,6 +60,7 @@ import { PostHogTelemetry } from '@/components/consent/PostHogTelemetry';
 import { AppUpdateGate } from '@/components/AppUpdateGate';
 import AnimatedSplash from '@/components/AnimatedSplash';
 import { bootState } from '@/lib/navigation/bootPathname';
+import { resetStartRedirect } from '@/lib/navigation/start-tab';
 import PasskeyRecoveryWatch from '@/components/passkey/PasskeyRecoveryWatch';
 import PhraseReentryWatch from '@/components/passkey/PhraseReentryWatch';
 import WidgetSyncer from '@/components/WidgetSyncer';
@@ -392,6 +393,10 @@ function ThemedLayout() {
 }
 
 function Layout() {
+  // A root mount is a new app launch (also an Android relaunch after leaving with Back, where the
+  // JS context survives): open on the start section again. Runs during the first render, before
+  // Austausch decides whether to redirect.
+  React.useState(resetStartRedirect);
   const { fontsLoaded, fontError } = useAppFonts();
   const [splashDone, setSplashDone] = React.useState(false);
   const markedInteractiveRef = React.useRef(false);

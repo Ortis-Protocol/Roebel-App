@@ -24,6 +24,12 @@ const TAB_PATH: Record<MainTab, '/' | '/explore' | '/dashboard' | '/chat-tab' | 
 
 const SECTION_PATHS = new Set<string>(Object.values(TAB_PATH));
 
+/** Pure: the main section a pathname shows, or null outside the tab group. */
+export function tabForPath(pathname: string): MainTab | null {
+  const hit = (Object.keys(TAB_PATH) as MainTab[]).find((t) => TAB_PATH[t] === pathname);
+  return hit ?? null;
+}
+
 /** Pure: which router call a tab switch needs, given the current pathname. */
 export function tabSwitchAction(tab: MainTab, pathname: string): 'none' | 'switch' | 'dismissTo' {
   if (pathname === TAB_PATH[tab]) return 'none';

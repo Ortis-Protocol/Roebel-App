@@ -1,6 +1,6 @@
 jest.mock('expo-router', () => ({ router: { navigate: jest.fn(), dismissTo: jest.fn() } }));
 import { router } from 'expo-router';
-import { goToTab, onTabArrival, tabSwitchAction } from '../navigation/goToTab';
+import { goToTab, onTabArrival, tabForPath, tabSwitchAction } from '../navigation/goToTab';
 
 describe('tabSwitchAction', () => {
   it('does nothing when the section is already on screen', () => {
@@ -35,5 +35,14 @@ describe('goToTab', () => {
     goToTab('home', '/');
     off();
     expect(seen).toEqual(['home']);
+  });
+});
+
+describe('tabForPath', () => {
+  it('maps section paths to tabs and everything else to null', () => {
+    expect(tabForPath('/')).toBe('home');
+    expect(tabForPath('/explore')).toBe('explore');
+    expect(tabForPath('/chat-tab')).toBe('chat');
+    expect(tabForPath('/event/123')).toBeNull();
   });
 });

@@ -33,22 +33,12 @@ import { isNotificationPromptPending, clearNotificationPromptPending } from '@/l
 import { isNotificationPromptDue, markNotificationPromptDismissed } from '@/lib/notification-prompt';
 import { useConsent } from '@/context/ConsentContext';
 import { useDebouncedValue as useDebounced } from '@/hooks/useDebouncedValue';
-import { onTabArrival } from '@/lib/navigation/goToTab';
+import { shouldRedirectToStart, markStartRedirectDone } from '@/lib/navigation/start-tab';
 import { useAccount } from '@/context/AccountContext';
-import { isOrgAccount } from '@/lib/types';
-
-// True once this screen has redirected to Erkunden (or decided not to). Module scope so it survives
-// the kept-alive tab remounting — it gates exactly one redirect per JS process.
-let hasRedirectedFromRoot = false;
-// The person picked Austausch in the bottom bar before the first redirect: respect that.
-let explicitHomeChoice = false;
-onTabArrival((tab) => {
-  if (tab === 'home') explicitHomeChoice = true;
-});
 
 export default function HomeScreen() {
-  // The app opens on "Erkunden" (/explore), not the feed (Max 2026-11-26). The FIRST time Austausch
-  // would show in this JS process we redirect — whether the app booted straight into `/` or got
+  // The app opens on "Erkunden" (/explore), not the feed (Max 2026-11-26, lib/navigation/start-tab.ts).
+  // The FIRST time Austausch would show in this app launch we redirect — whether the app booted straight into `/` or got
   // here through consent, the welcome screen, the update prompt or a passkey flow (they all end with
   // `replace('/')`; the old cold-boot-pathname check missed those). Not when the person tapped
   // Austausch themselves, and not for org accounts (their bar has no Erkunden).
@@ -58,7 +48,7 @@ export default function HomeScreen() {
   const { activeAccount } = useAccount();
   const decision = useRef<boolean | null>(null);
   if (decision.current === null) {
-    decision.current = !hasRedirectedFromRoot && !explicitHomeChoice && !isOrgAccount(activeAccount);
+    decision.current = shouldRedirectToStart(activeAccount);
   }
   const isColdStartLandingOnRoot = decision.current;
 
@@ -67,7 +57,7 @@ export default function HomeScreen() {
   // re-mounted <Redirect> and bounced straight back to Erkunden (Pixel 2026-11-21).
   const [redirecting, setRedirecting] = useState(isColdStartLandingOnRoot);
   useEffect(() => {
-    hasRedirectedFromRoot = true;
+    markStartRedirectDone();
     if (!isColdStartLandingOnRoot) return;
     setRedirecting(false);
   }, [isColdStartLandingOnRoot]);
