@@ -30,6 +30,14 @@ import { toast } from "sonner"
 import { deleteNewsArticle, toggleFeaturedArticle, type NewsArticle } from "@/app/actions/news"
 import { draftAppUpdate } from "@/app/actions/app-updates"
 
+interface Place {
+  ags: string
+  name: string
+}
+
+const ROEBEL_AGS = "13071124"
+const ALL_PLACES = "all"
+
 export default function NewsPage() {
   const router = useRouter()
   const [articles, setArticles] = useState<NewsArticle[]>([])
@@ -38,6 +46,8 @@ export default function NewsPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [drafting, setDrafting] = useState(false)
+  const [places, setPlaces] = useState<Place[]>([])
+  const [placeFilter, setPlaceFilter] = useState(ROEBEL_AGS)
 
   // "Was ist neu": drafts an App-Update post from the recent changes; opens it for review.
   const handleDraftAppUpdate = async () => {
@@ -74,8 +84,22 @@ export default function NewsPage() {
     }
   }, [])
 
+  const fetchPlaces = useCallback(async () => {
+    const supabase = createClient()
+    const { data, error } = await supabase.from("places").select("ags, name").order("name")
+    if (error) {
+      console.error("Error fetching places:", error)
+      return
+    }
+    setPlaces(data || [])
+  }, [])
+
   const filterArticles = useCallback(() => {
     let filtered = articles
+
+    if (placeFilter !== ALL_PLACES) {
+      filtered = filtered.filter((article) => article.place_ags === placeFilter)
+    }
 
     if (searchTerm) {
       filtered = filtered.filter(
@@ -90,11 +114,12 @@ export default function NewsPage() {
     }
 
     setFilteredArticles(filtered)
-  }, [articles, searchTerm, statusFilter])
+  }, [articles, searchTerm, statusFilter, placeFilter])
 
   useEffect(() => {
     fetchArticles()
-  }, [fetchArticles])
+    fetchPlaces()
+  }, [fetchArticles, fetchPlaces])
 
   useEffect(() => {
     filterArticles()
@@ -220,6 +245,19 @@ export default function NewsPage() {
             className="pl-9"
           />
         </div>
+        <Select value={placeFilter} onValueChange={setPlaceFilter}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="Ort" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={ALL_PLACES}>Alle Orte</SelectItem>
+            {(places.length ? places : [{ ags: ROEBEL_AGS, name: "Röbel/Müritz" }]).map((place) => (
+              <SelectItem key={place.ags} value={place.ags}>
+                {place.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
         <Select value={statusFilter} onValueChange={setStatusFilter}>
           <SelectTrigger className="w-[180px]">
             <SelectValue placeholder="Status" />

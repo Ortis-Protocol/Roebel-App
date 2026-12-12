@@ -21,6 +21,7 @@ export interface NewsArticle {
   published_at: string | null
   created_at: string
   updated_at: string
+  place_ags: string
 }
 
 // Generate URL-friendly slug from title
