@@ -25,7 +25,7 @@ android/
 Thumbs.db
 
 # IDE / AI tools
-.claude/
+.claude/*
 .windsurf/
 .agent/
 .agents/
@@ -68,3 +68,6 @@ GoogleService-Info.plist
 *.mobileprovision
 .superpowers/
 .worktrees/
+
+# Project agent skills (jakubkrehel/skills, MIT) are versioned
+!.claude/skills/
