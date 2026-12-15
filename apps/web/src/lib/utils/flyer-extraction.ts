@@ -1,36 +1,61 @@
-import { openai } from "@ai-sdk/openai"
+import { anthropic } from "@ai-sdk/anthropic"
 import { tracked } from "@/lib/ai-usage/tracked"
 import { generateObject } from "ai"
-import { eventSchema } from "@/lib/schemas/event-schema"
+import { eventSchema, type EventData } from "@/lib/schemas/event-schema"
 import { z } from "zod"
 
+export const FLYER_MODEL = "claude-sonnet-5"
+
+// Claude's structured outputs reject number ranges and some regex patterns, so the model gets a
+// plain schema and every value is checked against eventSchema afterwards.
+const flyerModelSchema = z.object({
+  title: z.string().nullable().describe("The event title"),
+  date: z.string().nullable().describe("Event date as YYYY-MM-DD"),
+  location: z.string().nullable().describe("Venue name or address"),
+  organizer_name: z.string().nullable().describe("Who organizes the event"),
+  organizer_email: z.string().nullable().describe("Contact email address"),
+  description: z.string().nullable().describe("What the event is about"),
+  time: z.string().nullable().describe("Start time as HH:MM (24-hour)"),
+  end_time: z.string().nullable().describe("End time as HH:MM (24-hour)"),
+  organizer_phone: z.string().nullable().describe("Contact phone number"),
+  category: z.string().nullable().describe("One category from the list in the instructions"),
+  website_url: z.string().nullable().describe("Full URL including https://"),
+  ticket_price: z.number().nullable().describe("Price in Euros, 0 if free"),
+  max_attendees: z.number().nullable().describe("Maximum number of attendees"),
+})
+
+export type FlyerData = { [K in keyof z.infer<typeof flyerModelSchema>]: EventData[K] | null }
+
+/** Keep only the values that eventSchema accepts; everything else becomes null. */
+export function cleanFlyerData(raw: z.infer<typeof flyerModelSchema>): FlyerData {
+  return Object.fromEntries(
+    Object.entries(raw).map(([key, value]) => {
+      const parsed = eventSchema.shape[key as keyof typeof raw].safeParse(value)
+      return [key, parsed.success ? parsed.data : null]
+    })
+  ) as FlyerData
+}
+
 /**
- * Extract event information from an uploaded flyer image using GPT-4 Vision
+ * Extract event information from an uploaded flyer image using Claude
  *
  * @param imageUrl - Public URL of the uploaded image (from Supabase storage)
  * @returns Extracted event data or null if extraction fails
  */
-// Define the flyer extraction schema outside function for type inference
-const flyerExtractionSchema = eventSchema.extend({
-  // Override required fields to accept null when not found in flyer
-  organizer_name: z.string().min(2).nullable(),
-  organizer_email: z.string().email().nullable(),
-}).partial()
-
 export async function extractEventFromFlyer(
   imageUrl: string
-): Promise<z.infer<typeof flyerExtractionSchema> | null> {
+): Promise<FlyerData | null> {
   try {
-    const apiKey = process.env.OPENAI_API_KEY
+    const apiKey = process.env.ANTHROPIC_API_KEY
 
     if (!apiKey) {
-      console.error("OpenAI API key is not configured")
+      console.error("ANTHROPIC_API_KEY is not configured")
       return null
     }
 
     const result = await generateObject({
-      model: tracked(openai("gpt-4o"), "flyer.extraction"),
-      schema: flyerExtractionSchema,
+      model: tracked(anthropic(FLYER_MODEL), "flyer.extraction"),
+      schema: flyerModelSchema,
       messages: [
         {
           role: "user",
@@ -81,7 +106,7 @@ Return only the structured data. Be thorough and extract everything visible.`,
       return null
     }
 
-    const extractedData = result.object
+    const extractedData = cleanFlyerData(result.object)
 
     // Log what was extracted for debugging
     console.log("Extracted flyer data:", {
@@ -103,7 +128,7 @@ Return only the structured data. Be thorough and extract everything visible.`,
 
 /**
  * Determine if an uploaded image looks like an event flyer
- * Uses GPT-4 Vision to classify the image
+ * Uses Claude to classify the image
  *
  * @param imageUrl - Public URL of the uploaded image (from Supabase storage)
  * @returns true if image appears to be an event flyer
@@ -112,22 +137,22 @@ export async function isEventFlyer(
   imageUrl: string
 ): Promise<boolean> {
   try {
-    const apiKey = process.env.OPENAI_API_KEY
+    const apiKey = process.env.ANTHROPIC_API_KEY
 
     if (!apiKey) {
-      console.error("OpenAI API key is not configured")
+      console.error("ANTHROPIC_API_KEY is not configured")
       return false
     }
 
     // Simple yes/no classification using Zod schema
     const flyerClassificationSchema = z.object({
       isFlyer: z.boolean().describe("True if the image appears to be an event flyer"),
-      confidence: z.number().min(0).max(1).describe("Confidence score between 0 and 1"),
+      confidence: z.number().describe("Confidence score between 0 and 1"),
       reason: z.string().describe("Brief explanation of the decision"),
     })
 
     const result = await generateObject({
-      model: tracked(openai("gpt-4o"), "flyer.extraction"),
+      model: tracked(anthropic(FLYER_MODEL), "flyer.extraction"),
       schema: flyerClassificationSchema,
       messages: [
         {

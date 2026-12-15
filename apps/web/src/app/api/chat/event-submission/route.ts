@@ -1,4 +1,4 @@
-import { openai } from "@ai-sdk/openai"
+import { anthropic } from "@ai-sdk/anthropic"
 import { tracked } from "@/lib/ai-usage/tracked"
 import { streamText, stepCountIs } from "ai"
 import { z } from "zod"
@@ -13,6 +13,10 @@ export const maxDuration = 60
 export async function POST(req: Request) {
   try {
     const { messages, accountId } = await req.json()
+
+    if (!Array.isArray(messages)) {
+      return new Response("Missing messages", { status: 400 })
+    }
 
     if (!accountId || typeof accountId !== "string") {
       return new Response("Missing or invalid accountId", { status: 400 })
@@ -29,9 +33,16 @@ export async function POST(req: Request) {
       return new Response("Invalid account", { status: 400 })
     }
 
+    // Claude wants the conversation to start with the user and rejects empty messages
+    // (the chat starts with our greeting, and a tool-only turn leaves an empty reply).
+    const nonEmpty = messages.filter((m: { content?: string }) => m.content?.trim())
+    const firstUser = nonEmpty.findIndex((m: { role: string }) => m.role === "user")
+    if (firstUser < 0) return new Response("Missing user message", { status: 400 })
+
     const result = streamText({
-      model: tracked(openai("gpt-4o"), "event.submission-chat"),
-      messages,
+      model: tracked(anthropic("claude-sonnet-5"), "event.submission-chat"),
+      messages: nonEmpty.slice(firstUser),
+      onError: ({ error }) => console.error("[event-submission] model error:", error),
       stopWhen: stepCountIs(5),  // Enable multi-step: tool execution + AI text response
       system: `Du bist ein freundlicher KI-Assistent, der Nutzern hilft, Events auf einer Community-Event-Plattform einzureichen.
 
