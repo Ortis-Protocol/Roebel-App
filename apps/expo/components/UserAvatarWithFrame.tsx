@@ -81,9 +81,6 @@ export default function UserAvatarWithFrame({
           // instantly instead of re-fetching over the network every time.
           <ExpoImage
             source={{ uri: transformedImageUrl(uri, { width: 160 }) ?? undefined }}
-            // Recycled list cells reuse this view for another person: clear the
-            // old picture at once instead of showing it until the new one loads.
-            recyclingKey={uri}
             style={{ width: size, height: size }}
             contentFit="cover"
             cachePolicy="memory-disk"
