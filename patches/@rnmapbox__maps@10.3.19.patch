@@ -1,0 +1,17 @@
+diff --git a/cpp/react/renderer/components/rnmapbox_maps_specs/RNMBXMarkerViewContentShadowNode.h b/cpp/react/renderer/components/rnmapbox_maps_specs/RNMBXMarkerViewContentShadowNode.h
+index 6cccefb..dd983aa 100644
+--- a/cpp/react/renderer/components/rnmapbox_maps_specs/RNMBXMarkerViewContentShadowNode.h
++++ b/cpp/react/renderer/components/rnmapbox_maps_specs/RNMBXMarkerViewContentShadowNode.h
+@@ -1,6 +1,12 @@
+ #pragma once
+ 
++// React Native 0.89 turned <cxxreact/ReactNativeVersion.h> into a deprecation #warning, which the
++// codegen build treats as an error. <React/Utils.h> is the replacement and defines the same macros.
++#if __has_include(<React/Utils.h>)
++#include <React/Utils.h>
++#else
+ #include <cxxreact/ReactNativeVersion.h>
++#endif
+ #include <react/renderer/components/rnmapbox_maps_specs/Props.h>
+ #include <react/renderer/components/view/ConcreteViewShadowNode.h>
+ 
