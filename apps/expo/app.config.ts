@@ -19,6 +19,40 @@ const APP_ICON_BACKGROUNDS: Record<string, string> = {
   abend: '#7A3E2B',
 };
 
+// Keep rules for R8 (see enableMinifyInReleaseBuilds). Libraries with their own consumer
+// rules (React Native, Expo modules, LiveKit/WebRTC, Stripe, Coinbase, Sentry) need nothing here;
+// WebRTC is repeated because a stripped class there only fails once a call connects.
+const R8_KEEP_RULES = [
+  '-keep class androidx.** { *; }',
+  // XMTP: libxmtp is called through JNA + UniFFI, messages are protobuf-lite, and the Expo
+  // wrappers are serialised with Gson and MoshiPack (reflection on field names).
+  '-keep class org.xmtp.** { *; }',
+  '-keep class uniffi.** { *; }',
+  '-keep class expo.modules.xmtpreactnativesdk.** { *; }',
+  '-keep class com.sun.jna.** { *; }',
+  '-keep class * implements com.sun.jna.** { *; }',
+  '-keepclassmembers class * extends com.sun.jna.Structure { *; }',
+  '-dontwarn java.awt.**',
+  '-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }',
+  '-keep class com.daveanthonythomas.moshipack.** { *; }',
+  '-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod',
+  // WebRTC / LiveKit (voice assistant, live room): native code calls back into Java by name.
+  '-keep class org.webrtc.** { *; }',
+  '-keep class com.oney.WebRTCModule.** { *; }',
+  '-keep class io.livekit.** { *; }',
+  '-keep class com.livekit.** { *; }',
+  // JNI / JSI modules without consumer rules: C++ looks these classes and methods up by name.
+  '-keep class com.margelo.quickcrypto.** { *; }',
+  '-keep class com.reactnativeaesgcmcrypto.** { *; }',
+  '-keep class com.reactnativepasskey.** { *; }',
+  '-keep class com.asterinet.react.tcpsocket.** { *; }',
+  '-keep class com.reactnativeandroidwidget.** { *; }',
+  '-keep class com.reactnative.skia.** { *; }',
+  '-keep class com.rnmapbox.rnmbx.** { *; }',
+  '-keep class com.mapbox.** { *; }',
+  '-dontwarn com.mapbox.**',
+].join('\n');
+
 const config: ExpoConfig = {
   name: 'Ortis',
   slug: 'roebel-onchain',
@@ -246,11 +280,12 @@ const config: ExpoConfig = {
                 : ['arm64-v8a'],
           unstable_networkInspector: false,
           useLegacyPackaging: false,
-          // SDK 58 turned R8 on by default. XMTP (JNA, protobuf), WebRTC and MACI look classes up
-          // by name, which R8 can strip, and that only shows as a crash at runtime. Keep the
-          // SDK 56 behaviour until keep rules are proven on a device.
-          enableMinifyInReleaseBuilds: false,
-          extraProguardRules: '-keep class androidx.** { *; }',
+          // R8 (SDK 58+ default): smaller APK and faster start. It strips classes that are only reached
+          // by name (JNI, JNA, Gson/Moshi reflection), which shows as a crash at runtime, not at build
+          // time. R8_KEEP_RULES covers every native library that ships no rules of its own.
+          // Escape hatch: EXPO_ANDROID_R8=0 builds without R8.
+          enableMinifyInReleaseBuilds: process.env.EXPO_ANDROID_R8 !== '0',
+          extraProguardRules: R8_KEEP_RULES,
         },
         ios: {
           // SDK 56 / RN 0.85 minimum — expo-build-properties rejects <16.4.
