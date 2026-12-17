@@ -20,6 +20,7 @@ import Animated, {
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from "react-native-reanimated";
 import {
@@ -34,11 +35,17 @@ import {
   SHEET_OPEN_TIMING,
   useSheetStageLink,
 } from "@/components/ui/SheetStage";
+import { MOTION_SPRING } from "@/constants/motion";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 /** Drag distance / downward velocity (px, px/s) that dismisses on release. */
 const DISMISS_DISTANCE = 150;
 const DISMISS_VELOCITY = 500;
+/** Upward over-drag: resists more the further it goes, never past ~40 px. */
+function rubberBand(distance: number): number {
+  "worklet";
+  return 40 * (1 - Math.exp(-distance / 120));
+}
 
 type Props = {
   visible: boolean;
@@ -89,6 +96,7 @@ export default function BottomDrawer({
   const insets = useSafeAreaInsets();
   const progress = useSharedValue(0);
   const sheetHeight = useSharedValue(SCREEN_HEIGHT);
+  const stretch = useSharedValue(0);
   const [mounted, setMounted] = useState(visible);
   // Open waits for the first layout so the slide starts from the real height.
   const measured = useRef(false);
@@ -186,11 +194,18 @@ export default function BottomDrawer({
         .activeOffsetY([-6, 6])
         .onUpdate((e) => {
           const h = sheetHeight.get() > 1 ? sheetHeight.get() : SCREEN_HEIGHT;
-          const dy = e.translationY > 0 ? e.translationY : 0;
-          const p = 1 - dy / h;
+          if (e.translationY < 0) {
+            progress.set(1);
+            stretch.set(-rubberBand(-e.translationY));
+            return;
+          }
+          stretch.set(0);
+          const p = 1 - e.translationY / h;
           progress.set(p < 0 ? 0 : p);
         })
         .onEnd((e) => {
+          const h = sheetHeight.get() > 1 ? sheetHeight.get() : SCREEN_HEIGHT;
+          stretch.set(withSpring(0, MOTION_SPRING.tray));
           if (
             e.translationY > DISMISS_DISTANCE ||
             e.velocityY > DISMISS_VELOCITY
@@ -205,14 +220,19 @@ export default function BottomDrawer({
               )
             );
           } else {
-            progress.set(withTiming(1, SHEET_OPEN_TIMING));
+            // Snap back carrying the finger's speed — no bounce.
+            progress.set(
+              withSpring(1, { ...MOTION_SPRING.tray, velocity: -e.velocityY / h })
+            );
           }
         }),
-    [progress, sheetHeight, callOnClose]
+    [progress, sheetHeight, stretch, callOnClose]
   );
 
   const sheetStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (1 - progress.get()) * sheetHeight.get() }],
+    transform: [
+      { translateY: (1 - progress.get()) * sheetHeight.get() + stretch.get() },
+    ],
   }));
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
 
@@ -260,6 +280,16 @@ export default function BottomDrawer({
               sheetStyle,
             ]}
           >
+            {/* Same-coloured strip below the sheet, so the upward
+                rubber-band stretch never opens a gap at the bottom. */}
+            <View
+              pointerEvents="none"
+              style={[
+                styles.underhang,
+                { backgroundColor: backgroundColor ?? colors.sheet },
+              ]}
+            />
+
             {/* Drag Handle */}
             <GestureDetector gesture={pan}>
               <View style={styles.handleContainer}>
@@ -324,11 +354,13 @@ const styles = StyleSheet.create({
   drawer: {
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 16,
+  },
+  underhang: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    top: "100%",
+    height: 60,
   },
   handleContainer: {
     alignItems: "center",
