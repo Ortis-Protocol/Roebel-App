@@ -9,6 +9,7 @@ import { startOfZonedDay } from "../../time";
 import { ToolInputError } from "../errors";
 import { resolveRecipient } from "../recipients";
 import type { ResolvedRecipient } from "../recipients";
+import { ROEBEL_AGS } from "../tenants";
 import type { ApprovalPreview, HarnessContext, HarnessTool, ToolRegistry } from "../types";
 
 // ---- shared helpers ------------------------------------------------------------------
@@ -143,6 +144,28 @@ async function requirePersonalAccount(ctx: HarnessContext): Promise<string> {
   return id;
 }
 
+// ---- town of the published content ------------------------------------------------------
+
+/** place_ags of everything these tools publish. */
+export function contentPlace(ctx: HarnessContext): string {
+  return ctx.contentAgs ?? ROEBEL_AGS;
+}
+
+function inRoebel(ctx: HarnessContext): boolean {
+  return contentPlace(ctx) === ROEBEL_AGS;
+}
+
+function feedName(ctx: HarnessContext): string {
+  return inRoebel(ctx) ? "Röbel-Feed" : "Feed deines Heimatorts";
+}
+
+/** Outside Röbel every event is reviewed first (DB rule events_approved_only_roebel). */
+export function orgEventStatus(ctx: HarnessContext): "approved" | "pending" {
+  return inRoebel(ctx) ? "approved" : "pending";
+}
+
+const REVIEWER = (ctx: HarnessContext) => (inRoebel(ctx) ? "Röbel-Team" : "Ortis-Team");
+
 // ---- pure validation (unit-tested) -----------------------------------------------------
 
 export function allowedImageHost(url: string, supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ""): boolean {
@@ -268,7 +291,7 @@ export const createFeedPost: HarnessTool<FeedInput> = {
     "oder im Namen einer Organisation, die er verwaltet (Feld org). Max. 3 pro Tag. " +
     "Alle in der App sehen ihn und bekommen eine Benachrichtigung. Schreib den fertigen Text; der Mensch gibt ihn frei.",
   inputSchema: feedInput,
-  summarize: ({ text }) => `Beitrag im Röbel-Feed veröffentlichen: „${clip(text, 70)}“`,
+  summarize: ({ text }, ctx) => `Beitrag im ${feedName(ctx)} veröffentlichen: „${clip(text, 70)}“`,
   preview: async (input, ctx) => {
     validateFeed(input);
     const org = input.org?.trim() ? await managedOrgFor(input.org, ctx) : null;
@@ -276,7 +299,7 @@ export const createFeedPost: HarnessTool<FeedInput> = {
     await checkLimit("create_feed_post", ctx);
     return {
       kind: "post",
-      fields: [{ label: "Wo", value: "Röbel-Feed (öffentlich)" }, { label: "Von", value: org?.name ?? authorName(ctx) }],
+      fields: [{ label: "Wo", value: `${feedName(ctx)} (öffentlich)` }, { label: "Von", value: org?.name ?? authorName(ctx) }],
       body: input.text.trim(),
       ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
     } satisfies ApprovalPreview;
@@ -298,12 +321,13 @@ export const createFeedPost: HarnessTool<FeedInput> = {
       post_type: "user",
       media_urls: input.imageUrl ? [(await durableImageUrl(input.imageUrl, ctx))!] : [],
       status: "published",
+      place_ags: contentPlace(ctx),
     }).select("id").single();
     if (res.error) throw new Error(`[actions] create post: ${res.error.message}`);
     const id = (res.data as { id: string }).id;
     return {
       ok: true, postId: id, url: `${ctx.tenant.appOrigin}/app/posts/${id}`,
-      info: org ? `Beitrag für ${org.name} im Röbel-Feed veröffentlicht.` : "Beitrag im Röbel-Feed veröffentlicht.",
+      info: org ? `Beitrag für ${org.name} im ${feedName(ctx)} veröffentlicht.` : `Beitrag im ${feedName(ctx)} veröffentlicht.`,
     };
   },
 };
@@ -428,7 +452,7 @@ export const submitEvent: HarnessTool<EventInput> = {
     await requirePersonalAccount(ctx);
     await organizerEmail(ctx);
     await checkLimit("submit_event", ctx);
-    return eventPreview(e, [{ label: "Veranstalter", value: authorName(ctx) }, { label: "Status", value: "Wird vom Röbel-Team geprüft" }]);
+    return eventPreview(e, [{ label: "Veranstalter", value: authorName(ctx) }, { label: "Status", value: `Wird vom ${REVIEWER(ctx)} geprüft` }]);
   },
   execute: async (input, ctx) => {
     const e = normalizeEvent(input);
@@ -452,6 +476,7 @@ export const submitEvent: HarnessTool<EventInput> = {
       status: "pending",
       is_recurring: false,
       account_id: accountId,
+      place_ags: contentPlace(ctx),
       latitude: place?.latitude ?? null,
       longitude: place?.longitude ?? null,
       place_id: place?.place_id ?? null,
@@ -462,7 +487,7 @@ export const submitEvent: HarnessTool<EventInput> = {
     const id = (res.data as { id: string }).id;
     const dates = await db.from("event_dates").insert({ event_id: id, date: e.date });
     if (dates.error) console.error("[actions] event_dates", dates.error.message);
-    return { ok: true, eventId: id, status: "pending", info: "Veranstaltung eingereicht. Sie erscheint nach Prüfung durch das Röbel-Team." };
+    return { ok: true, eventId: id, status: "pending", info: `Veranstaltung eingereicht. Sie erscheint nach Prüfung durch das ${REVIEWER(ctx)}.` };
   },
 };
 
@@ -514,7 +539,7 @@ export const createOrgEvent: HarnessTool<OrgEventInput> = {
     const { org } = await loadOrg(input, ctx);
     await checkLimit("create_org_event", ctx);
     const price = input.ticketPrice ? formatEuro(input.ticketPrice) : "frei";
-    return eventPreview(e, [{ label: "Veranstalter", value: org.name }, { label: "Eintritt", value: price }, { label: "Status", value: "Sofort öffentlich" }]);
+    return eventPreview(e, [{ label: "Veranstalter", value: org.name }, { label: "Eintritt", value: price }, { label: "Status", value: inRoebel(ctx) ? "Sofort öffentlich" : `Wird vom ${REVIEWER(ctx)} geprüft` }]);
   },
   execute: async (input, ctx) => {
     const e = normalizeEvent(input);
@@ -534,11 +559,12 @@ export const createOrgEvent: HarnessTool<OrgEventInput> = {
       ticket_price: input.ticketPrice ?? 0,
       is_cancelled: false,
       account_id: org.id,
-      status: "approved",
+      status: orgEventStatus(ctx),
+      place_ags: contentPlace(ctx),
     }).select("id").single();
     if (res.error) throw new Error(`[actions] org event: ${res.error.message}`);
     const id = (res.data as { id: string }).id;
-    return { ok: true, eventId: id, url: `${ctx.tenant.appOrigin}/app/events/${id}`, info: `Veranstaltung für ${org.name} veröffentlicht.` };
+    return { ok: true, eventId: id, url: `${ctx.tenant.appOrigin}/app/events/${id}`, info: inRoebel(ctx) ? `Veranstaltung für ${org.name} veröffentlicht.` : `Veranstaltung für ${org.name} eingereicht. Sie erscheint nach Prüfung durch das ${REVIEWER(ctx)}.` };
   },
 };
 
@@ -606,6 +632,7 @@ export const createListing: HarnessTool<ListingInput> = {
       condition: null,
       media_urls: input.imageUrl ? [(await durableImageUrl(input.imageUrl, ctx))!] : [],
       status: "active",
+      place_ags: contentPlace(ctx),
     }).select("id").single();
     if (res.error) throw new Error(`[actions] listing: ${res.error.message}`);
     const id = (res.data as { id: string }).id;

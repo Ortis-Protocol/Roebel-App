@@ -24,3 +24,8 @@ test("existing fields still parse", () => {
   });
   assert.equal(parseSendBody({ text: "x", activeAccountId: "nope" }), "Ungültiges Konto.");
 });
+
+test("surface: only the known page is kept", () => {
+  assert.deepEqual(parseSendBody({ text: "Hallo", surface: "search" }), { text: "Hallo", surface: "search" });
+  assert.deepEqual(parseSendBody({ text: "Hallo", surface: "x" }), { text: "Hallo" });
+});

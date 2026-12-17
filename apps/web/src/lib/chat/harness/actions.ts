@@ -13,6 +13,7 @@ import { buildHarnessContext } from "./context";
 import { BLOCKED_MESSAGES, addGrant, decide, isGated, isGrantable, loadPolicyState } from "./policy";
 import { executeApproved, findTool } from "./registry";
 import { resumeTaskAfterDecision } from "./tasks";
+import { splitActionPlace } from "./tenants";
 
 export class ActionError extends Error {
   constructor(public code: string, message: string, public status = 400) { super(message); }
@@ -99,7 +100,10 @@ async function continueAfterDecision(opts: {
       return;
     }
   }
-  await runContinuationTurn({ wallet, thread, botId: row.bot_id, note: opts.note, emit, initialParts: opts.initialParts });
+  await runContinuationTurn({
+    wallet, thread, botId: row.bot_id, note: opts.note, emit, initialParts: opts.initialParts,
+    placeAgs: splitActionPlace(row.input).placeAgs,
+  });
 }
 
 export async function approveAction(opts: {
@@ -148,11 +152,12 @@ export async function approveAction(opts: {
     resultNote = "Dieses Werkzeug gibt es nicht mehr.";
     note = `Der Mensch hat „${row.summary}“ freigegeben, aber das Werkzeug ist nicht mehr verfügbar. Sag das kurz.`;
   } else {
+    const { input, placeAgs } = splitActionPlace(row.input);
     const ctx = await buildHarnessContext({
-      wallet, threadId: thread.id, botId: row.bot_id ?? "", taskId: row.task_id,
+      wallet, threadId: thread.id, botId: row.bot_id ?? "", taskId: row.task_id, placeAgs,
       emitPart: (p) => { emitted.push(p); },
     });
-    const out = await executeApproved(tool, row.input, ctx);
+    const out = await executeApproved(tool, input, ctx);
     if (out.ok) {
       await transitionAction(wallet, row.id, "approved", { status: "executed", result: out.result, executed: true });
       status = "executed";

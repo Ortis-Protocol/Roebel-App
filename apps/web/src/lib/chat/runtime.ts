@@ -21,7 +21,7 @@ import { livePartKey, upsertLivePart } from "./harness/parts";
 import type { HarnessProfile } from "./harness/types";
 import * as store from "./store";
 import type { BotRow, MessageRow } from "./store";
-import type { CalendarContextEvent, ChatMessage, ChatPart, ChatStreamEvent, ChatThread, SendMessageInput } from "./types";
+import type { CalendarContextEvent, ChatMessage, ChatPart, ChatStreamEvent, ChatSurface, ChatThread, SendMessageInput } from "./types";
 
 import { agentOverlay } from "./agent/profile";
 import type { Channel } from "./agent/profile";
@@ -158,6 +158,8 @@ interface BotTurnContext {
   activeAccountId?: string | null;
   /** Home-town AGS from the send body (place agent; ignored while place_agents_enabled is off). */
   placeAgs?: string | null;
+  /** Page of the app the message was sent from (SAIA can be switched on for Suche alone). */
+  surface?: ChatSurface | null;
   /** Scheduled routine run (no routine tools, no human watching). */
   routineRun?: boolean;
   /** Parts attached to the last bubble in addition to what tools emit (approval continuation). */
@@ -186,7 +188,7 @@ function mergeSources(into: Map<string, string>, url: unknown, title: unknown) {
 async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   const { wallet, threadId, bot, emit } = ctx;
   const route = ctx.hasImages && bot.model_route === "bot-fast" ? "vision" : bot.model_route;
-  const resolved = await resolveModelFor(wallet, route);
+  const resolved = await resolveModelFor(wallet, route, { surface: ctx.surface });
   const enabled = new Set(bot.tools ?? []);
   const canSearch = enabled.has("web_search") && resolved.provider === "anthropic";
 
@@ -465,6 +467,7 @@ export async function runUserTurn(opts: {
       partTypes: input.partTypes ?? null,
       activeAccountId: input.activeAccountId ?? null,
       placeAgs: input.placeAgs ?? null,
+      surface: input.surface ?? null,
       channel: opts.channel ?? null,
     });
     spent += res.inputTokens + res.outputTokens;
@@ -483,6 +486,8 @@ export async function runUserTurn(opts: {
  */
 export async function runContinuationTurn(opts: {
   wallet: string; thread: ChatThread; botId: string | null; note: string; emit: Emit; initialParts?: ChatPart[];
+  /** Town the decided action was asked for in (see splitActionPlace). */
+  placeAgs?: string | null;
 }): Promise<void> {
   const { wallet, thread, emit } = opts;
   const threadBots = await store.getThreadBotRows(thread.id);
@@ -497,6 +502,7 @@ export async function runContinuationTurn(opts: {
       wallet, threadId: thread.id, bot, threadBots, emit,
       extraUserText: `(Systemhinweis, nicht vom Menschen geschrieben: ${opts.note})`,
       initialParts: opts.initialParts,
+      placeAgs: opts.placeAgs ?? null,
     });
     const last = res.messages[res.messages.length - 1];
     if (last) await store.touchThread(thread.id, previewForThread(last, threadBots), last.createdAt, { read: true });
@@ -516,13 +522,17 @@ function previewForThread(msg: ChatMessage, bots: BotRow[]): string {
 
 // ---- thread create + greeting ------------------------------------------------------
 
-export async function createThreadWithGreeting(wallet: string, botIds: string[]): Promise<{ thread: ChatThread; messages: ChatMessage[] }> {
+/** `greet: false`: the person's first message follows right away (Suche), so nobody says hello. */
+export async function createThreadWithGreeting(
+  wallet: string, botIds: string[], opts: { greet?: boolean } = {},
+): Promise<{ thread: ChatThread; messages: ChatMessage[] }> {
   const unique = [...new Set(botIds.filter(store.isUuid))].slice(0, 8);
   if (!unique.length) throw new ChatInputError("bad_request", "Bitte wähle mindestens einen Bot.");
   const rows = await store.getUsableBotRows(wallet, unique);
   if (rows.length !== unique.length) throw new ChatInputError("not_found", "Mindestens ein Bot wurde nicht gefunden.", 404);
   const ordered = unique.map((id) => rows.find((r) => r.id === id)!);
   const thread = await store.createThread(wallet, ordered);
+  if (opts.greet === false) return { thread: (await store.getThread(wallet, thread.id)) ?? thread, messages: [] };
 
   const quota = await checkQuota(wallet);
   const isGroup = ordered.length > 1;

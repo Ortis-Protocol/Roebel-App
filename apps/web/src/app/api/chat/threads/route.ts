@@ -5,7 +5,7 @@ import { badRequest, handleError, readJson, requireWallet, unauthorized } from "
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-/** POST /api/chat/threads — new thread with the given bots; they greet. */
+/** POST /api/chat/threads — new thread with the given bots; they greet unless greet is false. */
 export async function POST(request: Request) {
   const wallet = await requireWallet(request);
   if (!wallet) return unauthorized();
@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     return badRequest("Bitte wähle mindestens einen Bot.");
   }
   try {
-    const { thread, messages } = await createThreadWithGreeting(wallet, botIds as string[]);
+    const { thread, messages } = await createThreadWithGreeting(wallet, botIds as string[], { greet: body?.greet !== false });
     return NextResponse.json({ thread, messages });
   } catch (err) {
     return handleError(err, "threads");

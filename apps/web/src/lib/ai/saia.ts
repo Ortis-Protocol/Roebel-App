@@ -1,6 +1,6 @@
 // GWDG SAIA (AcademicCloud / KISSKI): OpenAI-compatible open-weight models hosted in Göttingen.
 // Off by default. A route only uses SAIA when SAIA_API_KEY is set AND the route is listed in
-// SAIA_ROUTES (comma list, e.g. "bot-fast,stt"). Every call falls back to the regular provider
+// SAIA_ROUTES (comma list, e.g. "bot-fast,stt"; "search" = only the app's Suche page). Every call falls back to the regular provider
 // when SAIA errors, rate-limits (429) or is slow to start (shared cluster: one-off queue spikes of
 // 2+ minutes were measured on 2026-11-21).
 //

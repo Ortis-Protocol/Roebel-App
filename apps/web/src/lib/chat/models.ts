@@ -6,7 +6,7 @@
 import { anthropic, createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import type { LanguageModel } from "ai";
-import type { ModelRoute } from "./types";
+import type { ChatSurface, ModelRoute } from "./types";
 import { tokenCostMicros } from "../ai-usage/pricing";
 import { getProviderKey } from "./provider-keys";
 import { SAIA_MODELS, saiaChatModel, saiaEnabled, withSaiaFallback } from "../ai/saia";
@@ -43,7 +43,9 @@ export function gatewayConfigured(env: NodeJS.ProcessEnv = process.env): boolean
 
 let gatewayProvider: ReturnType<typeof createOpenAICompatible> | null = null;
 
-export function resolveModel(routeInput: unknown, env: NodeJS.ProcessEnv = process.env): ResolvedModel {
+export interface ResolveOptions { env?: NodeJS.ProcessEnv; surface?: ChatSurface | null }
+
+export function resolveModel(routeInput: unknown, { env = process.env, surface }: ResolveOptions = {}): ResolvedModel {
   const route = normalizeRoute(routeInput);
   if (gatewayConfigured(env)) {
     gatewayProvider ??= createOpenAICompatible({
@@ -55,7 +57,8 @@ export function resolveModel(routeInput: unknown, env: NodeJS.ProcessEnv = proce
     return { route, provider: "gateway", modelId: route, model: gatewayProvider.chatModel(route), billedTo: "platform" };
   }
   const modelId = MODEL_ROUTES[route].anthropic;
-  if (saiaEnabled(route, env)) {
+  // SAIA_ROUTES may name a model route or the Suche page ("search").
+  if (saiaEnabled(route, env) || (surface === "search" && saiaEnabled("search", env))) {
     // GWDG SAIA first (open-weight, Göttingen), Anthropic when SAIA fails or stalls.
     const model = withSaiaFallback(saiaChatModel(route, env), anthropic(modelId));
     return { route, provider: "saia", modelId: SAIA_MODELS[route], model, billedTo: "platform" };
@@ -67,8 +70,8 @@ export function resolveModel(routeInput: unknown, env: NodeJS.ProcessEnv = proce
  * Like resolveModel, but a user who stored their own Anthropic key gets the same route on that key
  * (spec 2026-11-13 §4). The gateway still wins when configured (self-hosted = free anyway).
  */
-export async function resolveModelFor(wallet: string, routeInput: unknown, env: NodeJS.ProcessEnv = process.env): Promise<ResolvedModel> {
-  const base = resolveModel(routeInput, env);
+export async function resolveModelFor(wallet: string, routeInput: unknown, opts: ResolveOptions = {}): Promise<ResolvedModel> {
+  const base = resolveModel(routeInput, opts);
   if (base.provider !== "anthropic") return base;
   let key: string | null = null;
   try {

@@ -47,6 +47,12 @@ export interface HarnessContext {
   councilEnabled?: boolean;
   /** place_agents_enabled is on for this wallet: place tools may be offered (spec §5 P1 gate). */
   placeAgentsEnabled?: boolean;
+  /**
+   * Town that content published in this turn belongs to (place_ags): the person's home town from the
+   * app. Independent of `tenant`, which stays Röbel while the place agents are switched off.
+   * Absent = Röbel.
+   */
+  contentAgs?: string;
   wallet: string;             // lower-case; NEVER shown to the model as identity text
   profile: HarnessProfile | null;
   threadId: string;
