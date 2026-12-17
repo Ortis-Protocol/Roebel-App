@@ -35,6 +35,9 @@ const R8_KEEP_RULES = [
   '-dontwarn java.awt.**',
   '-keep class * extends com.google.protobuf.GeneratedMessageLite { *; }',
   '-keep class com.daveanthonythomas.moshipack.** { *; }',
+  // MoshiPack refers to a JDK-internal class that Android does not have (never reached there);
+  // without this R8 stops with "Missing class sun.reflect.generics...WildcardTypeImpl".
+  '-dontwarn sun.reflect.**',
   '-keepattributes Signature,*Annotation*,InnerClasses,EnclosingMethod',
   // WebRTC / LiveKit (voice assistant, live room): native code calls back into Java by name.
   '-keep class org.webrtc.** { *; }',
