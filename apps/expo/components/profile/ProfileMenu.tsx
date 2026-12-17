@@ -48,7 +48,7 @@ export default function ProfileMenu({ variant, gridless = false }: Props) {
         <View style={styles.group}>
           <ProfileMenuItem icon={<NotificationIcon width={ICON} height={ICON} color={c} />} label="Benachrichtigungen" onPress={push('/notifications' as Href)} />
           <ProfileMenuItem icon={<GridViewIcon width={ICON} height={ICON} color={c} />} label="Darstellung" onPress={push('/settings/darstellung' as Href)} />
-          <ProfileMenuItem icon={<Grid2x2PlusIcon width={ICON} height={ICON} color={c} />} label="Verknüpfungen" onPress={push('/settings/verknuepfungen' as Href)} />
+          <ProfileMenuItem icon={<Grid2x2PlusIcon width={ICON} height={ICON} color={c} />} label="Verbindungen" onPress={push('/chat/settings/connections' as Href)} />
           <ProfileMenuItem icon={<SettingsIcon width={ICON} height={ICON} color={c} />} label="Einstellungen" onPress={push('/org/settings' as Href)} />
           <ProfileMenuItem icon={<HelpCircleIcon width={ICON} height={ICON} color={c} />} label="Hilfe" onPress={push('/help' as Href)} />
           <ProfileMenuItem icon={<ShieldUserIcon width={ICON} height={ICON} color={c} />} label="Datenschutz" onPress={open('https://www.roebel.app/datenschutz')} />
@@ -79,7 +79,7 @@ export default function ProfileMenu({ variant, gridless = false }: Props) {
         )}
         <ProfileMenuItem icon={<GridViewIcon width={ICON} height={ICON} color={c} />} label="Darstellung" onPress={push('/settings/darstellung' as Href)} />
         {!isGuest && (
-          <ProfileMenuItem icon={<Grid2x2PlusIcon width={ICON} height={ICON} color={c} />} label="Verknüpfungen" onPress={push('/settings/verknuepfungen' as Href)} />
+          <ProfileMenuItem icon={<Grid2x2PlusIcon width={ICON} height={ICON} color={c} />} label="Verbindungen" onPress={push('/chat/settings/connections' as Href)} />
         )}
         <ProfileMenuItem icon={<SettingsIcon width={ICON} height={ICON} color={c} />} label="Einstellungen" onPress={push('/settings' as Href)} />
         <ProfileMenuItem icon={<HelpCircleIcon width={ICON} height={ICON} color={c} />} label="Hilfe" onPress={push('/help' as Href)} />

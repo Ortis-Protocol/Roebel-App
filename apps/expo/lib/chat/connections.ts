@@ -27,6 +27,35 @@ export function microsoftResultFromUrl(url: string | null | undefined): 'ok' | '
   return m ? (m[1] as 'ok' | 'error' | 'cancelled' | 'admin') : null;
 }
 
+export type McpReturn = { result: 'ready'; code: string; state: string } | { result: 'cancelled' | 'error' };
+
+/** What an MCP sign-in brought back (…?mcp=ready&code=…&state=… | cancelled | error). */
+export function mcpReturnFromParams(p: { mcp?: unknown; code?: unknown; state?: unknown }): McpReturn | null {
+  if (p.mcp === 'cancelled' || p.mcp === 'error') return { result: p.mcp };
+  if (p.mcp !== 'ready') return null;
+  return typeof p.code === 'string' && p.code && typeof p.state === 'string' && p.state
+    ? { result: 'ready', code: p.code, state: p.state }
+    : { result: 'error' };
+}
+
+export function mcpReturnFromUrl(url: string | null | undefined): McpReturn | null {
+  if (!url) return null;
+  const query = url.split('#')[0].split('?')[1] ?? '';
+  return mcpReturnFromParams(Object.fromEntries(new URLSearchParams(query)));
+}
+
+const claimed = new Set<string>();
+
+/**
+ * True for the first caller only. On Android a finished sign-in arrives twice (browser session result
+ * and deep link), but a sign-in code can be redeemed once.
+ */
+export function claimMcpReturn(state: string): boolean {
+  if (claimed.has(state)) return false;
+  claimed.add(state);
+  return true;
+}
+
 export function connectorSubtitle(c: ChatConnector): string {
   if (c.status === 'error') return c.lastError || 'Verbindung gestört';
   if (c.status === 'disabled') return 'Deaktiviert';

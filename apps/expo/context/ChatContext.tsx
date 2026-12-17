@@ -18,6 +18,8 @@ import {
   addMcpConnector as apiAddMcpConnector,
   deleteConnector as apiDeleteConnector,
   refreshConnector as apiRefreshConnector,
+  startMcpConnect as apiStartMcpConnect,
+  completeMcpConnect as apiCompleteMcpConnect,
   startGoogleConnect as apiStartGoogleConnect,
   startMicrosoftConnect as apiStartMicrosoftConnect,
   type AddMcpConnectorInput,
@@ -903,6 +905,22 @@ export function useChatActions() {
     [account],
   );
 
+  const startMcpConnect = useCallback(
+    async (target: { service: string } | { name: string; url: string }, returnUrl: string): Promise<string> => {
+      if (!account) throw notSignedIn();
+      return apiStartMcpConnect(account, target, returnUrl);
+    },
+    [account],
+  );
+
+  const completeMcpConnect = useCallback(
+    async (input: { code: string; state: string }): Promise<ChatConnector> => {
+      if (!account) throw notSignedIn();
+      return apiCompleteMcpConnect(account, input);
+    },
+    [account],
+  );
+
   const startGoogleConnect = useCallback(
     async (returnUrl: string): Promise<string> => {
       if (!account) throw notSignedIn();
@@ -924,6 +942,7 @@ export function useChatActions() {
     fetchRoutines, updateRoutine, deleteRoutine,
     fetchMemories, deleteMemory, fetchBotGrants, setBotGrants, fetchAgentActions,
     fetchConnectors, addMcpConnector, deleteConnector, refreshConnector, startGoogleConnect, startMicrosoftConnect,
+    startMcpConnect, completeMcpConnect,
   };
 }
 

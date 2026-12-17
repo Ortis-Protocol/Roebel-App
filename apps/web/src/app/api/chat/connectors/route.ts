@@ -3,6 +3,8 @@ import { googleEnabled, revokeToken } from "@/lib/chat/harness/connectors/google
 import { microsoftEnabled } from "@/lib/chat/harness/connectors/microsoft";
 import type { GoogleSecret } from "@/lib/chat/harness/connectors/google";
 import { discoverMcpTools, sanitizeHeaders, serverSlug, validateMcpUrl } from "@/lib/chat/harness/connectors/mcp";
+import { revokeMcpTokens } from "@/lib/chat/harness/connectors/mcp-oauth";
+import { MCP_SERVICES } from "@/lib/chat/harness/connectors/mcp-services";
 import {
   MAX_CONNECTORS, deleteConnector, getConnector, insertConnector, listConnectors, secretOf, toPublic,
 } from "@/lib/chat/harness/connectors/store";
@@ -13,13 +15,16 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 export const dynamic = "force-dynamic";
 
-/** GET /api/chat/connectors — { connectors, googleAvailable, microsoftAvailable } (never secrets). */
+/** GET /api/chat/connectors — { connectors, googleAvailable, microsoftAvailable, services, limit } (never secrets). */
 export async function GET(request: Request) {
   const wallet = await requireWallet(request);
   if (!wallet) return unauthorized();
   try {
     const rows = await listConnectors(wallet);
-    return NextResponse.json({ connectors: rows.map(toPublic), googleAvailable: googleEnabled(), microsoftAvailable: microsoftEnabled() });
+    return NextResponse.json({
+      connectors: rows.map(toPublic), googleAvailable: googleEnabled(), microsoftAvailable: microsoftEnabled(),
+      services: MCP_SERVICES.map((s) => s.id), limit: MAX_CONNECTORS,
+    });
   } catch (err) {
     return handleError(err, "connectors");
   }
@@ -48,7 +53,8 @@ export async function POST(request: Request) {
     const row = await insertConnector({ wallet, kind: "mcp", name, url, secret: { headers }, toolsCache: tools });
     return NextResponse.json({ connector: toPublic(row) });
   } catch (err) {
-    if (err instanceof FetchUrlError) return badRequest(err.message);
+    // The app answers `auth_required` with the sign-in flow (mcp/start).
+    if (err instanceof FetchUrlError) return jsonError(400, /\(401\)/.test(err.message) ? "auth_required" : "bad_request", err.message);
     return handleError(err, "connectors");
   }
 }
@@ -68,6 +74,7 @@ export async function DELETE(request: Request) {
         if (secret?.refreshToken) await revokeToken(secret.refreshToken);
       } catch { /* delete anyway */ }
     }
+    if (row.kind === "mcp") await revokeMcpTokens(row).catch(() => {}); // delete anyway
     const ok = await deleteConnector(wallet, id);
     return ok ? NextResponse.json({ ok: true }) : jsonError(404, "not_found", "Verbindung wurde nicht gefunden.");
   } catch (err) {
