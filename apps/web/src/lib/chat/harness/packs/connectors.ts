@@ -12,9 +12,10 @@
 import type { HarnessContext, HarnessTool, ToolRegistry } from "../types";
 import { googleEnabled, googleTools } from "../connectors/google";
 import { microsoftEnabled, microsoftTools } from "../connectors/microsoft";
-import { callMcpTool, mcpInputSchema, mcpToolName, riskForMcpTool } from "../connectors/mcp";
+import { callMcpTool, humanMcpError, mcpInputSchema, mcpToolName, riskForMcpTool } from "../connectors/mcp";
 import type { CachedMcpTool } from "../connectors/mcp";
-import { listConnectors, secretOf } from "../connectors/store";
+import { headersForConnector } from "../connectors/mcp-oauth";
+import { listConnectors } from "../connectors/store";
 import type { ConnectorRow } from "../connectors/store";
 import { registerDynamicSource } from "../registry";
 
@@ -36,8 +37,13 @@ function mcpTool(row: ConnectorRow, cached: CachedMcpTool, name: string): Harnes
       body: JSON.stringify(input ?? {}, null, 2).slice(0, 2000),
     }),
     execute: async (input) => {
-      const secret = secretOf<{ headers?: Record<string, string> }>(row);
-      return callMcpTool(row.url ?? "", secret?.headers ?? {}, cached.name, (input ?? {}) as Record<string, unknown>);
+      let headers: Record<string, string>;
+      try {
+        headers = await headersForConnector(row);
+      } catch (err) {
+        return { error: humanMcpError(err).message };
+      }
+      return callMcpTool(row.url ?? "", headers, cached.name, (input ?? {}) as Record<string, unknown>);
     },
   };
 }
