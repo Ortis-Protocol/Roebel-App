@@ -12,6 +12,8 @@ import {
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
+import { ScreenTransitionBoundary, SharedTag } from '@/components/navigation/SharedTag';
+import { eventPosterTag } from '@/lib/navigation/sharedTransitions';
 import { imageFade } from '@/lib/image-fade';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -356,6 +358,7 @@ export default function EventDetails() {
       event.organizer_name.trim().toLowerCase() !== publisherAccount?.name?.trim().toLowerCase());
 
   return (
+    <ScreenTransitionBoundary>
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <CollapsingHeroScreen
@@ -409,7 +412,7 @@ export default function EventDetails() {
                   </View>
                 </View>
               ) : (
-                <View style={[styles.flyerWrap, { width: flyerWidth, height: flyerHeight }]}>
+                <SharedTag tag={eventPosterTag(id as string)} style={[styles.flyerWrap, { width: flyerWidth, height: flyerHeight }]}>
                   <Pressable
                     onPress={() => setImageZoomVisible(true)}
                     disabled={!event.image_url}
@@ -435,7 +438,7 @@ export default function EventDetails() {
                     {event.is_cancelled && <EventCancelledScrim radius={FLYER_RADIUS} />}
                   </Pressable>
                   <InterestOrbs eventId={id as string} />
-                </View>
+                </SharedTag>
               )}
             </View>
           </View>
@@ -793,6 +796,7 @@ export default function EventDetails() {
         />
       )}
     </View>
+    </ScreenTransitionBoundary>
   );
 }
 

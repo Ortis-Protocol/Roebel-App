@@ -1,5 +1,7 @@
 import { prefetchEventDetail } from '@/lib/queries/detailQueries';
 import { openEvent } from '@/lib/navigation/openDetail';
+import { SharedTag } from '@/components/navigation/SharedTag';
+import { eventPosterTag } from '@/lib/navigation/sharedTransitions';
 import EventPreviewLink, { EVENT_PREVIEW } from '@/components/events/EventPreviewLink';
 import React, { memo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
@@ -56,7 +58,8 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         accessibilityRole="button"
         accessibilityLabel={`Details für ${event.title} öffnen`}
       >
-        <View
+        <SharedTag
+          tag={eventPosterTag(event.id)}
           style={[
             styles.poster,
             { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
@@ -83,7 +86,7 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
           ) : null}
           {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
           {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
-        </View>
+        </SharedTag>
 
         <View style={styles.caption}>
           <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
