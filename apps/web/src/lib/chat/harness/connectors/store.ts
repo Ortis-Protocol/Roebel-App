@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { db } from "../../store";
 import { decryptSecret, encryptSecret } from "./crypto";
 import type { CachedMcpTool } from "./mcp";
+import { mcpServiceForUrl, normalizeMcpUrl } from "./mcp-services";
 
 export type ConnectorKind = "mcp" | "google" | "microsoft";
 export type ConnectorStatus = "active" | "error" | "disabled";
@@ -31,6 +32,9 @@ export interface PublicConnector {
   status: ConnectorStatus;
   toolCount: number;
   lastError: string | null;
+  /** Catalogue id (mcp-services.ts, or the kind itself); null for a server added by address. */
+  service: string | null;
+  connectedAt: string;
 }
 
 export const MAX_CONNECTORS = 10;
@@ -52,6 +56,8 @@ export function toPublic(row: ConnectorRow): PublicConnector {
     status: row.status,
     toolCount: row.kind === "google" ? 5 : row.kind === "microsoft" ? 6 : Array.isArray(row.tools_cache) ? row.tools_cache.length : 0,
     lastError: row.last_error,
+    service: row.kind === "mcp" ? mcpServiceForUrl(row.url)?.id ?? null : row.kind,
+    connectedAt: row.created_at,
   };
 }
 
@@ -105,6 +111,14 @@ export async function deleteConnector(wallet: string, id: string): Promise<boole
   const res = await db().from("agent_connectors").delete().eq("wallet", wallet).eq("id", id).select("id");
   if (res.error) throw new Error(`[connectors/store] delete: ${res.error.message}`);
   return Boolean(res.data?.length);
+}
+
+/** Removes older links to the same MCP server (signing in again replaces the link). */
+export async function deleteOtherMcpConnectors(wallet: string, url: string, keepId: string): Promise<void> {
+  const same = (await listConnectors(wallet)).filter(
+    (c) => c.kind === "mcp" && c.id !== keepId && c.url !== null && normalizeMcpUrl(c.url) === normalizeMcpUrl(url),
+  );
+  for (const c of same) await deleteConnector(wallet, c.id);
 }
 
 export async function deleteConnectorsOfKind(wallet: string, kind: "google" | "microsoft"): Promise<void> {

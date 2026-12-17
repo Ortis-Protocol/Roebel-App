@@ -1,4 +1,7 @@
-import { buildMcpHeaders, connectorSubtitle, googleResultFromUrl, isLikelyMcpUrl, microsoftResultFromUrl } from '../connections';
+import {
+  buildMcpHeaders, claimMcpReturn, connectorSubtitle, googleResultFromUrl, isLikelyMcpUrl, mcpReturnFromUrl, microsoftResultFromUrl,
+} from '../connections';
+import { CONNECTOR_SERVICES, searchServices, serviceForConnector } from '../connector-catalog';
 import type { ChatConnector } from '../api';
 
 const base: ChatConnector = {
@@ -41,5 +44,24 @@ describe('connections helpers', () => {
     expect(microsoftResultFromUrl('roebel://x?google=ok')).toBeNull();
     expect(microsoftResultFromUrl(null)).toBeNull();
     expect(connectorSubtitle({ ...base, kind: 'microsoft', url: null })).toBe('Outlook-Mail und -Kalender');
+  });
+
+  it('reads the MCP sign-in result once', () => {
+    const app = 'roebel://chat/settings/connections';
+    expect(mcpReturnFromUrl(`${app}?mcp=ready&code=a%2Fb&state=s1`)).toEqual({ result: 'ready', code: 'a/b', state: 's1' });
+    expect(mcpReturnFromUrl(`${app}?mcp=ready&code=a`)).toEqual({ result: 'error' });
+    expect(mcpReturnFromUrl(`${app}?mcp=cancelled`)).toEqual({ result: 'cancelled' });
+    expect(mcpReturnFromUrl(app)).toBeNull();
+    expect(claimMcpReturn('s1')).toBe(true);
+    expect(claimMcpReturn('s1')).toBe(false);
+  });
+
+  it('finds services by name, purpose and stored connection', () => {
+    expect(new Set(CONNECTOR_SERVICES.map((s) => s.id)).size).toBe(CONNECTOR_SERVICES.length);
+    expect(searchServices('gmail').map((s) => s.id)).toEqual(['google']);
+    expect(searchServices('umsatze').map((s) => s.id)).toContain('sumup');
+    expect(serviceForConnector({ ...base, service: 'notion' }).name).toBe('Notion');
+    expect(serviceForConnector({ ...base, kind: 'google', url: null }).id).toBe('google');
+    expect(serviceForConnector({ ...base, name: 'Eigener' })).toMatchObject({ id: 'mcp', name: 'Eigener' });
   });
 });
