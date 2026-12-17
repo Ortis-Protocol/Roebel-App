@@ -456,6 +456,22 @@ export default function SettingsScreen() {
           {isDeveloperMode && (
             <Pressable
               style={[styles.themeOptionRow, { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary }]}
+              onPress={() => router.push('/settings/dev-motion' as any)}
+            >
+              <View style={styles.themeOptionTextContainer}>
+                <Text style={[styles.themeOptionLabel, { color: colors.textPrimary }]}>
+                  Bewegung & Haptik testen
+                </Text>
+                <Text style={[styles.themeOptionDescription, { color: colors.textSecondary }]}>
+                  Buttons, Zahlen, Eingaben und das mehrstufige Fenster mit allen Zuständen.
+                </Text>
+              </View>
+              <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>
+            </Pressable>
+          )}
+          {isDeveloperMode && (
+            <Pressable
+              style={[styles.themeOptionRow, { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary }]}
               onPress={() => router.push('/settings/dev-voice' as any)}
             >
               <View style={styles.themeOptionTextContainer}>

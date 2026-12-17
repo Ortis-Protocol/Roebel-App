@@ -6,8 +6,9 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import BottomDrawer from './BottomDrawer';
+import { Button } from '@/components/ui/Button';
 import { useTheme } from '@/context/ThemeContext';
 
 export type ConfirmationVariant = 'info' | 'warning' | 'success' | 'destructive';
@@ -46,32 +47,24 @@ export default function ConfirmationDrawer({
           icon: icon || '✓',
           iconColor: colors.success,
           iconBg: colors.successBackground,
-          confirmBg: colors.success,
-          confirmText: colors.textInverted,
         };
       case 'warning':
         return {
           icon: icon || '⚠',
           iconColor: colors.warning,
           iconBg: '#FFFBEB',
-          confirmBg: colors.warning,
-          confirmText: colors.textInverted,
         };
       case 'destructive':
         return {
           icon: icon || '✕',
           iconColor: colors.error,
           iconBg: colors.errorBackground,
-          confirmBg: colors.error,
-          confirmText: colors.textInverted,
         };
       default: // info
         return {
           icon: icon || 'ℹ',
           iconColor: colors.primary,
           iconBg: colors.primaryLight,
-          confirmBg: colors.primary,
-          confirmText: colors.onPrimary,
         };
     }
   };
@@ -97,30 +90,21 @@ export default function ConfirmationDrawer({
         {/* Buttons */}
         <View style={styles.buttonContainer}>
           {/* Confirm Button */}
-          <Pressable
-            style={[
-              styles.confirmButton,
-              { backgroundColor: variantStyles.confirmBg },
-              isLoading && styles.buttonDisabled,
-            ]}
+          <Button
+            title={confirmText}
+            variant={variant === 'destructive' ? 'destructive' : 'primary'}
+            status={isLoading ? 'loading' : 'idle'}
+            haptic={variant === 'destructive' ? 'medium' : 'light'}
             onPress={onConfirm}
-            disabled={isLoading}
-            android_ripple={{ color: 'rgba(255, 255, 255, 0.3)' }}
-          >
-            <Text style={[styles.confirmButtonText, { color: variantStyles.confirmText }]}>
-              {confirmText}
-            </Text>
-          </Pressable>
+          />
 
           {/* Cancel Button */}
-          <Pressable
-            style={[styles.cancelButton, { backgroundColor: colors.sheet, borderColor: colors.borderSecondary }]}
-            onPress={onCancel}
+          <Button
+            title={cancelText}
+            variant="secondary"
             disabled={isLoading}
-            android_ripple={{ color: colors.borderSecondary }}
-          >
-            <Text style={[styles.cancelButtonText, { color: colors.textSecondary }]}>{cancelText}</Text>
-          </Pressable>
+            onPress={onCancel}
+          />
         </View>
       </View>
     </BottomDrawer>
@@ -161,31 +145,5 @@ const styles = StyleSheet.create({
   buttonContainer: {
     width: '100%',
     gap: 12,
-  },
-  confirmButton: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    width: '100%',
-  },
-  confirmButtonText: {
-    fontSize: 16,
-    fontFamily: 'MonaSansSemiCondensed-Bold',
-  },
-  cancelButton: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    alignItems: 'center',
-    width: '100%',
-  },
-  cancelButtonText: {
-    fontSize: 16,
-    fontFamily: 'MonaSansSemiCondensed-Bold',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
   },
 });

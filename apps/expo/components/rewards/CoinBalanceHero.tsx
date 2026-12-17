@@ -2,6 +2,8 @@ import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import Skeleton from '@/components/ui/Skeleton';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
+import { AnimatedLabel } from '@/components/ui/Swap';
 
 interface CoinBalanceHeroProps {
   balance: number;
@@ -52,9 +54,17 @@ export default function CoinBalanceHero({
           <Skeleton width={120} height={46} radius={12} style={{ marginTop: 4 }} />
         ) : (
           <Pressable onPress={onPress} disabled={!onPress} hitSlop={10}>
-            <Text style={[styles.balance, { color: colors.textPrimary }]}>
-              {valueText ?? balance.toLocaleString('de-DE')}
-            </Text>
+            {/* Balance changes roll digit by digit; the Münzen ⇄ € toggle morphs in place. */}
+            {valueText != null ? (
+              <AnimatedLabel align="start" style={[styles.balance, { color: colors.textPrimary }]}>
+                {valueText}
+              </AnimatedLabel>
+            ) : (
+              <AnimatedNumber
+                value={balance}
+                style={[styles.balance, { color: colors.textPrimary }]}
+              />
+            )}
           </Pressable>
         )}
         {!!sublabel && (

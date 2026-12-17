@@ -363,6 +363,7 @@ function ThemedLayout() {
           <TransitionStack.Screen name="settings/recovery-words" options={{ headerShown: false }} />
           <TransitionStack.Screen name="settings/dev-mini-app" options={{ headerShown: false }} />
           <TransitionStack.Screen name="settings/dev-voice" options={{ headerShown: false }} />
+          <TransitionStack.Screen name="settings/dev-motion" options={{ headerShown: false }} />
           <TransitionStack.Screen name="rewards" options={{ headerShown: false }} />
           {/* Live room: black video on top, the rest follows the app theme; slides up. A card push, not a modal, so the
               login screen it links to stacks on top of it. */}
