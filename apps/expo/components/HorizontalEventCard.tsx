@@ -1,6 +1,6 @@
-import { prefetchEventDetail } from '@/lib/queries/detailQueries';
-import { openEvent } from '@/lib/navigation/openDetail';
+import { prefetchEventDetail, seedEventDetail } from '@/lib/queries/detailQueries';
 import React, { memo, useState } from 'react';
+import { Link } from 'expo-router';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { EventRecord } from '@/lib/types';
@@ -29,6 +29,10 @@ type Props = {
  * flyer tall and uncropped, then title, price · place, a relative "when"
  * line and the interest peek (avatar stack + count). No date badge, no
  * heart — interest is toggled on the detail page.
+ *
+ * On iOS 18+ the poster zooms into the detail page's flyer
+ * (Link.AppleZoom → Link.AppleZoomTarget in app/event/[id].tsx) and shrinks
+ * back on dismiss; elsewhere it is a plain push.
  */
 function HorizontalEventCard({ event, fullWidth = false }: Props) {
   const { colors } = useTheme();
@@ -42,17 +46,18 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
   const [aspectRatio, setAspectRatio] = useState(POSTER_ASPECT_RATIO);
 
   return (
-    <Pressable
-      onPress={() => openEvent(event)}
-      onPressIn={() => prefetchEventDetail(event.id)}
-      style={({ pressed }) => [
-        styles.card,
-        fullWidth && styles.cardFullWidth,
-        pressed && styles.cardPressed,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={`Details für ${event.title} öffnen`}
-    >
+    <Link href={{ pathname: '/event/[id]', params: { id: event.id } }} asChild onPress={() => seedEventDetail(event)}>
+      <Pressable
+        onPressIn={() => prefetchEventDetail(event.id)}
+        style={({ pressed }) => [
+          styles.card,
+          fullWidth && styles.cardFullWidth,
+          pressed && styles.cardPressed,
+        ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Details für ${event.title} öffnen`}
+      >
+      <Link.AppleZoom>
       <View
         style={[
           styles.poster,
@@ -81,6 +86,7 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
         {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
       </View>
+      </Link.AppleZoom>
 
       <View style={styles.caption}>
         <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -96,7 +102,8 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         </Text>
         <EventInterestPeek eventId={event.id} style={styles.peek} />
       </View>
-    </Pressable>
+      </Pressable>
+    </Link>
   );
 }
 

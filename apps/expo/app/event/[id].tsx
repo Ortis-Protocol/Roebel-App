@@ -13,7 +13,7 @@ import {
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import { SvgXml } from 'react-native-svg';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -399,6 +399,8 @@ export default function EventDetails() {
                 </View>
               ) : (
                 <View style={[styles.flyerWrap, { width: flyerWidth, height: flyerHeight }]}>
+                  {/* Landing spot of the rail cards' iOS zoom transition (HorizontalEventCard). */}
+                  <Link.AppleZoomTarget>
                   <Pressable
                     onPress={() => setImageZoomVisible(true)}
                     disabled={!event.image_url}
@@ -423,6 +425,7 @@ export default function EventDetails() {
                     ) : null}
                     {event.is_cancelled && <EventCancelledScrim radius={FLYER_RADIUS} />}
                   </Pressable>
+                  </Link.AppleZoomTarget>
                   <InterestOrbs eventId={id as string} />
                 </View>
               )}
