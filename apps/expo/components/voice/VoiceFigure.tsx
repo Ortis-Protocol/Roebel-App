@@ -8,24 +8,31 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CharacterFigure } from '@/components/chat/CharacterFigure';
 import { chatFont, chatType, useChatTokens } from '@/components/chat/tokens';
+import type { BotAvatarSpec } from '@/lib/chat/types';
+
+/** Who is on the call. Default = Mecky. */
+export type VoiceAgent = { name: string; characterId: string | null; avatar?: BotAvatarSpec };
+export const MECKY_VOICE_AGENT: VoiceAgent = { name: 'Mecky', characterId: null };
 
 export type VoiceState = 'idle' | 'connecting' | 'initializing' | 'listening' | 'thinking' | 'speaking' | 'muted';
 
-export const VOICE_STATE_LABEL: Record<VoiceState, string> = {
-  idle: 'Bereit',
-  connecting: 'Verbinde …',
-  initializing: 'Mecky kommt dazu …',
-  listening: 'Ich höre zu',
-  thinking: 'Ich denke nach …',
-  speaking: 'Mecky spricht',
-  muted: 'Mikrofon aus',
-};
+export function voiceStateLabel(state: VoiceState, name: string): string {
+  switch (state) {
+    case 'idle': return 'Bereit';
+    case 'connecting': return 'Verbinde …';
+    case 'initializing': return `${name} kommt dazu …`;
+    case 'listening': return 'Ich höre zu';
+    case 'thinking': return 'Ich denke nach …';
+    case 'speaking': return `${name} spricht`;
+    case 'muted': return 'Mikrofon aus';
+  }
+}
 
 /**
  * Mecky on his stage. Breathes slowly while waiting, bounces with the agent's voice level while
  * speaking (level 0..1 from LiveKit's speaker updates).
  */
-export function VoiceFigure({ state, level = 0, height }: { state: VoiceState; level?: number; height: number }) {
+export function VoiceFigure({ state, level = 0, height, agent = MECKY_VOICE_AGENT }: { state: VoiceState; level?: number; height: number; agent?: VoiceAgent }) {
   const breath = useSharedValue(1);
   const voice = useSharedValue(0);
 
@@ -47,13 +54,13 @@ export function VoiceFigure({ state, level = 0, height }: { state: VoiceState; l
 
   return (
     <Animated.View style={[{ opacity: dim ? 0.7 : 1 }, figureStyle]}>
-      <CharacterFigure characterId={null} name="Mecky" height={height} />
+      <CharacterFigure characterId={agent.characterId} name={agent.name} fallback={agent.avatar} height={height} />
     </Animated.View>
   );
 }
 
 /** Grey chip under the figure: status dot + label (dot pulses while Mecky speaks or thinks). */
-export function VoiceStatusChip({ state }: { state: VoiceState }) {
+export function VoiceStatusChip({ state, name = 'Mecky' }: { state: VoiceState; name?: string }) {
   const t = useChatTokens();
   const pulse = useSharedValue(1);
   const live = state === 'speaking' || state === 'thinking' || state === 'connecting' || state === 'initializing';
@@ -68,7 +75,7 @@ export function VoiceStatusChip({ state }: { state: VoiceState }) {
   return (
     <View style={[styles.chip, { backgroundColor: t.chipBackground }]}>
       <Animated.View style={[styles.dot, { backgroundColor: dotColor }, dotStyle]} />
-      <Text style={[styles.chipText, { color: t.chipText }]}>{VOICE_STATE_LABEL[state]}</Text>
+      <Text style={[styles.chipText, { color: t.chipText }]}>{voiceStateLabel(state, name)}</Text>
     </View>
   );
 }

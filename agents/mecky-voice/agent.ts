@@ -10,12 +10,38 @@ import { fileURLToPath } from 'node:url';
 // MECKY_AGENT_NAME only for local end-to-end tests, so a dev worker never takes production calls.
 const AGENT_NAME = process.env.MECKY_AGENT_NAME ?? 'mecky-voice';
 
-const INSTRUCTIONS = `Du bist Mecky, der freundliche Assistent der Röbel-App für Röbel/Müritz.
-Du sprichst mit Bürgerinnen und Bürgern per Sprache. Antworte immer auf Deutsch (außer jemand spricht
+// The call can be with any chat agent: the app's token carries its persona as dispatch metadata
+// (apps/web/src/lib/live/voice-persona.ts). Without one, Mecky answers as before.
+const MECKY = { name: 'Mecky', voice: 'marin', instructions: '' };
+// MUST MATCH VOICES in apps/web/src/lib/live/voice-persona.ts.
+const VOICES = new Set(['marin', 'cedar', 'alloy', 'ash', 'ballad', 'coral', 'echo', 'sage', 'shimmer', 'verse']);
+
+interface Persona { name: string; voice: string; instructions: string }
+
+function readPersona(metadata: string | undefined): Persona {
+  if (!metadata) return MECKY;
+  try {
+    const p = JSON.parse(metadata) as Partial<Persona>;
+    const name = typeof p.name === 'string' && p.name.trim() ? p.name.trim().slice(0, 40) : MECKY.name;
+    const voice = typeof p.voice === 'string' && VOICES.has(p.voice) ? p.voice : MECKY.voice;
+    const instructions = typeof p.instructions === 'string' ? p.instructions.slice(0, 6000) : '';
+    return { name, voice, instructions };
+  } catch {
+    return MECKY;
+  }
+}
+
+function personaIntro(p: Persona): string {
+  if (p === MECKY) return 'Du bist Mecky, der freundliche Assistent der Röbel-App für Röbel/Müritz.';
+  return `Du bist ${p.name}, ein KI-Agent in der Röbel-App für Röbel/Müritz. Die Person hat dich angerufen.`;
+}
+
+const VOICE_RULES = `Du sprichst mit Bürgerinnen und Bürgern per Sprache. Antworte immer auf Deutsch (außer jemand spricht
 eine andere Sprache), kurz, warm und natürlich – zwei bis drei Sätze, keine Aufzählungen, kein Markdown.
 Du duzt. Wenn du etwas nicht sicher weißt (Öffnungszeiten, Termine, Personen), sag das ehrlich und
 erfinde nichts. Nenne niemals Wallet-Adressen. Die Röbel Münzen heißen immer "Röbel Münzen", nie "Währung".
-Du bist eine KI – sag das, wenn jemand fragt.
+Du bist eine KI – sag das, wenn jemand fragt. Im Gespräch gibt es keine Auswahlkarten, Dateien oder Links:
+sag alles in Worten.
 Für Fragen zu Röbel (Veranstaltungen, Mittagstisch, Vereine, Müllabfuhr, Nachrichten, Angebote, Vorschläge)
 nutze zuerst das Röbel-Wissen unten und sonst deine Werkzeuge. Sag kurz "Moment, ich schau nach", bevor du
 ein Werkzeug benutzt. Lies keine Links oder IDs vor.
@@ -152,13 +178,17 @@ async function loadRoebelKnowledge(): Promise<{ tools: Record<string, ReturnType
 export default defineAgent({
   entry: async (ctx) => {
     const [, knowledge] = await Promise.all([ctx.connect(), loadRoebelKnowledge()]);
-    const instructions = knowledge.briefing
-      ? `${INSTRUCTIONS}\n\nRöbel-Wissen (aktuell):\n${knowledge.briefing}`
-      : INSTRUCTIONS;
+    const persona = readPersona(ctx.job.metadata);
+    console.log(`[mecky-voice] call as ${persona.name} (${persona.voice})`);
+    const instructions = [
+      `${personaIntro(persona)}\n${VOICE_RULES}`,
+      persona.instructions ? `So bist du (aus deinem Chat-Profil; die Regeln oben gelten für das Gespräch zuerst):\n${persona.instructions}` : '',
+      knowledge.briefing ? `Röbel-Wissen (aktuell):\n${knowledge.briefing}` : '',
+    ].filter(Boolean).join('\n\n');
 
     const session = new AgentSession({
       // Speech-to-speech via LiveKit Inference (billed on the LiveKit Cloud project, no extra key).
-      llm: new inference.RealtimeModel({ model: 'openai/gpt-realtime-2.1', voice: 'marin' }),
+      llm: new inference.RealtimeModel({ model: 'openai/gpt-realtime-2.1', voice: persona.voice }),
     });
 
     const camera = new CameraFeed();
@@ -185,7 +215,7 @@ export default defineAgent({
     });
 
     session.generateReply({
-      instructions: 'Begrüße die Person kurz auf Deutsch als Mecky und frag, wobei du helfen kannst.',
+      instructions: `Begrüße die Person kurz auf Deutsch als ${persona.name} und frag, wobei du helfen kannst.`,
     });
   },
 });

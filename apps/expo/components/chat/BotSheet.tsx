@@ -34,8 +34,8 @@ export type BotSheetProps = {
   onSave?: (botId: string, patch: BotSheetPatch) => Promise<void>;
   /** When set, the sheet lists this thread's routines (toggle + delete). */
   threadId?: string;
-  /** When set, the sheet shows an "Anrufen" button that starts a voice call with the agent. */
-  onCall?: () => void;
+  /** When set, the sheet shows an "Anrufen" button that starts a voice call with the shown agent. */
+  onCall?: (bot: ChatBot) => void;
 };
 
 /** Bot sheet (tap on the chat header pill): big avatar, name, description; own bots are editable. */
@@ -259,7 +259,7 @@ export function BotSheet({ visible, onClose, bots, onSave, threadId, onCall }: B
                 label="Anrufen"
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
-                  onCall();
+                  onCall(bot);
                 }}
                 style={styles.callBtn}
               />

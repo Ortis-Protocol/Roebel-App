@@ -783,9 +783,9 @@ export default function ChatThreadScreen() {
           onClose={() => setBotSheetOpen(false)}
           bots={bots}
           threadId={threadId}
-          onCall={() => {
+          onCall={(bot) => {
             setBotSheetOpen(false);
-            router.push('/settings/dev-voice' as Href);
+            router.push({ pathname: '/settings/dev-voice', params: { botId: bot.id, name: bot.name, avatar: JSON.stringify(bot.avatar) } } as Href);
           }}
           onSave={async (id, patch) => {
             await actions.updateBot(id, patch);

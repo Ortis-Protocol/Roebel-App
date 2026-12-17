@@ -24,6 +24,8 @@ export async function livekitToken(
     identity: string; name: string; room: string; canPublish: boolean; ttlSeconds?: number;
     /** Dispatch this LiveKit Agents worker into the room when the participant joins (room created on join). */
     agentName?: string;
+    /** Handed to the dispatched agent as job metadata (e.g. the voice persona JSON). */
+    agentMetadata?: string;
   },
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000);
@@ -34,7 +36,9 @@ export async function livekitToken(
       canPublish: opts.canPublish, canSubscribe: true, canPublishData: true,
     },
     // Same JSON shape livekit-server-sdk writes for AccessToken.roomConfig (RoomConfiguration.toJson()).
-    ...(opts.agentName ? { roomConfig: { agents: [{ agentName: opts.agentName }] } } : {}),
+    ...(opts.agentName
+      ? { roomConfig: { agents: [{ agentName: opts.agentName, ...(opts.agentMetadata ? { metadata: opts.agentMetadata } : {}) }] } }
+      : {}),
   })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer(cfg.apiKey)

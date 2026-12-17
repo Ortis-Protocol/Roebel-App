@@ -338,7 +338,7 @@ export type LiveActBody =
   | { action: 'test_support'; show_id: string; amount_cents: number; body?: string }
   | { action: 'test_next'; show_id: string }
   | { action: 'report'; show_id: string; message_id: string; reason: ReportReason }
-  | { action: 'voice_token' };
+  | { action: 'voice_token'; bot_id?: string };
 
 export function liveAct<T>(token: string, body: LiveActBody, timeoutMs?: number): Promise<ApiResult<T>> {
   return requestJson<T>('/api/live/act', { method: 'POST', body, headers: { Authorization: `Live ${token}` } }, timeoutMs);

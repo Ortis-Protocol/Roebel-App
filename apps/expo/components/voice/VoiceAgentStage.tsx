@@ -24,7 +24,7 @@ import {
 import { GlassCircleButton } from '@/components/chat/GlassCircleButton';
 import { MessageBubble, BubbleText } from '@/components/chat/MessageBubble';
 import { chatSize, useChatTokens } from '@/components/chat/tokens';
-import { VoiceFigure, VoiceStatusChip, type VoiceState } from './VoiceFigure';
+import { MECKY_VOICE_AGENT, VoiceFigure, VoiceStatusChip, type VoiceAgent, type VoiceState } from './VoiceFigure';
 
 let globalsRegistered = false;
 function ensureLiveKitGlobals() {
@@ -43,17 +43,19 @@ export type VoiceAgentStageProps = {
   bottomInset: number;
   onEnd: () => void;
   onError: (message: string) => void;
+  /** Who picks up; default Mecky. */
+  agent?: VoiceAgent;
 };
 
 function isAgent(p: Participant): boolean {
   return p.attributes?.['lk.agent.state'] != null || /^agent-/.test(p.identity);
 }
 
-export default function VoiceAgentStage({ url, token, figureHeight, bottomInset, onEnd, onError }: VoiceAgentStageProps) {
+export default function VoiceAgentStage({ url, token, figureHeight, bottomInset, onEnd, onError, agent = MECKY_VOICE_AGENT }: VoiceAgentStageProps) {
   const t = useChatTokens();
   const roomRef = useRef<Room | null>(null);
-  const cbRef = useRef({ onEnd, onError });
-  cbRef.current = { onEnd, onError };
+  const cbRef = useRef({ onEnd, onError, name: agent.name });
+  cbRef.current = { onEnd, onError, name: agent.name };
 
   const [agentState, setAgentState] = useState<Exclude<VoiceState, 'idle' | 'muted'>>('connecting');
   const [level, setLevel] = useState(0);
@@ -141,7 +143,7 @@ export default function VoiceAgentStage({ url, token, figureHeight, bottomInset,
     const watchdog = setTimeout(() => {
       if (!alive) return;
       if (![...room.remoteParticipants.values()].some(isAgent)) {
-        cbRef.current.onError('Mecky ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.');
+        cbRef.current.onError(`${cbRef.current.name} ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.`);
       }
     }, 20_000);
 
@@ -209,10 +211,10 @@ export default function VoiceAgentStage({ url, token, figureHeight, bottomInset,
             </View>
           </View>
         ) : (
-          <VoiceFigure state={state} level={level} height={figureHeight} />
+          <VoiceFigure state={state} level={level} height={figureHeight} agent={agent} />
         )}
       </View>
-      <VoiceStatusChip state={state} />
+      <VoiceStatusChip state={state} name={agent.name} />
 
       <FlatList
         ref={listRef}
@@ -239,7 +241,7 @@ export default function VoiceAgentStage({ url, token, figureHeight, bottomInset,
         </GlassCircleButton>
         <GlassCircleButton
           size={60}
-          accessibilityLabel={camOn ? 'Kamera ausschalten' : 'Kamera einschalten – Mecky sieht mit'}
+          accessibilityLabel={camOn ? 'Kamera ausschalten' : `Kamera einschalten – ${agent.name} sieht mit`}
           onPress={toggleCam}
         >
           <Feather name={camOn ? 'video' : 'video-off'} size={24} color={t.icon} />
