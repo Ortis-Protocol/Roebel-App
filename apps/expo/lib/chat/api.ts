@@ -483,10 +483,17 @@ export interface ChatConnector {
   status: 'active' | 'error' | 'disabled';
   toolCount: number;
   lastError: string | null;
+  /** Catalogue id (lib/chat/connector-catalog.ts); null for a server added by address. */
+  service?: string | null;
+  connectedAt?: string;
 }
 
 export interface ChatConnectorList {
   connectors: ChatConnector[];
+  /** Catalogue ids the server can sign in to; empty on a server without the catalogue. */
+  services: string[];
+  /** Most connections one person can have. */
+  limit: number;
   /** False until the server has Google OAuth credentials ("Bald verfügbar"). */
   googleAvailable: boolean;
   /** False until the server has Microsoft OAuth credentials ("Bald verfügbar"). */
@@ -497,6 +504,8 @@ export async function fetchConnectors(account: SigningAccount): Promise<ChatConn
   const res = await request<Partial<ChatConnectorList> | null>(account, 'GET', '/api/chat/connectors');
   return {
     connectors: res?.connectors ?? [],
+    services: res?.services ?? [],
+    limit: res?.limit ?? 10,
     googleAvailable: Boolean(res?.googleAvailable),
     microsoftAvailable: Boolean(res?.microsoftAvailable),
   };
@@ -524,6 +533,26 @@ export function deleteConnector(account: SigningAccount, id: string): Promise<{ 
 export async function refreshConnector(account: SigningAccount, id: string): Promise<ChatConnector> {
   const res = await request<{ connector: ChatConnector }>(account, 'POST', `/api/chat/connectors/${enc(id)}/refresh`, {
     timeoutMs: 40_000,
+  });
+  return res.connector;
+}
+
+/** Sign-in page of a hosted MCP service: a catalogue id, or a server added by address. */
+export async function startMcpConnect(
+  account: SigningAccount, target: { service: string } | { name: string; url: string }, returnUrl: string,
+): Promise<string> {
+  const res = await request<{ url: string }>(account, 'POST', '/api/chat/connectors/mcp/start', {
+    json: { ...target, return: returnUrl },
+    timeoutMs: 60_000,
+  });
+  return res.url;
+}
+
+/** Finishes a sign-in with the code + state the service sent back to the app. */
+export async function completeMcpConnect(account: SigningAccount, input: { code: string; state: string }): Promise<ChatConnector> {
+  const res = await request<{ connector: ChatConnector }>(account, 'POST', '/api/chat/connectors/mcp/complete', {
+    json: input,
+    timeoutMs: 30_000,
   });
   return res.connector;
 }
