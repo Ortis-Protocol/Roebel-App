@@ -67,6 +67,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     return context.resolveRequest(context, 'crypto-browserify', platform);
   }
 
+  // Node-only worker pool in ox/tempo (reached through viem/chains). It is loaded with `import(id)`
+  // behind a Node check and never runs on a phone; since Metro 0.88 the constant is folded and resolved.
+  if (moduleName === 'node:worker_threads') {
+    return { type: 'empty' };
+  }
+
   // Exclude react-native-mmkv (all platforms)
   if (moduleName === 'react-native-mmkv' || moduleName.includes('react-native-mmkv')) {
     return { type: 'empty' };

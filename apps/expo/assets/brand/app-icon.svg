@@ -31,7 +31,8 @@
 </filter>
 <linearGradient id="paint0_linear_0_1" x1="55" y1="0" x2="55" y2="110" gradientUnits="userSpaceOnUse">
 <stop stop-color="#7DCFFF"/>
-<stop offset="1" stop-color="#D6ECFF"/>
+<stop offset="0.4" stop-color="#7DCFFF"/>
+<stop offset="1" stop-color="#B5E4FF"/>
 </linearGradient>
 </defs>
 </svg>
