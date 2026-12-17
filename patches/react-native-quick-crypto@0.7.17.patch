@@ -1,0 +1,26 @@
+diff --git a/android/CMakeLists.txt b/android/CMakeLists.txt
+index d87c920..5209753 100644
+--- a/android/CMakeLists.txt
++++ b/android/CMakeLists.txt
+@@ -4,7 +4,20 @@ cmake_minimum_required(VERSION 3.9.0)
+ set(PACKAGE_NAME "reactnativequickcrypto")
+ set(BUILD_DIR ${CMAKE_SOURCE_DIR}/build)
+ set(CMAKE_VERBOSE_MAKEFILE ON)
+-set(CMAKE_CXX_STANDARD 17)
++# React Native 0.89 headers (react/bridging) use C++20 concepts and std::span, and folly needs the
++# same flags React Native itself builds with (ReactAndroid/cmake-utils/folly-flags.cmake).
++set(CMAKE_CXX_STANDARD 20)
++set(CMAKE_CXX_STANDARD_REQUIRED ON)
++add_compile_options(
++  -DFOLLY_NO_CONFIG=1
++  -DFOLLY_HAVE_CLOCK_GETTIME=1
++  -DFOLLY_USE_LIBCPP=1
++  -DFOLLY_CFG_NO_COROUTINES=1
++  -DFOLLY_MOBILE=1
++  -DFOLLY_HAVE_RECVMMSG=1
++  -DFOLLY_HAVE_PTHREAD=1
++  -DFOLLY_HAVE_XSI_STRERROR_R=1
++)
+ 
+ # Define C++ library and add all sources
+ add_library(

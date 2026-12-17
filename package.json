@@ -21,7 +21,8 @@
     },
     "patchedDependencies": {
       "@xmtp/react-native-sdk@5.7.0": "patches/@xmtp__react-native-sdk@5.7.0.patch",
-      "expo-observe@59.0.3": "patches/expo-observe@59.0.3.patch"
+      "expo-observe@59.0.3": "patches/expo-observe@59.0.3.patch",
+      "react-native-quick-crypto@0.7.17": "patches/react-native-quick-crypto@0.7.17.patch"
     }
   },
   "devDependencies": {
