@@ -14,6 +14,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import Animated from 'react-native-reanimated';
+import { EVENT_SHARED_TRANSITION } from '@/lib/navigation/sharedTransition';
 import { useActiveAccount } from 'thirdweb/react';
 import { SvgXml } from 'react-native-svg';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -97,7 +99,8 @@ const OrganizerPhoneButton: React.FC<{ phone: string; color: string }> = ({ phon
 );
 
 export default function EventDetails() {
-  const { id, experienceId } = useLocalSearchParams<{ id: string; experienceId?: string }>();
+  // st: Android shared-element tag of the card that opened this page (HorizontalEventCard).
+  const { id, experienceId, st } = useLocalSearchParams<{ id: string; experienceId?: string; st?: string }>();
   const router = useRouter();
   const goBack = useGoBack();
   const { colors } = useTheme();
@@ -401,6 +404,11 @@ export default function EventDetails() {
                 <View style={[styles.flyerWrap, { width: flyerWidth, height: flyerHeight }]}>
                   {/* Landing spot of the rail cards' iOS zoom transition (HorizontalEventCard). */}
                   <Link.AppleZoomTarget>
+                  <Animated.View
+                    style={StyleSheet.absoluteFill}
+                    sharedTransitionTag={st || undefined}
+                    sharedTransitionStyle={st ? EVENT_SHARED_TRANSITION : undefined}
+                  >
                   <Pressable
                     onPress={() => setImageZoomVisible(true)}
                     disabled={!event.image_url}
@@ -425,6 +433,7 @@ export default function EventDetails() {
                     ) : null}
                     {event.is_cancelled && <EventCancelledScrim radius={FLYER_RADIUS} />}
                   </Pressable>
+                  </Animated.View>
                   </Link.AppleZoomTarget>
                   <InterestOrbs eventId={id as string} />
                 </View>

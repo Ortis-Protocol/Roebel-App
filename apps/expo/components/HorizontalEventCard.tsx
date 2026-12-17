@@ -1,7 +1,9 @@
 import { prefetchEventDetail, seedEventDetail } from '@/lib/queries/detailQueries';
-import React, { memo, useState } from 'react';
+import React, { memo, useId, useState } from 'react';
 import { Link } from 'expo-router';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { EVENT_SHARED_TRANSITION } from '@/lib/navigation/sharedTransition';
 import { Image } from 'expo-image';
 import { EventRecord } from '@/lib/types';
 import { currency, formatEventCardWhen, formatLocation } from '@/lib/utils';
@@ -32,7 +34,10 @@ type Props = {
  *
  * On iOS 18+ the poster zooms into the detail page's flyer
  * (Link.AppleZoom → Link.AppleZoomTarget in app/event/[id].tsx) and shrinks
- * back on dismiss; elsewhere it is a plain push.
+ * back on dismiss. On Android the poster is a Reanimated shared element
+ * (needs a native build with ENABLE_SHARED_ELEMENT_TRANSITIONS; a no-op
+ * before that). Its tag is unique per card instance, because the same event
+ * can sit in two rails, and travels to the detail page as the `st` param.
  */
 function HorizontalEventCard({ event, fullWidth = false }: Props) {
   const { colors } = useTheme();
@@ -44,9 +49,11 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
   // In full-width mode we size the image container to the picture's own
   // aspect ratio so it scales up without cropping. Default to A4 until loaded.
   const [aspectRatio, setAspectRatio] = useState(POSTER_ASPECT_RATIO);
+  const reactId = useId();
+  const sharedTag = Platform.OS === 'android' ? `event-poster-${event.id}-${reactId}` : undefined;
 
   return (
-    <Link href={{ pathname: '/event/[id]', params: { id: event.id } }} asChild onPress={() => seedEventDetail(event)}>
+    <Link href={{ pathname: '/event/[id]', params: sharedTag ? { id: event.id, st: sharedTag } : { id: event.id } }} asChild onPress={() => seedEventDetail(event)}>
       <Pressable
         onPressIn={() => prefetchEventDetail(event.id)}
         style={({ pressed }) => [
@@ -58,7 +65,9 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         accessibilityLabel={`Details für ${event.title} öffnen`}
       >
       <Link.AppleZoom>
-      <View
+      <Animated.View
+        sharedTransitionTag={sharedTag}
+        sharedTransitionStyle={sharedTag ? EVENT_SHARED_TRANSITION : undefined}
         style={[
           styles.poster,
           { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
@@ -85,7 +94,7 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         ) : null}
         {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
         {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
-      </View>
+      </Animated.View>
       </Link.AppleZoom>
 
       <View style={styles.caption}>

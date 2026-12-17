@@ -209,5 +209,10 @@
         "@stripe/stripe-react-native"
       ]
     }
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ENABLE_SHARED_ELEMENT_TRANSITIONS": true
+    }
   }
 }
