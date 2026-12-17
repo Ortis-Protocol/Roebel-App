@@ -5,7 +5,6 @@ import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { goToTab, tabForPath } from '@/lib/navigation/goToTab';
 import { startTabFor } from '@/lib/navigation/start-tab';
-import { ScreenTransitionBoundary } from '@/components/navigation/SharedTag';
 import { useAssistantUnreadWatcher } from '@/lib/chat/assistant-unread';
 
 /**
@@ -54,8 +53,6 @@ export default function TabsLayout() {
   return (
     <Tabs
       tabBar={() => null}
-      // Shared-element tags (event posters) count only on the visible tab.
-      screenLayout={({ children }) => <ScreenTransitionBoundary>{children}</ScreenTransitionBoundary>}
       backBehavior="none"
       screenOptions={{
         headerShown: false,

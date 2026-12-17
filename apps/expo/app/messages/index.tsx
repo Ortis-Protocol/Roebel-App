@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   View,
   Text,
-  FlatList,
   StyleSheet,
   Pressable,
   RefreshControl,
@@ -10,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -423,7 +423,7 @@ function MessagesInbox() {
           </View>
         </View>
       ) : (
-        <FlatList
+        <FlashList
           data={inboxRows}
           keyExtractor={(item) => item.key}
           renderItem={renderRow}

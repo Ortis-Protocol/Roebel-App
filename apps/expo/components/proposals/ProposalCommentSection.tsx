@@ -6,8 +6,9 @@ import {
   forwardRef,
   type RefObject,
 } from 'react';
-import { View, Text, Pressable, ActivityIndicator, Image, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, ScrollView, StyleSheet } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
+import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';

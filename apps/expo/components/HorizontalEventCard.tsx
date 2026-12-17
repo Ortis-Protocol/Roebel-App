@@ -1,12 +1,11 @@
-import { prefetchEventDetail } from '@/lib/queries/detailQueries';
-import { openEvent } from '@/lib/navigation/openDetail';
-import { SharedTag } from '@/components/navigation/SharedTag';
-import { eventPosterTag } from '@/lib/navigation/sharedTransitions';
-import EventPreviewLink, { EVENT_PREVIEW } from '@/components/events/EventPreviewLink';
-import React, { memo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-import { Image } from 'expo-image';
+import { prefetchEventDetail, seedEventDetail } from '@/lib/queries/detailQueries';
+import React, { memo, useId, useState } from 'react';
+import { Link } from 'expo-router';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { EVENT_SHARED_TRANSITION } from '@/lib/navigation/sharedTransition';
 import { imageFade } from '@/lib/image-fade';
+import { Image } from 'expo-image';
 import { EventRecord } from '@/lib/types';
 import { currency, formatEventCardWhen, formatLocation } from '@/lib/utils';
 import { useTheme } from '@/context/ThemeContext';
@@ -33,6 +32,13 @@ type Props = {
  * flyer tall and uncropped, then title, price · place, a relative "when"
  * line and the interest peek (avatar stack + count). No date badge, no
  * heart — interest is toggled on the detail page.
+ *
+ * On iOS 18+ the poster zooms into the detail page's flyer
+ * (Link.AppleZoom → Link.AppleZoomTarget in app/event/[id].tsx) and shrinks
+ * back on dismiss. On Android the poster is a Reanimated shared element
+ * (needs a native build with ENABLE_SHARED_ELEMENT_TRANSITIONS; a no-op
+ * before that). Its tag is unique per card instance, because the same event
+ * can sit in two rails, and travels to the detail page as the `st` param.
  */
 function HorizontalEventCard({ event, fullWidth = false }: Props) {
   const { colors } = useTheme();
@@ -44,11 +50,12 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
   // In full-width mode we size the image container to the picture's own
   // aspect ratio so it scales up without cropping. Default to A4 until loaded.
   const [aspectRatio, setAspectRatio] = useState(POSTER_ASPECT_RATIO);
+  const reactId = useId();
+  const sharedTag = Platform.OS === 'android' ? `event-poster-${event.id}-${reactId}` : undefined;
 
   return (
-    <EventPreviewLink event={event}>
+    <Link href={{ pathname: '/event/[id]', params: sharedTag ? { id: event.id, st: sharedTag } : { id: event.id } }} asChild onPress={() => seedEventDetail(event)}>
       <Pressable
-        onPress={EVENT_PREVIEW ? undefined : () => openEvent(event)}
         onPressIn={() => prefetchEventDetail(event.id)}
         style={({ pressed }) => [
           styles.card,
@@ -58,52 +65,55 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         accessibilityRole="button"
         accessibilityLabel={`Details für ${event.title} öffnen`}
       >
-        <SharedTag
-          tag={eventPosterTag(event.id)}
-          style={[
-            styles.poster,
-            { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
-          ]}
-        >
-          {event.image_url ? (
-            <Image
-              source={{ uri: transformedImageUrl(event.image_url, { width: 640 }) ?? undefined }}
-              style={styles.posterImage}
-              contentFit="cover"
-              cachePolicy="memory-disk"
-              recyclingKey={event.image_url ?? undefined}
-              transition={imageFade(150)}
-              accessibilityIgnoresInvertColors
-              onLoad={
-                fullWidth
-                  ? (e) => {
-                      const { width, height } = e.source;
-                      if (width && height) setAspectRatio(width / height);
-                    }
-                  : undefined
-              }
-            />
-          ) : null}
-          {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
-          {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
-        </SharedTag>
+      <Link.AppleZoom>
+      <Animated.View
+        sharedTransitionTag={sharedTag}
+        sharedTransitionStyle={sharedTag ? EVENT_SHARED_TRANSITION : undefined}
+        style={[
+          styles.poster,
+          { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
+        ]}
+      >
+        {event.image_url ? (
+          <Image
+            source={{ uri: transformedImageUrl(event.image_url, { width: 640 }) ?? undefined }}
+            style={styles.posterImage}
+            contentFit="cover"
+            cachePolicy="memory-disk"
+            recyclingKey={event.image_url ?? undefined}
+            transition={imageFade(150)}
+            accessibilityIgnoresInvertColors
+            onLoad={
+              fullWidth
+                ? (e) => {
+                    const { width, height } = e.source;
+                    if (width && height) setAspectRatio(width / height);
+                  }
+                : undefined
+            }
+          />
+        ) : null}
+        {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
+        {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
+      </Animated.View>
+      </Link.AppleZoom>
 
-        <View style={styles.caption}>
-          <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
-            {event.title}
-          </Text>
-          {priceAndPlace ? (
-            <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-              {priceAndPlace}
-            </Text>
-          ) : null}
+      <View style={styles.caption}>
+        <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+          {event.title}
+        </Text>
+        {priceAndPlace ? (
           <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-            {when}
+            {priceAndPlace}
           </Text>
-          <EventInterestPeek eventId={event.id} style={styles.peek} />
-        </View>
+        ) : null}
+        <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+          {when}
+        </Text>
+        <EventInterestPeek eventId={event.id} style={styles.peek} />
+      </View>
       </Pressable>
-    </EventPreviewLink>
+    </Link>
   );
 }
 

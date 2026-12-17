@@ -1,17 +1,20 @@
-// Entwicklermodus: "Sprachassistent testen" — Sprachgespräch mit Mecky über LiveKit (Voice Agent).
+// Sprachgespräch mit einem Chat-Agenten über LiveKit (Voice Agent). Without `botId` it is Mecky
+// (Entwicklermodus "Sprachassistent testen"); with one, the agent's persona and voice answer.
 // The token comes from POST /api/live/act { action: 'voice_token' }, authorised with the live session
 // of the test show (`testlauf`), so no new signed scope is needed. LiveKit itself is loaded lazily.
 // Look = chat kit (components/chat): chat tokens, SettingsHeader, Mecky figure, black pill CTA.
 import React, { useCallback, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import { useMicrophonePermissions } from 'expo-camera';
 import { useKeepAwake } from 'expo-keep-awake';
 import { SettingsHeader } from '@/components/chat/SettingsHeader';
 import { BlackPillButton } from '@/components/chat/BlackPillButton';
 import { chatFont, chatSize, chatType, useChatTokens } from '@/components/chat/tokens';
-import { VoiceFigure, VoiceStatusChip } from '@/components/voice/VoiceFigure';
+import { VoiceFigure, VoiceStatusChip, type VoiceAgent } from '@/components/voice/VoiceFigure';
+import type { BotAvatarSpec } from '@/lib/chat/types';
 import { hasLiveKitNative } from '@/lib/live-guest-support';
 import { fetchShow, liveActAs, liveErrorText } from '@/lib/live';
 import type { VoiceAgentStageProps } from '@/components/voice/VoiceAgentStage';
@@ -33,12 +36,30 @@ function loadStage(): React.ComponentType<VoiceAgentStageProps> | null {
 
 type Conn = { url: string; token: string };
 
+/** The agent's avatar spec, handed over from the chat as JSON. */
+function parseAvatar(raw: unknown): BotAvatarSpec | null {
+  if (typeof raw !== 'string' || !raw) return null;
+  try {
+    const v = JSON.parse(raw) as unknown;
+    return v && typeof v === 'object' ? (v as BotAvatarSpec) : null;
+  } catch {
+    return null;
+  }
+}
+
 function KeepAwake() {
   useKeepAwake('roebel-voice-agent');
   return null;
 }
 
 export default function DevVoiceScreen() {
+  const params = useLocalSearchParams<{ botId?: string; name?: string; avatar?: string }>();
+  const botId = typeof params.botId === 'string' && params.botId ? params.botId : null;
+  const agentName = typeof params.name === 'string' && params.name.trim() ? params.name.trim() : 'Mecky';
+  const [agent] = useState<VoiceAgent>(() => {
+    const avatar = parseAvatar(params.avatar);
+    return { name: agentName, characterId: avatar?.character ?? null, avatar: avatar ?? undefined };
+  });
   const t = useChatTokens();
   const insets = useSafeAreaInsets();
   const { height: winH } = useWindowDimensions();
@@ -64,7 +85,7 @@ export default function DevVoiceScreen() {
       const shown = await fetchShow(TEST_SHOW_SLUG);
       if (!shown) { setError('Die Test-Übertragung fehlt.'); return; }
       const r = await liveActAs<{ livekit_url: string; token: string }>(
-        account, shown.show.id, { action: 'voice_token' },
+        account, shown.show.id, botId ? { action: 'voice_token', bot_id: botId } : { action: 'voice_token' },
       );
       if (!r.ok) {
         setError(r.code === 'VOICE_UNAVAILABLE' || r.code === 'RATE_LIMITED' ? r.message : liveErrorText(r.code, r.message));
@@ -74,14 +95,14 @@ export default function DevVoiceScreen() {
     } finally {
       setBusy(false);
     }
-  }, [account, busy, micPerm, requestMicPerm]);
+  }, [account, busy, micPerm, requestMicPerm, botId]);
 
   const Stage = conn ? loadStage() : null;
   const blocked = !supported || !account;
 
   return (
     <View style={[styles.container, { backgroundColor: t.background }]}>
-      <SettingsHeader title="Mit Mecky sprechen" />
+      <SettingsHeader title={`Mit ${agentName} sprechen`} />
 
       {conn && Stage ? (
         <>
@@ -93,17 +114,18 @@ export default function DevVoiceScreen() {
             bottomInset={insets.bottom}
             onEnd={() => setConn(null)}
             onError={(m) => { setConn(null); setError(m); }}
+            agent={agent}
           />
         </>
       ) : (
         <View style={styles.flex}>
           <View style={styles.figure}>
-            <VoiceFigure state="idle" height={idleFigure} />
+            <VoiceFigure state="idle" height={idleFigure} agent={agent} />
           </View>
           <View style={styles.copy}>
             <Text style={[styles.title, { color: t.textPrimary }]}>Sprich einfach los</Text>
             <Text style={[chatType.secondary, styles.center, { color: t.textSecondary }]}>
-              Mecky hört zu, antwortet laut und schreibt mit. Ein Gespräch dauert höchstens 10 Minuten.
+              {agentName} hört zu, antwortet laut und schreibt mit. Ein Gespräch dauert höchstens 10 Minuten.
             </Text>
             {!supported && (
               <Text style={[chatType.caption, styles.center, { color: t.recordingRed }]}>
@@ -121,7 +143,7 @@ export default function DevVoiceScreen() {
           </View>
           <View style={styles.flex} />
           <View style={[styles.cta, { paddingBottom: insets.bottom + 12 }]}>
-            {error ? <View style={styles.chipGap} /> : <VoiceStatusChip state="idle" />}
+            {error ? <View style={styles.chipGap} /> : <VoiceStatusChip state="idle" name={agent.name} />}
             <BlackPillButton
               label="Gespräch starten"
               onPress={start}

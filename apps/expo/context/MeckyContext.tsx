@@ -13,9 +13,6 @@ import React, {
   useMemo,
 } from 'react';
 import { useActiveAccount } from 'thirdweb/react';
-import { disposeAnthropicChatService, getAnthropicChatService } from '@/lib/services/anthropic-chat';
-import { meckyToolDefinitions, executeMeckyTool } from '@/lib/tools/mecky-tools';
-import { getMeckySystemPrompt, STORY_INTERVIEW_SYSTEM } from '@/lib/prompts/mecky-system-prompt';
 import { useConsent } from '@/context/ConsentContext';
 import { Events, track } from '@/lib/analytics';
 import type { AnthropicMessage } from '@/lib/types/anthropic';
@@ -27,6 +24,17 @@ import {
   appendMessage,
 } from '@/lib/supabase-mecky-conversations';
 import { deriveTitle, rowToMeckyMessage, rowsToHistory } from '@/lib/mecky-conversation-helpers';
+
+// Loaded when the first message is sent, not at app start. This provider sits
+// in the root layout; the chat service, the tool set (about a thousand lines
+// of zod schemas plus every data fetcher Mecky can call) and the prompts are
+// only needed once somebody actually talks to Mecky.
+let chatServiceModule: typeof import('@/lib/services/anthropic-chat') | null = null;
+const chatService = () =>
+  (chatServiceModule ??= require('@/lib/services/anthropic-chat') as typeof import('@/lib/services/anthropic-chat'));
+const meckyTools = () => require('@/lib/tools/mecky-tools') as typeof import('@/lib/tools/mecky-tools');
+const meckyPrompts = () =>
+  require('@/lib/prompts/mecky-system-prompt') as typeof import('@/lib/prompts/mecky-system-prompt');
 
 interface MeckyContextValue {
   messages: MeckyMessage[];
@@ -71,7 +79,7 @@ export function MeckyProvider({ children }: { children: React.ReactNode }) {
 
   // Drop the cached client when consent is withdrawn so no stale config sticks.
   useEffect(() => {
-    if (!isEnabled) disposeAnthropicChatService();
+    if (!isEnabled) chatServiceModule?.disposeAnthropicChatService();
   }, [isEnabled]);
 
   const refreshConversations = useCallback(async () => {
@@ -178,14 +186,14 @@ export function MeckyProvider({ children }: { children: React.ReactNode }) {
 
       try {
         // Through the web proxy: the account authenticates with its chat session.
-        const service = getAnthropicChatService(
+        const service = chatService().getAnthropicChatService(
           true,
           account ? { address: account.address, signMessage: (args) => account.signMessage(args) } : null,
         );
         const systemPrompt =
           currentConversationKind === 'story'
-            ? STORY_INTERVIEW_SYSTEM
-            : getMeckySystemPrompt({
+            ? meckyPrompts().STORY_INTERVIEW_SYSTEM
+            : meckyPrompts().getMeckySystemPrompt({
                 walletAddress: account?.address,
                 userRole: undefined, // Could be enhanced with useUser() but keeping it simple
                 today: new Date().toISOString().split('T')[0],
@@ -196,7 +204,7 @@ export function MeckyProvider({ children }: { children: React.ReactNode }) {
         await service.streamMessage(
           [...historyRef.current],
           systemPrompt,
-          meckyToolDefinitions,
+          meckyTools().meckyToolDefinitions,
           {
             onTextDelta: (delta: string) => {
               finalText += delta;
@@ -274,7 +282,7 @@ export function MeckyProvider({ children }: { children: React.ReactNode }) {
               setIsStreaming(false);
             },
           },
-          executeMeckyTool
+          meckyTools().executeMeckyTool
         );
       } catch (error) {
         console.error('Mecky sendMessage error:', error);

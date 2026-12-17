@@ -4,8 +4,8 @@ import { isToolInputError } from "../errors";
 import { pickRecipient } from "../recipients";
 import type { HarnessContext } from "../types";
 import {
-  ACTION_TOOLS, actionsDeps, allowedImageHost, assertNoAddress, commentOnPost, createFeedPost, createListing,
-  createOrgEvent, emailFooter, listingFields, normalizeEventCategory, orderPair, pickManagedOrg, sendDirectMessage,
+  ACTION_TOOLS, actionsDeps, allowedImageHost, assertNoAddress, commentOnPost, contentPlace, createFeedPost, createListing,
+  createOrgEvent, emailFooter, listingFields, normalizeEventCategory, orderPair, orgEventStatus, pickManagedOrg, sendDirectMessage,
   sendEmail, submitEvent, validateEmailInput, validateEventDate, validateTime,
 } from "./actions";
 
@@ -171,4 +171,14 @@ test("submit_event / create_listing carry a generated image into the approval pr
     if (prev === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL; else process.env.NEXT_PUBLIC_SUPABASE_URL = prev;
     restore();
   }
+});
+
+test("published content carries the person's home town; org events outside Röbel go to review", () => {
+  assert.equal(contentPlace(ctx()), "13071124");
+  assert.equal(orgEventStatus(ctx()), "approved");
+  const waren = ctx({ contentAgs: "13071156" });
+  assert.equal(contentPlace(waren), "13071156");
+  assert.equal(orgEventStatus(waren), "pending");
+  assert.match(createFeedPost.summarize({ text: "Hallo" }, waren), /Heimatort/);
+  assert.match(createFeedPost.summarize({ text: "Hallo" }, ctx()), /Röbel-Feed/);
 });

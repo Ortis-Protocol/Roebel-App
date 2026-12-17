@@ -12,12 +12,12 @@ import {
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
-import { ScreenTransitionBoundary, SharedTag } from '@/components/navigation/SharedTag';
-import { eventPosterTag } from '@/lib/navigation/sharedTransitions';
 import { imageFade } from '@/lib/image-fade';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import { Link, useLocalSearchParams, useRouter, Stack } from 'expo-router';
+import Animated from 'react-native-reanimated';
+import { EVENT_SHARED_TRANSITION } from '@/lib/navigation/sharedTransition';
 import { useActiveAccount } from 'thirdweb/react';
 import { SvgXml } from 'react-native-svg';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -104,7 +104,8 @@ const OrganizerPhoneButton: React.FC<{ phone: string; color: string }> = ({ phon
 );
 
 export default function EventDetails() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // st: Android shared-element tag of the card that opened this page (HorizontalEventCard).
+  const { id, st } = useLocalSearchParams<{ id: string; st?: string }>();
   const router = useRouter();
   const goBack = useGoBack();
   const { colors } = useTheme();
@@ -358,7 +359,6 @@ export default function EventDetails() {
       event.organizer_name.trim().toLowerCase() !== publisherAccount?.name?.trim().toLowerCase());
 
   return (
-    <ScreenTransitionBoundary>
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <Stack.Screen options={{ headerShown: false }} />
       <CollapsingHeroScreen
@@ -412,7 +412,14 @@ export default function EventDetails() {
                   </View>
                 </View>
               ) : (
-                <SharedTag tag={eventPosterTag(id as string)} style={[styles.flyerWrap, { width: flyerWidth, height: flyerHeight }]}>
+                <View style={[styles.flyerWrap, { width: flyerWidth, height: flyerHeight }]}>
+                  {/* Landing spot of the rail cards' iOS zoom transition (HorizontalEventCard). */}
+                  <Link.AppleZoomTarget>
+                  <Animated.View
+                    style={StyleSheet.absoluteFill}
+                    sharedTransitionTag={st || undefined}
+                    sharedTransitionStyle={st ? EVENT_SHARED_TRANSITION : undefined}
+                  >
                   <Pressable
                     onPress={() => setImageZoomVisible(true)}
                     disabled={!event.image_url}
@@ -437,8 +444,10 @@ export default function EventDetails() {
                     ) : null}
                     {event.is_cancelled && <EventCancelledScrim radius={FLYER_RADIUS} />}
                   </Pressable>
+                  </Animated.View>
+                  </Link.AppleZoomTarget>
                   <InterestOrbs eventId={id as string} />
-                </SharedTag>
+                </View>
               )}
             </View>
           </View>
@@ -796,7 +805,6 @@ export default function EventDetails() {
         />
       )}
     </View>
-    </ScreenTransitionBoundary>
   );
 }
 

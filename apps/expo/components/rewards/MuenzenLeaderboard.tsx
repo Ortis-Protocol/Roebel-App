@@ -1,5 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, {
   Defs,
@@ -151,7 +152,7 @@ function PodiumColumn({ entry, place }: { entry?: LeaderboardEntry; place: 1 | 2
           {entry.name}
         </Text>
         <View style={[styles.amountRow, styles.podiumAmountRow]}>
-          <Image source={COIN_IMG} style={styles.coinIconSmall} resizeMode="contain" />
+          <Image source={COIN_IMG} style={styles.coinIconSmall} contentFit="contain" />
           <Text style={[styles.podiumAmount, { color: colors.textPrimary }]}>
             {fmtAmount(entry.amount)}
           </Text>
@@ -201,7 +202,7 @@ function LeaderboardRow({ entry }: { entry: LeaderboardEntry }) {
         </Text>
       </View>
       <View style={styles.amountRow}>
-        <Image source={COIN_IMG} style={styles.coinIconSmall} resizeMode="contain" />
+        <Image source={COIN_IMG} style={styles.coinIconSmall} contentFit="contain" />
         <Text style={[styles.rowAmount, { color: colors.textPrimary }]}>{fmtAmount(entry.amount)}</Text>
       </View>
     </View>

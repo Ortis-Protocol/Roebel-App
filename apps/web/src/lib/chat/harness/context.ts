@@ -8,7 +8,7 @@ import type { ChatPart } from "../types";
 import { CONTEXT_MEMORIES, memoriesForBot } from "./memory";
 import type { MemoryItem } from "./memory";
 import { personaSystemBlock } from "../persona/runtime";
-import { getTenant, resolvePlaceTenant } from "./tenants";
+import { getTenant, resolvePlaceTenant, contentAgsOf } from "./tenants";
 import { isPlaceAgentsEnabled } from "./place-flags";
 import type { HarnessContext, HarnessProfile, HarnessTurn, TenantConfig } from "./types";
 
@@ -209,6 +209,7 @@ export async function buildHarnessContext(input: {
     tenant: place?.tenant ?? getTenant(input.tenantId),
     councilEnabled: place?.councilEnabled ?? false,
     placeAgentsEnabled: place !== null,
+    contentAgs: contentAgsOf(input.placeAgs),
     wallet: input.wallet.toLowerCase(),
     profile,
     threadId: input.threadId,

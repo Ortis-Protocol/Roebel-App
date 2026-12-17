@@ -5,7 +5,8 @@
  * "Neu erzeugen" after it ran out. Never shows the account address.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import QRCode from 'react-native-qrcode-svg';

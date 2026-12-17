@@ -3,6 +3,7 @@
   "main": "./index.js",
   "version": "3.8.0",
   "scripts": {
+    "dev": "expo start --dev-client",
     "start": "expo start --dev-client",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
@@ -56,6 +57,7 @@
     "@roebel/card-design": "workspace:*",
     "@sentry/cli": "2.58.4",
     "@sentry/react-native": "~8.28.1",
+    "@shopify/flash-list": "2.3.3",
     "@shopify/react-native-skia": "2.14.0",
     "@stripe/stripe-react-native": "0.87.0",
     "@supabase/supabase-js": "^2.45.3",
@@ -211,6 +213,11 @@
       "exclude": [
         "@stripe/stripe-react-native"
       ]
+    }
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ENABLE_SHARED_ELEMENT_TRANSITIONS": true
     }
   }
 }

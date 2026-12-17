@@ -1,6 +1,17 @@
 import { Platform } from "react-native";
 import "react-native-get-random-values";
 
+// Release builds: drop console.log / debug / info. Each call otherwise
+// serialises its arguments and crosses into native logging, also in hot paths
+// like list rows and scroll handlers. console.warn and console.error stay:
+// ErrorBoundary and the crash diagnostics rely on them showing up in logcat.
+if (!__DEV__) {
+  const noop = () => {};
+  console.log = noop;
+  console.debug = noop;
+  console.info = noop;
+}
+
 // PWA: register the service worker (web production only — dev would cache
 // Metro's ever-changing bundles).
 // __SMOKE_TEST__: see scripts/web-smoke.mjs — SW cannot register under route interception.

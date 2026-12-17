@@ -340,6 +340,25 @@ serve(async (req: Request) => {
       if (error) console.error('Failed to detach flyers.created_by_wallet:', error.message);
     }
 
+    // 3c. Event-chat photos: the rows cascade with the user, the files in the
+    //     private bucket do not. Folder = <event_id>/<member_id>.
+    {
+      const { data: memberships, error } = await db
+        .from('event_chat_members')
+        .select('id, event_id')
+        .ilike('wallet', claimedWallet);
+      if (error) console.error('event_chat_members lookup failed:', error.message);
+      for (const m of memberships ?? []) {
+        const folder = `${m.event_id}/${m.id}`;
+        const { data: files } = await db.storage.from('event-chat').list(folder, { limit: 1000 });
+        if (!files?.length) continue;
+        const { error: rmErr } = await db.storage
+          .from('event-chat')
+          .remove(files.map((f: { name: string }) => `${folder}/${f.name}`));
+        if (rmErr) console.error('event-chat photo sweep failed:', rmErr.message);
+      }
+    }
+
     // 4. Delete the user row. CASCADE handles account_owners (incl. the
     //    personal account, which sole-owners → cascades to accounts itself),
     //    posts, post_likes, post_comments, proposal_comments,

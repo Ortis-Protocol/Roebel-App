@@ -12,6 +12,7 @@ import {
 import type { PolicyState } from "./policy";
 import { registerAllPacks } from "./packs/index";
 import { isToolInputError } from "./errors";
+import { withActionPlace } from "./tenants";
 import type { ApprovalPreview, HarnessContext, HarnessTool, SignRequest, ToolRegistry } from "./types";
 
 // Stored on globalThis so a pack that calls registerTool() at module load
@@ -192,7 +193,8 @@ async function requestApproval(
   if (risk === "money" && !signRequest) return { error: "Diese Zahlung kann gerade nicht vorbereitet werden." };
   const row = await insertAction({
     wallet: ctx.wallet, threadId: ctx.threadId, botId: ctx.botId, taskId: ctx.taskId,
-    tool: t.name, risk: t.risk, input, summary, status: "pending",
+    // The approval runs in a later request: the town has to travel with the action.
+    tool: t.name, risk: t.risk, input: withActionPlace(input, ctx.contentAgs), summary, status: "pending",
   });
   ctx.emitPart(buildApprovalPart({ actionId: row.id, tool: t.name, risk, summary, preview, signRequest }));
   return { status: "awaiting_approval", actionId: row.id, note: AWAITING_NOTE };

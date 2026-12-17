@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { CREDENTIAL_COPY, type CredentialKind } from '@/lib/credentials';
 import type { RegisterCard } from '@/lib/credreg/model';
@@ -75,7 +76,7 @@ function PictureFace({ card, width }: { card: RegisterCard; width: number }) {
   const height = cardHeightFor(width);
   const radius = cardRadiusFor(width);
   return card.imageUrl ? (
-    <Image source={{ uri: card.imageUrl }} style={[styles.image, { width, height, borderRadius: radius }]} resizeMode="cover" />
+    <Image source={{ uri: card.imageUrl }} style={[styles.image, { width, height, borderRadius: radius }]} contentFit="cover" />
   ) : (
     <DefaultCardFace card={card} width={width} />
   );
@@ -93,7 +94,7 @@ export default function CredentialCard({ kind, card, width, style, shadow = true
 
   if (!card || card.source === 'builtin' || builtin) {
     const k = (builtin ?? 'guest') as CredentialKind;
-    const art = <Image source={CREDENTIAL_ART[k]} style={[styles.image, { width, height, borderRadius: radius }]} resizeMode="cover" />;
+    const art = <Image source={CREDENTIAL_ART[k]} style={[styles.image, { width, height, borderRadius: radius }]} contentFit="cover" />;
     return (
       <View
         style={[{ width, height, borderRadius: radius }, shadow && softShadow(animate === 'tilt' ? 3 : 2, isDark), style]}

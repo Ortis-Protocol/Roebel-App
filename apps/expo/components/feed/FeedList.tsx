@@ -6,9 +6,9 @@ import {
   View,
   StyleSheet,
   RefreshControl,
-  ListViewToken,
 } from 'react-native';
 import Animated, { type SharedValue } from 'react-native-reanimated';
+import { FlashList } from '@shopify/flash-list';
 import { useFeedChromeScroll } from './useFeedChromeScroll';
 import { useTheme } from '@/context/ThemeContext';
 import { useFeed } from '@/hooks/useFeed';
@@ -120,6 +120,22 @@ type Props = {
 };
 
 const PROPOSAL_HERO_ID = '__proposal_hero';
+
+// Recycling list: a cell that scrolls off screen is handed to the next row of
+// the SAME type instead of being unmounted and rebuilt. Reanimated's wrapper
+// finds the native scroll view through FlashList's getScrollableNode(), so the
+// worklet scroll handler below keeps running on the UI thread.
+const AnimatedFeedList = Animated.createAnimatedComponent(FlashList<FeedItem>);
+
+// One recycle pool per row kind, so a text post never inherits the view tree
+// of a news rail. Event-experience posts render a different card than normal
+// posts and get their own pool.
+function feedItemType(item: FeedItem): string {
+  if (item.type === 'post' && (item.data as PostRecord).post_type === 'event_experience') {
+    return 'post_experience';
+  }
+  return item.type;
+}
 
 // Resolves the record a feed row actually acts on: repost rows act on the
 // quoted original, everything else acts on itself. Pure/side-effect-free so
@@ -298,7 +314,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
   }, [items, walletAddress, likedPostIds, repostedPostIds]);
 
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: { item: any }[] }) => {
       const nextVideoIds = new Set<string>();
       const impressionIds: string[] = [];
       viewableItems.forEach((item) => {
@@ -448,7 +464,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
         case 'alert':
           return (
             <View style={styles.moduleWrap}>
-              <FeedAlertCard alert={item.data} />
+              <FeedAlertCard key={item.id} alert={item.data} />
             </View>
           );
 
@@ -458,6 +474,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
             return (
               <View style={styles.moduleWrap}>
                 <FeedExperienceCard
+                key={item.id}
                   post={post}
                   isLiked={isLiked(post.id)}
                   displayLikeCount={getLikeCount(post.id, post.likes_count)}
@@ -490,6 +507,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           const post = item.data as PostRecord;
           return (
             <FeedMeckyCard
+                key={item.id}
               post={post}
               isLiked={isLiked(post.id)}
               displayLikeCount={getLikeCount(post.id, post.likes_count)}
@@ -506,6 +524,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           return (
             <View style={styles.moduleWrap}>
               <FeedSponsoredCard
+                key={item.id}
                 deal={item.data as BusinessDealWithBusiness}
                 isVisible={visibleDeals.current.has((item.data as BusinessDealWithBusiness).id)}
               />
@@ -515,42 +534,42 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
         case 'marketplace':
           return (
             <View style={styles.moduleWrap}>
-              <FeedMarketplaceCard listing={item.data as MarketplaceListingRecord} />
+              <FeedMarketplaceCard key={item.id} listing={item.data as MarketplaceListingRecord} />
             </View>
           );
 
         case 'event':
           return (
             <View style={styles.moduleWrap}>
-              <FeedEventCard event={item.data as EventRecord} />
+              <FeedEventCard key={item.id} event={item.data as EventRecord} />
             </View>
           );
 
         case 'news_section':
           return (
             <View style={styles.moduleWrap}>
-              <FeedNewsSection articles={item.data as NewsArticle[]} />
+              <FeedNewsSection key={item.id} articles={item.data as NewsArticle[]} />
             </View>
           );
 
         case 'cinema_section':
           return (
             <View style={styles.moduleWrap}>
-              <FeedCinemaSection movies={item.data as MovieRecord[]} />
+              <FeedCinemaSection key={item.id} movies={item.data as MovieRecord[]} />
             </View>
           );
 
         case 'restaurant_section':
           return (
             <View style={styles.moduleWrap}>
-              <FeedRestaurantSection restaurants={item.data as RestaurantRecord[]} />
+              <FeedRestaurantSection key={item.id} restaurants={item.data as RestaurantRecord[]} />
             </View>
           );
 
         case 'special_menu_section':
           return (
             <View style={styles.moduleWrapFullBleed}>
-              <FeedSpecialMenuSection menus={item.data as SpecialMenuWithItems[]} />
+              <FeedSpecialMenuSection key={item.id} menus={item.data as SpecialMenuWithItems[]} />
             </View>
           );
 
@@ -559,6 +578,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           return (
             <View style={styles.moduleWrap}>
               <GovernanceNudge
+                key={item.id}
                 proposalId={nudge.proposalId}
                 title={nudge.title}
                 forPercentage={nudge.forPercentage}
@@ -573,7 +593,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           const tip = item.data as MeckyTipData;
           return (
             <View style={styles.moduleWrap}>
-              <MeckyTip text={tip.text} actionLabel={tip.actionLabel} actionRoute={tip.actionRoute} />
+              <MeckyTip key={item.id} text={tip.text} actionLabel={tip.actionLabel} actionRoute={tip.actionRoute} />
             </View>
           );
         }
@@ -581,21 +601,21 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
         case 'audio_player':
           return (
             <View style={styles.moduleWrap}>
-              <FeedAudioPlayerCard data={item.data as AudioPlayerData} />
+              <FeedAudioPlayerCard key={item.id} data={item.data as AudioPlayerData} />
             </View>
           );
 
         case 'proposal':
           return (
             <View style={styles.moduleWrap}>
-              <FeedProposalCard proposal={item.data} />
+              <FeedProposalCard key={item.id} proposal={item.data} />
             </View>
           );
 
         case 'proposal_comment':
           return (
             <View style={styles.moduleWrap}>
-              <FeedProposalCommentCard comment={item.data} />
+              <FeedProposalCommentCard key={item.id} comment={item.data} />
             </View>
           );
 
@@ -604,6 +624,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           return (
             <View style={styles.moduleWrap}>
               <ForumThreadCard
+                key={item.id}
                 thread={forumThread}
                 myVote={forumMyVote('thread', forumThread.id)}
                 onVoted={(next) => setForumVoteLocal('thread', forumThread.id, next)}
@@ -616,6 +637,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           return (
             <View style={styles.moduleWrap}>
               <FeedBuergerratCard
+                key={item.id}
                 summary={item.data as BuergerratSummary}
                 onPress={onOpenUmfragen ?? (() => {})}
               />
@@ -701,11 +723,12 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
   const scrollHandler = useFeedChromeScroll({ headerTranslateY, headerHeight, chromeHidden });
 
   return (
-    <Animated.FlatList
+    <AnimatedFeedList
       data={displayData}
       keyExtractor={keyExtractor}
       renderItem={renderItem}
-      // Forces the (memoized) cells that FlatList currently has mounted to
+      getItemType={feedItemType}
+      // Forces the (memoized) cells that the list currently has mounted to
       // re-render when video visibility changes, since renderItem no longer
       // depends on visibleVideoIds directly (see visibleVideoIdsRef above).
       extraData={visibleVideoIds}
@@ -727,8 +750,6 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
       onViewableItemsChanged={onViewableItemsChanged}
       viewabilityConfig={viewabilityConfig.current}
       scrollIndicatorInsets={{ top: topPadding, bottom: bottomPadding }}
-      windowSize={7}
-      maxToRenderPerBatch={5}
       ListEmptyComponent={
         <FeedListEmpty
           isLoading={isLoading}

@@ -37,5 +37,6 @@ export function parseSendBody(body: Record<string, unknown>): SendMessageInput |
     if (typeof body.placeAgs !== "string" || !/^\d{8}$/.test(body.placeAgs)) return "Ungültiger Ort.";
     input.placeAgs = body.placeAgs;
   }
+  if (body.surface === "search") input.surface = "search";
   return input;
 }

@@ -12,10 +12,14 @@
  * read the public Supabase row.
  */
 import { keccak256 } from 'thirdweb/utils';
-import { hash5, SNARK_FIELD_SIZE } from 'maci-crypto';
 import * as SecureStore from '@/lib/storage/secureStorage';
 import type { Account } from 'thirdweb/wallets';
 import type { CitizenIdentity, CitizenPreimage, CommitmentEvidence } from './verification-types';
+
+// maci-crypto is loaded on first use: this module is imported by profile and
+// verification screens that mostly only read the stored preimage, and the
+// library builds its hash constants when it is first evaluated.
+const maciCrypto = () => require('maci-crypto') as typeof import('maci-crypto');
 import { passkeySessionOf } from './passkey/active';
 import { loadDerivedKeysRuntime } from './passkey/load-derived-keys';
 
@@ -61,12 +65,12 @@ export function germanDateToIso(input: string): string | null {
 /** Hash a UTF-8 string into a BabyJubjub field element (frozen encoding). */
 export function fieldFromString(s: string): bigint {
   const bytes = new TextEncoder().encode(s);
-  return BigInt(keccak256(bytes)) % SNARK_FIELD_SIZE;
+  return BigInt(keccak256(bytes)) % maciCrypto().SNARK_FIELD_SIZE;
 }
 
 /** Reduce a wallet signature (0x-hex) to a decimal field-element salt. */
 export function saltFromSignature(signature: string): string {
-  const reduced = BigInt(keccak256(signature as `0x${string}`)) % SNARK_FIELD_SIZE;
+  const reduced = BigInt(keccak256(signature as `0x${string}`)) % maciCrypto().SNARK_FIELD_SIZE;
   return reduced.toString();
 }
 
@@ -79,7 +83,7 @@ export function computeCommitment(preimage: CitizenPreimage): string {
     fieldFromString(preimage.address.trim().toLowerCase()),
     BigInt(preimage.salt),
   ];
-  return '0x' + hash5(elements).toString(16);
+  return '0x' + maciCrypto().hash5(elements).toString(16);
 }
 
 /**

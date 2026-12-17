@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   View,
   Modal,
-  Image,
   TextInput,
   TouchableOpacity,
   StyleSheet,
@@ -10,6 +9,7 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
@@ -68,7 +68,7 @@ export function FullScreenImagePreview({
               <Image
                 source={{ uri: imageUri }}
                 style={styles.image}
-                resizeMode="contain"
+                contentFit="contain"
               />
             </View>
 

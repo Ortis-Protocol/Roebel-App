@@ -8,7 +8,6 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
-  Image,
   Modal,
   KeyboardAvoidingView,
   Platform,
@@ -16,6 +15,7 @@ import {
   BackHandler,
 } from 'react-native';
 import type { TextInputInstance } from 'react-native';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

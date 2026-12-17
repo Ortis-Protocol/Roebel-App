@@ -658,18 +658,18 @@ export function ThreadView({
             <Feather name="chevron-left" size={26} color={t.icon} />
           </GlassCircleButton>
         )}
-        {thread ? (
-          <GlassPillHeader
-            avatars={bots.map((b) => b.avatar)}
-            names={bots.map((b) => b.name)}
-            title={title}
-            onPress={() => setBotSheetOpen(true)}
-            style={styles.pill}
-          />
-        ) : (
-          <View style={styles.flex} />
-        )}
-        <View style={styles.flex} />
+        {/* Equal-width buttons on both sides keep the pill centered. */}
+        <View style={styles.pillSlot}>
+          {thread ? (
+            <GlassPillHeader
+              avatars={bots.map((b) => b.avatar)}
+              names={bots.map((b) => b.name)}
+              title={title}
+              onPress={() => setBotSheetOpen(true)}
+              style={styles.pill}
+            />
+          ) : null}
+        </View>
         {headerRight ?? (
           <GlassCircleButton
             accessibilityLabel="Computer"
@@ -778,6 +778,10 @@ export function ThreadView({
           onClose={() => setBotSheetOpen(false)}
           bots={bots}
           threadId={threadId}
+          onCall={(bot) => {
+            setBotSheetOpen(false);
+            router.push({ pathname: '/settings/dev-voice', params: { botId: bot.id, name: bot.name, avatar: JSON.stringify(bot.avatar) } } as Href);
+          }}
           onSave={async (id, patch) => {
             await actions.updateBot(id, patch);
           }}
@@ -834,7 +838,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: chatSize.controlInset,
   },
-  pill: { marginLeft: 8, flexShrink: 1 },
+  pillSlot: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
+  pill: { flexShrink: 1 },
   bottomFade: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   bottom: { position: 'absolute', left: 0, right: 0 },
   scrollDown: { position: 'absolute', right: 30 },
