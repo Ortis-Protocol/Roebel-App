@@ -22,6 +22,7 @@ import BottomDrawer from '@/components/BottomDrawer';
 import PressableScale from '@/components/PressableScale';
 import { haptic, type HapticKind } from '@/lib/haptics';
 import { parseAmount } from '@/lib/amount-input';
+import { notify } from '@/lib/toast';
 
 const BALANCE = 1250;
 
@@ -45,6 +46,8 @@ export default function DevMotionScreen() {
         <NumberSection />
         <InputSection />
         <TraySection />
+        <KeyboardTraySection />
+        <ToastSection />
         <DrawerSection />
         <HapticsSection />
       </ScrollView>
@@ -335,6 +338,84 @@ function DoneStep({ amount }: { amount: string }) {
       </Text>
       <Button title="Fertig" variant="secondary" onPress={tray.dismiss} />
     </View>
+  );
+}
+
+// ─── Tray with keyboard ─────────────────────────────────────────────────────
+
+function KeyboardTraySection() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Section
+      title="Fenster mit Tastatur"
+      note="Das Fenster steigt bildgenau mit der Tastatur (react-native-keyboard-controller), auch im Android-Modal."
+    >
+      <Button title="Notiz schreiben" variant="secondary" onPress={() => setOpen(true)} />
+      <DynamicTray
+        visible={open}
+        onClose={() => setOpen(false)}
+        initialStep="note"
+        steps={{
+          note: { title: 'Notiz', render: () => <NoteStep /> },
+          saved: { title: 'Gespeichert', render: () => <SavedStep /> },
+        }}
+      />
+    </Section>
+  );
+}
+
+function NoteStep() {
+  const tray = useTray();
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  return (
+    <View style={styles.step}>
+      <Input
+        label="Notiz an die Bäckerei"
+        placeholder="z. B. Danke für die Brötchen!"
+        value={text}
+        onChangeText={(t) => {
+          setText(t);
+          if (error) setError(null);
+        }}
+        error={error}
+        autoFocus
+      />
+      <Button
+        title="Speichern"
+        onPress={() => (text.trim().length < 3 ? setError('Mindestens 3 Zeichen.') : tray.push('saved'))}
+      />
+    </View>
+  );
+}
+
+function SavedStep() {
+  const { colors } = useTheme();
+  const tray = useTray();
+  return (
+    <View style={[styles.step, styles.center]}>
+      <Text style={[styles.big, { color: colors.textPrimary }]}>Notiz gespeichert</Text>
+      <Button title="Fertig" variant="secondary" onPress={tray.dismiss} />
+    </View>
+  );
+}
+
+// ─── Toasts ─────────────────────────────────────────────────────────────────
+
+function ToastSection() {
+  const fake = (ok: boolean) =>
+    new Promise<void>((resolve, reject) => setTimeout(() => (ok ? resolve() : reject(new Error('x'))), 1500));
+  return (
+    <Section title="Hinweise (Toasts)" note="Stapeln sich oben, nach oben wischen schließt. Jede Art hat ihre Haptik.">
+      <View style={styles.wrap}>
+        <Button title="Nachricht" size="md" variant="secondary" fullWidth={false} haptic="none" onPress={() => notify.message('Adresse kopiert')} />
+        <Button title="Erfolg" size="md" variant="secondary" fullWidth={false} haptic="none" onPress={() => notify.success('Gesendet', { description: '25 Münzen an Bäckerei Müller' })} />
+        <Button title="Fehler" size="md" variant="secondary" fullWidth={false} haptic="none" onPress={() => notify.error('Nicht gesendet', { description: 'Bitte später erneut versuchen.' })} />
+        <Button title="Mit Aktion" size="md" variant="secondary" fullWidth={false} haptic="none" onPress={() => notify.message('Beitrag gelöscht', { action: { label: 'Rückgängig', onClick: () => notify.success('Wiederhergestellt') } })} />
+        <Button title="Laden → Erfolg" size="md" variant="secondary" fullWidth={false} haptic="none" onPress={() => notify.promise(fake(true), { loading: 'Wird gesendet …', success: 'Gesendet', error: 'Fehlgeschlagen' })} />
+        <Button title="Laden → Fehler" size="md" variant="secondary" fullWidth={false} haptic="none" onPress={() => notify.promise(fake(false), { loading: 'Wird gesendet …', success: 'Gesendet', error: 'Fehlgeschlagen' })} />
+      </View>
+    </Section>
   );
 }
 

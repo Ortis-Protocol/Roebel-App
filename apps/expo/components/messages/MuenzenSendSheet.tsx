@@ -1,19 +1,14 @@
-import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  Pressable,
-  TextInput,
-  StyleSheet,
-  ActivityIndicator,
-  Keyboard,
-  Platform,
-  Dimensions,
-} from 'react-native';
-import SheetModal from '@/components/ui/SheetModal';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet } from 'react-native';
+import { DynamicTray, TRAY_INNER_RADIUS, useTray } from '@/components/ui/DynamicTray';
+import { AmountInput } from '@/components/ui/AmountInput';
+import { Button, type ButtonStatus } from '@/components/ui/Button';
+import PressableScale from '@/components/PressableScale';
 import { useTheme } from '@/context/ThemeContext';
 import { useRoebelTaler } from '@/hooks/useRoebelTaler';
 import { parseTalerAmount } from '@/lib/roebel-taler';
+import { formatAmountDisplay, parseAmount } from '@/lib/amount-input';
+import { fontFamily } from '@/constants/theme';
 
 type Props = {
   visible: boolean;
@@ -26,11 +21,17 @@ type Props = {
 };
 
 const QUICK_AMOUNTS = ['1', '5', '10'];
+/** How long "Gesendet" stays on the button before the tray closes. */
+const SUCCESS_HOLD_MS = 700;
 
 /**
- * Bottom sheet for sending Röbel Münzen inside a chat. Reuses the exact
- * transfer mechanics of the wallet's Senden screen (gasless group-token
- * transfer), scoped to the chat peer.
+ * Sending Röbel Münzen inside a chat, as a two-step tray:
+ *   1. Betrag — own keypad (no system keyboard), quick amounts, the balance
+ *      as the limit (going over shakes and warns).
+ *   2. Bestätigen — who / how much, then the send button morphs
+ *      loading → "Gesendet" and the tray closes.
+ * The tray cannot be dismissed while the transfer runs. Transfer mechanics
+ * are the wallet's (gasless group-token transfer) via `onSend`.
  */
 export default function MuenzenSendSheet({
   visible,
@@ -39,223 +40,188 @@ export default function MuenzenSendSheet({
   title = 'Röbel Münzen senden',
   onSend,
 }: Props) {
-  const { colors } = useTheme();
-  const { groupBalance, groupBalanceRaw } = useRoebelTaler();
-  const [amount, setAmount] = useState('');
   const [busy, setBusy] = useState(false);
+
+  return (
+    <DynamicTray
+      visible={visible}
+      onClose={() => {
+        if (!busy) onClose();
+      }}
+      dismissible={!busy}
+      initialStep="amount"
+      steps={{
+        amount: { title, render: () => <AmountStep peerName={peerName} /> },
+        confirm: {
+          title: 'Bestätigen',
+          render: (p) => (
+            <ConfirmStep
+              amount={String(p.amount ?? '')}
+              peerName={peerName}
+              onSend={onSend}
+              onBusy={setBusy}
+            />
+          ),
+        },
+      }}
+    />
+  );
+}
+
+function AmountStep({ peerName }: { peerName: string }) {
+  const { colors } = useTheme();
+  const tray = useTray();
+  const { groupBalance } = useRoebelTaler();
+  const [raw, setRaw] = useState('');
+  const available = groupBalance.toLocaleString('de-DE', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  return (
+    <View style={styles.step}>
+      <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+        an {peerName}
+      </Text>
+      <AmountInput
+        value={raw}
+        onChangeValue={setRaw}
+        max={groupBalance}
+        unit="Münzen"
+        caption={`Verfügbar: ${available}`}
+        overMaxCaption="Nicht genug Röbel Münzen"
+        fontSize={48}
+      />
+      <View style={styles.quickRow}>
+        {QUICK_AMOUNTS.map((q) => {
+          const tooMuch = Number(q) > groupBalance;
+          return (
+            <PressableScale
+              key={q}
+              haptic="selection"
+              disabled={tooMuch}
+              onPress={() => setRaw(q)}
+              accessibilityRole="button"
+              accessibilityLabel={`${q} Münzen`}
+              style={[
+                styles.quickChip,
+                { backgroundColor: colors.surfaceSecondary, opacity: tooMuch ? 0.4 : 1 },
+              ]}
+            >
+              <Text style={[styles.quickChipText, { color: colors.textPrimary }]}>{q}</Text>
+            </PressableScale>
+          );
+        })}
+      </View>
+      <Button
+        title="Weiter"
+        disabled={parseAmount(raw) <= 0}
+        onPress={() => tray.push('confirm', { amount: raw.replace(/,$/, '') })}
+      />
+    </View>
+  );
+}
+
+function ConfirmStep({
+  amount,
+  peerName,
+  onSend,
+  onBusy,
+}: {
+  amount: string;
+  peerName: string;
+  onSend: Props['onSend'];
+  onBusy: (busy: boolean) => void;
+}) {
+  const { colors } = useTheme();
+  const tray = useTray();
+  const { groupBalanceRaw } = useRoebelTaler();
+  const [status, setStatus] = useState<ButtonStatus>('idle');
   const [error, setError] = useState<string | null>(null);
 
-  // Track the keyboard so the sheet rides above it (KeyboardAvoidingView is
-  // unreliable inside Android modals) and drops back down when it closes.
-  const [keyboardHeight, setKeyboardHeight] = useState(0);
-  useEffect(() => {
-    const showEvt = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
-    const hideEvt = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
-    const show = Keyboard.addListener(showEvt, (e) => {
-      // Same as the chat screen: height under-reports on Android edge-to-edge;
-      // derive the true overlap from the keyboard's absolute top edge.
-      const screenY = e.endCoordinates?.screenY;
-      const overlap =
-        typeof screenY === 'number'
-          ? Math.max(0, Dimensions.get('screen').height - screenY)
-          : e.endCoordinates?.height ?? 0;
-      setKeyboardHeight(overlap);
-    });
-    const hide = Keyboard.addListener(hideEvt, () => setKeyboardHeight(0));
-    return () => {
-      show.remove();
-      hide.remove();
-    };
-  }, []);
-
-  const reset = () => {
-    setAmount('');
-    setError(null);
-    setBusy(false);
-  };
-
-  const handleClose = () => {
-    if (busy) return;
-    reset();
-    onClose();
-  };
-
-  const handleSend = async () => {
+  const send = async () => {
     setError(null);
     let raw: bigint;
     try {
       raw = parseTalerAmount(amount);
     } catch {
       setError('Bitte einen gültigen Betrag eingeben');
+      setStatus('error');
       return;
     }
-    if (raw <= 0n) {
-      setError('Bitte einen Betrag eingeben');
+    if (raw <= 0n || raw > groupBalanceRaw) {
+      setError(raw <= 0n ? 'Bitte einen Betrag eingeben' : 'Nicht genug Röbel Münzen');
+      setStatus('error');
       return;
     }
-    if (raw > groupBalanceRaw) {
-      setError('Nicht genug Röbel Münzen');
-      return;
-    }
-    setBusy(true);
+    setStatus('loading');
+    onBusy(true);
     try {
-      await onSend(raw, Number(amount.replace(',', '.')));
-      reset();
-      onClose();
+      await onSend(raw, parseAmount(amount));
+      setStatus('success');
+      onBusy(false);
+      setTimeout(tray.dismiss, SUCCESS_HOLD_MS);
     } catch (err) {
       console.error('Münzen senden fehlgeschlagen:', err);
+      onBusy(false);
       setError('Senden fehlgeschlagen. Bitte erneut versuchen.');
-      setBusy(false);
+      setStatus('error');
     }
   };
 
   return (
-    <SheetModal visible={visible} onRequestClose={handleClose} onBackdropPress={handleClose} statusBarTranslucent={false}>
-      <View
-        style={[styles.sheetWrap, { paddingBottom: keyboardHeight }]}
-        pointerEvents="box-none"
-      >
-        <View style={[styles.sheet, { backgroundColor: colors.sheet, borderColor: colors.border }]}>
-          <View style={[styles.grabber, { backgroundColor: colors.border }]} />
-          <Text style={[styles.title, { color: colors.textPrimary }]}>{title}</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]} numberOfLines={1}>
-            an {peerName}
-          </Text>
-
-          <TextInput
-            style={[
-              styles.amountInput,
-              { backgroundColor: colors.surface, color: colors.textPrimary },
-            ]}
-            value={amount}
-            onChangeText={(t) => {
-              setAmount(t.replace(/[^0-9.,]/g, ''));
-              setError(null);
-            }}
-            placeholder="0,00"
-            placeholderTextColor={colors.textTertiary}
-            keyboardType="decimal-pad"
-            editable={!busy}
-            autoFocus
-          />
-
-          <View style={styles.quickRow}>
-            {QUICK_AMOUNTS.map((q) => (
-              <Pressable
-                key={q}
-                style={[styles.quickChip, { backgroundColor: colors.surfaceSecondary }]}
-                onPress={() => {
-                  setAmount(q);
-                  setError(null);
-                }}
-                disabled={busy}
-              >
-                <Text style={[styles.quickChipText, { color: colors.textPrimary }]}>{q}</Text>
-              </Pressable>
-            ))}
-            <Text style={[styles.balance, { color: colors.textTertiary }]}>
-              Verfügbar:{' '}
-              {groupBalance.toLocaleString('de-DE', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2,
-              })}
-            </Text>
-          </View>
-
-          {error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
-
-          <Pressable
-            style={[
-              styles.sendButton,
-              { backgroundColor: busy ? colors.disabled : colors.primary },
-            ]}
-            onPress={handleSend}
-            disabled={busy}
-          >
-            {busy ? (
-              <ActivityIndicator size="small" color={colors.onPrimary} />
-            ) : (
-              <Text style={[styles.sendButtonText, { color: colors.onPrimary }]}>Senden</Text>
-            )}
-          </Pressable>
-        </View>
+    <View style={styles.step}>
+      <View style={[styles.summary, { backgroundColor: colors.surface }]}>
+        <Row label="An" value={peerName} />
+        <Row label="Betrag" value={`${formatAmountDisplay(amount)} Münzen`} />
+        <Row label="Gebühr" value="Keine" />
       </View>
-    </SheetModal>
+      {error ? (
+        <Text style={[styles.error, { color: colors.error }]} accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+      <Button
+        title={status === 'error' ? 'Erneut senden' : 'Jetzt senden'}
+        loadingTitle="Wird gesendet …"
+        successTitle="Gesendet"
+        errorTitle="Erneut senden"
+        status={status}
+        haptic="medium"
+        onPress={status === 'success' ? undefined : send}
+      />
+    </View>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.row}>
+      <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{label}</Text>
+      <Text style={[styles.rowValue, { color: colors.textPrimary }]} numberOfLines={1}>
+        {value}
+      </Text>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  sheetWrap: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 28,
-  },
-  grabber: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: 14,
-  },
-  title: {
-    fontSize: 18,
-    fontFamily: 'MonaSansSemiCondensed-SemiBold',
-  },
-  subtitle: {
-    fontSize: 14,
-    fontFamily: 'MonaSans-Regular',
-    marginTop: 2,
-    marginBottom: 16,
-  },
-  amountInput: {
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 24,
-    fontFamily: 'MonaSans-SemiBold',
-    textAlign: 'center',
-  },
-  quickRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginTop: 12,
-  },
+  step: { gap: 16, paddingTop: 4 },
+  subtitle: { fontFamily: fontFamily.regular, fontSize: 14, textAlign: 'center', marginTop: -8 },
+  quickRow: { flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: -4 },
   quickChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 16,
-  },
-  quickChipText: {
-    fontSize: 14,
-    fontFamily: 'MonaSans-Medium',
-  },
-  balance: {
-    marginLeft: 'auto',
-    fontSize: 12,
-    fontFamily: 'MonaSans-Regular',
-  },
-  error: {
-    fontSize: 13,
-    fontFamily: 'MonaSans-Regular',
-    marginTop: 10,
-  },
-  sendButton: {
-    marginTop: 16,
-    borderRadius: 14,
-    paddingVertical: 14,
+    minWidth: 56,
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendButtonText: {
-    fontSize: 16,
-    fontFamily: 'MonaSans-SemiBold',
-  },
+  quickChipText: { fontFamily: fontFamily.semiBold, fontSize: 15 },
+  summary: { padding: 16, gap: 12, borderRadius: TRAY_INNER_RADIUS },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
+  rowLabel: { fontFamily: fontFamily.regular, fontSize: 15 },
+  rowValue: { fontFamily: fontFamily.semiBold, fontSize: 15, flexShrink: 1, textAlign: 'right' },
+  error: { fontFamily: fontFamily.medium, fontSize: 14, textAlign: 'center' },
 });
