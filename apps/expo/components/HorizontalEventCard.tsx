@@ -1,5 +1,6 @@
 import { prefetchEventDetail } from '@/lib/queries/detailQueries';
 import { openEvent } from '@/lib/navigation/openDetail';
+import EventPreviewLink, { EVENT_PREVIEW } from '@/components/events/EventPreviewLink';
 import React, { memo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
@@ -43,61 +44,63 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
   const [aspectRatio, setAspectRatio] = useState(POSTER_ASPECT_RATIO);
 
   return (
-    <Pressable
-      onPress={() => openEvent(event)}
-      onPressIn={() => prefetchEventDetail(event.id)}
-      style={({ pressed }) => [
-        styles.card,
-        fullWidth && styles.cardFullWidth,
-        pressed && styles.cardPressed,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={`Details für ${event.title} öffnen`}
-    >
-      <View
-        style={[
-          styles.poster,
-          { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
+    <EventPreviewLink event={event}>
+      <Pressable
+        onPress={EVENT_PREVIEW ? undefined : () => openEvent(event)}
+        onPressIn={() => prefetchEventDetail(event.id)}
+        style={({ pressed }) => [
+          styles.card,
+          fullWidth && styles.cardFullWidth,
+          pressed && styles.cardPressed,
         ]}
+        accessibilityRole="button"
+        accessibilityLabel={`Details für ${event.title} öffnen`}
       >
-        {event.image_url ? (
-          <Image
-            source={{ uri: transformedImageUrl(event.image_url, { width: 640 }) ?? undefined }}
-            style={styles.posterImage}
-            contentFit="cover"
-            cachePolicy="memory-disk"
-            recyclingKey={event.image_url ?? undefined}
-            transition={imageFade(150)}
-            accessibilityIgnoresInvertColors
-            onLoad={
-              fullWidth
-                ? (e) => {
-                    const { width, height } = e.source;
-                    if (width && height) setAspectRatio(width / height);
-                  }
-                : undefined
-            }
-          />
-        ) : null}
-        {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
-        {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
-      </View>
+        <View
+          style={[
+            styles.poster,
+            { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
+          ]}
+        >
+          {event.image_url ? (
+            <Image
+              source={{ uri: transformedImageUrl(event.image_url, { width: 640 }) ?? undefined }}
+              style={styles.posterImage}
+              contentFit="cover"
+              cachePolicy="memory-disk"
+              recyclingKey={event.image_url ?? undefined}
+              transition={imageFade(150)}
+              accessibilityIgnoresInvertColors
+              onLoad={
+                fullWidth
+                  ? (e) => {
+                      const { width, height } = e.source;
+                      if (width && height) setAspectRatio(width / height);
+                    }
+                  : undefined
+              }
+            />
+          ) : null}
+          {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
+          {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
+        </View>
 
-      <View style={styles.caption}>
-        <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
-          {event.title}
-        </Text>
-        {priceAndPlace ? (
-          <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-            {priceAndPlace}
+        <View style={styles.caption}>
+          <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
+            {event.title}
           </Text>
-        ) : null}
-        <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
-          {when}
-        </Text>
-        <EventInterestPeek eventId={event.id} style={styles.peek} />
-      </View>
-    </Pressable>
+          {priceAndPlace ? (
+            <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+              {priceAndPlace}
+            </Text>
+          ) : null}
+          <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>
+            {when}
+          </Text>
+          <EventInterestPeek eventId={event.id} style={styles.peek} />
+        </View>
+      </Pressable>
+    </EventPreviewLink>
   );
 }
 

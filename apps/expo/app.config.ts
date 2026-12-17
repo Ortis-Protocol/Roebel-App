@@ -326,6 +326,10 @@ const config: ExpoConfig = {
   ],
   ios: {
     bundleIdentifier: 'com.maxbrych.roebelonchain',
+    // Liquid Glass icon (iOS 26+): the system adds the glass highlights and the dark, clear and
+    // tinted looks itself. Older iOS versions get a flat rendering of the same layers. Edit in
+    // Apple's Icon Composer; the flower layer comes from assets/brand/app-icon.svg.
+    icon: './assets/brand/AppIcon.icon',
     // Team from the AASA file (apps/web/public/.well-known); @bacons/apple-targets signs the widget with it.
     appleTeamId: '88879TXSXK',
     googleServicesFile: process.env.GOOGLE_SERVICES_PLIST ?? './keys/GoogleService-Info.plist',

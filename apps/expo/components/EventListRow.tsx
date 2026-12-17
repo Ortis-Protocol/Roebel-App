@@ -1,5 +1,6 @@
 import { prefetchEventDetail } from '@/lib/queries/detailQueries';
 import { openEvent } from '@/lib/navigation/openDetail';
+import EventPreviewLink, { EVENT_PREVIEW } from '@/components/events/EventPreviewLink';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
@@ -92,102 +93,104 @@ export default function EventListRow({ event, showDate = true, showDivider = tru
       </View>
 
       <View style={styles.content}>
-        <Pressable
-          onPress={() => openEvent(event)}
-          onPressIn={() => prefetchEventDetail(event.id)}
-          style={({ pressed }) => pressed && styles.pressed}
-          accessibilityRole="button"
-          accessibilityLabel={`Details für ${event.title}${isCancelled ? ' (abgesagt)' : ''} öffnen`}
-        >
-          <View style={styles.cover}>
-            {event.image_url ? (
-              <Image
-                source={{ uri: event.image_url }}
-                style={[styles.coverImage, { backgroundColor: colors.cardPlaceholder }]}
-                contentFit="cover"
-                transition={imageFade(150)}
-                accessibilityIgnoresInvertColors
-              />
-            ) : (
-              <View style={[styles.coverImage, { backgroundColor: colors.cardPlaceholder }]} />
-            )}
-
-            {categoryMeta && (
-              <View style={[styles.badge, { backgroundColor: colors.background }]}>
+        <EventPreviewLink event={event}>
+          <Pressable
+            onPress={EVENT_PREVIEW ? undefined : () => openEvent(event)}
+            onPressIn={() => prefetchEventDetail(event.id)}
+            style={({ pressed }) => pressed && styles.pressed}
+            accessibilityRole="button"
+            accessibilityLabel={`Details für ${event.title}${isCancelled ? ' (abgesagt)' : ''} öffnen`}
+          >
+            <View style={styles.cover}>
+              {event.image_url ? (
                 <Image
-                  source={categoryMeta.image}
-                  style={styles.badgeIcon}
-                  contentFit="contain"
-                  transition={0}
+                  source={{ uri: event.image_url }}
+                  style={[styles.coverImage, { backgroundColor: colors.cardPlaceholder }]}
+                  contentFit="cover"
+                  transition={imageFade(150)}
+                  accessibilityIgnoresInvertColors
                 />
-                <Text style={[styles.badgeLabel, { color: colors.textPrimary }]} numberOfLines={1}>
-                  {categoryMeta.label}
+              ) : (
+                <View style={[styles.coverImage, { backgroundColor: colors.cardPlaceholder }]} />
+              )}
+
+              {categoryMeta && (
+                <View style={[styles.badge, { backgroundColor: colors.background }]}>
+                  <Image
+                    source={categoryMeta.image}
+                    style={styles.badgeIcon}
+                    contentFit="contain"
+                    transition={0}
+                  />
+                  <Text style={[styles.badgeLabel, { color: colors.textPrimary }]} numberOfLines={1}>
+                    {categoryMeta.label}
+                  </Text>
+                </View>
+              )}
+
+              {isCancelled && <EventCancelledScrim radius={12} compact />}
+            </View>
+
+            <View style={styles.hostRow}>
+              {hostAvatar ? (
+                <Image
+                  source={{ uri: hostAvatar }}
+                  style={[styles.hostAvatar, { backgroundColor: colors.cardPlaceholder }]}
+                  contentFit="cover"
+                  transition={imageFade(150)}
+                />
+              ) : (
+                <View style={[styles.hostAvatar, { backgroundColor: colors.surfaceSecondary }]} />
+              )}
+              <Text style={[styles.hostName, { color: colors.textSecondary }]} numberOfLines={1}>
+                {hostName}
+              </Text>
+            </View>
+
+            <View style={styles.titleRow}>
+              <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
+                {event.title}
+              </Text>
+              {/* Fixed to one title line so a one-liner hugs its text and the
+                  gap to the meta rows never depends on the heart's box. */}
+              <View style={styles.titleAction}>
+                <InterestButton eventId={event.id} iconOnly variant="feed" />
+              </View>
+            </View>
+
+            {startTime && (
+              <View style={styles.metaRow}>
+                <ClockIcon size={14} color={colors.textSecondary} />
+                <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {startTime} Uhr
+                  {endTime ? (
+                    <Text style={{ color: isDark ? END_TIME_ACCENT.dark : END_TIME_ACCENT.light }}>
+                      {`  ·  bis ${endTime} Uhr`}
+                    </Text>
+                  ) : null}
                 </Text>
               </View>
             )}
 
-            {isCancelled && <EventCancelledScrim radius={12} compact />}
-          </View>
-
-          <View style={styles.hostRow}>
-            {hostAvatar ? (
-              <Image
-                source={{ uri: hostAvatar }}
-                style={[styles.hostAvatar, { backgroundColor: colors.cardPlaceholder }]}
-                contentFit="cover"
-                transition={imageFade(150)}
-              />
-            ) : (
-              <View style={[styles.hostAvatar, { backgroundColor: colors.surfaceSecondary }]} />
+            {!!place && (
+              <View style={styles.metaRow}>
+                <LocationSmallIcon size={14} color={colors.textSecondary} />
+                <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {place}
+                </Text>
+              </View>
             )}
-            <Text style={[styles.hostName, { color: colors.textSecondary }]} numberOfLines={1}>
-              {hostName}
-            </Text>
-          </View>
 
-          <View style={styles.titleRow}>
-            <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
-              {event.title}
-            </Text>
-            {/* Fixed to one title line so a one-liner hugs its text and the
-                gap to the meta rows never depends on the heart's box. */}
-            <View style={styles.titleAction}>
-              <InterestButton eventId={event.id} iconOnly variant="feed" />
-            </View>
-          </View>
-
-          {startTime && (
-            <View style={styles.metaRow}>
-              <ClockIcon size={14} color={colors.textSecondary} />
-              <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
-                {startTime} Uhr
-                {endTime ? (
-                  <Text style={{ color: isDark ? END_TIME_ACCENT.dark : END_TIME_ACCENT.light }}>
-                    {`  ·  bis ${endTime} Uhr`}
-                  </Text>
-                ) : null}
-              </Text>
-            </View>
-          )}
-
-          {!!place && (
-            <View style={styles.metaRow}>
-              <LocationSmallIcon size={14} color={colors.textSecondary} />
-              <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
-                {place}
-              </Text>
-            </View>
-          )}
-
-          {event.ticket_price != null && (
-            <View style={styles.metaRow}>
-              <TicketSmallIcon size={14} color={colors.textSecondary} />
-              <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
-                {currency(event.ticket_price)}
-              </Text>
-            </View>
-          )}
-        </Pressable>
+            {event.ticket_price != null && (
+              <View style={styles.metaRow}>
+                <TicketSmallIcon size={14} color={colors.textSecondary} />
+                <Text style={[styles.metaText, { color: colors.textSecondary }]} numberOfLines={1}>
+                  {currency(event.ticket_price)}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        </EventPreviewLink>
       </View>
     </View>
 
