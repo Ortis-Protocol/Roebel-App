@@ -42,9 +42,8 @@ import React, {
 } from "react";
 import {
   Dimensions,
-  KeyboardAvoidingView,
+  Keyboard,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   View,
@@ -65,6 +64,7 @@ import {
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useReanimatedKeyboardAnimation } from "react-native-keyboard-controller";
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/context/ThemeContext";
 import { fontFamily } from "@/constants/theme";
@@ -186,6 +186,11 @@ export type DynamicTrayProps = {
   initialParams?: Record<string, unknown>;
   /** Hide the drag/close header chrome for a step-less, title-less tray. */
   hideHeader?: boolean;
+  /**
+   * false while something must not be interrupted (a transfer is running):
+   * no drag, no scrim tap, no Back, no close button. Default true.
+   */
+  dismissible?: boolean;
 };
 
 // ─── Tray ───────────────────────────────────────────────────────────────────
@@ -197,6 +202,7 @@ export function DynamicTray({
   initialStep,
   initialParams,
   hideHeader = false,
+  dismissible = true,
 }: DynamicTrayProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -254,6 +260,9 @@ export function DynamicTray({
 
   useEffect(() => {
     if (visible) {
+      // A keyboard left open by the screen behind (chat composer) would push
+      // the tray up; steps that need one focus their own field.
+      Keyboard.dismiss();
       if (measured.current) open();
       else pendingOpen.current = true;
       return undefined;
@@ -311,14 +320,16 @@ export function DynamicTray({
   );
 
   const onBack = useCallback(() => {
+    if (!dismissible) return;
     if (depth > 1) api.pop();
     else dismiss();
-  }, [api, depth, dismiss]);
+  }, [api, depth, dismiss, dismissible]);
 
   // ── Drag ──
   const pan = useMemo(
     () =>
       Gesture.Pan()
+        .enabled(dismissible)
         .activeOffsetY([-8, 8])
         .failOffsetX([-16, 16])
         .onUpdate((e) => {
@@ -357,16 +368,23 @@ export function DynamicTray({
             );
           }
         }),
-    [bottomGap, callOnClose, cardHeight, progress, stretch]
+    [bottomGap, callOnClose, cardHeight, progress, stretch, dismissible]
   );
 
+  // Keyboard: 0 → -keyboardHeight, frame-synced on the UI thread. The card
+  // rises so it sits EDGE_GAP above the keyboard (the keyboard already covers
+  // the safe-area part of the bottom gap).
+  const keyboard = useReanimatedKeyboardAnimation();
   const cardStyle = useAnimatedStyle(() => {
     const p = progress.get();
-    if (reducedMotion) return { opacity: p, transform: [{ translateY: 0 }] };
+    const kb = -keyboard.height.get();
+    const lift = kb > 0 ? Math.max(0, kb - (bottomGap - EDGE_GAP)) : 0;
+    if (reducedMotion)
+      return { opacity: p, transform: [{ translateY: -lift }] };
     const travel = cardHeight.get() + bottomGap + 24;
     return {
       opacity: 1,
-      transform: [{ translateY: (1 - p) * travel + stretch.get() }],
+      transform: [{ translateY: (1 - p) * travel + stretch.get() - lift }],
     };
   });
   const scrimStyle = useAnimatedStyle(() => ({ opacity: progress.get() }));
@@ -401,10 +419,7 @@ export function DynamicTray({
       onRequestClose={onBack}
     >
       <GestureHandlerRootView style={styles.root}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : "height"}
-          style={styles.overlay}
-        >
+        <View style={styles.overlay}>
           {!hasStage && (
             <Animated.View
               pointerEvents="none"
@@ -417,12 +432,10 @@ export function DynamicTray({
           )}
           <Pressable
             style={styles.fill}
-            onPress={dismiss}
+            onPress={dismissible ? dismiss : undefined}
             accessibilityLabel="Schließen"
           />
 
-          {/* KeyboardAvoidingView owns its own paddingBottom, so the safe-area
-              gap lives on this wrapper. */}
           <View
             style={[styles.cardSlot, { paddingBottom: bottomGap }]}
             pointerEvents="box-none"
@@ -444,6 +457,7 @@ export function DynamicTray({
                         {depth > 1 ? (
                           <HeaderButton
                             icon="chevron-back"
+                            disabled={!dismissible}
                             label="Zurück"
                             onPress={api.pop}
                             color={colors.textPrimary}
@@ -466,6 +480,7 @@ export function DynamicTray({
                     <View style={[styles.headerSide, styles.headerSideEnd]}>
                       <HeaderButton
                         icon="close"
+                        disabled={!dismissible}
                         label="Schließen"
                         onPress={dismiss}
                         color={colors.textPrimary}
@@ -495,7 +510,7 @@ export function DynamicTray({
               </Animated.View>
             </GestureDetector>
           </View>
-        </KeyboardAvoidingView>
+        </View>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -507,9 +522,11 @@ function HeaderButton({
   onPress,
   color,
   bg,
+  disabled = false,
 }: {
   icon: React.ComponentProps<typeof Ionicons>["name"];
   label: string;
+  disabled?: boolean;
   onPress: () => void;
   color: string;
   bg: string;
@@ -520,7 +537,12 @@ function HeaderButton({
       hitSlop={6}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={[styles.headerButton, { backgroundColor: bg }]}
+      disabled={disabled}
+      accessibilityState={{ disabled }}
+      style={[
+        styles.headerButton,
+        { backgroundColor: bg, opacity: disabled ? 0.4 : 1 },
+      ]}
     >
       <Ionicons name={icon} size={18} color={color} />
     </Pressable>

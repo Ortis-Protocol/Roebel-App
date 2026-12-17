@@ -54,6 +54,12 @@ const R8_KEEP_RULES = [
   '-keep class com.rnmapbox.rnmbx.** { *; }',
   '-keep class com.mapbox.** { *; }',
   '-dontwarn com.mapbox.**',
+  // react-native-keyboard-controller reads private React Native fields by reflection
+  // (ReactEditText listeners, scroll view scrollEnabled, the status bar module).
+  '-keep class com.reactnativekeyboardcontroller.** { *; }',
+  '-keepclassmembers class com.facebook.react.views.textinput.ReactEditText { *** mListeners; }',
+  '-keepclassmembers class com.facebook.react.views.scroll.** { *** mScrollEnabled; }',
+  '-keep class com.facebook.react.modules.statusbar.StatusBarModule { *; }',
 ].join('\n');
 
 const config: ExpoConfig = {

@@ -5,10 +5,13 @@
  */
 
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { StyleSheet } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import Snackbar from './Snackbar';
+import { Ionicons } from '@expo/vector-icons';
+import PressableScale from '@/components/PressableScale';
+import { AnimatedIconSwap, AnimatedLabel } from '@/components/ui/Swap';
 import { useTheme } from '@/context/ThemeContext';
+import { notify } from '@/lib/toast';
 
 interface CopyLinkButtonProps {
   requestId: number;
@@ -17,7 +20,6 @@ interface CopyLinkButtonProps {
 
 export default function CopyLinkButton({ requestId, nftType }: CopyLinkButtonProps) {
   const [copied, setCopied] = useState(false);
-  const [showSnackbar, setShowSnackbar] = useState(false);
   const { colors } = useTheme();
 
   const handleCopy = async () => {
@@ -25,7 +27,7 @@ export default function CopyLinkButton({ requestId, nftType }: CopyLinkButtonPro
 
     await Clipboard.setStringAsync(url);
     setCopied(true);
-    setShowSnackbar(true);
+    notify.success('Link in Zwischenablage kopiert', { duration: 2000 });
 
     // Reset after 2 seconds
     setTimeout(() => {
@@ -34,23 +36,19 @@ export default function CopyLinkButton({ requestId, nftType }: CopyLinkButtonPro
   };
 
   return (
-    <>
-      <Pressable
-        style={[styles.button, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
-        onPress={handleCopy}
-        android_ripple={{ color: colors.border }}
-      >
-        <Text style={styles.icon}>{copied ? '✓' : '🔗'}</Text>
-        <Text style={[styles.text, { color: colors.textPrimary }]}>{copied ? 'Kopiert!' : 'Link kopieren'}</Text>
-      </Pressable>
-
-      <Snackbar
-        visible={showSnackbar}
-        message="Link in Zwischenablage kopiert"
-        onDismiss={() => setShowSnackbar(false)}
-        duration={2000}
-      />
-    </>
+    <PressableScale
+      style={[styles.button, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+      onPress={handleCopy}
+      accessibilityRole="button"
+      accessibilityLabel={copied ? 'Kopiert' : 'Link kopieren'}
+    >
+      <AnimatedIconSwap state={copied ? 'done' : 'copy'}>
+        <Ionicons name={copied ? 'checkmark' : 'link-outline'} size={18} color={colors.textPrimary} />
+      </AnimatedIconSwap>
+      <AnimatedLabel style={[styles.text, { color: colors.textPrimary }]}>
+        {copied ? 'Kopiert!' : 'Link kopieren'}
+      </AnimatedLabel>
+    </PressableScale>
   );
 }
 
@@ -65,9 +63,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     gap: 10,
     marginTop: 12,
-  },
-  icon: {
-    fontSize: 18,
   },
   text: {
     fontSize: 15,

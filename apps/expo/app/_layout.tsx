@@ -3,6 +3,8 @@ import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider, useP
 import * as Linking from 'expo-linking';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
+import { loadSharedTransitionsFlag } from '@/lib/navigation/sharedTransitions';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { queryClient, persistOptions } from '@/lib/query-client';
 import {
@@ -66,6 +68,9 @@ import PasskeyRecoveryWatch from '@/components/passkey/PasskeyRecoveryWatch';
 import PhraseReentryWatch from '@/components/passkey/PhraseReentryWatch';
 import WidgetSyncer from '@/components/WidgetSyncer';
 import { SheetStageProvider, SheetStageView } from '@/components/ui/SheetStage';
+
+// Remote kill switch for shared-element transitions (cached; see the module).
+loadSharedTransitionsFlag();
 // DISABLED — debug-log FAB kept for later (also re-enable the capture in index.js):
 // import DebugLogOverlay from '@/components/DebugLogOverlay';
 
@@ -457,6 +462,8 @@ function Layout() {
     <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
     <ErrorBoundary>
       <GestureHandlerRootView style={{ flex: 1 }}>
+        {/* Frame-synced keyboard tracking (trays, chat composers) on iOS and Android. */}
+        <KeyboardProvider preserveEdgeToEdge>
         <SheetStageProvider>
         <SafeAreaProvider>
           <ThemeProvider>
@@ -530,6 +537,7 @@ function Layout() {
           </ThemeProvider>
         </SafeAreaProvider>
         </SheetStageProvider>
+        </KeyboardProvider>
         {!splashDone && <AnimatedSplash onFinish={handleSplashFinish} />}
       </GestureHandlerRootView>
     </ErrorBoundary>
