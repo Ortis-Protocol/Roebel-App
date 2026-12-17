@@ -326,7 +326,7 @@ export function useChatBootstrap() {
 }
 
 /** One thread: messages, paging, send with optimistic bubble + streamed replies, reactions, options. */
-export function useThread(threadId: string) {
+export function useThread(threadId: string, surface?: SendMessageBody['surface']) {
   const { account, store, storeRef, dispatch, aborters, uploadCache, lastInputs } = useChatContext();
   const state = store.threads[threadId] ?? initialThreadState;
   const thread = store.data?.threads.find((t) => t.id === threadId) ?? null;
@@ -411,6 +411,7 @@ export function useThread(threadId: string) {
       }
       let body: SendMessageBody = imageUrls.length ? { ...draft, imageUrls } : draft;
       body = { ...body, partTypes: CLIENT_PART_TYPES };
+      if (surface) body = { ...body, surface };
       if (activeAccountIdRef.current) body = { ...body, activeAccountId: activeAccountIdRef.current };
       // Calendar bots get the next 7 days of the device calendar when read access is granted.
       if (isCalendarThread(storeRef.current.data?.threads.find((t) => t.id === threadId))) {
@@ -439,7 +440,7 @@ export function useThread(threadId: string) {
         if (aborters.current.get(threadId) === controller) aborters.current.delete(threadId);
       }
     },
-    [account, threadId, current, local, dispatch, aborters, uploadCache, lastInputs, storeRef],
+    [account, threadId, surface, current, local, dispatch, aborters, uploadCache, lastInputs, storeRef],
   );
 
   const send = useCallback((input: SendInput) => runSend(input), [runSend]);

@@ -56,6 +56,8 @@ export interface SendMessageBody {
   activeAccountId?: string;
   /** Heimatort AGS: the server answers as that place's assistant (behind place_agents_enabled). */
   placeAgs?: string;
+  /** 'search' = sent from the Suche section (the server may answer it with another model). */
+  surface?: 'search';
 }
 
 export interface ChatFile {

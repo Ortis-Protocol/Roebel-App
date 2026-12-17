@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -97,6 +96,8 @@ export type ThreadViewProps = {
   headerRight?: React.ReactNode;
   /** Height of the bottom bar under the composer (Suche). Without it the composer sits at the screen edge. */
   bottomBar?: number;
+  /** Set by the Suche section; sent along with every message. */
+  surface?: 'search';
 };
 
 /**
@@ -110,6 +111,7 @@ export function ThreadView({
   headerLeft,
   headerRight,
   bottomBar,
+  surface,
 }: ThreadViewProps) {
   const t = useChatTokens();
   const router = useRouter();
@@ -118,7 +120,7 @@ export function ThreadView({
   const { openMenu: openSheetMenu } = useChatSheets();
   const { images, setImages, pickImage, takePhoto, askOpenSettings } = useComposerMedia();
   const boot = useChatBootstrap();
-  const th = useThread(threadId);
+  const th = useThread(threadId, surface);
   const actions = useChatActions();
   const thread = th.thread;
   const bots: ChatBot[] = useMemo(() => thread?.bots ?? [], [thread]);

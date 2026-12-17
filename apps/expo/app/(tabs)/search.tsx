@@ -170,6 +170,7 @@ function Assistant() {
           starter={starter}
           onStarterConsumed={consumeStarter}
           bottomBar={bottomBar}
+          surface="search"
           headerLeft={history}
           headerRight={
             <GlassCircleButton accessibilityLabel="Neuer Chat" onPress={() => openThread(null)}>
