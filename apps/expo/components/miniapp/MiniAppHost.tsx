@@ -1290,7 +1290,7 @@ export default function MiniAppHost({ app, visible, onClose }: Props) {
         style={[styles.container, Platform.OS === 'ios' && { paddingTop: insets.top }]}
         edges={Platform.OS === 'ios' ? [] : ['top']}
       >
-        <StatusBar barStyle="light-content" backgroundColor={CHROME_BG} />
+        <StatusBar barStyle="light-content" />
 
         {/* Host chrome: ✕ — icon + name — share */}
         <View style={styles.header}>

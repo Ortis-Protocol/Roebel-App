@@ -14,6 +14,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { Ionicons } from '@expo/vector-icons';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/context/ThemeContext';
@@ -158,7 +159,7 @@ function RentalDetail({ rental }: { rental: VacationRental }) {
                   style={{ width, height: galleryHeight }}
                   contentFit="cover"
                   cachePolicy="memory-disk"
-                  transition={index === 0 ? 0 : 150}
+                  transition={index === 0 ? 0 : imageFade(150)}
                 />
               </Pressable>
             )}

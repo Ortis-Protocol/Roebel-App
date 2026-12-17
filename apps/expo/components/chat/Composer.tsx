@@ -9,6 +9,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import type { TextInputInstance, ViewInstance } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
@@ -98,8 +99,8 @@ export function Composer({
   const [focused, setFocused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuBottom, setMenuBottom] = useState(24);
-  const rowRef = useRef<View>(null);
-  const inputRef = useRef<TextInput>(null);
+  const rowRef = useRef<ViewInstance>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   const mentionQuery = useMemo(() => {
     const m = MENTION_RE.exec(text);

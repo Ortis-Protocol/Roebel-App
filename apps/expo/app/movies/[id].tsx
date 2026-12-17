@@ -9,6 +9,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, Stack } from 'expo-router';
@@ -209,7 +210,7 @@ export default function MovieDetailScreen() {
                       style={StyleSheet.absoluteFill}
                       contentFit="cover"
                       cachePolicy="memory-disk"
-                      transition={200}
+                      transition={imageFade(200)}
                       priority="high"
                       accessibilityIgnoresInvertColors
                       onLoad={(e) => {

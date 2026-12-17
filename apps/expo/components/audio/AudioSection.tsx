@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { Ionicons } from '@expo/vector-icons';
@@ -42,7 +43,7 @@ function AudioCard({ show }: { show: AudioShowWithEpisodes }) {
             style={StyleSheet.absoluteFill}
             contentFit="cover"
             cachePolicy="memory-disk"
-            transition={150}
+            transition={imageFade(150)}
           />
         ) : (
           <Ionicons name="headset" size={40} color="rgba(255,255,255,0.7)" />

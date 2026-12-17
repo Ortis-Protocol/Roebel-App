@@ -5,6 +5,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 
 import PressableScale from '@/components/PressableScale';
 import { LocationIcon } from '@/components/Icons';
@@ -46,7 +47,7 @@ export default function PlaceListRow({ item, onPress, trailing }: Props) {
           source={{ uri: imageUrl }}
           style={[styles.image, { backgroundColor: colors.surfaceSecondary }]}
           contentFit="cover"
-          transition={120}
+          transition={imageFade(120)}
         />
       ) : (
         <View style={[styles.image, styles.placeholder, { backgroundColor: colors.surfaceSecondary }]}>

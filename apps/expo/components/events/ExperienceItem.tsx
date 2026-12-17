@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, RefObject } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, Linking, ScrollView, findNodeHandle } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,7 +16,7 @@ type Props = {
   isOwner: boolean;
   onDelete?: (experience: EventExperience) => void;
   isHighlighted?: boolean;
-  scrollViewRef?: RefObject<ScrollView | null>;
+  scrollViewRef?: RefObject<ScrollViewInstance | null>;
   liked?: boolean;
   likesCount?: number;
   /** Omitted when the viewer is signed out or the experience has no feed mirror. */
@@ -36,7 +37,7 @@ export default function ExperienceItem({
   const [menuVisible, setMenuVisible] = useState(false);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
   const [showHighlight, setShowHighlight] = useState(false);
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewInstance>(null);
 
   useEffect(() => {
     if (!isHighlighted) return;

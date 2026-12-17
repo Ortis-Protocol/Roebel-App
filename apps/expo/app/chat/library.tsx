@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
@@ -222,7 +223,7 @@ export default function ChatLibraryScreen() {
                         contentFit="cover"
                         cachePolicy="memory-disk"
                         recyclingKey={f.id}
-                        transition={120}
+                        transition={imageFade(120)}
                       />
                     ) : null}
                   </Pressable>

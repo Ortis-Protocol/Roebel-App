@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo } from 'react';
-import { usePathname, useRouter } from 'expo-router';
+import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider, usePathname, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -34,19 +34,20 @@ import { NotificationsProvider } from '@/context/NotificationsContext';
 import { MessagingProvider } from '@/context/MessagingContext';
 import { XmtpProvider } from '@/context/XmtpContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
-import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } from '@react-navigation/native';
 import { MeckyProvider } from '@/context/MeckyContext';
 import { RewardsProvider } from '@/context/RewardsContext';
 import { RewardCelebrationProvider } from '@/context/RewardCelebrationContext';
 import { RoebelTalerProvider } from '@/context/RoebelTalerProvider';
 import { MaciProvider } from '@/context/MaciContext';
 import { useDeferredTaskTriggers } from '@/hooks/useDeferredTaskTriggers';
-import { StatusBar, View, StyleSheet, Text, Platform, InteractionManager } from 'react-native';
+import { StatusBar, View, StyleSheet, Text, Platform } from 'react-native';
 import '@/lib/patch-text';
+import { runWhenIdle } from '@/lib/run-when-idle';
 import useAppFonts from '@/hooks/useFonts';
 import * as SplashScreen from 'expo-splash-screen';
 import { ObserveRoot, useObserve } from 'expo-observe';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import ScreenErrorFallback from '@/components/ScreenErrorFallback';
 import { ThirdwebProvider } from 'thirdweb/react';
 import { useScreenTracking } from '@/hooks/useAnalytics';
 import { WalletBootProvider } from '@/context/WalletBootContext';
@@ -152,7 +153,7 @@ function NotificationHandler() {
 // — see `Layout()` below) so only the FIRST instance whose effect actually
 // runs schedules the network call; every later instance is a no-op. Without
 // this, an ordinary cold start double-fires the check: the `!fontsLoaded`
-// instance's `runAfterInteractions` callback typically fires within a frame
+// instance's idle callback typically fires within a frame
 // (nothing else registers an interaction handle that early), well before
 // fonts finish loading and `ThemedLayout` mounts its own fresh instance.
 // Checked-and-spent INSIDE the effect (not during render) so it's only
@@ -164,7 +165,7 @@ let hasScheduledUpdateCheck = false;
  * Checks for and applies OTA updates (native only). This used to run at
  * module scope — network on the JS critical path, with `Updates.reloadAsync()`
  * able to restart the app mid-boot. Now it waits until the first screen has
- * mounted and interactions have settled (`InteractionManager`), so the check
+ * mounted and the JS thread is idle (`runWhenIdle`), so the check
  * still runs — and still applies + reloads — on every launch, just off the
  * cold-start path. Runs once per app process (see `hasScheduledUpdateCheck`
  * above — this component can mount more than once per process across
@@ -178,7 +179,7 @@ function DeferredUpdateCheck() {
     if (hasScheduledUpdateCheck) return undefined;
     hasScheduledUpdateCheck = true;
 
-    const task = InteractionManager.runAfterInteractions(() => {
+    const task = runWhenIdle(() => {
       const Updates = require('expo-updates');
       Updates.checkForUpdateAsync()
         .then((update: any) => {
@@ -301,6 +302,7 @@ function ThemedLayout() {
         {/* contentStyle: without it every screen card sits on React Navigation's default light
             grey (#F2F2F2), which flashed through the fade in dim/dark mode. */}
         <TransitionStack
+          unstable_screenErrorBoundary={ScreenErrorFallback}
           screenOptions={{
             headerShown: false,
             animation: 'fade',
@@ -385,8 +387,6 @@ function ThemedLayout() {
       <PhraseReentryWatch />
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={colors.background}
-        translucent={false}
       />
     </>
   );

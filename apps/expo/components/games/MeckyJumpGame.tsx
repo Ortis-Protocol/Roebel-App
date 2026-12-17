@@ -14,6 +14,7 @@ import Animated, {
   withSpring,
   Easing,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -49,7 +50,7 @@ const HIGH_SCORE_KEY = '@mecky_jump_high_score';
 
 type PlatformViewProps = {
   platform: Platform;
-  cameraY: Animated.SharedValue<number>;
+  cameraY: SharedValue<number>;
 };
 
 function PlatformView({ platform, cameraY }: PlatformViewProps) {

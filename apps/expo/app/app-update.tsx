@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
@@ -71,7 +72,7 @@ export default function AppUpdateModalScreen() {
             style={[styles.heroImage, { aspectRatio: imageAspect, backgroundColor: colors.surface }]}
             contentFit="cover"
             cachePolicy="memory-disk"
-            transition={150}
+            transition={imageFade(150)}
             onLoad={(e) => {
               const { width, height } = e.source;
               if (width && height) setImageAspect(Math.max(width / height, 0.75));

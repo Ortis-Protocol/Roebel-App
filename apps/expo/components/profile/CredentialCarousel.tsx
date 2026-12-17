@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, View, useWindowDimensions, type ViewToken } from 'react-native';
+import { FlatList, StyleSheet, View, useWindowDimensions, type ListViewToken } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import type { CredentialKind } from '@/lib/credentials';
 import CredentialCard from './CredentialCard';
@@ -41,7 +41,7 @@ export default function CredentialCarousel({ kinds, initialKind, onActiveChange 
   }, [onActiveChange]);
   const [onViewableItemsChanged] = useState(
     () =>
-      ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+      ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
         const first = viewableItems.find((v) => v.isViewable);
         if (first && typeof first.index === 'number') {
           setActive(first.index);

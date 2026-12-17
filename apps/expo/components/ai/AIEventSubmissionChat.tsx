@@ -10,6 +10,7 @@ import {
   Platform,
   ActivityIndicator,
 } from "react-native"
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context"
 import { ChatMessage } from "./ChatMessage"
 import { ImageUploadButton } from "./ImageUploadButton"
@@ -29,7 +30,7 @@ interface Message {
 
 export function AIEventSubmissionChat() {
   const { colors } = useTheme()
-  const scrollViewRef = useRef<ScrollView>(null)
+  const scrollViewRef = useRef<ScrollViewInstance>(null)
   const [uploadedImageUrl, setUploadedImageUrl] = useState<string | null>(null)
   const [messages, setMessages] = useState<Message[]>([
     {

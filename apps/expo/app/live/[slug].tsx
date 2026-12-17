@@ -636,7 +636,7 @@ export default function LiveRoomScreen() {
   if (loading || !show) {
     return (
       <View style={[styles.root, styles.centred, { paddingTop: insets.top }]}>
-        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+        <StatusBar barStyle="light-content" />
         {loading ? <ActivityIndicator color="#fff" /> : (
           <View style={styles.notFound}>
             <LiveIcon name="videocam-off-outline" size={36} color={VIDEO.textTertiary} />

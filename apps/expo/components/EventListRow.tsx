@@ -3,6 +3,7 @@ import { openEvent } from '@/lib/navigation/openDetail';
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { ClockIcon, LocationSmallIcon, TicketSmallIcon } from './Icons';
 import { EventRecord } from '@/lib/types';
 import { useTheme } from '@/context/ThemeContext';
@@ -104,7 +105,7 @@ export default function EventListRow({ event, showDate = true, showDivider = tru
                 source={{ uri: event.image_url }}
                 style={[styles.coverImage, { backgroundColor: colors.cardPlaceholder }]}
                 contentFit="cover"
-                transition={150}
+                transition={imageFade(150)}
                 accessibilityIgnoresInvertColors
               />
             ) : (
@@ -134,7 +135,7 @@ export default function EventListRow({ event, showDate = true, showDivider = tru
                 source={{ uri: hostAvatar }}
                 style={[styles.hostAvatar, { backgroundColor: colors.cardPlaceholder }]}
                 contentFit="cover"
-                transition={150}
+                transition={imageFade(150)}
               />
             ) : (
               <View style={[styles.hostAvatar, { backgroundColor: colors.surfaceSecondary }]} />

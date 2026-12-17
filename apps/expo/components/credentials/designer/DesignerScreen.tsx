@@ -8,7 +8,7 @@
  */
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import type { CardDesign, CardTemplate } from '@roebel/card-design';
 import { useTheme } from '@/context/ThemeContext';
@@ -190,32 +190,24 @@ function Editor({ account, init }: { account: SigningAccount; init: EditorInit }
   );
 
   // Leaving (back, swipe, hardware back): save first; if that is not possible, ask.
-  const navigation = useNavigation();
-  const leaveState = useRef(state);
-  leaveState.current = state;
   const leaving = useRef(false);
   const flushRef = useRef(autosave.flush);
   flushRef.current = autosave.flush;
-  useEffect(
-    () =>
-      navigation.addListener('beforeRemove', (e) => {
-        const s = leaveState.current;
-        if (leaving.current || (!s.dirty && !s.conflict)) return;
-        e.preventDefault();
-        const leave = () => {
-          leaving.current = true;
-          navigation.dispatch(e.data.action);
-        };
-        void flushRef.current().then((ok) => {
-          if (ok) return leave();
-          Alert.alert('Änderungen nicht gespeichert', 'Deine letzten Änderungen konnten nicht gespeichert werden.', [
-            { text: 'Bleiben', style: 'cancel' },
-            { text: 'Trotzdem verlassen', style: 'destructive', onPress: leave },
-          ]);
-        });
-      }),
-    [navigation],
-  );
+  usePreventRemove(state.dirty || !!state.conflict, ({ repeat }) => {
+    if (leaving.current) return;
+    const leave = () => {
+      if (leaving.current) return; // a second back tap while saving must not leave twice
+      leaving.current = true;
+      repeat();
+    };
+    void flushRef.current().then((ok) => {
+      if (ok) return leave();
+      Alert.alert('Änderungen nicht gespeichert', 'Deine letzten Änderungen konnten nicht gespeichert werden.', [
+        { text: 'Bleiben', style: 'cancel' },
+        { text: 'Trotzdem verlassen', style: 'destructive', onPress: leave },
+      ]);
+    });
+  });
 
   const upload = useCallback(
     async (assetKind: AssetKind) => {

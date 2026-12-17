@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Share, RefreshControl, useWindowDimensions } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -40,7 +41,7 @@ export default function ProposalDetailScreen() {
   const proposalId = params.id as string | null;
   // Optional deeplink target: a specific comment to scroll to + highlight.
   const commentId = (params.commentId as string | undefined) || undefined;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
 
   const { proposal, userVoteStatus, loading, error, refetch } = useProposalDetails(
     proposalId,

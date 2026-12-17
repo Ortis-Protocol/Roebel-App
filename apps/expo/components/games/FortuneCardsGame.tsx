@@ -25,6 +25,7 @@ import Animated, {
   Easing,
   Extrapolation,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily, fontSize, borderRadius } from '@/constants/theme';
@@ -417,8 +418,8 @@ type FanCardProps = {
   index: number;
   total: number;
   anchorX: number;
-  rotationAngle: Animated.SharedValue<number>;
-  highlightCenter: Animated.SharedValue<number>;
+  rotationAngle: SharedValue<number>;
+  highlightCenter: SharedValue<number>;
 };
 
 function FanCard({ index, total, anchorX, rotationAngle, highlightCenter }: FanCardProps) {

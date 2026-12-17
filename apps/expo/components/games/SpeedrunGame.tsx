@@ -14,6 +14,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
@@ -66,8 +67,8 @@ const TileView = React.memo(function TileView({
   col: number;
   row: number;
   type: number;
-  cameraX: Animated.SharedValue<number>;
-  cameraY: Animated.SharedValue<number>;
+  cameraX: SharedValue<number>;
+  cameraY: SharedValue<number>;
 }) {
   const animStyle = useAnimatedStyle(() => {
     'worklet';
@@ -138,8 +139,8 @@ function SawBladeView({
   cameraY,
 }: {
   saw: SawBladeRender;
-  cameraX: Animated.SharedValue<number>;
-  cameraY: Animated.SharedValue<number>;
+  cameraX: SharedValue<number>;
+  cameraY: SharedValue<number>;
 }) {
   const animStyle = useAnimatedStyle(() => {
     'worklet';
@@ -168,8 +169,8 @@ function ParticleView({
   cameraY,
 }: {
   particle: Particle;
-  cameraX: Animated.SharedValue<number>;
-  cameraY: Animated.SharedValue<number>;
+  cameraX: SharedValue<number>;
+  cameraY: SharedValue<number>;
 }) {
   const opacity = particle.life / particle.maxLife;
   const animStyle = useAnimatedStyle(() => {

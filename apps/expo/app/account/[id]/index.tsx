@@ -10,6 +10,7 @@ import {
   Linking,
   Share,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -162,7 +163,7 @@ function PublicAccountScreenInner() {
   const [isBarStuck, setIsBarStuck] = useState(false);
   const [heroPage, setHeroPage] = useState(0);
   const categoryYsRef = React.useRef<Record<string, number>>({});
-  const scrollRef = React.useRef<ScrollView>(null);
+  const scrollRef = React.useRef<ScrollViewInstance>(null);
   // Hoisted from below — these MUST live above any conditional return to keep
   // the hook count stable across renders. Their consumers (handleScroll,
   // jumpToCategory, handleCategoryLayout, handleWrapperLayout) are plain

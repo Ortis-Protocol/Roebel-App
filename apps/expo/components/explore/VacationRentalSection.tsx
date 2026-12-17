@@ -1,6 +1,7 @@
 import React, { memo, useCallback } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/context/ThemeContext';
@@ -38,7 +39,7 @@ function RentalCard({ rental }: { rental: VacationRental }) {
             contentFit="cover"
             cachePolicy="memory-disk"
             recyclingKey={cover}
-            transition={150}
+            transition={imageFade(150)}
           />
         ) : null}
         {rental.badge ? (

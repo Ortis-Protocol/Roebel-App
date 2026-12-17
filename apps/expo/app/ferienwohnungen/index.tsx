@@ -3,6 +3,7 @@ import { View, Text, FlatList, Pressable, StyleSheet, RefreshControl } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
@@ -45,7 +46,7 @@ export default function VacationRentalsScreen() {
               contentFit="cover"
               cachePolicy="memory-disk"
               recyclingKey={item.images[0]}
-              transition={150}
+              transition={imageFade(150)}
             />
           ) : null}
           {item.badge ? (

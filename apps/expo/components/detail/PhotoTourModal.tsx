@@ -7,6 +7,7 @@
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
@@ -174,7 +175,7 @@ const Tile = memo(function Tile({
         contentFit="cover"
         cachePolicy="memory-disk"
         recyclingKey={uri}
-        transition={150}
+        transition={imageFade(150)}
         accessibilityIgnoresInvertColors
       />
     </Pressable>

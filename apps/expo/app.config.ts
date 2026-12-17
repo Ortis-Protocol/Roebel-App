@@ -47,7 +47,10 @@ const config: ExpoConfig = {
   // background audio (livestream PiP, Hören on the lock screen). 3.8.0 only ever
   // shipped as preview builds without WebRTC, so JS that imports
   // @livekit/react-native must never be published to runtime 3.8.0 or 3.7.0.
-  version: '3.10.0',
+  //
+  // 3.11.0 = first SDK 59 runtime (RN 0.89, React 19.3). JS from the SDK 59 tree must never be
+  // published to runtime 3.10.0 or 3.9.0, and SDK 56 JS never to 3.11.0.
+  version: '3.11.0',
   orientation: 'portrait',
   icon: './assets/images/icon.png',
   userInterfaceStyle: 'automatic',
@@ -167,14 +170,11 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        // Android-12-style splash = small centered icon on backgroundColor.
-        // The adaptive-icon foreground (white windmill on TRANSPARENT) reads
-        // as the bare mark on navy — splash.png (full artwork) rendered as a
-        // shrunken white disc in the icon slot. AnimatedSplash.tsx picks up
-        // from this icon and grows it into the full-size logo.
-        image: './assets/images/adaptive-icon.png',
+        // Flat white flower on the icon's sky blue. AnimatedSplash.tsx draws the same flower at the
+        // same size and takes over from here. All icon files: scripts/render-app-icons.py.
+        image: './assets/images/splash-icon.png',
         imageWidth: 200,
-        backgroundColor: '#00498B',
+        backgroundColor: '#7DCFFF',
       },
     ],
     '@react-native-community/datetimepicker',
@@ -229,7 +229,6 @@ const config: ExpoConfig = {
         // so the FLEXIBLE_PAGE_SIZES CMake arg is gone too.
         android: {
           minSdkVersion: 26,
-          newArchEnabled: true,
           // Ship ARM only — x86/x86_64 are emulator-on-Intel ABIs and were
           // ~60 MB of native libs (XMTP + Mapbox) per build. Production keeps
           // 32-bit ARM for older phones (Play delivers one ABI split per
@@ -246,10 +245,13 @@ const config: ExpoConfig = {
                 : ['arm64-v8a'],
           unstable_networkInspector: false,
           useLegacyPackaging: false,
+          // SDK 58 turned R8 on by default. XMTP (JNA, protobuf), WebRTC and MACI look classes up
+          // by name, which R8 can strip, and that only shows as a crash at runtime. Keep the
+          // SDK 56 behaviour until keep rules are proven on a device.
+          enableMinifyInReleaseBuilds: false,
           extraProguardRules: '-keep class androidx.** { *; }',
         },
         ios: {
-          newArchEnabled: true,
           // SDK 56 / RN 0.85 minimum — expo-build-properties rejects <16.4.
           deploymentTarget: '16.4',
           extraPods: [
@@ -333,7 +335,7 @@ const config: ExpoConfig = {
     // stale base on every run — v3.4.0 and v3.5.0 each shipped two production
     // builds sharing one number, and App Store Connect rejects duplicates.
     // Last submitted: 34 (v3.7.0). 35/40 = 3.8.0 preview builds only, never submitted.
-    buildNumber: '37',
+    buildNumber: '38',
     // Shared with the widget extension (targets/widget): the app writes the widget
     // payload here (lib/widget-platform.ios.ts). The first EAS build after adding it asks
     // to create the App Group + the widget target's provisioning profile.
@@ -360,10 +362,13 @@ const config: ExpoConfig = {
   android: {
     package: 'com.maxbrych.roebelonchain',
     googleServicesFile: process.env.GOOGLE_SERVICES_JSON ?? './keys/google-services.json',
-    versionCode: 42,
+    versionCode: 43,
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
-      backgroundColor: '#00498B'
+      backgroundImage: './assets/images/adaptive-icon-background.png',
+      // Themed icons (Android 13+): the launcher tints this silhouette.
+      monochromeImage: './assets/images/adaptive-icon-monochrome.png',
+      backgroundColor: '#7DCFFF'
     },
     permissions: [
       'android.permission.POST_NOTIFICATIONS',

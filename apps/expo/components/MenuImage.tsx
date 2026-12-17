@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { ShimmerSkeleton } from '@/components/SkeletonLoader';
 
 type Props = {
@@ -40,7 +41,7 @@ export default function MenuImage({ uri, thumbUri, size = 'thumb', borderRadius 
         contentFit="cover"
         cachePolicy="memory-disk"
         recyclingKey={source}
-        transition={180}
+        transition={imageFade(180)}
         onLoad={() => setLoaded(true)}
         onError={() => {
           if (source === thumbUri && uri && uri !== thumbUri) setThumbFailed(true);

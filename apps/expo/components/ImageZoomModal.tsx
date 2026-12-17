@@ -13,6 +13,7 @@
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import Animated, {
   runOnJS,
   useAnimatedScrollHandler,
@@ -384,7 +385,7 @@ const LightboxPage = memo(function LightboxPage({
               contentFit="cover"
               cachePolicy="memory-disk"
               recyclingKey={uri}
-              transition={120}
+              transition={imageFade(120)}
               onLoad={(e) => {
                 const { width, height } = e.source;
                 if (width > 0 && height > 0) setAspect(width / height);

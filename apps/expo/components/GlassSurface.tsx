@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useRef, useState, type RefObject } from 'react';
 import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { BlurView, BlurTargetView } from 'expo-blur';
 import { requireOptionalNativeModule } from 'expo';
 import { useTheme } from '@/context/ThemeContext';
@@ -22,7 +23,7 @@ const BLUR_AVAILABLE = (() => {
   }
 })();
 
-const GlassTargetContext = createContext<RefObject<View | null> | null>(null);
+const GlassTargetContext = createContext<RefObject<ViewInstance | null> | null>(null);
 
 /**
  * Provides the shared blur-target ref for one screen. MUST wrap BOTH the
@@ -34,7 +35,7 @@ const GlassTargetContext = createContext<RefObject<View | null> | null>(null);
  * get their own.
  */
 export function GlassProvider({ children }: { children: React.ReactNode }) {
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
   return <GlassTargetContext.Provider value={ref}>{children}</GlassTargetContext.Provider>;
 }
 
@@ -60,7 +61,7 @@ export function GlassBackdrop({
    */
   sampling?: boolean;
 }) {
-  const ownRef = useRef<View>(null);
+  const ownRef = useRef<ViewInstance>(null);
   const shared = useContext(GlassTargetContext);
   const ref = shared ?? ownRef;
   if (!sampling) {
@@ -261,7 +262,7 @@ const styles = StyleSheet.create({
 });
 
 /** The screen's blur target (the GlassBackdrop ref), for transient overlays such as the return blur. */
-export function useGlassTarget(): RefObject<View | null> | null {
+export function useGlassTarget(): RefObject<ViewInstance | null> | null {
   return useContext(GlassTargetContext);
 }
 

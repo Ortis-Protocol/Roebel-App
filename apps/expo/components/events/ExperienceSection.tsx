@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useImperativeHandle, forwardRef, RefObject } from 'react';
 import { View, Text, Pressable, ActivityIndicator, StyleSheet, ScrollView, Image } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { useActiveProfileImage } from '@/hooks/useActiveProfileImage';
@@ -21,7 +22,7 @@ type Props = {
   /** Optional id of an experience to scroll to and visually highlight */
   highlightExperienceId?: string;
   /** Parent ScrollView ref so the highlighted item can scroll itself into view */
-  scrollViewRef?: RefObject<ScrollView | null>;
+  scrollViewRef?: RefObject<ScrollViewInstance | null>;
   /** Called when the user taps the in-section composer trigger */
   onOpenComposer?: () => void;
 };

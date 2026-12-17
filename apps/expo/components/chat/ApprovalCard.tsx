@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import * as Haptics from 'expo-haptics';
 import type { ApprovalPreview, ChatPart } from '@/lib/chat/types';
 import { chatFont, chatSize, chatType, useChatTokens, type ChatTokens } from './tokens';
@@ -95,7 +96,7 @@ function PreviewBlock({ part, t }: { part: ApprovalPart; t: ChatTokens }) {
           </Text>
         ) : null}
         {preview.imageUrl ? (
-          <Image source={{ uri: preview.imageUrl }} style={styles.image} contentFit="cover" transition={150} />
+          <Image source={{ uri: preview.imageUrl }} style={styles.image} contentFit="cover" transition={imageFade(150)} />
         ) : null}
         <Fields fields={preview.fields} t={t} />
       </View>
@@ -132,7 +133,7 @@ function PreviewBlock({ part, t }: { part: ApprovalPart; t: ChatTokens }) {
   return (
     <View style={box}>
       {preview.imageUrl ? (
-        <Image source={{ uri: preview.imageUrl }} style={styles.image} contentFit="cover" transition={150} />
+        <Image source={{ uri: preview.imageUrl }} style={styles.image} contentFit="cover" transition={imageFade(150)} />
       ) : null}
       <Fields fields={preview.fields} t={t} />
       {preview.body ? (

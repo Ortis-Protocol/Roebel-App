@@ -13,6 +13,7 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
@@ -201,9 +202,9 @@ function EnemyView({ enemy, offsetX, offsetY }: EnemyViewProps) {
 
 type PortalMarkerProps = {
   portal: PortalState;
-  cameraX: Animated.SharedValue<number>;
-  cameraY: Animated.SharedValue<number>;
-  pulseAnim: Animated.SharedValue<number>;
+  cameraX: SharedValue<number>;
+  cameraY: SharedValue<number>;
+  pulseAnim: SharedValue<number>;
 };
 
 function PortalMarker({ portal, cameraX, cameraY, pulseAnim }: PortalMarkerProps) {
@@ -703,8 +704,8 @@ type TileGridRendererProps = {
   grid: number[][];
   rows: number;
   cols: number;
-  cameraX: Animated.SharedValue<number>;
-  cameraY: Animated.SharedValue<number>;
+  cameraX: SharedValue<number>;
+  cameraY: SharedValue<number>;
   allKeysCollected: boolean;
 };
 
@@ -742,8 +743,8 @@ function TileGridRenderer({ grid, rows, cols, cameraX, cameraY, allKeysCollected
 
 type KeysRendererProps = {
   keys: KeyItem[];
-  cameraX: Animated.SharedValue<number>;
-  cameraY: Animated.SharedValue<number>;
+  cameraX: SharedValue<number>;
+  cameraY: SharedValue<number>;
 };
 
 function KeysRenderer({ keys, cameraX, cameraY }: KeysRendererProps) {
@@ -766,8 +767,8 @@ function KeysRenderer({ keys, cameraX, cameraY }: KeysRendererProps) {
 
 type EnemiesRendererProps = {
   enemies: Enemy[];
-  cameraX: Animated.SharedValue<number>;
-  cameraY: Animated.SharedValue<number>;
+  cameraX: SharedValue<number>;
+  cameraY: SharedValue<number>;
 };
 
 function EnemiesRenderer({ enemies, cameraX, cameraY }: EnemiesRendererProps) {

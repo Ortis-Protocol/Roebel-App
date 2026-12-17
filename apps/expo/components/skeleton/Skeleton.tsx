@@ -14,6 +14,7 @@
  */
 import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { AccessibilityInfo, StyleSheet, Text, View, useWindowDimensions, type DimensionValue, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   Easing,
@@ -86,7 +87,7 @@ export function Bone({ width, height, radius = 8, style, children }: BoneProps) 
   // Window y of this bone (measured once), so the band position is screen-global.
   const y = useSharedValue(0);
   const h = useSharedValue(0);
-  const ref = useRef<View>(null);
+  const ref = useRef<ViewInstance>(null);
 
   const bandStyle = useAnimatedStyle(() => {
     // Band centre runs from above the screen to below it; local offset = global - bone y.

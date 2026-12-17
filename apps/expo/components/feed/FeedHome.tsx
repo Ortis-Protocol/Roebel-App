@@ -11,6 +11,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Animated, {
@@ -150,7 +151,7 @@ const ScrollPager = React.forwardRef<PagerHandle, PagerProps>(function ScrollPag
   { initialPage, scrollProgress, onPageSelected, pageWidth, children, scrollEnabled = true },
   ref,
 ) {
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   // JS fallback: a local state keeps the re-render to this pager only
   // (children are stable elements, so React bails out on them).
   const [railLocked, setRailLocked] = useState(false);

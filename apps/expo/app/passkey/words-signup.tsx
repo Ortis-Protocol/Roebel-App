@@ -20,8 +20,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
-import { usePreventRemove } from 'expo-router/react-navigation';
+import { usePreventRemove, useRouter } from 'expo-router';
 import { useSetActiveWallet } from 'thirdweb/react';
 
 import { useTheme } from '@/context/ThemeContext';

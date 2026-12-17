@@ -1,0 +1,70 @@
+diff --git a/ios/ExpoObserve/shared/Database/SQLiteDatabase.swift b/ios/ExpoObserve/shared/Database/SQLiteDatabase.swift
+index 263bb43..1edd590 100644
+--- a/ios/ExpoObserve/shared/Database/SQLiteDatabase.swift
++++ b/ios/ExpoObserve/shared/Database/SQLiteDatabase.swift
+@@ -1,7 +1,11 @@
+ // Copyright 2025-present 650 Industries. All rights reserved.
+ 
+ import Foundation
++#if canImport(sqlite3)
++import sqlite3
++#else
+ import SQLite3
++#endif
+ 
+ /// Owns a SQLite connection. The non-copyable shape encodes that the underlying C handle is an
+ /// exclusive resource — there can never be two `SQLiteDatabase` values referring to the same open
+diff --git a/ios/ExpoObserve/shared/Database/SQLiteError.swift b/ios/ExpoObserve/shared/Database/SQLiteError.swift
+index c17a9e4..feaacda 100644
+--- a/ios/ExpoObserve/shared/Database/SQLiteError.swift
++++ b/ios/ExpoObserve/shared/Database/SQLiteError.swift
+@@ -1,7 +1,11 @@
+ // Copyright 2025-present 650 Industries. All rights reserved.
+ 
+ import Foundation
++#if canImport(sqlite3)
++import sqlite3
++#else
+ import SQLite3
++#endif
+ 
+ struct SQLiteError: Error, LocalizedError, Sendable {
+   let code: Int32
+diff --git a/ios/ExpoObserve/shared/Database/SQLiteStatement.swift b/ios/ExpoObserve/shared/Database/SQLiteStatement.swift
+index 9c26883..05fb745 100644
+--- a/ios/ExpoObserve/shared/Database/SQLiteStatement.swift
++++ b/ios/ExpoObserve/shared/Database/SQLiteStatement.swift
+@@ -1,7 +1,11 @@
+ // Copyright 2025-present 650 Industries. All rights reserved.
+ 
+ import Foundation
++#if canImport(sqlite3)
++import sqlite3
++#else
+ import SQLite3
++#endif
+ 
+ // SQLite expects this sentinel for parameters that need to be copied into its own buffers.
+ // swift-format-ignore: AlwaysUseLowerCamelCase
+diff --git a/ios/ExpoObserve.podspec b/ios/ExpoObserve.podspec
+index acfdb36..720ff01 100644
+--- a/ios/ExpoObserve.podspec
++++ b/ios/ExpoObserve.podspec
+@@ -27,7 +27,16 @@ Pod::Spec.new do |s|
+   s.dependency 'EXUpdatesInterface'
+   s.dependency 'EASClient'
+ 
+-  s.libraries = 'sqlite3', 'z'
++  # Mirrors EXUpdates.podspec: when the app also links SQLCipher (XMTP), the iOS system SQLite3
++  # clang module cannot be built ("unknown type name 'sqlite3_stmt'"), so honour the same Podfile
++  # switch and use the namespaced sqlite3 pod instead of the system library.
++  podfile_properties = JSON.parse(File.read("#{Pod::Config.instance.installation_root}/Podfile.properties.json")) rescue {}
++  if podfile_properties['expo.updates.useThirdPartySQLitePod'] === 'true'
++    s.dependency 'sqlite3'
++    s.libraries = 'z'
++  else
++    s.libraries = 'sqlite3', 'z'
++  end
+ 
+   s.resource_bundles = {'ExpoObserve_privacy' => ['ExpoObserve/PrivacyInfo.xcprivacy']}
+ 

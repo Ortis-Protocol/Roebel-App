@@ -27,6 +27,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import * as Haptics from 'expo-haptics';
 import Animated, {
   Easing,
@@ -236,10 +237,10 @@ export default function CollapsingHeroScreen({
   ) : imageUri ? (
     onHeroPress ? (
       <Pressable style={StyleSheet.absoluteFill} onPress={onHeroPress} accessibilityRole="imagebutton" accessibilityLabel="Bild vergrößern">
-        <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+        <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={imageFade(150)} />
       </Pressable>
     ) : (
-      <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+      <Image source={{ uri: imageUri }} style={StyleSheet.absoluteFill} contentFit="cover" transition={imageFade(150)} />
     )
   ) : null;
 

@@ -9,6 +9,7 @@ import React, { useMemo, useRef } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 
@@ -143,7 +144,7 @@ function PlaceHeader({ item, onNavigate }: { item: PlaceItem; onNavigate: () => 
           source={{ uri: imageUrl }}
           style={[styles.headerImage, { backgroundColor: colors.surfaceSecondary }]}
           contentFit="cover"
-          transition={120}
+          transition={imageFade(120)}
         />
       ) : (
         <View style={[styles.headerImage, styles.headerPlaceholder, { backgroundColor: colors.surfaceSecondary }]}>

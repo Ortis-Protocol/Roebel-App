@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { View, Text, Pressable, Alert, StyleSheet, Linking, ScrollView, findNodeHandle } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -23,7 +24,7 @@ type Props = {
   walletAddress?: string;
   onDelete?: (comment: ProposalCommentRecord) => void;
   isHighlighted?: boolean;
-  scrollViewRef?: RefObject<ScrollView | null>;
+  scrollViewRef?: RefObject<ScrollViewInstance | null>;
 };
 
 export default function ProposalCommentItem({
@@ -38,7 +39,7 @@ export default function ProposalCommentItem({
   const [menuVisible, setMenuVisible] = useState(false);
   const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
   const [showHighlight, setShowHighlight] = useState(false);
-  const cardRef = useRef<View>(null);
+  const cardRef = useRef<ViewInstance>(null);
 
   // Scroll into view + briefly flash when this comment is the deeplink target.
   useEffect(() => {

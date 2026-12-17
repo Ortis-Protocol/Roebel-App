@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useRouter } from 'expo-router';
 import Constants from 'expo-constants';
 import { useTheme } from '@/context/ThemeContext';
@@ -57,7 +58,7 @@ export default function EventLocationMap({ latitude, longitude, label, eventId, 
         style={StyleSheet.absoluteFill}
         contentFit="cover"
         cachePolicy="memory-disk"
-        transition={200}
+        transition={imageFade(200)}
         accessibilityIgnoresInvertColors
       />
       <View style={styles.pinAnchor} pointerEvents="none">

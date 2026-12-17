@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import { STAGE_LABELS, STAGE_STEPPER_LABELS, STAGE_STEPS, type Stage } from '@/lib/vorhaben-labels';
@@ -12,7 +13,7 @@ const STEP_WIDTH = 116;
 /** Horizontal lifecycle stepper: Bürgerabstimmung → … → Umgesetzt. A rejected proposal shows one pill. */
 export default function VorhabenStepper({ stage }: { stage: Stage }) {
   const { colors } = useTheme();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   if (stage === 'abgelehnt') return <StatusChip label={STAGE_LABELS.abgelehnt} tone="error" />;
   const current = Math.max(0, STAGE_STEPS.indexOf(stage));
 

@@ -10,6 +10,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator, Dimensions, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View,
 } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
@@ -190,7 +191,7 @@ export default function FullscreenOverlay(props: Props) {
   const { poke, close, startPip, videoTop, videoHeight, holdRoom } = api;
   const insets = useSafeAreaInsets();
   const { height: H } = useWindowDimensions();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const [text, setText] = useState('');
   const [focused, setFocused] = useState(false);

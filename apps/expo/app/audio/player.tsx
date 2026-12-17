@@ -13,10 +13,12 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -158,7 +160,7 @@ function PlayerView({
         <View style={[styles.coverShadow, { width: coverSize, height: coverSize }]}>
           <View style={styles.coverInner}>
             {cover ? (
-              <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+              <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={imageFade(200)} />
             ) : (
               <Ionicons name="headset" size={80} color={W60} />
             )}
@@ -201,7 +203,7 @@ function Scrubber({ compact = false }: { compact?: boolean }) {
   const { currentTime, duration } = useAudioPlaybackStatus();
   const { seekTo } = useAudioPlayerControls();
   const [scrub, setScrub] = useState<number | null>(null);
-  const trackRef = useRef<View>(null);
+  const trackRef = useRef<ViewInstance>(null);
   const geometry = useRef({ x: 0, width: 1 });
 
   const ratioFrom = (e: GestureResponderEvent) =>
@@ -379,7 +381,7 @@ function TranscriptView({
   const { currentTime } = useAudioPlaybackStatus();
   const active = findActiveSegment(transcript, currentTime);
 
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const offsets = useRef<number[]>([]);
   const userScrolledAt = useRef(0);
   const [detached, setDetached] = useState(false);

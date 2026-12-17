@@ -24,6 +24,16 @@ import { useEffect, useRef } from 'react';
 import { Observe } from 'expo-observe';
 import { useConsent } from '@/context/ConsentContext';
 
+// Restated on every configure() call (full replacement).
+// - Errors stay OUT of Observe: SDK 59 records unhandled JS errors by default, but this gate only
+//   covers the `analytics` consent. Crash data belongs to the `crash` consent (Sentry).
+// - JS-thread freezes over half a second are reported, to find the screens that feel stuck.
+const OBSERVE_LIMITS = {
+  errorHandlingEnabled: false,
+  ignoredEvents: ['exception'],
+  longTaskThreshold: 500,
+} satisfies Parameters<typeof Observe.configure>[0];
+
 // The expo-router integration (per-route cold_ttr/warm_ttr/tti) must be
 // enabled ONCE, before any screen mounts — expo-observe throws a fatal if it
 // is toggled during a screen's lifecycle (first SDK 56 OTA, update 5d370d2f).
@@ -35,6 +45,7 @@ try {
     dispatchingEnabled: false,
     dispatchInDebug: false,
     integrations: { 'expo-router': true },
+    ...OBSERVE_LIMITS,
   });
 } catch {
   // Native module absent (Expo Go, or a runtime built before expo-observe).
@@ -59,6 +70,7 @@ export function ObserveConsentGate() {
         dispatchingEnabled,
         dispatchInDebug: false,
         integrations: { 'expo-router': true },
+        ...OBSERVE_LIMITS,
       });
     } catch {
       // Native module absent (Expo Go, or a runtime built before expo-observe

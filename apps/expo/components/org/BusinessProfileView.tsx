@@ -9,6 +9,7 @@ import {
   Linking,
   type LayoutChangeEvent,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import Animated, {
   Extrapolation,
   interpolate,
@@ -164,7 +165,7 @@ export default function BusinessProfileView(props: Props) {
   const insets = useSafeAreaInsets();
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
-  const tabScrollRef = useRef<ScrollView>(null);
+  const tabScrollRef = useRef<ScrollViewInstance>(null);
   const scrollY = useSharedValue(0);
   const sectionYs = useRef<Partial<Record<SectionKey, number>>>({});
   const tabXs = useRef<Partial<Record<SectionKey, number>>>({});

@@ -24,6 +24,7 @@ import {
 } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
@@ -145,7 +146,7 @@ export default function OrgPhotoCarousel({
                 { width: tileWidth, height: tileHeight, backgroundColor: colors.surfaceSecondary },
               ]}
               contentFit="cover"
-              transition={150}
+              transition={imageFade(150)}
             />
           </Pressable>
         )}

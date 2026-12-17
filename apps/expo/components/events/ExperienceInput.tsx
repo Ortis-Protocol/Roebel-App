@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Keyboard,
 } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
@@ -50,7 +51,7 @@ const ExperienceInput = forwardRef<ExperienceInputHandle, Props>(function Experi
   const { colors } = useTheme();
   const { activeAccount } = useAccount();
 
-  const textInputRef = useRef<TextInput>(null);
+  const textInputRef = useRef<TextInputInstance>(null);
 
   const [text, setText] = useState('');
   const [imageUrl, setImageUrl] = useState<string | null>(null);

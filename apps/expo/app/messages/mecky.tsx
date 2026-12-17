@@ -10,6 +10,7 @@ import {
   Platform,
   Modal,
 } from 'react-native';
+import type { FlatListInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -59,7 +60,7 @@ export default function MeckyScreen() {
   const { activeAccount } = useAccount();
   const { user } = useUser();
   const wallet = user?.wallet_address;
-  const listRef = useRef<FlatList>(null);
+  const listRef = useRef<FlatListInstance>(null);
   const [showConversations, setShowConversations] = useState(false);
 
   // `?intent=layout` (Profil → Darstellung → "Mit Mecky anpassen"): open a

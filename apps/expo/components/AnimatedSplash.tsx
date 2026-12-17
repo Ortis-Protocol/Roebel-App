@@ -1,108 +1,96 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
-const NAVY = '#00498B';
+/** Same blue as the native splash (app.config.ts, expo-splash-screen). */
+const SKY = '#7DCFFF';
 
-// The official Röbel windmill mark (master: apps/web/public/favicon.svg), with
-// the navy backdrop + metadata stripped so only the white ring + windmill render.
-// Kept as vector (SvgXml) so the logo stays sharp while it zooms.
-// Only the windmill is SVG. The ring is a native bordered View (see styles.ring):
-// react-native-svg rasterises once at layout size, so a scaled SVG ring went
-// blurry at full zoom, while native borders are redrawn sharp at any scale.
-const WINDMILL_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none"><path d="M139.084 277.371H91.3125C96.5506 332.056 136.947 441.428 256.627 441.428C376.307 441.428 414.189 344.628 418.17 296.228L392.398 290.571L360.97 163.599L334.57 290.571V332.685H291.827C289.941 325.352 286.044 310.308 285.541 308.799C285.038 307.291 285.751 307.333 286.17 307.542L294.341 315.714L314.455 296.228L277.998 261.028L313.827 225.199L293.713 205.085L262.913 234.628C261.865 233.999 259.141 232.742 256.627 232.742C254.113 232.742 250.97 233.999 249.713 234.628L220.17 205.085L197.541 225.199L235.255 260.399L198.17 296.228L219.541 316.971C221.846 314.456 226.707 309.302 227.713 308.799C228.718 308.296 228.97 309.009 228.97 309.428L223.312 332.685H181.198C179.187 303.519 174.074 246.361 171.77 221.428L157.312 162.971L143.484 221.428L139.084 277.371Z" fill="white"/></svg>`;
+// The app icon's flower (master: assets/brand/app-icon.svg), bounds 17..94 x 18..92.3 units.
+const FLOWER_PATH =
+  'M55.3566 18C62.8754 18 69.8499 24.0032 69.8501 32.4921C69.8501 36.2855 68.9412 40.134 67.4343 43.5088C68.0171 42.754 68.6266 42.0531 69.2563 41.4233C75.259 35.4207 83.8955 33.8107 89.7516 39.6668C95.0678 44.9835 95.7541 54.1595 89.7516 60.162C86.7738 63.1398 81.7912 65.6901 76.8778 66.8594C82.2285 70.0725 91.0714 80.6566 76.6916 90.0674C70.4002 94.1847 61.9593 93.5368 56.8934 84.7627C56.2754 83.6922 55.7409 82.4629 55.2926 81.1346C54.8443 82.4629 54.3098 83.6922 53.6917 84.7627C48.6259 93.5365 40.1864 94.1845 33.895 90.0674C19.4063 80.5855 28.4917 69.9113 33.8281 66.7866C29.011 65.5868 24.1666 63.0803 21.2483 60.162C15.2459 54.1596 15.9322 44.9835 21.2483 39.6668C27.1044 33.8107 35.7423 35.4207 41.745 41.4233C42.2796 41.958 42.799 42.5447 43.3007 43.1712C41.7804 39.7671 40.8645 35.9865 40.8645 32.4921C40.8648 24.0034 47.838 18.0002 55.3566 18Z';
+const FLOWER_UNITS = 77;
+const BOX_UNITS = FLOWER_UNITS + 6; // a little air so the outline is never clipped
+const VIEW_BOX = `${55.5 - BOX_UNITS / 2} ${55.15 - BOX_UNITS / 2} ${BOX_UNITS} ${BOX_UNITS}`;
+
+// Native splash: 200 dp image in which the flower takes 60 % (scripts/render-app-icons.py).
+const FLOWER_SIZE = 200 * 0.6;
+const BOX_SIZE = (FLOWER_SIZE * BOX_UNITS) / FLOWER_UNITS;
+// react-native-svg rasterises once at layout size, so the flower is laid out bigger and scaled
+// down: it stays sharp until it has faded out.
+const FLOWER_RES = 2;
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
 const HALF_DIAGONAL = Math.sqrt(SCREEN_W * SCREEN_W + SCREEN_H * SCREEN_H) / 2;
 
-// Logo box at scale 1. At START_SCALE it matches the native splash icon, so
-// the hand-off from the native splash is seamless (calibrated on SDK 56).
-const LOGO_SIZE = Math.round(SCREEN_W * 0.5);
-const START_SCALE = 0.6;
-
-// Radius of the hole = the ring's stroke centre line (182.9 of 512 viewBox
-// units). The white stroke covers the seam between frame and hole.
-const HOLE_R = (182.914 / 512) * LOGO_SIZE;
-const RING_W = (36.4571 / 512) * LOGO_SIZE;
-// The windmill is rasterised at this multiple of its on-screen size, so it
-// stays sharp until it has faded out (by ~2x zoom).
-const WINDMILL_RES = 2;
-// Navy frame thickness around the hole: covers the whole screen even at the
-// smallest scale (the hole sits in the centre, so a half diagonal suffices;
-// doubled for margin).
-const FRAME_W = Math.ceil(HALF_DIAGONAL * 2);
-// Zoom until the hole is wider than the screen corners -> the app is fully
-// visible and the ring has flown off-screen.
-const END_SCALE = (HALF_DIAGONAL * 1.15) / HOLE_R;
+// The opening starts as a circle hidden behind the solid middle of the flower (the notches between
+// the petals start at about 17 units).
+const HOLE_R = (15 / FLOWER_UNITS) * FLOWER_SIZE;
+const FRAME_W = Math.ceil(HALF_DIAGONAL * 1.3);
+const HOLE_END_SCALE = (HALF_DIAGONAL * 1.1) / HOLE_R;
 
 /**
- * AnimatedSplash — X-style reveal on top of the native expo-splash-screen.
+ * AnimatedSplash — the flower opens onto the app, on top of the native expo-splash-screen.
  *
- * Same navy + white windmill as the native splash, so the hand-off is
- * invisible. Then:
- *   1. the navy inside the ring fades to transparent (the app shows through
- *      the ring) while the logo dips slightly,
- *   2. the whole mark zooms in with acceleration until the hole is bigger
- *      than the screen; the windmill fades out early, the (native, always
- *      sharp) ring carries the zoom.
+ * The first frame equals the native splash, so the hand-off is invisible. Then:
+ *   1. the flower dips and turns back a little (anticipation),
+ *   2. it blooms: grows, turns forward and fades, while a round opening behind it widens past the
+ *      screen corners and shows the app.
  *
- * The app underneath is already mounted and interactive-ready when this
- * starts, so nothing waits on it. ~520 ms total; the app is visible from
- * ~100 ms on. `onFinish` fires when the zoom completes so the parent can
- * unmount the overlay.
+ * The opening is a native bordered View, which stays sharp at any scale. The app underneath is
+ * already mounted, so nothing waits on this; ~560 ms in total. `onFinish` fires when the opening
+ * is complete so the parent can unmount the overlay.
  */
 export default function AnimatedSplash({ onFinish }: { onFinish: () => void }) {
-  const scale = useRef(new Animated.Value(START_SCALE)).current;
-  const discOpacity = useRef(new Animated.Value(1)).current;
-  const markOpacity = useRef(new Animated.Value(1)).current;
+  const dip = useRef(new Animated.Value(0)).current;
+  const bloom = useRef(new Animated.Value(0)).current;
+  const hole = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    Animated.parallel([
-      Animated.timing(discOpacity, {
-        toValue: 0,
-        duration: 180,
+    Animated.sequence([
+      Animated.timing(dip, {
+        toValue: 1,
+        duration: 170,
         easing: Easing.out(Easing.quad),
         useNativeDriver: true,
       }),
-      Animated.sequence([
-        // Small anticipation dip, like the X app.
-        Animated.timing(scale, {
-          toValue: START_SCALE * 0.9,
-          duration: 160,
-          easing: Easing.out(Easing.quad),
+      Animated.parallel([
+        Animated.timing(bloom, {
+          toValue: 1,
+          duration: 300,
+          easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        Animated.timing(scale, {
-          toValue: END_SCALE,
-          duration: 360,
-          easing: Easing.in(Easing.cubic),
+        Animated.timing(hole, {
+          toValue: 1,
+          duration: 390,
+          easing: Easing.in(Easing.quad),
           useNativeDriver: true,
         }),
       ]),
-      // The windmill leaves early (while still small); the ring carries the zoom.
-      Animated.timing(markOpacity, {
-        toValue: 0,
-        duration: 150,
-        delay: 180,
-        easing: Easing.in(Easing.quad),
-        useNativeDriver: true,
-      }),
     ]).start(({ finished }) => {
       if (finished) onFinish();
     });
-  }, [scale, discOpacity, markOpacity, onFinish]);
+  }, [dip, bloom, hole, onFinish]);
+
+  const flowerStyle = {
+    opacity: bloom.interpolate({ inputRange: [0, 0.35, 1], outputRange: [1, 1, 0] }),
+    transform: [
+      { scale: dip.interpolate({ inputRange: [0, 1], outputRange: [1 / FLOWER_RES, 0.88 / FLOWER_RES] }) },
+      { scale: bloom.interpolate({ inputRange: [0, 1], outputRange: [1, 2.4] }) },
+      { rotate: dip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-10deg'] }) },
+      { rotate: bloom.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '46deg'] }) },
+    ],
+  };
+  const holeScale = hole.interpolate({ inputRange: [0, 1], outputRange: [1, HOLE_END_SCALE] });
 
   return (
     <View pointerEvents="none" style={styles.overlay}>
-      <Animated.View style={[styles.logoBox, { transform: [{ scale }] }]}>
-        {/* Navy everywhere except a round hole inside the ring. */}
-        <View style={styles.frame} />
-        {/* Navy fill of the hole — fades out to reveal the app. */}
-        <Animated.View style={[styles.disc, { opacity: discOpacity }]} />
-        <View style={styles.ring} />
-        <Animated.View style={[styles.windmill, { opacity: markOpacity }]}>
-          <SvgXml xml={WINDMILL_SVG} width={LOGO_SIZE * WINDMILL_RES} height={LOGO_SIZE * WINDMILL_RES} />
-        </Animated.View>
+      {/* Sky blue everywhere except the round opening. */}
+      <Animated.View style={[styles.frame, { transform: [{ scale: holeScale }] }]} />
+      <Animated.View style={[styles.flower, flowerStyle]}>
+        <Svg width="100%" height="100%" viewBox={VIEW_BOX}>
+          <Path d={FLOWER_PATH} fill="#FFFFFF" />
+        </Svg>
       </Animated.View>
     </View>
   );
@@ -114,39 +102,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoBox: {
-    width: LOGO_SIZE,
-    height: LOGO_SIZE,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   frame: {
     position: 'absolute',
     width: (HOLE_R + FRAME_W) * 2,
     height: (HOLE_R + FRAME_W) * 2,
     borderRadius: HOLE_R + FRAME_W,
     borderWidth: FRAME_W,
-    borderColor: NAVY,
+    borderColor: SKY,
   },
-  ring: {
+  flower: {
     position: 'absolute',
-    width: HOLE_R * 2 + RING_W,
-    height: HOLE_R * 2 + RING_W,
-    borderRadius: HOLE_R + RING_W / 2,
-    borderWidth: RING_W,
-    borderColor: '#FFFFFF',
-  },
-  windmill: {
-    position: 'absolute',
-    width: LOGO_SIZE * WINDMILL_RES,
-    height: LOGO_SIZE * WINDMILL_RES,
-    transform: [{ scale: 1 / WINDMILL_RES }],
-  },
-  disc: {
-    position: 'absolute',
-    width: HOLE_R * 2 + 2,
-    height: HOLE_R * 2 + 2,
-    borderRadius: HOLE_R + 1,
-    backgroundColor: NAVY,
+    width: BOX_SIZE * FLOWER_RES,
+    height: BOX_SIZE * FLOWER_RES,
   },
 });

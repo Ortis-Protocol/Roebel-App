@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useActiveAccount } from 'thirdweb/react';
 import Svg, { Path } from 'react-native-svg';
 import { useTheme } from '@/context/ThemeContext';
@@ -148,7 +149,7 @@ export default function BadgesScreen() {
               >
                 <View style={[styles.slot, { width: slotW, height: slotH, backgroundColor: colors.surface }]}>
                   {t.imageUrl ? (
-                    <Image source={{ uri: t.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+                    <Image source={{ uri: t.imageUrl }} style={StyleSheet.absoluteFill} contentFit="cover" transition={imageFade(150)} />
                   ) : (
                     <BadgeOutlineIcon size={36} color={colors.primary} />
                   )}

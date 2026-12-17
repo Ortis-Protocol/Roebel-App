@@ -8,6 +8,7 @@
 // costs one interval, not one per row. Reduce Motion keeps every mascot still.
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Dimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { ViewInstance } from 'react-native';
 import { Image, type ImageSource } from 'expo-image';
 
 /** One loop of the generated animations: 16 frames × 110 ms. */
@@ -65,7 +66,7 @@ function nextIdleDelay(): number {
 
 function AnimatedMascotImpl({ uri, size, mode, placeholder, onError, borderRadius, style }: AnimatedMascotProps) {
   const imageRef = useRef<Image>(null);
-  const viewRef = useRef<View>(null);
+  const viewRef = useRef<ViewInstance>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {

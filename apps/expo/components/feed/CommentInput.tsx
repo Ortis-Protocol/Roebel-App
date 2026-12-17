@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import ExpandIcon from '@/assets/icons/expand.svg';
@@ -78,7 +79,7 @@ export default function CommentInput({
   enableMentions = false,
 }: Props) {
   const { colors, isDark } = useTheme();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [showPicker, setShowPicker] = useState(false);
   const [pendingSticker, setPendingSticker] = useState<LootboxReward | null>(null);
   const [imageUrl, setImageUrl] = useState<string | null>(null);

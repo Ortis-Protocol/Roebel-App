@@ -6,6 +6,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import ImageZoomModal from '@/components/ImageZoomModal';
@@ -92,7 +93,7 @@ export default function ListingPhotoGrid({ photos, onAdd, onRemove, walletAddres
           accessibilityLabel={cover ? 'Titelbild ansehen' : `Foto ${index + 1} ansehen`}
           style={styles.fill}
         >
-          <Image source={{ uri }} style={[styles.fill, styles.radius]} contentFit="cover" transition={150} />
+          <Image source={{ uri }} style={[styles.fill, styles.radius]} contentFit="cover" transition={imageFade(150)} />
         </Pressable>
         {cover ? (
           <View style={styles.coverBadge} pointerEvents="none">

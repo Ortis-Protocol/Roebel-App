@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from 'react';
 import { View, Text, Pressable, ActivityIndicator, Image, ScrollView, StyleSheet } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
@@ -27,7 +28,7 @@ type Props = {
   /** Optional id of a comment to scroll to and visually highlight. */
   highlightCommentId?: string;
   /** Parent ScrollView ref so the highlighted item can scroll itself into view. */
-  scrollViewRef?: RefObject<ScrollView | null>;
+  scrollViewRef?: RefObject<ScrollViewInstance | null>;
 };
 
 export type ProposalCommentSectionHandle = {

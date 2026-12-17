@@ -18,7 +18,8 @@ import { MinimalAIChat } from '@/components/ai/MinimalAIChat';
 import EventChatHeader from '@/components/ai/EventChatHeader';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
+import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
+import { canScanDocuments, chooseImageSource, scanDocumentPages } from '@/lib/scan-document';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
 import { decode } from 'base64-arraybuffer';
@@ -140,7 +141,6 @@ export default function SubmitEventScreen() {
     (roleInActiveAccount === 'owner' || roleInActiveAccount === 'admin');
   const [badgeForm, setBadgeForm] = useState<BadgeSetupForm>({ enabled: false, name: '', artUrl: null, limit: '' });
   const scrollViewRef = useRef<KeyboardAwareScrollView>(null);
-  const navigation = useNavigation();
   const params = useLocalSearchParams<{ draftId?: string }>();
   // Resuming a draft (from "Meine Veranstaltungen") opens straight in the form.
   const draftIdRef = useRef(params.draftId || newEventDraftId());
@@ -406,6 +406,19 @@ export default function SubmitEventScreen() {
   };
 
   const pickImage = async () => {
+    const source = await chooseImageSource('Flyer oder Bild hinzufügen');
+    if (!source) return;
+    if (source === 'scan') {
+      try {
+        const [page] = await scanDocumentPages();
+        if (page) setUploadedImage(page); // the scanner already had its own preview step
+      } catch (err) {
+        console.error('[submit-event] scan', err);
+        Alert.alert('Scannen nicht möglich', 'Bitte wähle stattdessen ein Foto aus.');
+      }
+      return;
+    }
+
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
     if (permissionResult.granted === false) {
@@ -545,41 +558,37 @@ export default function SubmitEventScreen() {
   // Leaving an unfinished form (back button, swipe, hardware back) asks
   // whether to keep it as a draft in "Meine Veranstaltungen".
   const guardLeave = mode === 'manual' && hasDraftContent && !isSuccess && !isSubmitting;
-  useEffect(() => {
-    if (!guardLeave) return;
-    return navigation.addListener('beforeRemove', (e) => {
-      e.preventDefault();
-      Alert.alert(
-        'Als Entwurf speichern?',
-        'Du kannst die Veranstaltung später unter „Meine Veranstaltungen" fertigstellen.',
-        [
-          { text: 'Weiter bearbeiten', style: 'cancel' },
-          {
-            text: 'Verwerfen',
-            style: 'destructive',
-            onPress: () => navigation.dispatch(e.data.action),
+  usePreventRemove(guardLeave, ({ repeat }) => {
+    Alert.alert(
+      'Als Entwurf speichern?',
+      'Du kannst die Veranstaltung später unter „Meine Veranstaltungen" fertigstellen.',
+      [
+        { text: 'Weiter bearbeiten', style: 'cancel' },
+        {
+          text: 'Verwerfen',
+          style: 'destructive',
+          onPress: repeat,
+        },
+        {
+          text: 'Speichern',
+          onPress: async () => {
+            if (activeAccount?.id) {
+              const snap = draftSnapshotRef.current;
+              await saveEventDraft(activeAccount.id, {
+                id: draftIdRef.current,
+                updatedAt: new Date().toISOString(),
+                form: snap.form,
+                isRecurring: snap.isRecurring,
+                selectedDates: snap.selectedDates,
+                uploadedImage: snap.uploadedImage,
+              }).catch((err) => console.error('[submit-event] saveEventDraft', err));
+            }
+            repeat();
           },
-          {
-            text: 'Speichern',
-            onPress: async () => {
-              if (activeAccount?.id) {
-                const snap = draftSnapshotRef.current;
-                await saveEventDraft(activeAccount.id, {
-                  id: draftIdRef.current,
-                  updatedAt: new Date().toISOString(),
-                  form: snap.form,
-                  isRecurring: snap.isRecurring,
-                  selectedDates: snap.selectedDates,
-                  uploadedImage: snap.uploadedImage,
-                }).catch((err) => console.error('[submit-event] saveEventDraft', err));
-              }
-              navigation.dispatch(e.data.action);
-            },
-          },
-        ]
-      );
-    });
-  }, [guardLeave, navigation, activeAccount?.id]);
+        },
+      ]
+    );
+  });
 
   async function handleSubmit() {
     // Clear previous submission error
@@ -910,7 +919,7 @@ export default function SubmitEventScreen() {
             ) : (
               <Pressable style={[styles.imagePicker, { borderColor: colors.borderSecondary, backgroundColor: colors.pressedOverlay }]} onPress={pickImage}>
                 <Text style={styles.imagePickerIcon}>📷</Text>
-                <Text style={[styles.imagePickerText, { color: colors.textSecondary }]}>Bild hochladen</Text>
+                <Text style={[styles.imagePickerText, { color: colors.textSecondary }]}>{canScanDocuments() ? 'Flyer scannen oder Bild hochladen' : 'Bild hochladen'}</Text>
               </Pressable>
             )}
           </View>

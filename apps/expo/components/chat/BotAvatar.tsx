@@ -1,6 +1,7 @@
 import React, { memo, useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import type { BotAvatarSpec, BotEyes, BotShape } from '@/lib/chat/types';
 import {
   botAnimationUrl,
@@ -103,7 +104,7 @@ function BotAvatarImpl({ spec, size, name, online, animate = 'idle', style }: Bo
             contentFit="cover"
             cachePolicy="memory-disk"
             recyclingKey={picture}
-            transition={120}
+            transition={imageFade(120)}
             accessible={false}
             onError={() => setFailedUrl(picture)}
           />

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, ViewStyle } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useEquippedRewards } from '@/hooks/useEquippedRewards';
 import { useTheme } from '@/context/ThemeContext';
 import { transformedImageUrl } from '@/lib/image-url';
@@ -84,7 +85,7 @@ export default function UserAvatarWithFrame({
             style={{ width: size, height: size }}
             contentFit="cover"
             cachePolicy="memory-disk"
-            transition={150}
+            transition={imageFade(150)}
             recyclingKey={uri}
             accessibilityIgnoresInvertColors
           />

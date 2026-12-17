@@ -264,7 +264,7 @@ export default function LiveGuestJoinScreen() {
     if (Stage) {
       return (
         <View style={[styles.root, { backgroundColor: '#000' }]}>
-          <StatusBar barStyle="light-content" backgroundColor="#000" />
+          <StatusBar barStyle="light-content" />
           <Stage
             url={conn.url}
             token={conn.token}
@@ -295,7 +295,7 @@ export default function LiveGuestJoinScreen() {
 
   const message = (icon: React.ComponentProps<typeof Ionicons>['name'], title: string, sub: string, cta?: { label: string; onPress: () => void }) => (
     <View style={styles.root}>
-      <StatusBar barStyle={barStyle} backgroundColor={L.bg} />
+      <StatusBar barStyle={barStyle} />
       {header}
       <Animated.View entering={FadeIn.duration(220)} style={styles.center}>
         <LiveIcon name={icon} size={40} color={L.textSecondary} />
@@ -351,7 +351,7 @@ export default function LiveGuestJoinScreen() {
   if (phase === 'waiting') {
     return (
       <View style={styles.root}>
-        <StatusBar barStyle={barStyle} backgroundColor={L.bg} />
+        <StatusBar barStyle={barStyle} />
         {header}
         <Animated.View entering={FadeIn.duration(260)} style={styles.center}>
           <Doorbell />
@@ -376,7 +376,7 @@ export default function LiveGuestJoinScreen() {
   const canPreview = !!camPerm?.granted;
   return (
     <View style={styles.root}>
-      <StatusBar barStyle={barStyle} backgroundColor={L.bg} />
+      <StatusBar barStyle={barStyle} />
       {header}
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">

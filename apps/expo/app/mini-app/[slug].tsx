@@ -321,7 +321,7 @@ export default function MiniAppDetailScreen() {
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <StatusBar barStyle="light-content" backgroundColor={CHROME_BG} />
+      <StatusBar barStyle="light-content" />
 
       {/* Dark chrome: ✕ — store mark — spacer */}
       <View style={styles.chromeBar}>

@@ -11,6 +11,7 @@ import Animated, {
   interpolate,
   Easing,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { format, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
@@ -131,7 +132,7 @@ type SwiperSlideProps = {
   event: EventRecord;
   slideIndex: number;
   isActive: boolean;
-  progress: Animated.SharedValue<number>;
+  progress: SharedValue<number>;
   onSlideNext: () => void;
   totalSlides: number;
 };

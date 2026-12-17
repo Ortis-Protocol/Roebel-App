@@ -780,7 +780,7 @@ import { getUserOperationHash } from 'viem/account-abstraction';
 import skv from './session-keys-vector.json';
 import { legacyClaimBatchData, SAFE7579, SESSION_NONCE_KEY } from '../session-keys/builders';
 import { invalidateSafeLayout, readSafeLayout } from '../safe-layout';
-import { buildCallData, entryPointUserOpHash, type SafeOpSigner, type SponsorResponse } from '../userop';
+import { buildCallData, entryPointUserOpHash, type SponsorResponse } from '../userop';
 
 const EXECUTE_7579_SELECTOR = toFunctionSelector('execute(bytes32,bytes)');
 const EXECUTE_USEROP_SELECTOR = toFunctionSelector('executeUserOp(address,uint256,bytes,uint8)');

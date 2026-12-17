@@ -3,6 +3,7 @@ import { prefetchEventDetail } from '@/lib/queries/detailQueries';
 import React, { memo } from 'react';
 import { View, Text, StyleSheet, Pressable, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { format, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import type { EventRecord } from '@/lib/types';
@@ -108,7 +109,7 @@ function HeroEventCard({ event, onPress, imagePriority = 'normal', glass = false
               cachePolicy="memory-disk"
               priority={imagePriority}
               recyclingKey={event.image_url}
-              transition={150}
+              transition={imageFade(150)}
             />
           </>
         ) : (

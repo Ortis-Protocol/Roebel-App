@@ -4,7 +4,7 @@ import {
   View,
   StyleSheet,
   RefreshControl,
-  ViewToken,
+  ListViewToken,
 } from 'react-native';
 import Animated, { type SharedValue } from 'react-native-reanimated';
 import { useFeedChromeScroll } from './useFeedChromeScroll';
@@ -291,7 +291,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
   }, [items, walletAddress, likedPostIds, repostedPostIds]);
 
   const onViewableItemsChanged = useCallback(
-    ({ viewableItems }: { viewableItems: ViewToken[] }) => {
+    ({ viewableItems }: { viewableItems: ListViewToken[] }) => {
       const nextVideoIds = new Set<string>();
       const impressionIds: string[] = [];
       viewableItems.forEach((item) => {

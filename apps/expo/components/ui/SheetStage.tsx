@@ -217,7 +217,7 @@ function StageStatusBar({ store }: { store: ActiveStore }) {
   const active = useSyncExternalStore(store.subscribe, store.get, store.get);
   if (!active) return null;
   return (
-    <StatusBar barStyle="light-content" backgroundColor="#000000" animated />
+    <StatusBar barStyle="light-content" animated />
   );
 }
 

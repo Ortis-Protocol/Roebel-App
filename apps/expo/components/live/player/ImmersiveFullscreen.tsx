@@ -13,6 +13,7 @@ import {
   BackHandler, Keyboard, Platform, Pressable, StatusBar, StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { LinearGradient } from 'expo-linear-gradient';
 import { VideoView, type VideoPlayer } from 'expo-video';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -320,7 +321,7 @@ export default function ImmersiveFullscreen(props: Props) {
 
   return (
     <View style={styles.root}>
-      <StatusBar hidden={landscape} barStyle="light-content" backgroundColor="transparent" translucent animated />
+      <StatusBar hidden={landscape} barStyle="light-content" animated />
       {/* Background wash: the poster blurred and dimmed, fading to black. */}
       {poster && !landscape ? (
         <Image source={{ uri: poster }} style={[StyleSheet.absoluteFill, styles.wash]} contentFit="cover" blurRadius={40} />
@@ -347,7 +348,7 @@ export default function ImmersiveFullscreen(props: Props) {
         ) : null}
         {showPoster && poster ? (
           <Animated.View exiting={FadeOut.duration(300)} style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+            <Image source={{ uri: poster }} style={StyleSheet.absoluteFill} contentFit="cover" transition={imageFade(200)} />
             <View style={[StyleSheet.absoluteFill, styles.posterDim]} />
           </Animated.View>
         ) : null}

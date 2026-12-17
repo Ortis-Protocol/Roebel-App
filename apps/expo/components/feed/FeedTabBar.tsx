@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -32,7 +33,7 @@ type Layout = { x: number; width: number };
 export default function FeedTabBar({ activeTab, onTabChange, scrollProgress, unread }: Props) {
   const { colors } = useTheme();
   const [layouts, setLayouts] = useState<Record<number, Layout>>({});
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const [barWidth, setBarWidth] = useState(0);
 
   const handleLayout = (index: number) => (e: { nativeEvent: { layout: Layout } }) => {

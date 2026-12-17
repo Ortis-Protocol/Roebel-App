@@ -202,7 +202,7 @@ const styles = StyleSheet.create({
   ray: { position: 'absolute', width: 640, height: 26, overflow: 'hidden', borderRadius: 13 },
   spark: { position: 'absolute', left: '50%', top: '50%' },
   sparkBar: { position: 'absolute', backgroundColor: '#FFF4C2', borderRadius: 2 },
-  flash: { ...StyleSheet.absoluteFillObject, backgroundColor: '#FFFFFF', left: -400, right: -400, top: -400, bottom: -400 },
-  sheenClip: { ...StyleSheet.absoluteFillObject, overflow: 'hidden', borderRadius: 22 },
+  flash: { ...StyleSheet.absoluteFill, backgroundColor: '#FFFFFF', left: -400, right: -400, top: -400, bottom: -400 },
+  sheenClip: { ...StyleSheet.absoluteFill, overflow: 'hidden', borderRadius: 22 },
   sheen: { position: 'absolute', top: -60, bottom: -60, width: 90, left: (REVEAL_CARD_W - 90) / 2 },
 });

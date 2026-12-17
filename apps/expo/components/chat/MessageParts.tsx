@@ -1,6 +1,7 @@
 import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import type { ChatMessage, ChatPart } from '@/lib/chat/types';
 import { MessageBubble, BubbleText } from './MessageBubble';
 import { OptionsCard } from './OptionsCard';
@@ -193,7 +194,7 @@ export function MessageParts({
                 onLongPress={lp}
                 style={[styles.image, role === 'user' ? styles.right : styles.left]}
               >
-                <Image source={{ uri: part.url }} style={{ width: w, height: h }} contentFit="cover" transition={150} />
+                <Image source={{ uri: part.url }} style={{ width: w, height: h }} contentFit="cover" transition={imageFade(150)} />
               </Pressable>
             );
           }

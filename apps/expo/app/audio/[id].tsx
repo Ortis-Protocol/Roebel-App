@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -135,7 +136,7 @@ function ShowContent({ show, bottomInset }: { show: AudioShowWithEpisodes; botto
         <View style={styles.coverShadow}>
           <View style={styles.cover}>
             {show.cover_url ? (
-              <Image source={{ uri: show.cover_url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
+              <Image source={{ uri: show.cover_url }} style={StyleSheet.absoluteFill} contentFit="cover" transition={imageFade(200)} />
             ) : (
               <Ionicons name="headset" size={64} color={WHITE_60} />
             )}

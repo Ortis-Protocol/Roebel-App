@@ -3,6 +3,7 @@ import {
   ActivityIndicator, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { chooseImageSource, scanDocumentPages } from '@/lib/scan-document';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
@@ -93,21 +94,29 @@ export default function ContractScreen() {
   // Receipt photo of a card payment: same upload as the task proof photos (public URL in the images bucket).
   const pickReceipt = async () => {
     if (uploadingRef.current || !account) return;
-    let res: ImagePicker.ImagePickerResult;
+    let asset: { uri: string; mimeType?: string; fileName?: string | null };
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) { setDrawerError('Bitte erlaube den Zugriff auf deine Fotos.'); return; }
-      res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+      const source = await chooseImageSource('Beleg hinzufügen');
+      if (!source) return;
+      if (source === 'scan') {
+        const [page] = await scanDocumentPages();
+        if (!page) return;
+        asset = { uri: page, mimeType: 'image/jpeg' };
+      } else {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) { setDrawerError('Bitte erlaube den Zugriff auf deine Fotos.'); return; }
+        const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+        if (res.canceled || !res.assets[0]) return;
+        asset = res.assets[0];
+      }
     } catch {
       setDrawerError('Die Fotoauswahl konnte nicht geöffnet werden.');
       return;
     }
-    if (res.canceled || !res.assets[0]) return;
     uploadingRef.current = true;
     setUploading(true);
     setDrawerError(null);
     try {
-      const asset = res.assets[0];
       const url = await withTimeout(uploadMediaFile(asset.uri, account.address, 'image', 'vorhaben', asset.mimeType ?? undefined), UPLOAD_TIMEOUT_MS);
       if (!url) { setDrawerError('Beleg konnte nicht hochgeladen werden.'); return; }
       setReceipt({ url, label: asset.fileName ?? 'Beleg' });

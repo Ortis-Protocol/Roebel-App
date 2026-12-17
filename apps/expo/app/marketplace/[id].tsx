@@ -21,6 +21,7 @@ import { useListingDetail } from '@/hooks/useDetailQueries';
 import { trackListingOpen } from '@/lib/queries/detailQueries';
 import { useGoBack } from '@/hooks/useGoBack';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { useAccount } from '@/context/AccountContext';
@@ -460,7 +461,7 @@ export default function ListingDetailScreen() {
                     style={{ width: windowWidth, height: heroHeight }}
                     contentFit="cover"
                     cachePolicy="memory-disk"
-                    transition={index === 0 ? 0 : 150}
+                    transition={index === 0 ? 0 : imageFade(150)}
                     accessibilityIgnoresInvertColors
                   />
                 </Pressable>

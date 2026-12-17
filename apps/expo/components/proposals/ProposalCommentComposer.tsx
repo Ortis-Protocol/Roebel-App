@@ -15,6 +15,7 @@ import {
   Keyboard,
   BackHandler,
 } from 'react-native';
+import type { TextInputInstance } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -58,7 +59,7 @@ export default function ProposalCommentComposer({
   const { activeAccount } = useAccount();
   const { showSnackbar } = useSnackbar();
   const insets = useSafeAreaInsets();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
 
   // When the keyboard is up it already covers the home indicator, so the dock
   // needs no extra bottom inset; when it's dismissed (media picker, emoji tray,

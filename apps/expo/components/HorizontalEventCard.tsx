@@ -3,6 +3,7 @@ import { openEvent } from '@/lib/navigation/openDetail';
 import React, { memo, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { EventRecord } from '@/lib/types';
 import { currency, formatEventCardWhen, formatLocation } from '@/lib/utils';
 import { useTheme } from '@/context/ThemeContext';
@@ -66,7 +67,7 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
             contentFit="cover"
             cachePolicy="memory-disk"
             recyclingKey={event.image_url ?? undefined}
-            transition={150}
+            transition={imageFade(150)}
             accessibilityIgnoresInvertColors
             onLoad={
               fullWidth

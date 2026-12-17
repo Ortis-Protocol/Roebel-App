@@ -1,6 +1,7 @@
 import React from "react"
 import { View, Text, StyleSheet, ActivityIndicator, Dimensions } from "react-native"
 import { Image } from "expo-image"
+import { imageFade } from '@/lib/image-fade';
 import { BlurView } from "expo-blur"
 import { ThemedText } from "@/components/ThemedText"
 import MarkdownRenderer from "@/components/MarkdownRenderer"
@@ -40,7 +41,7 @@ export function ChatMessage({ role, content, imageUrl, localUri, isLoading }: Ch
               source={displayImageUri}
               style={styles.messageImage}
               contentFit="cover"
-              transition={200}
+              transition={imageFade(200)}
               onError={(e) => console.error('Image load error:', e.error)}
             />
             {/* Blur overlay while loading */}

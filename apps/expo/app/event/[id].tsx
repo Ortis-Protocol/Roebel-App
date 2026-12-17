@@ -10,7 +10,9 @@ import {
   Share,
   useWindowDimensions,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
@@ -121,7 +123,7 @@ export default function EventDetails() {
   const { activeAccount: activeOrg, roleInActiveAccount } = useAccount();
   const credentialsGate = useCredentialsGate();
   const { loadPreviews } = useInterest();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const experienceSectionRef = useRef<ExperienceSectionHandle>(null);
 
   // Count + avatars for the orbs and the social row; forced so a stale rail
@@ -412,7 +414,7 @@ export default function EventDetails() {
                         style={StyleSheet.absoluteFill}
                         contentFit="cover"
                         cachePolicy="memory-disk"
-                        transition={200}
+                        transition={imageFade(200)}
                         priority="high"
                         accessibilityIgnoresInvertColors
                         onLoad={(e) => {

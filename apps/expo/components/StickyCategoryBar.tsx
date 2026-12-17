@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { MenuListIcon } from '@/components/Icons';
 
@@ -17,7 +18,7 @@ const LABEL_PADDING_H = 4;
 
 function StickyCategoryBar({ categories, activeIndex, onSelect, onOpenSheet }: Props) {
   const { colors } = useTheme();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const labelXs = useRef<number[]>([]);
   const labelWs = useRef<number[]>([]);
   const containerW = useRef(0);

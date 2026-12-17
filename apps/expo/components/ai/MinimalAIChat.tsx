@@ -15,12 +15,14 @@ import {
   Dimensions,
   Animated,
 } from 'react-native';
+import type { ScrollViewInstance } from 'react-native';
 import { PanGestureHandler, State } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { chooseImageSource, scanDocumentPages } from '@/lib/scan-document';
 import { decode } from 'base64-arraybuffer';
 import Markdown from 'react-native-markdown-display';
 import { supabase } from '@/lib/supabase';
@@ -681,7 +683,7 @@ export function MinimalAIChat() {
   const colors = useChatColors();
   const { activeAccount } = useAccount();
   const { user } = useUser();
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<ScrollViewInstance>(null);
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -1068,6 +1070,16 @@ export function MinimalAIChat() {
   // Handle image selection - opens fullscreen preview
   const handleSelectImage = async () => {
     try {
+      const source = await chooseImageSource('Flyer oder Bild hinzufügen');
+      if (!source) return;
+      if (source === 'scan') {
+        const pages = await scanDocumentPages(MAX_IMAGES);
+        if (pages.length === 0) return;
+        setStagedImageUris(pages);
+        setShowImagePreview(true);
+        return;
+      }
+
       const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permissionResult.granted) {
         Alert.alert('Berechtigung erforderlich', 'Bitte erlaube den Zugriff auf deine Fotobibliothek.');

@@ -1,6 +1,7 @@
 import React, { useCallback } from 'react';
 import { Pressable, Share, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { Feather } from '@expo/vector-icons';
 import type { ChatPart } from '@/lib/chat/types';
 import { chatFont, useChatTokens } from './tokens';
@@ -86,7 +87,7 @@ export function GeneratedImageCard({ part, onPress, style }: GeneratedImageCardP
         accessibilityHint="Lange drücken zum Teilen oder Sichern"
         style={styles.image}
       >
-        <Image source={{ uri: url }} style={size} contentFit="cover" transition={200} />
+        <Image source={{ uri: url }} style={size} contentFit="cover" transition={imageFade(200)} />
       </Pressable>
       <Text style={[styles.caption, { color: t.textTertiary }]}>KI-generiert</Text>
     </View>

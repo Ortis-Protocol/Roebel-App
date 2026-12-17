@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import type { BotAvatarSpec } from '@/lib/chat/types';
 import { MECKY_COLOR, characterArt, characterById } from '@/lib/chat/characters';
 import { MECKY_AVATAR_SPEC, MECKY_TILE_URL, botPictureUrl } from '@/lib/chat/avatar-picture';
@@ -48,7 +49,7 @@ export function CharacterFigure({ characterId, height, fallback, name, stage = t
           contentPosition="bottom"
           cachePolicy="memory-disk"
           recyclingKey={art.id}
-          transition={150}
+          transition={imageFade(150)}
           accessible={false}
           onError={() => setFailedId(art.id)}
         />

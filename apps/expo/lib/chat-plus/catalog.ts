@@ -65,7 +65,7 @@ export interface AppIconOption {
 
 /** `id` = the alternate-icon name registered in app.config.ts ('default' = primary icon). */
 export const APP_ICONS: AppIconOption[] = [
-  { id: 'default', name: 'Klassisch', preview: require('@/assets/images/icon.png') },
+  { id: 'default', name: 'Standard', preview: require('@/assets/images/icon.png') },
   { id: 'nacht', name: 'Nacht', preview: require('@/assets/images/app-icons/nacht.png') },
   { id: 'gold', name: 'Gold', preview: require('@/assets/images/app-icons/gold.png') },
   { id: 'pastell', name: 'Pastell', preview: require('@/assets/images/app-icons/pastell.png') },

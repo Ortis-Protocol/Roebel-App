@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
+import { imageFade } from '@/lib/image-fade';
 import { useTheme } from '@/context/ThemeContext';
 import { transformedImageUrl } from '@/lib/image-url';
 import { formatRelativeTimestamp } from '@/lib/utils';
@@ -91,7 +92,7 @@ export default function ActivityRow({
           style={styles.avatarImage}
           contentFit="cover"
           cachePolicy="memory-disk"
-          transition={150}
+          transition={imageFade(150)}
           recyclingKey={avatarUri}
           accessibilityIgnoresInvertColors
         />

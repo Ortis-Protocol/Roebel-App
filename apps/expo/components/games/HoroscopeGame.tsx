@@ -23,6 +23,7 @@ import Animated, {
   cancelAnimation,
   runOnJS,
 } from 'react-native-reanimated';
+import type { SharedValue } from 'react-native-reanimated';
 import Svg, { Circle, Path, Defs, RadialGradient, Stop } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { fontFamily, fontSize, borderRadius } from '@/constants/theme';
@@ -363,7 +364,7 @@ export default function HoroscopeGame() {
     opacity: instructionOpacity.value,
   }));
 
-  const useParticleStyle = (angleValue: Animated.SharedValue<number>, radius: number) =>
+  const useParticleStyle = (angleValue: SharedValue<number>, radius: number) =>
     useAnimatedStyle(() => ({
       position: 'absolute' as const,
       left: CIRCLE_RADIUS + Math.cos(angleValue.value) * radius - 4,
@@ -627,7 +628,7 @@ function ProgressRing({
   progress,
   size,
 }: {
-  progress: Animated.SharedValue<number>;
+  progress: SharedValue<number>;
   size: number;
 }) {
   const r = (size - 6) / 2;
