@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useImperativeHandle, forwardRef, RefObject } from 'react';
-import { View, Text, Pressable, ActivityIndicator, StyleSheet, ScrollView, Image } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator, StyleSheet, ScrollView } from 'react-native';
+import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { useActiveProfileImage } from '@/hooks/useActiveProfileImage';

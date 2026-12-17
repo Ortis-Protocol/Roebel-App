@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Pressable,
   Alert,
-  Image,
   Platform,
   Modal,
   ScrollView,
@@ -14,6 +13,7 @@ import {
   Dimensions,
   ActivityIndicator,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { MinimalAIChat } from '@/components/ai/MinimalAIChat';
 import EventChatHeader from '@/components/ai/EventChatHeader';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -1261,7 +1261,7 @@ export default function SubmitEventScreen() {
             <Image
               source={{ uri: tempImageUri }}
               style={styles.imagePreviewFullImage}
-              resizeMode="contain"
+              contentFit="contain"
             />
           )}
           <View style={styles.imagePreviewActions}>

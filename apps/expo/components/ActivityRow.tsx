@@ -88,6 +88,7 @@ export default function ActivityRow({
       {avatarUri ? (
         <ExpoImage
           source={{ uri: transformedImageUrl(avatarUri, { width: 160 }) ?? undefined }}
+          recyclingKey={avatarUri}
           style={styles.avatarImage}
           contentFit="cover"
           cachePolicy="memory-disk"

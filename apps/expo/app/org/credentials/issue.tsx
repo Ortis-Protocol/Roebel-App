@@ -4,7 +4,8 @@
  * account is only sent back to the server, never rendered.
  */
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import type { Hex } from 'viem';
 import { useTheme } from '@/context/ThemeContext';

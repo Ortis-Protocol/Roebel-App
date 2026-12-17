@@ -10,11 +10,11 @@ import {
   Platform,
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   Dimensions,
   Animated,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { PanGestureHandler, State } from 'react-native-gesture-handler';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -559,7 +559,7 @@ function FullScreenImagePreviewInner({
         >
           {imageUris.map((uri, i) => (
             <View key={`${uri}-${i}`} style={previewStyles.page}>
-              <Image source={{ uri }} style={previewStyles.image} resizeMode="contain" />
+              <Image source={{ uri }} style={previewStyles.image} contentFit="contain" />
             </View>
           ))}
         </ScrollView>

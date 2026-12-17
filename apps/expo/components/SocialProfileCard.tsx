@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { View, StyleSheet, Image } from "react-native";
+import { View, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { ThemedText } from "@/components/ThemedText";
 import { useSocialProfiles } from "thirdweb/react";
 import { ThirdwebClient } from "thirdweb";

@@ -6,11 +6,11 @@ import {
   Pressable,
   TextInput,
   FlatList,
-  Image,
   ActivityIndicator,
   Share,
   Alert,
 } from 'react-native';
+import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { useActiveAccount } from 'thirdweb/react';
 import BottomDrawer from '@/components/BottomDrawer';
