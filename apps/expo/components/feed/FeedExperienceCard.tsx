@@ -34,7 +34,6 @@ export default function FeedExperienceCard({
   const openEventPressed = () => {
     if (!post.linked_event_id) return;
     openEvent({ id: post.linked_event_id }, {
-      params: post.linked_experience_id ? { experienceId: post.linked_experience_id } : undefined,
     });
   };
 

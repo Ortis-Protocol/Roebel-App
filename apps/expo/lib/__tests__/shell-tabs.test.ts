@@ -6,15 +6,11 @@ const org = { id: 'o', account_type: 'organisation' } as unknown as Account;
 
 describe('shellTabsFor', () => {
   it('gives the citizen shell when no account is loaded', () => {
-    expect(shellTabsFor({ account: null, role: null, orgShellEnabled: true })).toEqual(['home', 'explore', 'profile']);
+    expect(shellTabsFor({ account: null, role: null, orgShellEnabled: true })).toEqual(['home', 'search', 'explore', 'chat', 'profile']);
   });
 
   it('gives the citizen shell to a personal account', () => {
-    expect(shellTabsFor({ account: personal, role: 'owner', orgShellEnabled: true })).toEqual([
-      'home',
-      'explore',
-      'profile',
-    ]);
+    expect(shellTabsFor({ account: personal, role: 'owner', orgShellEnabled: true })).toEqual(['home', 'search', 'explore', 'chat', 'profile']);
   });
 
   it('gives a personal account in Anbieter mode Dashboard + Chat', () => {
@@ -24,11 +20,7 @@ describe('shellTabsFor', () => {
       'chat',
       'profile',
     ]);
-    expect(shellTabsFor({ account: personal, role: 'owner', orgShellEnabled: false, creatorMode: true })).toEqual([
-      'home',
-      'explore',
-      'profile',
-    ]);
+    expect(shellTabsFor({ account: personal, role: 'owner', orgShellEnabled: false, creatorMode: true })).toEqual(['home', 'search', 'explore', 'chat', 'profile']);
   });
 
   it('gives owners and admins the full org shell', () => {
@@ -46,11 +38,7 @@ describe('shellTabsFor', () => {
   });
 
   it('falls back to the citizen shell when the kill switch is off', () => {
-    expect(shellTabsFor({ account: org, role: 'owner', orgShellEnabled: false })).toEqual([
-      'home',
-      'explore',
-      'profile',
-    ]);
+    expect(shellTabsFor({ account: org, role: 'owner', orgShellEnabled: false })).toEqual(['home', 'search', 'explore', 'chat', 'profile']);
   });
 });
 

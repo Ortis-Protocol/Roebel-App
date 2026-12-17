@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import { Feather } from '@expo/vector-icons';
 import { useMessaging } from '@/context/MessagingContext';
@@ -22,6 +22,9 @@ import ConversationListItem, {
   AVATAR_RADIUS,
 } from '@/components/messages/ConversationListItem';
 import ConversationRowSkeleton from '@/components/messages/ConversationRowSkeleton';
+import EventChatListItem from '@/components/event-chat/EventChatListItem';
+import { useEventChatInbox } from '@/lib/event-chat/inbox-store';
+import type { EventChatInboxRow } from '@/lib/event-chat/types';
 import MessagingContactsRow from '@/components/messages/MessagingContactsRow';
 import { BlackPillButton } from '@/components/chat/BlackPillButton';
 import { GlassCircleButton } from '@/components/chat/GlassCircleButton';
@@ -39,6 +42,7 @@ import {
 } from '@/lib/supabase-messages';
 import { safeDisplayName } from '@/lib/supabase-messages';
 import { ChatSheetsProvider, useChatSheets } from '@/components/chat/ChatSheetsProvider';
+import { useChatHomeChrome } from '@/components/chat/ChatHomeChrome';
 import { ChatPlusOnboardingSheet } from '@/components/messages/plus/ChatPlusOnboardingSheet';
 import {
   activeSchedules,
@@ -52,7 +56,11 @@ import {
 } from '@/lib/chat-plus/prefs';
 import { themeColor } from '@/lib/chat-plus/catalog';
 
-type InboxFilter = 'all' | 'unread' | string; // string = list id
+type InboxFilter = 'all' | 'unread' | 'events' | string; // string = list id
+
+type InboxRow =
+  | { kind: 'dm'; key: string; at: string; dm: ConversationWithLastMessage }
+  | { kind: 'event'; key: string; at: string; chat: EventChatInboxRow };
 
 function MeckyRow() {
   const router = useRouter();
@@ -141,7 +149,7 @@ function FilterChips({
   onAdd: () => void;
 }) {
   const t = useChatTokens();
-  const items = [{ id: 'all', name: 'Alle' }, { id: 'unread', name: 'Ungelesen' }, ...lists];
+  const items = [{ id: 'all', name: 'Alle' }, { id: 'unread', name: 'Ungelesen' }, { id: 'events', name: 'Events' }, ...lists];
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
       {items.map((it) => {
@@ -171,6 +179,10 @@ function FilterChips({
 
 function MessagesInbox() {
   const router = useRouter();
+  // As the Chat section: no back button, room for the bottom bar, and no Mecky row (the
+  // assistant has its own section, Suche).
+  const { showBack, bottomExtra } = useChatHomeChrome();
+  const title = showBack ? 'Nachrichten' : 'Chat';
   const t = useChatTokens();
   const insets = useSafeAreaInsets();
   const account = useActiveAccount();
@@ -180,6 +192,13 @@ function MessagesInbox() {
     isLoading,
     refreshConversations,
   } = useMessaging();
+
+  const { chats: eventChats, refresh: refreshEventChats } = useEventChatInbox();
+  useFocusEffect(
+    useCallback(() => {
+      void refreshEventChats();
+    }, [refreshEventChats]),
+  );
 
   const isConnected = !!account;
 
@@ -254,12 +273,13 @@ function MessagesInbox() {
 
   // A filter pointing at a deleted list falls back to "Alle".
   useEffect(() => {
-    if (filter !== 'all' && filter !== 'unread' && !prefs.lists.some((l) => l.id === filter)) setFilter('all');
+    if (filter !== 'all' && filter !== 'unread' && filter !== 'events' && !prefs.lists.some((l) => l.id === filter)) setFilter('all');
   }, [filter, prefs.lists]);
 
   const { visible: visibleConversations, hiddenCount } = useMemo(() => {
     let rows = conversations;
     if (filter === 'unread') rows = rows.filter((c) => c.hasUnread);
+    else if (filter === 'events') rows = [];
     else if (filter !== 'all') {
       const list = prefs.lists.find((l) => l.id === filter);
       rows = list ? rows.filter((c) => list.conversationIds.includes(c.id)) : rows;
@@ -272,6 +292,17 @@ function MessagesInbox() {
     const rest = rows.filter((c) => !prefs.pinned.includes(c.id));
     return { visible: [...pinnedRows, ...rest], hiddenCount: hidden.length };
   }, [conversations, filter, prefs, now, revealHidden]);
+
+  // DMs and event chats in one list by time; pinned DMs stay on top, chat lists hold DMs only.
+  const inboxRows = useMemo<InboxRow[]>(() => {
+    const dms = visibleConversations.map((dm): InboxRow => ({ kind: 'dm', key: dm.id, at: dm.lastMessage?.created_at ?? dm.created_at, dm }));
+    const events = eventChats
+      .filter((c) => filter === 'all' || filter === 'events' || (filter === 'unread' && c.unread > 0))
+      .map((chat): InboxRow => ({ kind: 'event', key: `event-${chat.event_id}`, at: chat.last_at, chat }));
+    const isPinned = (r: InboxRow) => r.kind === 'dm' && prefs.pinned.includes(r.dm.id);
+    const rest = [...dms.filter((r) => !isPinned(r)), ...events].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+    return [...dms.filter(isPinned), ...rest];
+  }, [visibleConversations, eventChats, filter, prefs.pinned]);
 
   const focusNow = activeSchedules(prefs, now);
 
@@ -323,6 +354,14 @@ function MessagesInbox() {
     });
   };
 
+  const renderRow = ({ item: row }: { item: InboxRow }) =>
+    row.kind === 'dm' ? renderConversation({ item: row.dm }) : (
+      <EventChatListItem
+        chat={row.chat}
+        onPress={() => router.push({ pathname: '/event/[id]/chat' as any, params: { id: row.chat.event_id } })}
+      />
+    );
+
   const renderConversation = ({ item }: { item: ConversationWithLastMessage }) => (
     <ConversationListItem
       conversation={item}
@@ -338,9 +377,13 @@ function MessagesInbox() {
     <View style={[styles.container, { backgroundColor: t.background }]}>
       {/* Floating controls (Mecky-chat style) */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <GlassCircleButton accessibilityLabel="Zurück" onPress={() => router.back()}>
-          <Feather name="chevron-left" size={26} color={t.icon} />
-        </GlassCircleButton>
+        {showBack ? (
+          <GlassCircleButton accessibilityLabel="Zurück" onPress={() => router.back()}>
+            <Feather name="chevron-left" size={26} color={t.icon} />
+          </GlassCircleButton>
+        ) : (
+          <Text style={[styles.sectionTitle, { color: t.textPrimary }]}>{title}</Text>
+        )}
         {isConnected ? (
           <View style={styles.headerRight}>
             <GlassCircleButton
@@ -361,8 +404,12 @@ function MessagesInbox() {
 
       {!isConnected ? (
         <View style={styles.flex}>
-          <Text style={[styles.largeTitle, { color: t.textPrimary }]}>Nachrichten</Text>
-          <MeckyRow />
+          {showBack ? (
+            <>
+              <Text style={[styles.largeTitle, { color: t.textPrimary }]}>{title}</Text>
+              <MeckyRow />
+            </>
+          ) : null}
           <View style={styles.notConnected}>
             <Text style={[styles.emptyTitle, { color: t.textPrimary }]}>Bitte anmelden</Text>
             <Text style={[styles.emptySubtext, { color: t.textSecondary }]}>
@@ -377,12 +424,12 @@ function MessagesInbox() {
         </View>
       ) : (
         <FlatList
-          data={visibleConversations}
-          keyExtractor={(item) => item.id}
-          renderItem={renderConversation}
+          data={inboxRows}
+          keyExtractor={(item) => item.key}
+          renderItem={renderRow}
           ListHeaderComponent={
             <>
-              <Text style={[styles.largeTitle, { color: t.textPrimary }]}>Nachrichten</Text>
+              {showBack ? <Text style={[styles.largeTitle, { color: t.textPrimary }]}>{title}</Text> : null}
               {activationAvailable && (
                 <InboxBanner
                   text="Ende-zu-Ende-verschlüsselte Nachrichten"
@@ -434,13 +481,16 @@ function MessagesInbox() {
                   </Text>
                 </Pressable>
               ) : null}
-              {filter === 'all' ? <MeckyRow /> : null}
+              {showBack && filter === 'all' ? <MeckyRow /> : null}
             </>
           }
           refreshControl={
             <RefreshControl
               refreshing={isLoading && conversations.length > 0}
-              onRefresh={refreshConversations}
+              onRefresh={() => {
+                void refreshEventChats();
+                refreshConversations();
+              }}
               tintColor={t.textSecondary}
             />
           }
@@ -451,14 +501,16 @@ function MessagesInbox() {
                   <ConversationRowSkeleton key={i} />
                 ))}
               </View>
-            ) : filter !== 'all' && conversations.length > 0 ? (
+            ) : filter !== 'all' ? (
               <View style={styles.emptyState}>
                 <Text style={[styles.emptyTitle, { color: t.textPrimary }]}>
-                  {filter === 'unread' ? 'Alles gelesen' : 'Diese Liste ist leer'}
+                  {filter === 'unread' ? 'Alles gelesen' : filter === 'events' ? 'Noch keine Event-Chats' : 'Diese Liste ist leer'}
                 </Text>
                 <Text style={[styles.emptySubtext, { color: t.textSecondary }]}>
                   {filter === 'unread'
                     ? 'Neue Nachrichten erscheinen hier.'
+                    : filter === 'events'
+                    ? 'Öffne eine Veranstaltung und tritt dem Chat bei.'
                     : 'Halte einen Chat gedrückt, um ihn zur Liste hinzuzufügen.'}
                 </Text>
               </View>
@@ -473,7 +525,7 @@ function MessagesInbox() {
           }
           contentContainerStyle={{
             paddingTop: insets.top + 8 + 44 + 4,
-            paddingBottom: insets.bottom + 32,
+            paddingBottom: insets.bottom + 32 + bottomExtra,
           }}
         />
       )}
@@ -518,6 +570,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   focusText: { flex: 1, fontSize: 14, fontFamily: chatFont.medium },
+  sectionTitle: { fontSize: 30, fontFamily: chatFont.bold, letterSpacing: -0.6 },
   largeTitle: {
     fontSize: 30,
     fontFamily: chatFont.bold,

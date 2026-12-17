@@ -23,8 +23,10 @@ export type ComposerImage = { uri: string; width?: number; height?: number };
 export type ComposerProps = {
   /** Placeholder becomes "Frag {botName}". */
   botName: string;
-  /** Called with the trimmed text and the attached images; the composer clears its text. */
-  onSend: (payload: { text: string; images: ComposerImage[] }) => void;
+  /** Own placeholder instead of "Frag {botName}". */
+  placeholder?: string;
+  /** Called with the trimmed text and the attached images; the composer clears its text unless this returns false. */
+  onSend: (payload: { text: string; images: ComposerImage[] }) => void | boolean;
   /** Attached images (owned by the parent — it adds them from the pickers). */
   images?: ComposerImage[];
   onRemoveImage?: (index: number) => void;
@@ -66,6 +68,7 @@ function formatSeconds(s: number): string {
  */
 export function Composer({
   botName,
+  placeholder,
   onSend,
   images = [],
   onRemoveImage,
@@ -125,7 +128,7 @@ export function Composer({
     }
     if (!hasContent || sendDisabled) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    onSend({ text: text.trim(), images });
+    if (onSend({ text: text.trim(), images }) === false) return;
     setText('');
   };
 
@@ -194,7 +197,7 @@ export function Composer({
               ref={inputRef}
               value={text}
               onChangeText={setText}
-              placeholder={`Frag ${botName}`}
+              placeholder={placeholder ?? `Frag ${botName}`}
               placeholderTextColor={t.placeholder}
               style={[styles.input, { color: t.textPrimary }]}
               multiline

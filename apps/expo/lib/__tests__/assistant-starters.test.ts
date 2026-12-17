@@ -1,0 +1,18 @@
+import { ASSISTANT_SHORTCUTS, exampleQuestions, shortcutTarget } from '../assistant/starters';
+
+const byId = (id: string) => ASSISTANT_SHORTCUTS.find((s) => s.id === id)!;
+
+describe('assistant shortcuts', () => {
+  it('guides through the chat in Röbel', () => {
+    expect(shortcutTarget(byId('event'), { publishesInRoebel: true }).kind).toBe('chat');
+  });
+  it('uses the form for other home towns, so the content is stored there', () => {
+    expect(shortcutTarget(byId('event'), { publishesInRoebel: false })).toEqual({ kind: 'form', href: '/submit-event' });
+  });
+  it('always opens the form where the assistant has no tool', () => {
+    expect(shortcutTarget(byId('org'), { publishesInRoebel: true })).toEqual({ kind: 'form', href: '/create-org' });
+  });
+  it('asks about the home town', () => {
+    for (const q of exampleQuestions('Waren (Müritz)')) expect(q).toContain('Waren (Müritz)');
+  });
+});

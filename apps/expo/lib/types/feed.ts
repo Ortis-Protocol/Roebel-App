@@ -148,35 +148,6 @@ export type PostCommentRecord = {
   replies?: PostCommentRecord[];
 };
 
-// ─── Event Experience Types ─────────────────────────────────
-
-export type EventExperience = {
-  id: string;
-  event_id: string;
-  wallet_address: string;
-  account_id: string | null;
-  content: string;
-  media_urls: string[] | null;
-  video_url: string | null;
-  emoji: string | null;
-  sticker_reward_id: string | null;
-  status: 'published' | 'deleted';
-  created_at: string;
-  author?: PostAuthor;
-  sticker?: StickerRewardRef | null;
-};
-
-export type CreateExperienceInput = {
-  event_id: string;
-  wallet_address: string;
-  account_id?: string;
-  content: string;
-  media_urls?: string[];
-  video_url?: string;
-  emoji?: string;
-  sticker_reward_id?: string;
-};
-
 // ─── Create Inputs ──────────────────────────────────────────
 
 export type CreatePostInput = {

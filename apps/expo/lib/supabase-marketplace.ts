@@ -1,3 +1,4 @@
+import { contentPlaceAgs } from '@/lib/place-scope';
 import { supabase } from './supabase';
 import type { MarketplaceListingRecord } from './types';
 import { trackEvent } from './analytics/track';
@@ -153,6 +154,7 @@ export async function createMarketplaceListing(listing: {
       ...listing,
       status: 'active',
       listing_type: listing.listing_type || 'product',
+      ...(contentPlaceAgs() ? { place_ags: contentPlaceAgs() } : {}),
     })
     .select()
     .single();
@@ -244,6 +246,7 @@ export async function createOrgListing(
       account_id: accountId,
       seller_wallet_address: sellerWalletAddress,
       status: 'active',
+      ...(contentPlaceAgs() ? { place_ags: contentPlaceAgs() } : {}),
     })
     .select()
     .single();

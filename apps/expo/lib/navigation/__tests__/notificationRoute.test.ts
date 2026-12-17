@@ -14,6 +14,8 @@ describe('routeForNotification', () => {
     expect(routeForNotification({ type: 'news', slug: 'stadtfest' })).toBe('/news/stadtfest');
     expect(routeForNotification({ type: 'forum_thread', threadId: 't1' })).toBe('/forum/thread/t1');
     expect(routeForNotification({ type: 'direct_message', conversationId: 'c1' })).toBe('/messages/c1');
+    expect(routeForNotification({ type: 'event_chat', eventId: 'e1' })).toBe('/event/e1/chat');
+    expect(routeForNotification({ type: 'event_chat' })).toBeNull();
     expect(routeForNotification({ type: 'chat_thread', threadId: 'ch1' })).toBe('/chat/ch1');
     expect(routeForNotification({ type: 'org_invite' })).toBe('/notifications');
     expect(routeForNotification({ type: 'reward' })).toBe('/rewards');

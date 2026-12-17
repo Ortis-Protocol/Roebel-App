@@ -32,12 +32,12 @@ import ImageZoomModal from '@/components/ImageZoomModal';
 import { logEvent, logCalendarSave } from '@/lib/firebase';
 import { requestCalendarPermission, saveEventToCalendar } from '@/lib/calendar';
 import { useTheme } from '@/context/ThemeContext';
-import { useUser } from '@/context/UserContext';
 import { useInterest } from '@/context/InterestContext';
 import { useInterestPreviews } from '@/hooks/useInterestPreviews';
 import YouTubeEmbed from '@/components/YouTubeEmbed';
-import ExperienceSection, { type ExperienceSectionHandle } from '@/components/events/ExperienceSection';
-import ExperienceComposerModal from '@/components/events/ExperienceComposerModal';
+import EventChatCard from '@/components/event-chat/EventChatCard';
+import EventChatInviteSheet from '@/components/event-chat/EventChatInviteSheet';
+import { fetchSummary, knownMember } from '@/lib/event-chat/api';
 import InterestCTA, { INTEREST_CTA_HEIGHT } from '@/components/InterestCTA';
 import InterestOrbs from '@/components/InterestOrbs';
 import InterestSocialRow from '@/components/InterestSocialRow';
@@ -102,7 +102,7 @@ const OrganizerPhoneButton: React.FC<{ phone: string; color: string }> = ({ phon
 );
 
 export default function EventDetails() {
-  const { id, experienceId } = useLocalSearchParams<{ id: string; experienceId?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
   const { colors } = useTheme();
@@ -115,7 +115,7 @@ export default function EventDetails() {
   const [eventDates, setEventDates] = useState<EventDateRecord[]>([]);
   const [publisherAccount, setPublisherAccount] = useState<Account | null>(null);
   const [imageZoomVisible, setImageZoomVisible] = useState(false);
-  const [composerOpen, setComposerOpen] = useState(false);
+  const [chatInvite, setChatInvite] = useState(false);
   // The flyer is shown uncropped at its own ratio; A4 until the image reports its size.
   const [flyerAspect, setFlyerAspect] = useState(POSTER_ASPECT_RATIO);
   const [ticketTypes, setTicketTypes] = useState<TicketTypeRow[]>([]);
@@ -124,13 +124,11 @@ export default function EventDetails() {
   const requireAuth = useRequireAuth();
   const [posterSubmitting, setPosterSubmitting] = useState(false);
   const [posterSubmitted, setPosterSubmitted] = useState(false);
-  const { user } = useUser();
   const activeAccount = useActiveAccount();
   const { activeAccount: activeOrg, roleInActiveAccount } = useAccount();
   const credentialsGate = useCredentialsGate();
   const { loadPreviews } = useInterest();
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const experienceSectionRef = useRef<ExperienceSectionHandle>(null);
 
   // Count + avatars for the orbs and the social row; forced so a stale rail
   // preview never hides someone who just joined.
@@ -739,14 +737,8 @@ export default function EventDetails() {
             )}
           </View>
 
-          {/* Event Experiences Section */}
-          <ExperienceSection
-            ref={experienceSectionRef}
-            eventId={id as string}
-            highlightExperienceId={experienceId}
-            scrollViewRef={scrollRef}
-            onOpenComposer={() => setComposerOpen(true)}
-          />
+          {/* Questions before, meeting up during, photos and impressions after the event */}
+          <EventChatCard eventId={id as string} date={event.date} />
         </View>
 
         {/* More Events Section */}
@@ -776,7 +768,13 @@ export default function EventDetails() {
           style={StyleSheet.absoluteFill}
           pointerEvents="none"
         />
-        <InterestCTA eventId={id as string} />
+        <InterestCTA
+          eventId={id as string}
+          onInterested={() => {
+            if (knownMember(id)) return;
+            fetchSummary(id).then((s) => s.enabled && setChatInvite(true)).catch(() => {});
+          }}
+        />
       </View>
 
       {/* Image Zoom Modal */}
@@ -788,14 +786,10 @@ export default function EventDetails() {
         />
       )}
 
-      {user && (
-        <ExperienceComposerModal
-          visible={composerOpen}
-          eventId={id as string}
-          walletAddress={user.wallet_address}
-          onClose={() => setComposerOpen(false)}
-          onCreated={(created) => experienceSectionRef.current?.prepend(created)}
-          onError={(message) => showSnackbar({ message, duration: 4000 })}
+      {chatInvite && (
+        <EventChatInviteSheet
+          onClose={() => setChatInvite(false)}
+          onJoin={() => router.push({ pathname: '/event/[id]/chat' as any, params: { id, join: '1' } })}
         />
       )}
     </View>

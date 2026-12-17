@@ -4,10 +4,12 @@ import HomeStroke from '@/assets/icons/bottom-nav/home.svg';
 import HomeFilled from '@/assets/icons/bottom-nav/home-filled.svg';
 import DiscoverStroke from '@/assets/icons/bottom-nav/discover.svg';
 import DiscoverFilled from '@/assets/icons/bottom-nav/discover_fill.svg';
+import SearchStroke from '@/assets/icons/bottom-nav/search-spark.svg';
+import SearchFilled from '@/assets/icons/bottom-nav/search-spark-filled.svg';
 import DashboardStroke from '@/assets/icons/bottom-nav/dashboard.svg';
 import DashboardFilled from '@/assets/icons/bottom-nav/dashboard-filled.svg';
-import ChatStroke from '@/assets/icons/bottom-nav/chat.svg';
-import ChatFilled from '@/assets/icons/bottom-nav/chat-filled.svg';
+import ChatStroke from '@/assets/icons/bottom-nav/wechat.svg';
+import ChatFilled from '@/assets/icons/bottom-nav/wechat-filled.svg';
 import UserStroke from '@/assets/icons/bottom-nav/user-circle.svg';
 import UserFilled from '@/assets/icons/bottom-nav/user-circle-filled.svg';
 import OrgStroke from '@/assets/icons/bottom-nav/user-multiple.svg';
@@ -18,6 +20,7 @@ export type TabItem = { key: MainTab; label: string; stroke: Icon; filled: Icon 
 
 const ITEMS: Record<MainTab, Omit<TabItem, 'key'>> = {
   home: { label: 'Austausch', stroke: HomeStroke, filled: HomeFilled },
+  search: { label: 'Suche', stroke: SearchStroke, filled: SearchFilled },
   explore: { label: 'Erkunden', stroke: DiscoverStroke, filled: DiscoverFilled },
   dashboard: { label: 'Dashboard', stroke: DashboardStroke, filled: DashboardFilled },
   chat: { label: 'Chat', stroke: ChatStroke, filled: ChatFilled },

@@ -1,7 +1,7 @@
 /**
  * Which sections the bottom bar shows for the active account.
  *
- *   personal (or nothing loaded yet)  Austausch · Erkunden · Profil
+ *   personal (or nothing loaded yet)  Austausch · Suche · Erkunden · Chat · Profil
  *   personal, Anbieter mode           Austausch · Dashboard · Chat · Profil
  *   org, Inhaber/Admin                Austausch · Dashboard · Chat · Profil
  *   org, Mitglied (or role loading)   Austausch · Chat · Profil
@@ -12,7 +12,7 @@ import type { MainTab } from './goToTab';
 import type { AccountRole } from '../supabase-account-roles';
 import { isOrgAccount, type Account } from '../types';
 
-const CITIZEN_SHELL: MainTab[] = ['home', 'explore', 'profile'];
+const CITIZEN_SHELL: MainTab[] = ['home', 'search', 'explore', 'chat', 'profile'];
 const ORG_SHELL: MainTab[] = ['home', 'dashboard', 'chat', 'profile'];
 const ORG_MEMBER_SHELL: MainTab[] = ['home', 'chat', 'profile'];
 

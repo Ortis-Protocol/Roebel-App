@@ -51,6 +51,7 @@ import {
   type UpdateBotInput,
   type UploadedImage,
 } from '@/lib/chat/api';
+import { refreshAssistantUnread } from '@/lib/chat/assistant-unread';
 import { uploadChatImage } from '@/lib/chat/prepare-upload';
 import { useAccount } from '@/context/AccountContext';
 import { dismissInspiration, fetchInspiration } from '@/lib/chat/api';
@@ -325,7 +326,7 @@ export function useChatBootstrap() {
 }
 
 /** One thread: messages, paging, send with optimistic bubble + streamed replies, reactions, options. */
-export function useThread(threadId: string) {
+export function useThread(threadId: string, surface?: SendMessageBody['surface']) {
   const { account, store, storeRef, dispatch, aborters, uploadCache, lastInputs } = useChatContext();
   const state = store.threads[threadId] ?? initialThreadState;
   const thread = store.data?.threads.find((t) => t.id === threadId) ?? null;
@@ -410,6 +411,7 @@ export function useThread(threadId: string) {
       }
       let body: SendMessageBody = imageUrls.length ? { ...draft, imageUrls } : draft;
       body = { ...body, partTypes: CLIENT_PART_TYPES };
+      if (surface) body = { ...body, surface };
       if (activeAccountIdRef.current) body = { ...body, activeAccountId: activeAccountIdRef.current };
       // Calendar bots get the next 7 days of the device calendar when read access is granted.
       if (isCalendarThread(storeRef.current.data?.threads.find((t) => t.id === threadId))) {
@@ -427,7 +429,10 @@ export function useThread(threadId: string) {
           body,
           (event) => {
             local({ type: 'stream_event', event });
-            if (event.type === 'done') dispatch({ type: 'upsert_thread', thread: event.thread });
+            if (event.type === 'done') {
+              dispatch({ type: 'upsert_thread', thread: event.thread });
+              refreshAssistantUnread();
+            }
           },
           controller.signal,
         );
@@ -435,7 +440,7 @@ export function useThread(threadId: string) {
         if (aborters.current.get(threadId) === controller) aborters.current.delete(threadId);
       }
     },
-    [account, threadId, current, local, dispatch, aborters, uploadCache, lastInputs, storeRef],
+    [account, threadId, surface, current, local, dispatch, aborters, uploadCache, lastInputs, storeRef],
   );
 
   const send = useCallback((input: SendInput) => runSend(input), [runSend]);
@@ -564,7 +569,10 @@ export function useThread(threadId: string) {
       try {
         await open((event) => {
           local({ type: 'stream_event', event });
-          if (event.type === 'done') dispatch({ type: 'upsert_thread', thread: event.thread });
+          if (event.type === 'done') {
+            dispatch({ type: 'upsert_thread', thread: event.thread });
+            refreshAssistantUnread();
+          }
           if (event.type === 'error') failure = { code: event.code, message: event.message };
         }, controller.signal);
       } finally {
@@ -620,6 +628,7 @@ export function useThread(threadId: string) {
     try {
       const res = await markThreadRead(account, threadId);
       if (res?.lastReadAt) dispatch({ type: 'thread_read', threadId, lastReadAt: res.lastReadAt });
+      refreshAssistantUnread();
     } catch {
       // Unread flag is cosmetic; the next bootstrap reconciles.
     }
@@ -743,7 +752,7 @@ export function useTaskPolling(threadId: string) {
 
 /** Mutations that are not bound to one open thread. All throw ChatApiError (German `message`). */
 export function useChatActions() {
-  const { account, dispatch, refreshBootstrap } = useChatContext();
+  const { account, hasSession, storeRef, dispatch, refreshBootstrap, startSession } = useChatContext();
 
   const createBot = useCallback(
     async (input: CreateBotInput): Promise<ChatBot> => {
@@ -766,9 +775,9 @@ export function useChatActions() {
   );
 
   const createThread = useCallback(
-    async (botIds: string[]): Promise<{ thread: ChatThread; messages: ChatMessage[] }> => {
+    async (botIds: string[], opts?: { greet?: boolean }): Promise<{ thread: ChatThread; messages: ChatMessage[] }> => {
       if (!account) throw notSignedIn();
-      const res = await apiCreateThread(account, botIds);
+      const res = await apiCreateThread(account, botIds, opts);
       dispatch({ type: 'upsert_thread', thread: res.thread });
       dispatch({
         type: 'thread',
@@ -779,6 +788,26 @@ export function useChatActions() {
     },
     [account, dispatch],
   );
+
+  /**
+   * Suche: a fresh thread with the main assistant (first preset). Signs the chat session when there
+   * is none yet. No greeting: the person's first message follows immediately.
+   */
+  const createAssistantThread = useCallback(async (): Promise<ChatThread> => {
+    if (!account) throw notSignedIn();
+    if (!hasSession && !(await startSession())) {
+      throw new ChatApiError('session', 'Die Anmeldung hat nicht geklappt. Bitte versuche es erneut.');
+    }
+    let presets = storeRef.current.data?.presets ?? [];
+    if (!presets.length) {
+      const data = await fetchBootstrap(account);
+      dispatch({ type: 'bootstrap_ok', data });
+      presets = data.presets;
+    }
+    const assistant = presets[0];
+    if (!assistant) throw new ChatApiError('no_assistant', 'Der Assistent ist gerade nicht erreichbar.');
+    return (await createThread([assistant.id], { greet: false })).thread;
+  }, [account, hasSession, startSession, storeRef, dispatch, createThread]);
 
   const uploadImage = useCallback(
     async (uri: string): Promise<UploadedImage> => {
@@ -920,7 +949,7 @@ export function useChatActions() {
   );
 
   return {
-    createBot, updateBot, createThread, uploadImage, transcribe, fetchFile,
+    createBot, updateBot, createThread, createAssistantThread, uploadImage, transcribe, fetchFile,
     fetchRoutines, updateRoutine, deleteRoutine,
     fetchMemories, deleteMemory, fetchBotGrants, setBotGrants, fetchAgentActions,
     fetchConnectors, addMcpConnector, deleteConnector, refreshConnector, startGoogleConnect, startMicrosoftConnect,
