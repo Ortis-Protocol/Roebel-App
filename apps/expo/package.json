@@ -3,6 +3,7 @@
   "main": "./index.js",
   "version": "3.8.0",
   "scripts": {
+    "dev": "expo start --dev-client",
     "start": "expo start --dev-client",
     "reset-project": "node ./scripts/reset-project.js",
     "android": "expo run:android",
