@@ -1,5 +1,5 @@
 diff --git a/android/src/main/java/expo/modules/xmtpreactnativesdk/XMTPModule.kt b/android/src/main/java/expo/modules/xmtpreactnativesdk/XMTPModule.kt
-index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839db471e4e 100644
+index 53a9353..aef780d 100644
 --- a/android/src/main/java/expo/modules/xmtpreactnativesdk/XMTPModule.kt
 +++ b/android/src/main/java/expo/modules/xmtpreactnativesdk/XMTPModule.kt
 @@ -12,6 +12,7 @@ import expo.modules.kotlin.exception.Exceptions
@@ -10,7 +10,17 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
  import expo.modules.xmtpreactnativesdk.wrappers.ArchiveMetadataWrapper
  import expo.modules.xmtpreactnativesdk.wrappers.AvailableArchiveWrapper
  import expo.modules.xmtpreactnativesdk.wrappers.AuthParamsWrapper
-@@ -253,7 +254,27 @@ class XMTPModule : Module() {
+@@ -246,14 +247,36 @@ class XMTPModule : Module() {
+     private var clients: MutableMap<String, Client> = mutableMapOf()
+     private var xmtpPush: XMTPPush? = null
+     private var signer: ReactNativeSigner? = null
+-    private val isDebugEnabled = BuildConfig.DEBUG // TODO: consider making this configurable
++    // Was BuildConfig.DEBUG: AGP 9 (Expo SDK 59) no longer generates BuildConfig for libraries, so the
++    // reference stopped compiling. It only switches verbose logging, which release builds never had.
++    private val isDebugEnabled = false
+     private val subscriptions: MutableMap<String, Job> = mutableMapOf()
+     private var preAuthenticateToInboxCallbackDeferred: CompletableDeferred<Unit>? = null
+     private var clientSignatureRequests: MutableMap<String, SignatureRequest> =
          mutableMapOf()
  
  
@@ -38,7 +48,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          Name("XMTP")
  
          OnCreate {
-@@ -350,6 +371,9 @@ class XMTPModule : Module() {
+@@ -350,6 +373,9 @@ class XMTPModule : Module() {
              signer?.handle(id = requestID, signature = signature)
          }
  
@@ -48,7 +58,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("createRandom") Coroutine { hasPreAuthenticateToInboxCallback: Boolean?, dbEncryptionKey: List<Int>, authParams: String ->
              withContext(Dispatchers.IO) {
                  logV("createRandom")
-@@ -568,6 +592,9 @@ class XMTPModule : Module() {
+@@ -568,6 +594,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -58,7 +68,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("ffiRevokeInstallationsSignatureText") Coroutine { installationId: String, installationIds: List<String> ->
              withContext(Dispatchers.IO) {
                  logV("ffiRevokeInstallationsSignatureText")
-@@ -719,6 +746,9 @@ class XMTPModule : Module() {
+@@ -719,6 +748,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -68,7 +78,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("ffiStaticRevokeInstallationsSignatureText") Coroutine { environment: String, publicIdentity: String, inboxId: String, installationIds: List<String> ->
              withContext(Dispatchers.IO) {
                  logV("ffiStaticRevokeInstallationsSignatureText")
-@@ -847,6 +877,9 @@ class XMTPModule : Module() {
+@@ -847,6 +879,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -78,7 +88,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          Function("unsubscribeFromConsent") { installationId: String ->
              logV("unsubscribeFromConsent")
              subscriptions[getConsentKey(installationId)]?.cancel()
-@@ -1051,6 +1084,9 @@ class XMTPModule : Module() {
+@@ -1051,6 +1086,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -88,7 +98,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("conversationEnrichedMessages") Coroutine { installationId: String, conversationId: String, queryParamsJson: String? ->
              withContext(Dispatchers.IO) {
                  logV("conversationEnrichedMessages")
-@@ -1224,6 +1260,9 @@ class XMTPModule : Module() {
+@@ -1224,6 +1262,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -98,7 +108,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("prepareEncodedMessage") Coroutine { installationId: String, conversationId: String, encodedContentData: List<Int>, shouldPush: Boolean, noSend: Boolean ->
              withContext(Dispatchers.IO) {
                  logV("prepareEncodedMessage")
-@@ -1430,6 +1469,9 @@ class XMTPModule : Module() {
+@@ -1430,6 +1471,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -108,7 +118,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("sendSyncRequest") Coroutine { installationId: String ->
              withContext(Dispatchers.IO) {
                  logV("sendSyncRequest")
-@@ -1552,6 +1594,9 @@ class XMTPModule : Module() {
+@@ -1552,6 +1596,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -118,7 +128,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("updateGroupDescription") Coroutine { installationId: String, groupId: String, groupDescription: String ->
              withContext(Dispatchers.IO) {
                  logV("updateGroupDescription")
-@@ -1678,6 +1723,9 @@ class XMTPModule : Module() {
+@@ -1678,6 +1725,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -128,7 +138,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("listAdmins") Coroutine { installationId: String, groupId: String ->
              withContext(Dispatchers.IO) {
                  logV("listAdmins")
-@@ -1798,6 +1846,9 @@ class XMTPModule : Module() {
+@@ -1798,6 +1848,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -138,7 +148,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("updateGroupDescriptionPermission") Coroutine { clientInstallationId: String, groupId: String, newPermission: String ->
              withContext(Dispatchers.IO) {
                  logV("updateGroupDescriptionPermission")
-@@ -1923,6 +1974,9 @@ class XMTPModule : Module() {
+@@ -1923,6 +1976,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -148,7 +158,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          AsyncFunction("pausedForVersion") Coroutine { installationId: String, conversationId: String ->
              withContext(Dispatchers.IO) {
                  logV("pausedForVersion")
-@@ -2031,6 +2085,9 @@ class XMTPModule : Module() {
+@@ -2031,6 +2087,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -158,7 +168,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
          Function("unsubscribeFromPreferenceUpdates") { installationId: String ->
              logV("unsubscribeFromPreferenceUpdates")
              subscriptions[getPreferenceUpdatesKey(installationId)]?.cancel()
-@@ -2160,6 +2217,9 @@ class XMTPModule : Module() {
+@@ -2160,6 +2219,9 @@ class XMTPModule : Module() {
              }
          }
  
@@ -169,7 +179,7 @@ index 53a935341dc4753a1f4a46046ed13b07cf0914f1..17eb7d5f28e126ee5937850ea2cd4839
              withContext(Dispatchers.IO) {
                  val client = clients[installationId] ?: throw XMTPException("No client")
 diff --git a/ios/XMTPModule.swift b/ios/XMTPModule.swift
-index bd7013bd3b35eca42f73b128f7da03c5592b5215..36c8db7e296b30898da30dc69ca66d19eb40851a 100644
+index bd7013b..36c8db7 100644
 --- a/ios/XMTPModule.swift
 +++ b/ios/XMTPModule.swift
 @@ -930,7 +930,7 @@ public class XMTPModule: Module {
