@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, Text, Pressable, FlatList, StyleSheet, RefreshControl } from 'react-native';
+import { View, Text, Pressable, StyleSheet, RefreshControl } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -38,7 +39,7 @@ export default function ForumThreadList({ categorySlug, title }: Props) {
         <View style={{ width: 24 }} />
       </View>
       <ForumCategoryChips activeSlug={categorySlug ?? 'alle'} />
-      <FlatList
+      <FlashList
         data={threads}
         keyExtractor={(t) => t.id}
         renderItem={({ item }) => (
