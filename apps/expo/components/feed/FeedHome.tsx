@@ -29,6 +29,7 @@ import { useRequireAuth } from '@/context/AuthGateContext';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useNotificationsContext } from '@/context/NotificationsContext';
 import { useMessaging } from '@/context/MessagingContext';
+import { useEventChatInbox } from '@/lib/event-chat/inbox-store';
 import { useXmtp } from '@/context/XmtpContext';
 import { deletePost, pinPost, DuplicateReportError } from '@/lib/supabase-posts';
 import { isPostPinned, pinErrorMessage } from '@/lib/utils/pin';
@@ -222,6 +223,7 @@ export default function FeedHome() {
   const { showSnackbar } = useSnackbar();
   const { totalUnreadCount } = useNotificationsContext();
   const { unreadCount: unreadMessages } = useMessaging();
+  const { hasUnread: unreadEventChats } = useEventChatInbox();
   // Nudge every not-yet-activated user into the DM tab, where the
   // "Private Nachrichten aktivieren" sheet auto-presents.
   const { activationAvailable: xmtpActivationPending } = useXmtp();
@@ -561,7 +563,7 @@ export default function FeedHome() {
             onPress={() => router.push('/messages' as any)}
           >
             <MailIcon width={22} height={22} color={colors.textPrimary} />
-            {(unreadMessages > 0 || xmtpActivationPending) && <View style={styles.dot} />}
+            {(unreadMessages > 0 || unreadEventChats || xmtpActivationPending) && <View style={styles.dot} />}
           </Pressable>
           <Pressable
             style={styles.headerIconBtn}

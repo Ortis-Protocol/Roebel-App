@@ -39,13 +39,11 @@ Notifications.setNotificationHandler({
   handleNotification: async (notification) => {
     // Suppress the banner for a direct message the user is already viewing.
     const data = notification.request.content.data as
-      | { type?: string; conversationId?: string }
+      | { type?: string; conversationId?: string; eventId?: string }
       | undefined;
-    if (
-      data?.type === 'direct_message' &&
-      data.conversationId &&
-      data.conversationId === getActiveConversationId()
-    ) {
+    // Same for an open event chat, which registers itself under its event id.
+    const chatId = data?.type === 'event_chat' ? data.eventId : data?.type === 'direct_message' ? data.conversationId : null;
+    if (chatId && chatId === getActiveConversationId()) {
       return {
         shouldShowAlert: false,
         shouldPlaySound: false,
