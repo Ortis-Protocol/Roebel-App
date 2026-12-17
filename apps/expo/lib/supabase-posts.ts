@@ -1,3 +1,8 @@
+import { withPlace, eventStatuses, contentPlaceAgs } from '@/lib/place-scope';
+import { ROEBEL_AGS } from '@/lib/place-prefs';
+
+/** Place filter as passed around by the data layer (subset of PlaceScope). */
+export type PlaceFilter = { enabled: boolean; ags: string[] };
 import { supabase } from './supabase';
 import type {
   FeedType,
@@ -106,6 +111,8 @@ async function attachLinkedMiniApps<T extends PostRecord>(rows: T[]): Promise<T[
 // false = function missing (migration not applied) → use the legacy path
 // without re-probing on every page.
 let feedRpcAvailable: boolean | null = null;
+/** false once the server answered that get_feed_page has no p_place_ags (20261203c missing). */
+let placeRpcAvailable: boolean | null = null;
 
 export async function fetchFeedPosts(options: {
   feedType: FeedType;
@@ -114,10 +121,18 @@ export async function fetchFeedPosts(options: {
   walletAddress?: string;
   /** accounts.id values to hide (muted + unfollowed). Server-side filter plus legacy-path filter. */
   excludeAccountIds?: string[];
+  /**
+   * Ortis place scope. get_feed_page filters on posts.place_ags (migration 20261203c) and
+   * defaults to Röbel, so plain Röbel sends nothing extra; any other scope sends p_place_ags.
+   * A server without the 6-arg RPC falls back to the direct query filtered on place_ags.
+   */
+  place?: PlaceFilter;
 }): Promise<{ data: PostRecord[]; hasMore: boolean; likedPostIds?: string[] | null; repostedPostIds?: string[] | null }> {
   const size = options.pageSize || PAGE_SIZE;
 
-  if (feedRpcAvailable !== false) {
+  const placeScoped = !!options.place?.enabled && !(options.place.ags.length === 1 && options.place.ags[0] === ROEBEL_AGS);
+
+  if (feedRpcAvailable !== false && !(placeScoped && placeRpcAvailable === false)) {
     const baseArgs = {
       p_feed_type: options.feedType,
       p_page: options.page,
@@ -127,14 +142,22 @@ export async function fetchFeedPosts(options: {
     // Only send the 5th arg when there is something to exclude: a client with
     // nothing hidden keeps working against the older 4-arg get_feed_page.
     const hasExclusions = !!options.excludeAccountIds?.length;
-    let { data: rpcData, error: rpcError } = await supabase.rpc(
-      'get_feed_page',
-      (hasExclusions ? { ...baseArgs, p_exclude_account_ids: options.excludeAccountIds } : baseArgs) as any,
-    );
+    // The place arg needs the 6-arg overload, which has no default for the exclusion list.
+    const args = placeScoped
+      ? { ...baseArgs, p_exclude_account_ids: options.excludeAccountIds ?? [], p_place_ags: options.place!.ags }
+      : hasExclusions
+        ? { ...baseArgs, p_exclude_account_ids: options.excludeAccountIds }
+        : baseArgs;
+    let { data: rpcData, error: rpcError } = await supabase.rpc('get_feed_page', args as any);
+    // Place-scoped call against a server without 20261203c: use the filtered direct query.
+    if (placeScoped && rpcError?.code === 'PGRST202') {
+      placeRpcAvailable = false;
+      rpcData = null;
+    }
     // PGRST202 with the 5th arg may just mean the server is still on the old
     // 4-arg function: retry once without it (the client-side filter in useFeed
     // covers the exclusion) instead of marking the whole RPC unavailable.
-    if (hasExclusions && rpcError?.code === 'PGRST202') {
+    if (!placeScoped && hasExclusions && rpcError?.code === 'PGRST202') {
       ({ data: rpcData, error: rpcError } = await supabase.rpc('get_feed_page', baseArgs));
     }
     const payload = rpcData as any;
@@ -150,7 +173,7 @@ export async function fetchFeedPosts(options: {
     // PGRST202 = function not found → migration not applied yet. Any other
     // error (network blip, transient 5xx) falls through to the legacy path
     // for THIS call but keeps probing on later calls.
-    if (rpcError?.code === 'PGRST202') {
+    if (!placeScoped && rpcError?.code === 'PGRST202') {
       feedRpcAvailable = false;
     }
   }
@@ -160,11 +183,13 @@ export async function fetchFeedPosts(options: {
   const from = options.page * size;
   const to = from + size - 1;
 
-  const { data, error } = await supabase
+  let mainQ = supabase
     .from('posts')
     .select(FEED_POST_SELECT)
     .eq('feed_type', options.feedType)
-    .eq('status', 'published')
+    .eq('status', 'published');
+  if (placeScoped) mainQ = withPlace(mainQ, options.place!);
+  const { data, error } = await mainQ
     .order('created_at', { ascending: false })
     .range(from, to);
 
@@ -187,11 +212,13 @@ export async function fetchFeedPosts(options: {
   // pinning migration is applied (missing column → error → skip silently).
   if (options.page === 0) {
     try {
-      const { data: pinnedData, error: pinnedErr } = await supabase
+      let pinnedQ = supabase
         .from('posts')
         .select(FEED_POST_SELECT)
         .eq('feed_type', options.feedType)
-        .eq('status', 'published')
+        .eq('status', 'published');
+      if (placeScoped) pinnedQ = withPlace(pinnedQ, options.place!);
+      const { data: pinnedData, error: pinnedErr } = await pinnedQ
         .gt('pinned_until', new Date().toISOString())
         .order('pinned_until', { ascending: false });
 
@@ -419,6 +446,8 @@ export async function createPost(input: CreatePostInput): Promise<PostRecord | n
       linked_marketplace_id: input.linked_marketplace_id || null,
       linked_mecky_draft_id: input.linked_mecky_draft_id || null,
       sticker_reward_id: input.sticker_reward_id || null,
+      // Ortis: the post belongs to the selected place / Heimatort (column default = Röbel).
+      ...(contentPlaceAgs() ? { place_ags: contentPlaceAgs() } : {}),
       // Only reference the column when a snapshot is attached, so normal posting
       // keeps working even before the stadtkasse_snapshot migration is applied.
       ...(input.stadtkasse_snapshot ? { stadtkasse_snapshot: input.stadtkasse_snapshot } : {}),
@@ -1194,14 +1223,16 @@ export async function reportPost(
 /**
  * Fetch upcoming approved events for feed injection (next 7 days)
  */
-export async function fetchUpcomingEventsForFeed(limit: number = 5): Promise<any[]> {
+export async function fetchUpcomingEventsForFeed(limit: number = 5, scope?: PlaceFilter): Promise<any[]> {
   const today = new Date().toISOString().split('T')[0];
   const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
-  const { data, error } = await supabase
+  let q = supabase
     .from('events')
     .select('*')
-    .eq('status', 'approved')
+    .in('status', scope ? eventStatuses(scope) : ['approved']);
+  if (scope) q = withPlace(q, scope);
+  const { data, error } = await q
     .gte('date', today)
     .lte('date', nextWeek)
     .order('date', { ascending: true })

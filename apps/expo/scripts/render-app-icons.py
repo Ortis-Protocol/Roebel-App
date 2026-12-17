@@ -72,7 +72,24 @@ save(render(svg(WHITE, ADAPTIVE), 1024), ('assets/images/adaptive-icon-monochrom
 mk = render(svg(GRADIENT + FLOWER, (-12, -12, 134)), 1024)
 save(mk, ('public/icons/maskable-192.png', 192, True), ('public/icons/maskable-512.png', 512, True))
 
+# Alternate icons (Chat-Einstellungen -> App-Symbol): the flower on a flat colour. Keep in sync with
+# APP_ICONS (lib/chat-plus/catalog.ts) and APP_ICON_BACKGROUNDS (app.config.ts).
+ALT_ICONS = {
+    'nacht': ('#000000', '#FFFFFF'),
+    'stein': ('#E7E5E4', '#1C1917'),
+    'sand': ('#EDE4D3', '#1C1917'),
+    'wald': ('#2F4A3A', '#FFFFFF'),
+    'see': ('#1F3B57', '#FFFFFF'),
+    'abend': ('#7A3E2B', '#FFFFFF'),
+}
+for name, (bg, fg) in ALT_ICONS.items():
+    flower = f'<path d="{PATH}" fill="{fg}"/>'
+    flat = f'<rect x="-200" y="-200" width="600" height="600" fill="{bg}"/>'
+    save(render(svg(flat + flower, (0, 0, 110)), 1024), (f'assets/images/app-icons/{name}.png', 1024, True))
+    save(render(svg(flower, ADAPTIVE), 1024), (f'assets/images/app-icons/{name}-fg.png', 1024, False))
+
 # Status-bar icon (Android uses the alpha only) and the native splash mark. AnimatedSplash draws the
 # same path at SPLASH_SHARE of 200 dp, so the hand-off is invisible.
 save(render(svg(WHITE, centred(0.92)), 1024), ('assets/images/notification-icon.png', 256, False))
-save(render(svg(WHITE, centred(0.6)), 1024), ('assets/images/splash-icon.png', 1024, False))
+save(render(svg(WHITE, centred(0.6)), 1024), ('assets/images/splash-icon.png', 1024, False),
+     ('assets/images/splash-icon-dark.png', 1024, False))

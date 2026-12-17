@@ -3,7 +3,7 @@ import { Animated, Dimensions, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 /** Same blue as the native splash (app.config.ts, expo-splash-screen). */
-const SKY = '#7DCFFF';
+const SKY = '#4FB3F2';
 
 // The app icon's flower (master: assets/brand/app-icon.svg), bounds 17..94 x 18..92.3 units,
 // centre 55.5 / 55.15.

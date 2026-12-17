@@ -265,11 +265,11 @@ export default function SettingsScreen() {
               styles.themeOptionRow,
               { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary },
             ]}
-            onPress={() => router.push('/settings/reveal-key' as any)}
+            onPress={() => router.push((wordsSession ? '/settings/my-words' : '/settings/reveal-key') as any)}
           >
             <View style={styles.themeOptionTextContainer}>
               <Text style={[styles.themeOptionLabel, { color: colors.textPrimary }]}>
-                Privatschlüssel anzeigen
+                {wordsSession ? '12 Wörter & Privatschlüssel' : 'Privatschlüssel anzeigen'}
               </Text>
               <Text style={[styles.themeOptionDescription, { color: colors.textSecondary }]}>
                 Nur mit biometrischer Bestätigung sichtbar.
@@ -464,6 +464,22 @@ export default function SettingsScreen() {
                 </Text>
                 <Text style={[styles.themeOptionDescription, { color: colors.textSecondary }]}>
                   Mit Mecky sprechen statt tippen – Testversion.
+                </Text>
+              </View>
+              <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>
+            </Pressable>
+          )}
+          {isDeveloperMode && (
+            <Pressable
+              style={[styles.themeOptionRow, { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary }]}
+              onPress={() => router.push('/welcome' as any)}
+            >
+              <View style={styles.themeOptionTextContainer}>
+                <Text style={[styles.themeOptionLabel, { color: colors.textPrimary }]}>
+                  Onboarding durchspielen
+                </Text>
+                <Text style={[styles.themeOptionDescription, { color: colors.textSecondary }]}>
+                  Alle Schritte mit diesem Konto erneut durchlaufen – vorhandene Angaben bleiben vorausgefüllt.
                 </Text>
               </View>
               <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>

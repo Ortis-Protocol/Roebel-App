@@ -50,6 +50,9 @@ import { useEventDetail } from '@/hooks/useDetailQueries';
 import { trackEventOpen } from '@/lib/queries/detailQueries';
 import { fetchAccountById } from '@/lib/supabase-accounts';
 import { fontFamily } from '@/constants/theme';
+import * as ImagePicker from 'expo-image-picker';
+import { useRequireAuth } from '@/context/AuthGateContext';
+import { submitEventPoster } from '@/lib/poster-submissions';
 import { POSTER_ASPECT_RATIO } from '@/constants/poster';
 import { isTicketSalesEnabled } from '@/lib/supabase-app-settings';
 import { fetchTicketTypes, formatCents, type TicketTypeRow } from '@/lib/tickets';
@@ -118,6 +121,9 @@ export default function EventDetails() {
   const [ticketTypes, setTicketTypes] = useState<TicketTypeRow[]>([]);
   const [salesEnabled, setSalesEnabled] = useState(false);
   const { showSnackbar } = useSnackbar();
+  const requireAuth = useRequireAuth();
+  const [posterSubmitting, setPosterSubmitting] = useState(false);
+  const [posterSubmitted, setPosterSubmitted] = useState(false);
   const { user } = useUser();
   const activeAccount = useActiveAccount();
   const { activeAccount: activeOrg, roleInActiveAccount } = useAccount();
@@ -221,6 +227,8 @@ export default function EventDetails() {
   const eventId = event?.id;
   const eventAccountId = event?.account_id;
   const eventCategory = event?.category;
+  // Ortis: "Weitere Veranstaltungen" stay in the event's own place.
+  const eventPlace = event?.place_ags;
   useEffect(() => {
     if (!eventId) return;
     let cancelled = false;
@@ -258,11 +266,12 @@ export default function EventDetails() {
       let moreEventsQuery = supabase
         .from('events')
         .select('*')
-        .eq('status', 'approved')
+        .in('status', ['approved', 'seeded'])
         .neq('id', eventId)
         .gte('date', todayString)
         .order('date', { ascending: true })
         .limit(5);
+      if (eventPlace) moreEventsQuery = moreEventsQuery.eq('place_ags', eventPlace);
       if (eventCategory) moreEventsQuery = moreEventsQuery.eq('category', eventCategory);
 
       const { data: moreEventsData, error: moreEventsError } = await moreEventsQuery;
@@ -270,14 +279,16 @@ export default function EventDetails() {
       if (!moreEventsError && moreEventsData) {
         setMoreEvents(moreEventsData as EventRecord[]);
       } else {
-        const { data: fallbackData } = await supabase
+        let fallbackQuery = supabase
           .from('events')
           .select('*')
-          .eq('status', 'approved')
+          .in('status', ['approved', 'seeded'])
           .neq('id', eventId)
           .gte('date', todayString)
           .order('date', { ascending: true })
           .limit(5);
+        if (eventPlace) fallbackQuery = fallbackQuery.eq('place_ags', eventPlace);
+        const { data: fallbackData } = await fallbackQuery;
         if (!cancelled && fallbackData) setMoreEvents(fallbackData as EventRecord[]);
       }
     })().catch(() => {});
@@ -285,7 +296,7 @@ export default function EventDetails() {
     return () => {
       cancelled = true;
     };
-  }, [eventId, eventAccountId, eventCategory]);
+  }, [eventId, eventAccountId, eventCategory, eventPlace]);
 
   if (isLoading) {
     return (
@@ -591,6 +602,66 @@ export default function EventDetails() {
             />
           </View>
 
+          {/* A real flyer for crawled events / events without an image: goes live after admin review. */}
+          {(event.status === 'seeded' || !event.image_url) && (
+            <Pressable
+              disabled={posterSubmitting || posterSubmitted}
+              onPress={() =>
+                requireAuth(async () => {
+                  const picked = await ImagePicker.launchImageLibraryAsync({
+                    mediaTypes: ['images'],
+                    allowsEditing: false,
+                    quality: 0.9,
+                  });
+                  if (picked.canceled || !picked.assets[0]) return;
+                  setPosterSubmitting(true);
+                  try {
+                    await submitEventPoster({
+                      eventId: event.id,
+                      imageUri: picked.assets[0].uri,
+                      walletAddress: activeAccount?.address ?? null,
+                    });
+                    setPosterSubmitted(true);
+                    showSnackbar({ message: 'Danke! Dein Plakat wird geprüft und dann angezeigt.', duration: 4000 });
+                  } catch (e) {
+                    console.warn('[event] poster submit failed', e);
+                    showSnackbar({ message: 'Das Plakat konnte nicht hochgeladen werden.', duration: 4000 });
+                  } finally {
+                    setPosterSubmitting(false);
+                  }
+                })
+              }
+              style={({ pressed }) => [styles.section, styles.posterSubmit, { borderColor: colors.border }, pressed && styles.pressed]}
+              accessibilityRole="button"
+            >
+              <Text style={[styles.posterSubmitTitle, { color: colors.textPrimary }]}>
+                {posterSubmitted
+                  ? 'Plakat eingereicht'
+                  : posterSubmitting
+                    ? 'Wird hochgeladen …'
+                    : 'Eigenes Plakat einreichen'}
+              </Text>
+              <Text style={[styles.posterSubmitHint, { color: colors.textSecondary }]}>
+                {posterSubmitted
+                  ? 'Wir prüfen es und zeigen es dann statt des aktuellen Bildes.'
+                  : 'Du veranstaltest das? Lade dein echtes Plakat oder Flyer hoch.'}
+              </Text>
+            </Pressable>
+          )}
+
+          {/* Ortis town agents: collected from an official public page, not posted by a person. */}
+          {event.status === 'seeded' && event.source_url ? (
+            <Pressable
+              onPress={() => Linking.openURL(event.source_url!)}
+              style={({ pressed }) => [styles.section, pressed && styles.pressed]}
+              accessibilityRole="link"
+            >
+              <Text style={[styles.listHeaderLabel, { color: colors.textSecondary }]}>
+                Aus öffentlicher Quelle gesammelt · {hostOf(event.source_url)}
+              </Text>
+            </Pressable>
+          ) : null}
+
           <View style={styles.section}>
             <View style={[styles.listHeader, { borderBottomColor: colors.border }]}>
               <Text style={[styles.listHeaderLabel, { color: colors.textSecondary }]}>Veranstalter</Text>
@@ -737,6 +808,21 @@ const styles = StyleSheet.create({
   },
   pressed: {
     opacity: 0.7,
+  },
+  posterSubmit: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    gap: 2,
+  },
+  posterSubmitTitle: {
+    fontSize: 16,
+    fontFamily: fontFamily.semiBold,
+  },
+  posterSubmitHint: {
+    fontSize: 14,
+    fontFamily: fontFamily.regular,
   },
   hero: {
     paddingHorizontal: GUTTER,
@@ -945,3 +1031,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: GUTTER,
   },
 });
+
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return url;
+  }
+}

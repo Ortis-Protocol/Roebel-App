@@ -1,3 +1,5 @@
+import { usePlaceScope } from '@/lib/place-scope';
+import { PlacePlaceholder } from '@/components/place/PlacePlaceholder';
 import React, { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
 import { hasPostVideo } from '@/lib/utils/post-media';
 import {
@@ -170,6 +172,11 @@ const FeedListEmpty = React.memo(function FeedListEmpty({
   isCitizen,
   onCompose,
 }: FeedListEmptyProps) {
+  // Ortis: a place outside Röbel without posts gets the place card instead of the Röbel copy.
+  const scope = usePlaceScope();
+  if (!isLoading && scope.enabled && !scope.includesRoebel) {
+    return <PlacePlaceholder placeName={scope.label} status={scope.status} />;
+  }
   return isLoading ? (
     <View style={styles.skeletonList}>
       {[1, 2, 3, 4].map((i) => (
@@ -671,7 +678,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
           !(it.data as PostRecord).quoted_post
         ),
     );
-    // Christmas: the "Röbel App unterstützen" card after the 3rd post, then every 15 posts.
+    // Christmas: the "Ortis unterstützen" card after the 3rd post, then every 15 posts.
     let withSupport = visible;
     if (christmas) {
       withSupport = [];

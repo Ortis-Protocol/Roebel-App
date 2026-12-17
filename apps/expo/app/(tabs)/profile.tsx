@@ -413,7 +413,7 @@ export default function ProfileScreen() {
                   )}
                   {showGrid && <ProfileActionGrid items={PERSONAL_PROFILE_ACTIONS} />}
                   {(isCitizen || isAspiringCitizen || wantsToBeCitizen) && (
-                    <StoryCollectionsBar collections={storyCollections} heading="Lerne mehr über die Röbel App" />
+                    <StoryCollectionsBar collections={storyCollections} heading="Lerne mehr über Ortis" />
                   )}
                   <ProfileMenu variant="personal" gridless={!showGrid} />
                 </ProfileSheet>
@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   primaryButtonText: { fontSize: 14, fontFamily: 'MonaSansSemiCondensed-Bold' },
   switchPill: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 9 },
   pillAvatar: { width: 26, height: 26, borderRadius: 13, borderWidth: 2 },
-  pillAvatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#00498B' },
+  pillAvatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C1917' },
   pillAvatarInitial: { color: '#FFFFFF', fontFamily: 'MonaSans-SemiBold', fontSize: 13 },
 });
 

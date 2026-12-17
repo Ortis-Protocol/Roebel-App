@@ -18,6 +18,8 @@ type Props = {
   scrollProgress?: SharedValue<number>;
   /** Per-tab "new content" flag — renders a primary dot on inactive tabs. */
   unread?: Partial<Record<FeedTabKey, boolean>>;
+  /** Per-tab label overrides, e.g. the place name for 'zahlen'. */
+  labels?: Partial<Record<FeedTabKey, string>>;
 };
 
 export const FEED_TABS: { key: FeedTabKey; label: string }[] = [
@@ -30,7 +32,7 @@ const TABS = FEED_TABS;
 
 type Layout = { x: number; width: number };
 
-export default function FeedTabBar({ activeTab, onTabChange, scrollProgress, unread }: Props) {
+export default function FeedTabBar({ activeTab, onTabChange, scrollProgress, unread, labels }: Props) {
   const { colors } = useTheme();
   const [layouts, setLayouts] = useState<Record<number, Layout>>({});
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -114,7 +116,7 @@ export default function FeedTabBar({ activeTab, onTabChange, scrollProgress, unr
                   },
                 ]}
               >
-                {tab.label}
+                {labels?.[tab.key] ?? tab.label}
               </Text>
               {showDot && <View style={[styles.dot, { backgroundColor: colors.primary }]} />}
             </View>
