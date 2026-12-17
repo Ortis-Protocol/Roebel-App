@@ -13,6 +13,9 @@ import { goToTab, tabSwitchAction } from '@/lib/navigation/goToTab';
 
 import { bottomNavItems } from '@/components/navigation/tab-items';
 import { useShellTabs } from '@/lib/navigation/useShellTabs';
+import { tabDots } from '@/lib/navigation/tab-dots';
+import { useAssistantUnread } from '@/lib/chat/assistant-unread';
+import { useMessaging } from '@/context/MessagingContext';
 import { useAccount } from '@/context/AccountContext';
 import { isOrgAccount } from '@/lib/types';
 import type { MainTab } from '@/lib/navigation/goToTab';
@@ -50,6 +53,19 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
   const { activeAccount } = useAccount();
   const TABS = bottomNavItems(shellTabs, { org: isOrgAccount(activeAccount) });
 
+  // Dots: "Neu" on Erkunden (brand colour), unread messages / assistant answers (red).
+  const { unreadCount: unreadMessages } = useMessaging();
+  const unreadAssistant = useAssistantUnread();
+  const dots = tabDots({
+    tabs: shellTabs,
+    activeTab,
+    exploreNew: exploreDotVisible,
+    unreadMessages,
+    unreadAssistant,
+  });
+  const dotColor = (key: TabKey) =>
+    dots[key] === 'alert' ? colors.error : dots[key] === 'brand' ? colors.primary : undefined;
+
   const activeColor = colors.textPrimary;
   const inactiveColor = colors.textPrimary;
 
@@ -72,7 +88,7 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
     // lib/glass-tab-geometry), so hosts keep their existing content padding.
     return (
       <GlassTabBar
-        tabs={TABS.map((t) => ({ ...t, dot: t.key === 'explore' && exploreDotVisible }))}
+        tabs={TABS.map((t) => ({ ...t, dotColor: dotColor(t.key) }))}
         activeKey={activeTab}
         onTabPress={handlePress}
       />
@@ -100,15 +116,18 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
               onPress={() => handlePress(tab.key)}
               style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
               hitSlop={8}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={dots[tab.key] ? `${tab.label}, neu` : tab.label}
             >
               <View style={styles.iconBox}>
                 <Icon width={ICON_SIZE} height={ICON_SIZE} color={tintColor} />
-                {tab.key === 'explore' && exploreDotVisible && (
+                {dotColor(tab.key) && (
                   <View
                     style={[
                       styles.dot,
                       {
-                        backgroundColor: colors.primary,
+                        backgroundColor: dotColor(tab.key),
                         borderColor: colors.background,
                       },
                     ]}
@@ -135,16 +154,16 @@ const styles = StyleSheet.create({
   },
   tabsContainer: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
     alignItems: 'center',
-    paddingHorizontal: 16,
+    paddingHorizontal: 8,
   },
   tab: {
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 4,
-    paddingHorizontal: 8,
-    minWidth: 64,
+    // Equal slots: five sections must fit a 320 pt wide screen.
+    flex: 1,
+    minWidth: 0,
   },
   tabPressed: {
     opacity: 0.7,

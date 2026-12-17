@@ -39,6 +39,7 @@ import {
 } from '@/lib/supabase-messages';
 import { safeDisplayName } from '@/lib/supabase-messages';
 import { ChatSheetsProvider, useChatSheets } from '@/components/chat/ChatSheetsProvider';
+import { useChatHomeChrome } from '@/components/chat/ChatHomeChrome';
 import { ChatPlusOnboardingSheet } from '@/components/messages/plus/ChatPlusOnboardingSheet';
 import {
   activeSchedules,
@@ -171,6 +172,10 @@ function FilterChips({
 
 function MessagesInbox() {
   const router = useRouter();
+  // As the Chat section: no back button, room for the bottom bar, and no Mecky row (the
+  // assistant has its own section, Suche).
+  const { showBack, bottomExtra } = useChatHomeChrome();
+  const title = showBack ? 'Nachrichten' : 'Chat';
   const t = useChatTokens();
   const insets = useSafeAreaInsets();
   const account = useActiveAccount();
@@ -338,9 +343,13 @@ function MessagesInbox() {
     <View style={[styles.container, { backgroundColor: t.background }]}>
       {/* Floating controls (Mecky-chat style) */}
       <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
-        <GlassCircleButton accessibilityLabel="Zurück" onPress={() => router.back()}>
-          <Feather name="chevron-left" size={26} color={t.icon} />
-        </GlassCircleButton>
+        {showBack ? (
+          <GlassCircleButton accessibilityLabel="Zurück" onPress={() => router.back()}>
+            <Feather name="chevron-left" size={26} color={t.icon} />
+          </GlassCircleButton>
+        ) : (
+          <Text style={[styles.sectionTitle, { color: t.textPrimary }]}>{title}</Text>
+        )}
         {isConnected ? (
           <View style={styles.headerRight}>
             <GlassCircleButton
@@ -361,8 +370,12 @@ function MessagesInbox() {
 
       {!isConnected ? (
         <View style={styles.flex}>
-          <Text style={[styles.largeTitle, { color: t.textPrimary }]}>Nachrichten</Text>
-          <MeckyRow />
+          {showBack ? (
+            <>
+              <Text style={[styles.largeTitle, { color: t.textPrimary }]}>{title}</Text>
+              <MeckyRow />
+            </>
+          ) : null}
           <View style={styles.notConnected}>
             <Text style={[styles.emptyTitle, { color: t.textPrimary }]}>Bitte anmelden</Text>
             <Text style={[styles.emptySubtext, { color: t.textSecondary }]}>
@@ -382,7 +395,7 @@ function MessagesInbox() {
           renderItem={renderConversation}
           ListHeaderComponent={
             <>
-              <Text style={[styles.largeTitle, { color: t.textPrimary }]}>Nachrichten</Text>
+              {showBack ? <Text style={[styles.largeTitle, { color: t.textPrimary }]}>{title}</Text> : null}
               {activationAvailable && (
                 <InboxBanner
                   text="Ende-zu-Ende-verschlüsselte Nachrichten"
@@ -434,7 +447,7 @@ function MessagesInbox() {
                   </Text>
                 </Pressable>
               ) : null}
-              {filter === 'all' ? <MeckyRow /> : null}
+              {showBack && filter === 'all' ? <MeckyRow /> : null}
             </>
           }
           refreshControl={
@@ -473,7 +486,7 @@ function MessagesInbox() {
           }
           contentContainerStyle={{
             paddingTop: insets.top + 8 + 44 + 4,
-            paddingBottom: insets.bottom + 32,
+            paddingBottom: insets.bottom + 32 + bottomExtra,
           }}
         />
       )}
@@ -518,6 +531,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
   },
   focusText: { flex: 1, fontSize: 14, fontFamily: chatFont.medium },
+  sectionTitle: { fontSize: 30, fontFamily: chatFont.bold, letterSpacing: -0.6 },
   largeTitle: {
     fontSize: 30,
     fontFamily: chatFont.bold,

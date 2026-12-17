@@ -42,6 +42,7 @@ describe('tabForPath', () => {
   it('maps section paths to tabs and everything else to null', () => {
     expect(tabForPath('/')).toBe('home');
     expect(tabForPath('/explore')).toBe('explore');
+    expect(tabForPath('/search')).toBe('search');
     expect(tabForPath('/chat-tab')).toBe('chat');
     expect(tabForPath('/event/123')).toBeNull();
   });

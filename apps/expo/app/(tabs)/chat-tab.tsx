@@ -7,15 +7,22 @@ import { ChatProvider } from '@/context/ChatContext';
 import { ChatSheetsProvider } from '@/components/chat/ChatSheetsProvider';
 import { ChatHomeChromeContext } from '@/components/chat/ChatHomeChrome';
 import ChatIndexScreen from '@/app/chat/index';
+import MessagesScreen from '@/app/messages/index';
 import { glassBarFootprint } from '@/lib/glass-tab-geometry';
 import { useShellGuard } from '@/lib/navigation/useShellGuard';
+import { useShellTabs } from '@/lib/navigation/useShellTabs';
 import { useTheme } from '@/context/ThemeContext';
 
-/** Org shell "Chat" section: the person's own agent chat (same screen as /chat), no back button. */
+/**
+ * "Chat" section. Where the bar has Suche (personal account), the agents live there and Chat is the
+ * message inbox (same screen as /messages). In the org shell, without Suche, it stays the agent chat
+ * with the direct chats in the same list (same screen as /chat).
+ */
 export default function ChatTab() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const allowed = useShellGuard('chat');
+  const inboxOnly = useShellTabs().includes('search');
   const chrome = useMemo(
     () => ({ showBack: false, bottomExtra: glassBarFootprint(insets.bottom) - insets.bottom }),
     [insets.bottom]
@@ -26,13 +33,17 @@ export default function ChatTab() {
       <View style={[styles.flex, { backgroundColor: colors.background }]}>
         {/* Blur target for the glass bar (Android samples it; iOS blurs natively). */}
         <GlassBackdrop style={styles.flex}>
-          <ChatProvider>
-            <ChatSheetsProvider>
-              <ChatHomeChromeContext.Provider value={chrome}>
-                <ChatIndexScreen />
-              </ChatHomeChromeContext.Provider>
-            </ChatSheetsProvider>
-          </ChatProvider>
+          <ChatHomeChromeContext.Provider value={chrome}>
+            {inboxOnly ? (
+              <MessagesScreen />
+            ) : (
+              <ChatProvider>
+                <ChatSheetsProvider>
+                  <ChatIndexScreen />
+                </ChatSheetsProvider>
+              </ChatProvider>
+            )}
+          </ChatHomeChromeContext.Provider>
         </GlassBackdrop>
         <View style={styles.nav} pointerEvents="box-none">
           <BottomNavigation activeTab="chat" glass />

@@ -1,5 +1,5 @@
 /**
- * Switch between the main sections (Austausch, Erkunden, Dashboard, Chat, Profil — which ones
+ * Switch between the main sections (Austausch, Suche, Erkunden, Dashboard, Chat, Profil — which ones
  * the bar shows depends on the active account, see shell-tabs.ts).
  *
  * The sections live in one kept-alive tab group (app/(tabs)/_layout.tsx), so a switch never
@@ -12,10 +12,11 @@
  */
 import { router } from 'expo-router';
 
-export type MainTab = 'home' | 'explore' | 'dashboard' | 'chat' | 'profile';
+export type MainTab = 'home' | 'search' | 'explore' | 'dashboard' | 'chat' | 'profile';
 
-const TAB_PATH: Record<MainTab, '/' | '/explore' | '/dashboard' | '/chat-tab' | '/profile'> = {
+const TAB_PATH: Record<MainTab, '/' | '/search' | '/explore' | '/dashboard' | '/chat-tab' | '/profile'> = {
   home: '/',
+  search: '/search',
   explore: '/explore',
   dashboard: '/dashboard',
   chat: '/chat-tab',

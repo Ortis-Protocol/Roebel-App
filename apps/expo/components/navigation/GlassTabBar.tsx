@@ -51,8 +51,8 @@ export type GlassTab<K extends string> = {
   label: string;
   stroke: React.ComponentType<{ width: number; height: number; color: string }>;
   filled: React.ComponentType<{ width: number; height: number; color: string }>;
-  /** Small brand dot on the icon (e.g. "new in Erkunden"). */
-  dot?: boolean;
+  /** Small dot on the icon in this colour ("new in Erkunden", unread messages). */
+  dotColor?: string;
 };
 
 type Props<K extends string> = {
@@ -69,7 +69,7 @@ const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) } as const;
 let lastHighlightIndex: number | null = null;
 
 export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress }: Props<K>) {
-  const { colors, isDark, variant } = useTheme();
+  const { isDark, variant } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const liquid = useLiquidGlass();
@@ -196,13 +196,13 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
                   onPress={() => handlePress(tab.key)}
                   style={({ pressed }) => [styles.tab, pressed && !active && styles.tabPressed]}
                   accessibilityRole="tab"
-                  accessibilityLabel={tab.label}
+                  accessibilityLabel={tab.dotColor ? `${tab.label}, neu` : tab.label}
                   accessibilityState={{ selected: active }}
                 >
                   <View style={styles.iconBox}>
                     <Icon width={ICON_SIZE} height={ICON_SIZE} color={tint} />
-                    {tab.dot && (
-                      <View style={[styles.dot, { backgroundColor: colors.primary, borderColor: isDark ? '#1C1C1E' : '#FFFFFF' }]} />
+                    {tab.dotColor && (
+                      <View style={[styles.dot, { backgroundColor: tab.dotColor, borderColor: isDark ? '#1C1C1E' : '#FFFFFF' }]} />
                     )}
                   </View>
                   <Text

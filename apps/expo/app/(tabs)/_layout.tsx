@@ -5,9 +5,10 @@ import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { goToTab, tabForPath } from '@/lib/navigation/goToTab';
 import { startTabFor } from '@/lib/navigation/start-tab';
+import { useAssistantUnreadWatcher } from '@/lib/chat/assistant-unread';
 
 /**
- * The main sections: Austausch (`/`), Erkunden (`/explore`), Dashboard (`/dashboard`), Chat
+ * The main sections: Austausch (`/`), Suche (`/search`, the AI assistant), Erkunden (`/explore`), Dashboard (`/dashboard`), Chat
  * (`/chat-tab`), Profil (`/profile`). Which ones the bar shows depends on the active account
  * (lib/navigation/shell-tabs.ts). The group name is invisible in URLs, so every link keeps working.
  *
@@ -32,6 +33,7 @@ export default function TabsLayout() {
   const { colors } = useTheme();
   const { activeAccount } = useAccount();
   const pathname = usePathname();
+  useAssistantUnreadWatcher();
 
   // Only while a section is on screen: a detail page on top handles Back itself.
   useFocusEffect(
@@ -61,6 +63,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen name="index" />
+      <Tabs.Screen name="search" />
       <Tabs.Screen name="explore" />
       <Tabs.Screen name="dashboard" />
       <Tabs.Screen name="chat-tab" />

@@ -11,15 +11,17 @@ describe('bottomNavItems', () => {
   });
 
   it('labels the citizen shell', () => {
-    expect(bottomNavItems(['home', 'explore', 'profile']).map((t) => t.label)).toEqual([
+    expect(bottomNavItems(['home', 'search', 'explore', 'chat', 'profile']).map((t) => t.label)).toEqual([
       'Austausch',
+      'Suche',
       'Erkunden',
+      'Chat',
       'Profil',
     ]);
   });
 
   it('gives every item a stroke and a filled icon', () => {
-    for (const t of bottomNavItems(['home', 'explore', 'dashboard', 'chat', 'profile'])) {
+    for (const t of bottomNavItems(['home', 'search', 'explore', 'dashboard', 'chat', 'profile'])) {
       expect(t.stroke).toBeTruthy();
       expect(t.filled).toBeTruthy();
     }

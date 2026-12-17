@@ -28,8 +28,6 @@ import { useAccount } from '@/context/AccountContext';
 import { useRequireAuth } from '@/context/AuthGateContext';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useNotificationsContext } from '@/context/NotificationsContext';
-import { useMessaging } from '@/context/MessagingContext';
-import { useXmtp } from '@/context/XmtpContext';
 import { deletePost, pinPost, DuplicateReportError } from '@/lib/supabase-posts';
 import { isPostPinned, pinErrorMessage } from '@/lib/utils/pin';
 import type { FeedType, PostRecord } from '@/lib/types/feed';
@@ -50,7 +48,6 @@ import ReportDrawer from './ReportDrawer';
 import ConfirmationDrawer from '@/components/ConfirmationDrawer';
 import FeedFAB from './FeedFAB';
 import FollowIntroSheet from '@/components/follow/FollowIntroSheet';
-import MailIcon from '@/assets/icons/mail-01.svg';
 import CalendarIcon from '@/assets/icons/calendar-02.svg';
 import NotificationIcon from '@/assets/icons/profile/notification.svg';
 import PostBar from './PostBar';
@@ -221,10 +218,6 @@ export default function FeedHome() {
   const requireAuth = useRequireAuth();
   const { showSnackbar } = useSnackbar();
   const { totalUnreadCount } = useNotificationsContext();
-  const { unreadCount: unreadMessages } = useMessaging();
-  // Nudge every not-yet-activated user into the DM tab, where the
-  // "Private Nachrichten aktivieren" sheet auto-presents.
-  const { activationAvailable: xmtpActivationPending } = useXmtp();
   const { width: screenWidth } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
@@ -554,14 +547,6 @@ export default function FeedHome() {
             onPress={() => router.push('/events')}
           >
             <CalendarIcon width={22} height={22} color={colors.textPrimary} />
-          </Pressable>
-          <Pressable
-            style={styles.headerIconBtn}
-            accessibilityLabel="Nachrichten"
-            onPress={() => router.push('/messages' as any)}
-          >
-            <MailIcon width={22} height={22} color={colors.textPrimary} />
-            {(unreadMessages > 0 || xmtpActivationPending) && <View style={styles.dot} />}
           </Pressable>
           <Pressable
             style={styles.headerIconBtn}

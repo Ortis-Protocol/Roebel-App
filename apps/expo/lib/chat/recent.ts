@@ -7,11 +7,8 @@ import type { ChatThread } from './types';
 
 const RECENT_TIMEOUT_MS = 10_000;
 
-/** Up to `count` most recent threads, or null when there is no stored session or the call fails. */
-export async function loadRecentThreadsIfSession(
-  wallet: string | null | undefined,
-  count = 2,
-): Promise<ChatThread[] | null> {
+/** All threads (newest first), or null when there is no stored session or the call fails. */
+export async function loadThreadsIfSession(wallet: string | null | undefined): Promise<ChatThread[] | null> {
   if (!wallet) return null;
   const session = await getStoredChatSession(wallet);
   if (!session) return null;
@@ -25,10 +22,19 @@ export async function loadRecentThreadsIfSession(
     });
     if (!res.ok) return null;
     const json = (await res.json().catch(() => null)) as { threads?: ChatThread[] } | null;
-    return pickRecentThreads(json?.threads, count);
+    return Array.isArray(json?.threads) ? json.threads : null;
   } catch {
     return null;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Up to `count` most recent threads, or null when there is no stored session or the call fails. */
+export async function loadRecentThreadsIfSession(
+  wallet: string | null | undefined,
+  count = 2,
+): Promise<ChatThread[] | null> {
+  const threads = await loadThreadsIfSession(wallet);
+  return threads && pickRecentThreads(threads, count);
 }
