@@ -20,7 +20,7 @@ const HEART_PNG = require('@/assets/icons/Heart.png');
  * InterestContext (updated optimistically on press), so the flyer orbs and
  * the social row react without this button knowing about them.
  */
-export default function InterestCTA({ eventId }: { eventId: string }) {
+export default function InterestCTA({ eventId, onInterested }: { eventId: string; onInterested?: () => void }) {
   const account = useActiveAccount();
   const { colors } = useTheme();
   const requireAuth = useRequireAuth();
@@ -77,13 +77,13 @@ export default function InterestCTA({ eventId }: { eventId: string }) {
     }
 
     try {
-      await toggleInterest(eventId);
+      if ((await toggleInterest(eventId)) === 'added') onInterested?.();
     } catch {
       // Context reverts the optimistic state.
     } finally {
       setToggling(false);
     }
-  }, [account, toggling, interested, eventId, requireAuth, toggleInterest, outlineOpacity, pngOpacity, pngScale, pngRotate, filledScale]);
+  }, [account, toggling, interested, eventId, requireAuth, toggleInterest, onInterested, outlineOpacity, pngOpacity, pngScale, pngRotate, filledScale]);
 
   const rotateInterpolation = pngRotate.interpolate({
     inputRange: [0, 1, 2],

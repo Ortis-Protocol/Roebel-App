@@ -21,9 +21,11 @@ export type MessageActionSheetProps = {
   onStartThread?: () => void;
   onMarkUnread?: () => void;
   onCopy?: () => void;
+  onReport?: () => void;
+  onDelete?: () => void;
 };
 
-type Row = { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; run?: () => void };
+type Row = { key: string; label: string; icon: keyof typeof Ionicons.glyphMap; run?: () => void; destructive?: boolean };
 
 /** Long-press sheet (ref 15): emoji row + Antworten / Thread starten / Als ungelesen markieren, Kopieren. */
 export function MessageActionSheet({
@@ -35,6 +37,8 @@ export function MessageActionSheet({
   onStartThread,
   onMarkUnread,
   onCopy,
+  onReport,
+  onDelete,
 }: MessageActionSheetProps) {
   const t = useChatTokens();
   const insets = useSafeAreaInsets();
@@ -69,7 +73,11 @@ export function MessageActionSheet({
 
   if (!visible) return null;
 
-  const renderGroup = (rows: Row[]) => (
+  // A row without a handler is an action this chat does not have.
+  const renderGroup = (all: Row[]) => {
+    const rows = all.filter((r) => r.run);
+    if (rows.length === 0) return null;
+    return (
     <View style={[styles.group, { backgroundColor: t.groupedBackground }]}>
       {rows.map((r, i) => (
         <Pressable
@@ -78,19 +86,20 @@ export function MessageActionSheet({
           onPress={run(r.run)}
           style={({ pressed }) => [styles.row, pressed ? { opacity: 0.6 } : null]}
         >
-          <Ionicons name={r.icon} size={23} color={t.icon} style={styles.rowIcon} />
+          <Ionicons name={r.icon} size={23} color={r.destructive ? t.recordingRed : t.icon} style={styles.rowIcon} />
           <View
             style={[
               styles.rowLabelWrap,
               i > 0 ? { borderTopWidth: StyleSheet.hairlineWidth * 2, borderTopColor: t.separator } : null,
             ]}
           >
-            <Text style={[styles.rowLabel, { color: t.textPrimary }]}>{r.label}</Text>
+            <Text style={[styles.rowLabel, { color: r.destructive ? t.recordingRed : t.textPrimary }]}>{r.label}</Text>
           </View>
         </Pressable>
       ))}
     </View>
-  );
+    );
+  };
 
   return (
     <StageSheetModal onRequestClose={onClose}>
@@ -120,6 +129,7 @@ export function MessageActionSheet({
               <Text style={styles.emojiText}>{e}</Text>
             </Pressable>
           ))}
+          {onMoreReactions ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Weitere Reaktionen"
@@ -128,9 +138,14 @@ export function MessageActionSheet({
           >
             <MaterialCommunityIcons name="emoticon-plus-outline" size={24} color={t.textSecondary} />
           </Pressable>
+          ) : null}
         </View>
         {renderGroup(group1)}
         {renderGroup([{ key: 'copy', label: 'Kopieren', icon: 'copy-outline', run: onCopy }])}
+        {renderGroup([
+          { key: 'report', label: 'Melden', icon: 'flag-outline', run: onReport },
+          { key: 'delete', label: 'Löschen', icon: 'trash-outline', run: onDelete, destructive: true },
+        ])}
       </BottomSheetView>
     </BottomSheet>
     </StageSheetModal>

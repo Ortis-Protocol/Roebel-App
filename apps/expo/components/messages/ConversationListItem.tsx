@@ -22,7 +22,7 @@ type Props = {
   accent?: string | null;
 };
 
-function formatTimestamp(isoDate: string): string {
+export function formatTimestamp(isoDate: string): string {
   const date = new Date(isoDate);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();

@@ -16,6 +16,7 @@ import { useShellTabs } from '@/lib/navigation/useShellTabs';
 import { tabDots } from '@/lib/navigation/tab-dots';
 import { useAssistantUnread } from '@/lib/chat/assistant-unread';
 import { useMessaging } from '@/context/MessagingContext';
+import { useEventChatInbox } from '@/lib/event-chat/inbox-store';
 import { useAccount } from '@/context/AccountContext';
 import { isOrgAccount } from '@/lib/types';
 import type { MainTab } from '@/lib/navigation/goToTab';
@@ -54,7 +55,9 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
   const TABS = bottomNavItems(shellTabs, { org: isOrgAccount(activeAccount) });
 
   // Dots: "Neu" on Erkunden (brand colour), unread messages / assistant answers (red).
-  const { unreadCount: unreadMessages } = useMessaging();
+  const { unreadCount: unreadDms } = useMessaging();
+  const { hasUnread: unreadEventChats } = useEventChatInbox();
+  const unreadMessages = unreadDms + (unreadEventChats ? 1 : 0);
   const unreadAssistant = useAssistantUnread();
   const dots = tabDots({
     tabs: shellTabs,
