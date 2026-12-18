@@ -41,7 +41,7 @@ governance, treasury, currency **and signing** are finally on one chain. See
 
 ## 2. The shape
 
-- **Protocol** — the **Ortis Protocol** (named 2026-12-18; specs were "OSP" before, packages `@ortis-protocol/*`): thin versioned specs (OSP-0…10) as zod schemas. OSP-0 is the **Node
+- **Protocol** — the **Ortis Protocol** (named 2026-12-18; previously the Netizen protocol): thin versioned specs (OSP-0…10) as zod schemas. OSP-0 is the **Node
   Manifest**: one JSON document describes an entire node. OSP-9 is **federation**, OSP-10 the
   **cross-node index**.
 - **Node** — the self-hostable backend and workspace services.

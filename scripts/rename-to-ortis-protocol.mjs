@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 // deployment records and node manifests (their content may be hashed or anchored).
 // apps/mini-apps/roebel-data installs the SDK 0.1.0 published on npm as @netizen-labs/miniapp-sdk
 // (the workspace copy is 0.5.0); it stays on that until the new scope is published.
-const SKIP = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$|^scripts\/rename-to-ortis-protocol\.mjs$|\.sol$|^supabase\/migrations\/|\/deployments\/|\.netizen\.json$|^apps\/mini-apps\/roebel-data\//;
+const SKIP = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$|^scripts\/rename-to-ortis-protocol\.mjs$|^CLAUDE\.md$|\.sol$|^supabase\/migrations\/|\/deployments\/|\.netizen\.json$|^apps\/mini-apps\/roebel-data\//;
 const RULES = [
   [/@netizen-labs\//g, "@ortis-protocol/"],
   [/Netizen Stack Proposal/g, "Ortis Specification Proposal"],

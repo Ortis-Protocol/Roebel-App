@@ -161,9 +161,9 @@ Key implications when working on coordinator code:
 ## Ortis Protocol (naming, decided 2026-12-18)
 
 The protocol layer is the **Ortis Protocol**; the Expo app is one interface for it. Specs are
-**OSP-n** (formerly OSP-n), packages are `@ortis-protocol/*` (formerly `@ortis-protocol/*`).
+**OSP-n** (formerly NSP-n), packages are `@ortis-protocol/*` (formerly `@netizen-labs/*`).
 Exceptions that keep the old name on purpose:
-- `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@ortis-protocol/miniapp-sdk`
+- `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
   0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
   this monorepo.
 - `apps/mini-apps/roebel-data` still installs the published `@netizen-labs/miniapp-sdk@0.1.0` from npm.
