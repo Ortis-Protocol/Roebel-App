@@ -16,6 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Link, useLocalSearchParams, useRouter, Stack } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { EVENT_SHARED_TRANSITION } from '@/lib/navigation/sharedTransition';
+import { transformedImageUrl } from '@/lib/image-url';
 import { useActiveAccount } from 'thirdweb/react';
 import { SvgXml } from 'react-native-svg';
 import { useGoBack } from '@/hooks/useGoBack';
@@ -419,6 +420,10 @@ export default function EventDetails() {
                     {event.image_url ? (
                       <Image
                         source={{ uri: event.image_url }}
+                        // The rail card's 640px poster is already in memory: show it at once so the
+                        // shared-element / zoom transition grows a picture, not an empty grey box.
+                        placeholder={{ uri: transformedImageUrl(event.image_url, { width: 640 }) ?? undefined }}
+                        placeholderContentFit="cover"
                         style={StyleSheet.absoluteFill}
                         contentFit="cover"
                         cachePolicy="memory-disk"
