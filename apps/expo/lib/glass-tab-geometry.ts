@@ -39,6 +39,14 @@ export function standardBarFootprint(insetBottom: number): number {
   return 60 + Math.max(insetBottom, 8);
 }
 
+/** How far the fade behind the pill reaches above the bar. */
+export const GLASS_SCRIM_REACH = 56;
+
+/** How far the bar must slide to leave the screen completely, fade included. */
+export function navHideDistance(insetBottom: number): number {
+  return glassBarFootprint(insetBottom) + GLASS_SCRIM_REACH;
+}
+
 /** Width of one tab slot; `pillWidth` is the content width inside the rim. */
 export function glassTabWidth(pillWidth: number, tabCount: number): number {
   if (tabCount <= 0 || pillWidth <= 0) return 0;

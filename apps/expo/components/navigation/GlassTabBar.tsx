@@ -39,6 +39,7 @@ import {
   GLASS_PILL_INSET,
   GLASS_PILL_SIDE_MARGIN,
   GLASS_PILL_TOP_GAP,
+  GLASS_SCRIM_REACH,
   glassBarFootprint,
   glassHighlightX,
   glassPillBottomGap,
@@ -62,6 +63,8 @@ type Props<K extends string> = {
   onTabPress: (key: K) => void;
   /** Fade behind the pill (default on). Off where a composer sits right above the bar. */
   scrim?: boolean;
+  /** Page colour the fade ends in (default `colors.background`). */
+  scrimColor?: string;
   /**
    * Whether this bar may move the shared highlight to its own tab (the bar on screen). A bar that
    * re-renders behind a detail page must not pull the highlight away from the visible one.
@@ -70,8 +73,6 @@ type Props<K extends string> = {
 };
 
 const ICON_SIZE = 26;
-/** How far the fade reaches above the pill. */
-const SCRIM_REACH = 24;
 
 /** `#rrggbb` + alpha byte; other colour formats fall back to clear / the colour itself. */
 function withAlpha(color: string, alpha: string): string {
@@ -79,8 +80,9 @@ function withAlpha(color: string, alpha: string): string {
   return alpha === '00' ? 'transparent' : color;
 }
 
-export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, follow = true }: Props<K>) {
+export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, scrimColor, follow = true }: Props<K>) {
   const { colors, isDark, variant } = useTheme();
+  const fade = scrimColor ?? colors.background;
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const liquid = useLiquidGlass();
@@ -154,9 +156,9 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
       {scrim && (
         <LinearGradient
           pointerEvents="none"
-          colors={[withAlpha(colors.background, '00'), withAlpha(colors.background, 'B3'), withAlpha(colors.background, 'E6')]}
-          locations={[0, 0.55, 1]}
-          style={[styles.scrim, { height: footprint + SCRIM_REACH }]}
+          colors={[withAlpha(fade, '00'), withAlpha(fade, '80'), withAlpha(fade, 'E6'), withAlpha(fade, 'FF')]}
+          locations={[0, 0.3, 0.65, 1]}
+          style={[styles.scrim, { height: footprint + GLASS_SCRIM_REACH }]}
         />
       )}
       <View style={[styles.shadowBox, { boxShadow: palette.shadow } as object]}>

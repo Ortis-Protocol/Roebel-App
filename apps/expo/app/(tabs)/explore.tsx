@@ -555,15 +555,15 @@ export default function ExploreScreen() {
       {/* Map FAB */}
       {!editing && <MapFAB visible={fabVisible} bottomOffset={audioTrack ? 64 : 0} />}
 
-      {/* Now-playing bar, floating just above the glass nav */}
-      {/* Glides down into the nav's place while the nav is hidden. */}
-      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, miniPlayerStyle]}>
-        <MiniPlayer style={[styles.miniPlayer, { bottom: BOTTOM_NAV_HEIGHT + insets.bottom + 8 }]} />
-      </Animated.View>
-
       {/* Bottom Navigation — slides away with the Karte pill on scroll-down, like Austausch */}
       <Animated.View style={[styles.navOverlay, navHideStyle]}>
         <BottomNavigation activeTab="explore" onTabPress={handleTabPress} glass />
+      </Animated.View>
+
+      {/* Now-playing bar, floating just above the glass nav (drawn after it: above its fade) */}
+      {/* Glides down into the nav's place while the nav is hidden. */}
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, miniPlayerStyle]}>
+        <MiniPlayer style={[styles.miniPlayer, { bottom: BOTTOM_NAV_HEIGHT + insets.bottom + 8 }]} />
       </Animated.View>
       </GlassProvider>
     </SafeAreaView>

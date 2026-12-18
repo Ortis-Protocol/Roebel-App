@@ -16,6 +16,7 @@ import { useCallback, useRef } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
+import { navHideDistance } from '@/lib/glass-tab-geometry';
 
 /** Dead zone (px per event) so frame jitter can't flap the latch. */
 const JITTER = 6;
@@ -71,7 +72,7 @@ export function useScrollChromeJs(): {
 /** Slide style for the bottom nav overlay, driven by a `visible` latch. */
 export function useNavHideStyle(visible: SharedValue<boolean>) {
   const insets = useSafeAreaInsets();
-  const distance = BOTTOM_NAV_HEIGHT + insets.bottom + 24;
+  const distance = navHideDistance(insets.bottom);
   return useAnimatedStyle(() => ({
     transform: [{ translateY: withTiming(visible.value ? 0 : distance, SLIDE) }],
   }));

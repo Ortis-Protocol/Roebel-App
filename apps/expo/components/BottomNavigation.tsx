@@ -46,9 +46,11 @@ type Props = {
   glass?: boolean;
   /** Glass pill only: the fade behind it (default on; off where a composer sits above the bar). */
   scrim?: boolean;
+  /** Colour the fade ends in, when the page is not on `colors.background`. */
+  scrimColor?: string;
 };
 
-export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true }: Props) {
+export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true, scrimColor }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { visible: exploreDotVisible, dismiss: dismissExploreDot } = useExploreDot();
@@ -110,6 +112,7 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
         activeKey={shownTab}
         onTabPress={handlePress}
         scrim={scrim}
+        scrimColor={scrimColor}
         follow={focused || pending != null}
       />
     );

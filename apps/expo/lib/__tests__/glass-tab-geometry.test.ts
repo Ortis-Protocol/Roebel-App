@@ -6,6 +6,8 @@ import {
   glassPillBottomGap,
   glassPillInnerWidth,
   glassTabWidth,
+  navHideDistance,
+  standardBarFootprint,
 } from '../glass-tab-geometry';
 
 // Standard bar: 78 content + max(insets.bottom, 8).
@@ -44,6 +46,13 @@ describe('glass tab geometry', () => {
   it('never takes more room than the standard bar (hosts keep their padding)', () => {
     for (const inset of [0, 8, 16, 24, 34, 48]) {
       expect(glassBarFootprint(inset)).toBeLessThanOrEqual(standardFootprint(inset));
+    }
+  });
+
+  it('hiding clears both bars, the fade included', () => {
+    for (const inset of [0, 16, 24, 48]) {
+      expect(navHideDistance(inset)).toBeGreaterThanOrEqual(glassBarFootprint(inset) + 56);
+      expect(navHideDistance(inset)).toBeGreaterThan(standardBarFootprint(inset));
     }
   });
 
