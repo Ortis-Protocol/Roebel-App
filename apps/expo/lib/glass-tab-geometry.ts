@@ -9,9 +9,7 @@ export const GLASS_PILL_HEIGHT = 60;
 export const GLASS_PILL_BORDER = 1;
 /** Gap between the rim and the active-tab highlight (inside the border). */
 export const GLASS_PILL_INSET = 4;
-/** Widest a tab slot gets: the icon-only pill hugs its tabs instead of filling the screen (Max 2026-12-18). */
-export const GLASS_TAB_MAX_WIDTH = 60;
-/** Smallest distance between the pill and the left/right screen edges. */
+/** Distance between the pill and the left/right screen edges. */
 export const GLASS_PILL_SIDE_MARGIN = 20;
 /** Space above the pill inside the host's bottom overlay. */
 export const GLASS_PILL_TOP_GAP = 4;
@@ -62,8 +60,7 @@ export function glassHighlightX(pillWidth: number, tabCount: number, index: numb
   return GLASS_PILL_INSET + clamped * glassTabWidth(pillWidth, tabCount);
 }
 
-/** Content width inside the rim, derived from the window and tab count (no layout pass needed). */
-export function glassPillInnerWidth(windowWidth: number, tabCount: number): number {
-  const available = Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2 - GLASS_PILL_BORDER * 2);
-  return Math.min(available, tabCount * GLASS_TAB_MAX_WIDTH + GLASS_PILL_INSET * 2);
+/** Content width inside the rim, derived from the window (no layout pass needed). */
+export function glassPillInnerWidth(windowWidth: number): number {
+  return Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2 - GLASS_PILL_BORDER * 2);
 }

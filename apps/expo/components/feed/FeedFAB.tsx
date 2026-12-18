@@ -10,7 +10,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
-import { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
+import { feedFabBottom } from '@/lib/contrast-pill';
+import { useNavBarStyle } from '@/lib/nav-bar-style';
 import { GlassFill, glassChrome } from '@/components/GlassIconButton';
 
 import PencilIcon from '@/assets/icons/pencil.svg';
@@ -35,6 +36,7 @@ export default function FeedFAB({ onPress, visibilityScale, label, accessibility
   const { colors } = useTheme();
   const { rim } = glassChrome(true, true);
   const insets = useSafeAreaInsets();
+  const navStyle = useNavBarStyle();
   const scale = useSharedValue(1);
   const expanded = useSharedValue(label ? 1 : 0);
 
@@ -68,7 +70,7 @@ export default function FeedFAB({ onPress, visibilityScale, label, accessibility
 
   return (
     <Animated.View
-      style={[styles.container, { bottom: BOTTOM_NAV_HEIGHT + insets.bottom + 12 }, animatedStyle]}
+      style={[styles.container, { bottom: feedFabBottom(navStyle, insets.bottom) }, animatedStyle]}
     >
       <Pressable
         onPress={onPress}

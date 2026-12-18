@@ -1,4 +1,5 @@
-import { glassBarFootprint, GLASS_PILL_TOP_GAP } from './glass-tab-geometry';
+import { glassBarFootprint, GLASS_PILL_TOP_GAP, standardBarFootprint } from './glass-tab-geometry';
+import type { NavBarStyle } from './nav-bar-style';
 
 /** Height of the dark contrast pill ("Account wechseln", Erkunden Karte/Liste). */
 export const CONTRAST_PILL_HEIGHT = 44;
@@ -8,4 +9,9 @@ export const CONTRAST_PILL_GAP = 12;
 /** Distance from the screen bottom to the pill's bottom edge. */
 export function contrastPillBottom(insetBottom: number): number {
   return glassBarFootprint(insetBottom) - GLASS_PILL_TOP_GAP + CONTRAST_PILL_GAP;
+}
+
+/** Same gap for the feed's compose button, above whichever bar is on screen. */
+export function feedFabBottom(style: NavBarStyle, insetBottom: number): number {
+  return style === 'glass' ? contrastPillBottom(insetBottom) : standardBarFootprint(insetBottom) + CONTRAST_PILL_GAP;
 }
