@@ -309,6 +309,8 @@ function subscribe(listener: () => void): () => void {
     listeners.delete(listener);
   };
 }
+/** Change notifications for non-React callers (also starts hydration). */
+export const subscribePlacePrefs = subscribe;
 const getSnapshot = () => cache;
 /** Synchronous read for non-React callers (data layer); EMPTY until hydrated. */
 export const getPlacePrefsSnapshot = (): PlacePrefs => cache;

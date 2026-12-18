@@ -53,6 +53,6 @@ describe('glass tab geometry', () => {
   });
 
   it('highlight fits inside the pill', () => {
-    expect(GLASS_HIGHLIGHT_HEIGHT).toBe(58);
+    expect(GLASS_HIGHLIGHT_HEIGHT).toBe(50);
   });
 });

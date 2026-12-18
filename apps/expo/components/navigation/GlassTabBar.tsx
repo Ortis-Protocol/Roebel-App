@@ -3,8 +3,9 @@
  *
  * A floating pill inset from the screen edges: very light glass, a 1 px
  * light rim and a soft wide shadow. The active tab sits in a stadium
- * highlight spanning icon + label (filled icon, bold label); inactive tabs
- * show the outline icon in mid grey.
+ * highlight (filled icon); inactive tabs show the outline icon in mid grey.
+ * Icons only (Max 2026-12-18): the names live in the accessibility labels and
+ * in the standard bar, which is the default from 40 on (lib/nav-bar-style).
  *
  * Material per platform:
  *   iOS 26+   Liquid Glass (expo-glass-effect GlassView) with a white tint
@@ -19,17 +20,16 @@
  * pressed, before the next screen renders.
  *
  * Behind the pill a soft fade into the page background (Uber-style) keeps
- * the labels readable over busy content; it is part of the bar, so it slides
+ * the icons readable over busy content; it is part of the bar, so it slides
  * away with the pill when the host hides the nav on scroll.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassSurface from '@/components/GlassSurface';
 import { useTheme } from '@/context/ThemeContext';
-import { fontFamily } from '@/constants/theme';
 import { LiquidGlassView, useLiquidGlass } from '@/lib/liquidGlass';
 import {
   GLASS_HIGHLIGHT_HEIGHT,
@@ -69,7 +69,7 @@ type Props<K extends string> = {
   follow?: boolean;
 };
 
-const ICON_SIZE = 24;
+const ICON_SIZE = 26;
 /** How far the fade reaches above the pill. */
 const SCRIM_REACH = 24;
 
@@ -208,12 +208,6 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
                       <View style={[styles.dot, { backgroundColor: tab.dotColor, borderColor: isDark ? '#1C1C1E' : '#FFFFFF' }]} />
                     )}
                   </View>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.label, { color: tint, fontFamily: active ? fontFamily.bold : fontFamily.semiBold }]}
-                  >
-                    {tab.label}
-                  </Text>
                 </Pressable>
               );
             })}
@@ -265,17 +259,10 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   iconBox: {
-    width: 26,
-    height: 24,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  label: {
-    // Five tabs: a touch smaller and closer to the icon (Max 2026-12-18).
-    marginTop: 2,
-    fontSize: 10,
-    lineHeight: 12,
-    letterSpacing: 0.1,
   },
   dot: {
     position: 'absolute',

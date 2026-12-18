@@ -3,8 +3,8 @@
  * Pure so the highlight math and the footprint budget are unit-tested.
  */
 
-/** Height of the floating pill itself. */
-export const GLASS_PILL_HEIGHT = 68;
+/** Height of the floating pill itself (icons only, no labels). */
+export const GLASS_PILL_HEIGHT = 60;
 /** Rim width; the rim sits inside the pill box. */
 export const GLASS_PILL_BORDER = 1;
 /** Gap between the rim and the active-tab highlight (inside the border). */
@@ -32,6 +32,11 @@ export function glassPillBottomGap(insetBottom: number): number {
 /** Total height the glass bar takes from the bottom of the screen. */
 export function glassBarFootprint(insetBottom: number): number {
   return GLASS_PILL_TOP_GAP + GLASS_PILL_HEIGHT + glassPillBottomGap(insetBottom);
+}
+
+/** Real height of the standard full-width bar: 60 content + its bottom padding (BottomNavigation). */
+export function standardBarFootprint(insetBottom: number): number {
+  return 60 + Math.max(insetBottom, 8);
 }
 
 /** Width of one tab slot; `pillWidth` is the content width inside the rim. */

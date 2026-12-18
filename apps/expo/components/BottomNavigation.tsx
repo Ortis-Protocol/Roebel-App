@@ -195,10 +195,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   label: {
-    marginTop: 1,
+    marginTop: 2,
     fontFamily: fontFamily.medium,
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
   },
   dot: {
     position: 'absolute',
