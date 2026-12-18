@@ -15,8 +15,8 @@ import { confirmText } from "@/lib/miniapp-host/confirmText";
 import { fetchUserTokenWithAccount, invalidateUserToken } from "@/lib/miniapp/clientToken";
 import type { MiniAppRow } from "@/lib/miniapp/types";
 import { previewCredentials, previewWalletOverrides } from "@/lib/miniapp/identityReview";
-import type { MiniAppIdentityRequest, MiniAppPermission, WalletAccount } from "@netizen-labs/miniapp-sdk";
-import { credentialMatches, type HostHandlers } from "@netizen-labs/miniapp-sdk/host";
+import type { MiniAppIdentityRequest, MiniAppPermission, WalletAccount } from "@ortis-protocol/miniapp-sdk";
+import { credentialMatches, type HostHandlers } from "@ortis-protocol/miniapp-sdk/host";
 
 const GNOSIS_CHAIN_ID = 100;
 /** Stand-in for the per-app pseudonym a version-2 app sees when the address is not granted. */

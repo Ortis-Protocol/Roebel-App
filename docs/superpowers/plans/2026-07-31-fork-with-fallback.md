@@ -1256,7 +1256,7 @@ export const recordClient = new RecordClient(
 );
 ```
 
-- [ ] **Step 3: Wire the workspace package.** `apps/web/package.json` dependencies: `"@ortis-protocol/record-client": "workspace:*"`; `next.config.mjs:27`: `transpilePackages: ["@netizen-labs/miniapp-sdk", "@ortis-protocol/workspace", "@ortis-protocol/record-client"]`. Run `pnpm install`.
+- [ ] **Step 3: Wire the workspace package.** `apps/web/package.json` dependencies: `"@ortis-protocol/record-client": "workspace:*"`; `next.config.mjs:27`: `transpilePackages: ["@ortis-protocol/miniapp-sdk", "@ortis-protocol/workspace", "@ortis-protocol/record-client"]`. Run `pnpm install`.
 
 - [ ] **Step 4: Verify no regression WITH env** — `NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter web exec tsc --noEmit` (expect only the pre-existing error baseline; none new) and `pnpm --filter web build` with the normal `.env.local` → green. (The keyless build is verified in Task 14, after the seams exist — before that, prerendered pages would hit the Proxy.)
 

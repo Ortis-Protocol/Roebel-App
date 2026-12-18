@@ -5,8 +5,8 @@
 //   unsupported → refused, never forwarded
 // Thrown errors are `{ code, message }` so the host bridge keeps their code.
 // No `server-only`, no `@/` alias: loaded by node:test.
-import { classifyWalletMethod } from "@netizen-labs/miniapp-sdk/host";
-import type { Eip1193RequestArgs } from "@netizen-labs/miniapp-sdk";
+import { classifyWalletMethod } from "@ortis-protocol/miniapp-sdk/host";
+import type { Eip1193RequestArgs } from "@ortis-protocol/miniapp-sdk";
 
 export interface WalletGatePorts {
   confirm(req: Eip1193RequestArgs): Promise<boolean>;

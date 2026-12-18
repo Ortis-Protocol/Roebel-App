@@ -120,7 +120,7 @@ Röbel Mini-App als einzelne HTML-Datei: [DEINE IDEE]`}</Code>
             Das SDK kommt von npm; außerhalb der Röbel App läuft es im <b>Mock-Modus</b> — deine
             App bleibt in jeder Vorschau voll bedienbar.
           </p>
-          <Code>{`npm i @netizen-labs/miniapp-sdk`}</Code>
+          <Code>{`npm i @ortis-protocol/miniapp-sdk`}</Code>
           <p>Prompt zum Einfügen in Lovable:</p>
           <Code>{LOVABLE_PROMPT}</Code>
           <p>

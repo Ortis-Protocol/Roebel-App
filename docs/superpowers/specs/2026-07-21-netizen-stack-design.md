@@ -180,7 +180,7 @@ packages/
                    from governor-contract) + deploy factory               [refactor of contracts/]
   node/            the distribution: versioned migrations, RLS, edge
                    functions, seeds, indexer, `netizen init` CLI          [new — packaged from live Supabase]
-  miniapp-sdk/     stays (already @netizen-labs/miniapp-sdk on npm)
+  miniapp-sdk/     stays (already @ortis-protocol/miniapp-sdk on npm)
   blockchain/      dissolves into protocol/ + core/ over time
 ```
 

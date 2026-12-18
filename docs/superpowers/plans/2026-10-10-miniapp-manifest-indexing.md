@@ -279,7 +279,7 @@ export function canonicalHash(value: unknown): string {
 - [ ] **Step 4: Run the tests and verify they pass**
 
 Run: `pnpm exec tsx --test apps/web/tests/miniapp-manifest-file.test.ts`
-Expected: PASS (10 tests). If `./types` fails to load under tsx because of a non-type import chain, change the import to `import { MiniAppError } from "./types"` plus `import type { MiniAppManifest } from "@netizen-labs/miniapp-sdk"`. `types.ts` only has type imports from the SDK, so it should load.
+Expected: PASS (10 tests). If `./types` fails to load under tsx because of a non-type import chain, change the import to `import { MiniAppError } from "./types"` plus `import type { MiniAppManifest } from "@ortis-protocol/miniapp-sdk"`. `types.ts` only has type imports from the SDK, so it should load.
 
 - [ ] **Step 5: Commit**
 
@@ -1444,7 +1444,7 @@ test("publish.md contains every step an agent needs", () => {
   for (const needle of [
     "/.well-known/roebel-miniapp.json",
     "sdk.actions.ready()",
-    "@netizen-labs/miniapp-sdk",
+    "@ortis-protocol/miniapp-sdk",
     "https://www.roebel.app/sdk/miniapp-sdk.mjs",
     "https://www.roebel.app/api/mini-apps/validate?url=",
     "https://www.roebel.app/api/mini-apps/register",
@@ -1483,10 +1483,10 @@ The host shows a splash screen until the app calls \`sdk.actions.ready()\`.
 
 npm (React/Vite/Next):
 \`\`\`bash
-npm install @netizen-labs/miniapp-sdk
+npm install @ortis-protocol/miniapp-sdk
 \`\`\`
 \`\`\`ts
-import { sdk } from "@netizen-labs/miniapp-sdk";
+import { sdk } from "@ortis-protocol/miniapp-sdk";
 // after the first screen has rendered:
 sdk.actions.ready();
 \`\`\`
@@ -1982,7 +1982,7 @@ Do not start this until `gh repo view GiraeffleAeffle/stadtstack-spiel` succeeds
 
 - [ ] Clone it into the scratchpad. Inspect the framework and hosting.
 - [ ] On a branch in **their** repo:
-  - Add `@netizen-labs/miniapp-sdk` plus `sdk.actions.ready()` after the first render.
+  - Add `@ortis-protocol/miniapp-sdk` plus `sdk.actions.ready()` after the first render.
   - Add `public/.well-known/roebel-miniapp.json` (owner = the contributor's Röbel wallet, which you ask them for; category `games`).
   - Remove any `X-Frame-Options`/`frame-ancestors` restriction.
 - [ ] Open a PR with a German/English description of the three changes and the link `https://www.roebel.app/mini-apps/publish.md`.

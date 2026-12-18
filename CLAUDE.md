@@ -161,10 +161,12 @@ Key implications when working on coordinator code:
 ## Ortis Protocol (naming, decided 2026-12-18)
 
 The protocol layer is the **Ortis Protocol**; the Expo app is one interface for it. Specs are
-**OSP-n** (formerly NSP-n), packages are `@ortis-protocol/*` (formerly `@netizen-labs/*`).
+**OSP-n** (formerly OSP-n), packages are `@ortis-protocol/*` (formerly `@ortis-protocol/*`).
 Exceptions that keep the old name on purpose:
-- `@netizen-labs/miniapp-sdk` and `@netizen-labs/miniapp-verify` — published on npm, external
-  mini-apps install them; rename only after the new scope is published.
+- `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@ortis-protocol/miniapp-sdk`
+  0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
+  this monorepo.
+- `apps/mini-apps/roebel-data` still installs the published `@netizen-labs/miniapp-sdk@0.1.0` from npm.
 - Stored or on-the-wire identifiers: the signed string `"Netizen Nostr-Identität v1"` (derives
   every citizen's Nostr key — NEVER change), the manifest key `"nsp"`, `*.netizen.json`, the
   `netizen` CLI command, DB column `nsp12_stage`, Nostr tag values like `netizen_account`,

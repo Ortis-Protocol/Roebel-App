@@ -1,6 +1,6 @@
 # @ortis-protocol/protocol
 
-The **Ortis Protocol** layer: OSP specs (Ortis Specification Proposals, formerly NSP) as **zod schemas + TypeScript types**. v1 is
+The **Ortis Protocol** layer: OSP specs (Ortis Specification Proposals, formerly OSP) as **zod schemas + TypeScript types**. v1 is
 **OSP-0 — the Netizen Node Manifest**: one signed JSON document that fully describes a
 sovereign node (identity, governance, treasury, services, AI, agents), so "deployment
 #2 is config, not rewrite" (MISSION G7).

@@ -32,7 +32,7 @@ const nextConfig = {
   // listed — but only as a side effect of this array being non-empty for an
   // unrelated package. Naming it removes that dependency on a coincidence.
   transpilePackages: [
-    "@netizen-labs/miniapp-sdk", "@ortis-protocol/workspace", "@ortis-protocol/record-client",
+    "@ortis-protocol/miniapp-sdk", "@ortis-protocol/workspace", "@ortis-protocol/record-client",
     "@ortis-protocol/nostr", "@ortis-protocol/protocol", "@ortis-protocol/credential-registry",
     "@roebel/card-design",
   ],
@@ -216,7 +216,7 @@ const nextConfig = {
         ],
       },
       {
-        // Self-hosted @netizen-labs/miniapp-sdk bundle (synced from
+        // Self-hosted @ortis-protocol/miniapp-sdk bundle (synced from
         // packages/miniapp-sdk via `pnpm sync-web`). Imported as an ES module
         // by sandboxed /mini/[slug] apps (opaque origin) and by externally
         // hosted mini apps — must be CORS-readable everywhere.

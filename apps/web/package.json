@@ -25,7 +25,7 @@
     "@irys/web-upload-ethereum-ethers-v6": "^0.0.16",
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@ortis-protocol/credential-registry": "workspace:*",
-    "@netizen-labs/miniapp-sdk": "workspace:*",
+    "@ortis-protocol/miniapp-sdk": "workspace:*",
     "@ortis-protocol/nostr": "workspace:*",
     "@ortis-protocol/protocol": "workspace:*",
     "@ortis-protocol/record-client": "workspace:*",

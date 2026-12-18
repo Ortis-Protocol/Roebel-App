@@ -336,7 +336,7 @@ test('a stale alias is reported', …);                           // /miniapp-sd
 ```
 
 - [ ] **Step 2: Run to verify it fails.** → FAIL.
-- [ ] **Step 3: Implement**, bump the three versions to `0.4.0`, run `pnpm --filter @netizen-labs/miniapp-sdk sync-web`, then `pnpm --filter @netizen-labs/miniapp-sdk release:check` → exit 0.
+- [ ] **Step 3: Implement**, bump the three versions to `0.4.0`, run `pnpm --filter @ortis-protocol/miniapp-sdk sync-web`, then `pnpm --filter @ortis-protocol/miniapp-sdk release:check` → exit 0.
 - [ ] **Step 4: Run to verify it passes**; the whole SDK suite → PASS; web `tests/miniapp-*.test.ts` → PASS.
 - [ ] **Step 5: Commit** (the version files, the script, the changelog and the two CDN files by path) → `chore(sdk): prepare 0.4.0, release check for npm and CDN`, push. Do not publish.
 
@@ -396,7 +396,7 @@ test("the README states the real handshake time", () => {
 - Produces: `DocsSection` += `"identity" | "verify" | "credentials" | "wallet" | "gasless" | "issuer" | "store"`; each is part of `"all"` and of `llms-full.txt`; `llms.txt` lists each with a one-line description; the MCP `get_docs` tool accepts each.
 - What each chapter must contain (facts from plans 1 to 4; write no code that is not runnable):
   - **identity** — manifest version "2" `identity` (the JSON shape with a full example), the consent sheet and what a declined item means, the per-app pseudonym, `context.user` for version 1 versus 2, withdrawal, the review rule.
-  - **verify** — `sdk.auth.getToken()` → send to your server → `verifyUserToken(token, { issuer: "https://id.roebel.app", slug })` from `@netizen-labs/miniapp-verify`; the claim list; the 10-minute lifetime; passing the token to Röbel's routes as `Authorization: Bearer`; `sdk.auth.signIn()` + `verifySignIn` as the alternative that does not depend on our issuer, and why a plain signature check is not enough for these accounts.
+  - **verify** — `sdk.auth.getToken()` → send to your server → `verifyUserToken(token, { issuer: "https://id.roebel.app", slug })` from `@ortis-protocol/miniapp-verify`; the claim list; the 10-minute lifetime; passing the token to Röbel's routes as `Authorization: Bearer`; `sdk.auth.signIn()` + `verifySignIn` as the alternative that does not depend on our issuer, and why a plain signature check is not enough for these accounts.
   - **credentials** — reference syntax (`citizen`, `attester`, `guest`, `type:<typeId>`, `org:<org account id>`) and where a developer finds a type id (the public type directory `GET /api/credentials/types`) and an org's account id (its page address `/account/<id>`), `list` / `has` / `request` / `onChange`, private credentials, the mock config, reading public credentials from the chain with `holdsCredential` and the exported ABIs.
   - **wallet** — the provider's method list (reads with their limits, signing methods, `wallet_sendCalls` with capabilities), Gnosis only and error 4902, the numeric error codes, what the confirm sheet shows, `roebel.pay`, the events and `handlesBack`.
   - **gasless** — manifest `contracts` (shape, limits, forbidden contracts), review and the gas budget, what happens on an independent account versus the old sign-in, the three budget errors and their texts.
@@ -432,7 +432,7 @@ test("publish.md carries a version 2 manifest that validates", () => {
 ### Task 11: The template shows it working
 
 **Files:**
-- Modify: `apps/mini-apps/_template/app/page.tsx`, `apps/mini-apps/_template/package.json` (`@netizen-labs/miniapp-verify: workspace:*`), `apps/mini-apps/_template/README.md`, `apps/mini-apps/_template/netizen.manifest.ts`
+- Modify: `apps/mini-apps/_template/app/page.tsx`, `apps/mini-apps/_template/package.json` (`@ortis-protocol/miniapp-verify: workspace:*`), `apps/mini-apps/_template/README.md`, `apps/mini-apps/_template/netizen.manifest.ts`
 - Create: `apps/mini-apps/_template/public/.well-known/roebel-miniapp.json`, `apps/mini-apps/_template/app/api/me/route.ts`, `apps/mini-apps/_template/lib/me.ts`
 - Test: `apps/mini-apps/_template/lib/me.test.ts`
 
@@ -464,7 +464,7 @@ test("a token the verifier rejects is 401", …);
 
 1. Apply `supabase/migrations/20261117mc_mini_app_audience_org.sql` through the Supabase MCP (confirm the project ref first).
 2. Before moving the CDN alias: check which live apps load the unpinned file, for example `select slug from mini_apps a join mini_app_versions v on v.mini_app_id = a.id where a.status = 'live' and v.html like '%/sdk/miniapp-sdk.mjs%'`, and ask the external developers. Decide Open question 1.
-3. Release the SDK: `pnpm --filter @netizen-labs/miniapp-sdk release` (builds, syncs the CDN copy, checks, publishes to npm), then deploy web so the CDN serves the same build. Publish `@netizen-labs/miniapp-verify` if plan 2's gate has not done it.
+3. Release the SDK: `pnpm --filter @ortis-protocol/miniapp-sdk release` (builds, syncs the CDN copy, checks, publishes to npm), then deploy web so the CDN serves the same build. Publish `@ortis-protocol/miniapp-verify` if plan 2's gate has not done it.
 4. Deploy the template (it needs the published verify package or the workspace build).
 5. Expo OTA. Device pass: a guest sees a citizens-only app as locked with "Bürger:in werden"; a citizen sees it under "Für dich" and gets one suggestion on Erkunden; an org admin confirms a binding and the app appears on the org page.
 

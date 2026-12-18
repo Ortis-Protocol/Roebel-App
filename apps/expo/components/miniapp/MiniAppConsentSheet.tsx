@@ -12,7 +12,7 @@ import { View, Text, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import type { ConsentKey } from '@netizen-labs/miniapp-sdk/host';
+import type { ConsentKey } from '@ortis-protocol/miniapp-sdk/host';
 import { useTheme } from '@/context/ThemeContext';
 import SheetModal from '@/components/ui/SheetModal';
 import { fontFamily } from '@/constants/theme';

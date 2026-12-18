@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { encodeFunctionData, parseAbi, type Hex } from "viem";
 import { rulesFor } from "../../miniapp/contracts";
-import type { CallRule } from "@netizen-labs/miniapp-sdk/host";
+import type { CallRule } from "@ortis-protocol/miniapp-sdk/host";
 import {
   ADDRESSES,
   ChainReadError,

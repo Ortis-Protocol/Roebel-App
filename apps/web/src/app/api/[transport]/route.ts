@@ -146,7 +146,7 @@ const handler = createMcpHandler(
             `2. Build ONE self-contained HTML document following it.\n` +
             `3. validate_html {html} — fix everything it reports.\n` +
             `4. publish_html_app {html, manifest} — creates/updates your app, serves it at https://<slug>.${MINI_APPS_SITE_DOMAIN}, status "pending" until an admin approves.\n\n` +
-            `Hosted apps (Lovable/Vercel/own server): build with @netizen-labs/miniapp-sdk from npm, allow iframe embedding (frame-ancestors *), then submit_external_app {manifest incl. homeUrl}.\n` +
+            `Hosted apps (Lovable/Vercel/own server): build with @ortis-protocol/miniapp-sdk from npm, allow iframe embedding (frame-ancestors *), then submit_external_app {manifest incl. homeUrl}.\n` +
             `Self-hosted (recommended for Vercel/Lovable/own server): serve /.well-known/roebel-miniapp.json, then register_app_url {url} — recipe ${DOCS_BASE_URL}/mini-apps/publish.md.\n\n` +
             `Every mini app opens with the Röbel connect dialog and every item can be declined — build fallbacks first: get_docs {section:"connect"}.\n` +
             `Identity, verification, credentials, wallet, gasless calls, badges and store targeting: get_docs {section:"identity"|"verify"|"credentials"|"wallet"|"gasless"|"issuer"|"store"}.\n\n` +
@@ -240,7 +240,7 @@ const handler = createMcpHandler(
 
     server.tool(
       "submit_external_app",
-      "Submit an app hosted elsewhere (Lovable, Vercel, own server) to the store. The page must allow iframe embedding (frame-ancestors *) and bundle @netizen-labs/miniapp-sdk.",
+      "Submit an app hosted elsewhere (Lovable, Vercel, own server) to the store. The page must allow iframe embedding (frame-ancestors *) and bundle @ortis-protocol/miniapp-sdk.",
       {
         manifest: z.object({
           slug: z.string().min(2).max(48),

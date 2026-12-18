@@ -19,7 +19,7 @@ import type {
   GrantRewardParams,
   GrantRewardResult,
   MuenzenBalance,
-} from '@netizen-labs/miniapp-sdk';
+} from '@ortis-protocol/miniapp-sdk';
 
 const PROD_API_BASE = 'https://www.roebel.app';
 

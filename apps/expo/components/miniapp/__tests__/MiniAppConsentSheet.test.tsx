@@ -4,7 +4,7 @@
  */
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
-import type { ConsentKey } from '@netizen-labs/miniapp-sdk/host';
+import type { ConsentKey } from '@ortis-protocol/miniapp-sdk/host';
 import type { ConsentItem } from '@/lib/miniapp-identity';
 
 jest.mock('@/context/ThemeContext', () => ({

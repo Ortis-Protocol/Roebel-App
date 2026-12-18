@@ -2,8 +2,8 @@
 // What a person agreed to share with a version-2 mini app. Pure clamping plus the store
 // interface; the Supabase store takes its client injected so node:test can load this file.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { consentKeys } from "@netizen-labs/miniapp-sdk/host";
-import type { MiniAppIdentityRequest } from "@netizen-labs/miniapp-sdk";
+import { consentKeys } from "@ortis-protocol/miniapp-sdk/host";
+import type { MiniAppIdentityRequest } from "@ortis-protocol/miniapp-sdk";
 import { deriveSubject } from "./subject";
 
 export interface GrantRow {

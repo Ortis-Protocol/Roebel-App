@@ -4,8 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-echo "── 1/3 · Publish @netizen-labs/miniapp-sdk@0.2.0 to npm ──────────────────"
-echo "Needs: npm login as the netizen-labs owner (npm whoami)."
+echo "── 1/3 · Publish @ortis-protocol/miniapp-sdk@0.2.0 to npm ──────────────────"
+echo "Needs: npm login as the @ortis-protocol scope owner (npm whoami)."
 read -r -p "Publish now? [y/N] " yn
 if [[ "${yn:-n}" == "y" ]]; then
   (cd packages/miniapp-sdk && npm publish)

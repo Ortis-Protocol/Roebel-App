@@ -8,7 +8,7 @@ test("publish.md contains every step an agent needs", () => {
   for (const needle of [
     "/.well-known/roebel-miniapp.json",
     "sdk.actions.ready()",
-    "@netizen-labs/miniapp-sdk",
+    "@ortis-protocol/miniapp-sdk",
     "https://www.roebel.app/sdk/miniapp-sdk.mjs",
     "https://www.roebel.app/api/mini-apps/validate?url=",
     "https://www.roebel.app/api/mini-apps/register",

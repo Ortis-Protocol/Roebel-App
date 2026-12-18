@@ -316,7 +316,7 @@ it('assertHostChain accepts 100 in its three spellings and nothing else', …);
 - Test: `apps/expo/lib/__tests__/miniapp-confirm.test.ts`
 
 **Interfaces:**
-- Consumes: `MiniApp.contracts` (Task 2); `callRules`, `findDeclaredCall` from `@netizen-labs/miniapp-sdk/host` (Task 1) with viem's `toFunctionSelector` (viem is a dependency of `apps/expo`).
+- Consumes: `MiniApp.contracts` (Task 2); `callRules`, `findDeclaredCall` from `@ortis-protocol/miniapp-sdk/host` (Task 1) with viem's `toFunctionSelector` (viem is a dependency of `apps/expo`).
 - Produces:
   - `interface CallView { contract: string; action: string; amount?: string; declared: boolean }`
   - `KNOWN_CONTRACT_LABELS: Record<string, string>` (lowercased address → label): Circles Hub → `Röbel Münzen`, CitizenNFTv2 → `Bürgerregister`, AttesterNFTv2 → `Bescheiniger-Register`, MACI → `Abstimmung`, OrgRegistry → `Vereinsregister`.

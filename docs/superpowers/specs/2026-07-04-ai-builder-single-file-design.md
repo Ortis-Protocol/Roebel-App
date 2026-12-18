@@ -25,7 +25,7 @@ The current builder has three structural dead-ends:
 ## Core decision: generated artifact = one self-contained HTML document
 
 A mini app only needs to be *a web page that speaks the Netizen bridge*. The published
-`@netizen-labs/miniapp-sdk@0.1.0` resolves as a browser ES module via esm.sh (verified), so a
+`@ortis-protocol/miniapp-sdk@0.1.0` resolves as a browser ES module via esm.sh (verified), so a
 single HTML file with `<script type="module">` can run the **real SDK** — in the builder's
 preview iframe, in the admin Playground, and in the Expo WebView. Consequences:
 

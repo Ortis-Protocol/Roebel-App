@@ -41,7 +41,7 @@
     "@livekit/react-native-expo-plugin": "1.1.0",
     "@livekit/react-native-webrtc": "150.1.1",
     "@ortis-protocol/credential-registry": "workspace:*",
-    "@netizen-labs/miniapp-sdk": "workspace:*",
+    "@ortis-protocol/miniapp-sdk": "workspace:*",
     "@ortis-protocol/nostr": "workspace:*",
     "@ortis-protocol/protocol": "workspace:*",
     "@noble/ciphers": "1.3.0",

@@ -1,4 +1,4 @@
-import { verifyUserToken } from "@netizen-labs/miniapp-verify";
+import { verifyUserToken } from "@ortis-protocol/miniapp-verify";
 import manifest from "../../../netizen.manifest";
 import { whoAmI } from "../../../lib/me";
 

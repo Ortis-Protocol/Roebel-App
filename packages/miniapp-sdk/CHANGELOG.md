@@ -1,4 +1,4 @@
-# Changelog — @netizen-labs/miniapp-sdk
+# Changelog — @ortis-protocol/miniapp-sdk
 
 ## 0.5.0
 
@@ -25,7 +25,7 @@ Bridge protocol stays 1. On an older host every new method answers `unsupported`
 - `sdk.credentials.*` — ask for the credentials the person agrees to share, and listen for changes.
 - `sdk.supports(method)` — know before calling whether the host implements a method.
 - `auth.signIn({ nonce })` — the nonce is passed to the host and signed; verify it on your server
-  (`@netizen-labs/miniapp-verify`).
+  (`@ortis-protocol/miniapp-verify`).
 - `auth.getToken()` now works on hosts that support it.
 - EIP-1193 provider: read methods (`eth_call`, `eth_getBalance`, `eth_blockNumber`, …) and
   `wallet_sendCalls` (gasless for calls declared in the manifest).
@@ -43,7 +43,7 @@ Bridge protocol stays 1. On an older host every new method answers `unsupported`
 
 ### Release
 
-`pnpm --filter @netizen-labs/miniapp-sdk release` builds once, copies the build to
+`pnpm --filter @ortis-protocol/miniapp-sdk release` builds once, copies the build to
 `apps/web/public/sdk/` (pinned file and the unpinned alias), checks that `package.json`, the
 client's `SDK_VERSION` and the AI builder's pin agree, then publishes. `release:check` runs the
 same check without publishing.

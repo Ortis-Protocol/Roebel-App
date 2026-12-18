@@ -4,7 +4,7 @@
 //
 //   node scripts/rename-to-ortis-protocol.mjs
 //
-// Renames: package scope @netizen-labs/* -> @ortis-protocol/* (except the two published mini-app packages), spec prefix NSP-n -> OSP-n.
+// Renames: package scope @netizen-labs/* -> @ortis-protocol/*, spec prefix NSP-n -> OSP-n.
 // Deliberately NOT renamed, because they are stored or on the wire:
 //   - the signed string "Netizen Nostr-Identität v1" (derives every citizen's Nostr key)
 //   - the manifest key "nsp", *.netizen.json file names, the `netizen` CLI command
@@ -16,12 +16,11 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 // Also skipped: deployed contract sources (verified byte-for-byte), applied migrations,
 // deployment records and node manifests (their content may be hashed or anchored).
-const SKIP = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$|^scripts\/rename-to-ortis-protocol\.mjs$|\.sol$|^supabase\/migrations\/|\/deployments\/|\.netizen\.json$/;
+// apps/mini-apps/roebel-data installs the SDK 0.1.0 published on npm as @netizen-labs/miniapp-sdk
+// (the workspace copy is 0.5.0); it stays on that until the new scope is published.
+const SKIP = /(^|\/)(pnpm-lock\.yaml|package-lock\.json|yarn\.lock)$|^scripts\/rename-to-ortis-protocol\.mjs$|\.sol$|^supabase\/migrations\/|\/deployments\/|\.netizen\.json$|^apps\/mini-apps\/roebel-data\//;
 const RULES = [
-  // miniapp-sdk and miniapp-verify are published on npm under the old scope and external
-  // mini-apps install them from there. They keep that name until the new scope is published;
-  // then drop the lookahead and re-run.
-  [/@netizen-labs\/(?!miniapp-(?:sdk|verify)\b)/g, "@ortis-protocol/"],
+  [/@netizen-labs\//g, "@ortis-protocol/"],
   [/Netizen Stack Proposal/g, "Ortis Specification Proposal"],
   [/\bNSP-(\d)/g, "OSP-$1"],
   [/\bNSP(\d+)_/g, "OSP$1_"],

@@ -44,7 +44,7 @@ import {
   identityReviewItems,
   needsIdentityReview,
 } from "@/lib/miniapp/identityReview";
-import type { MiniAppIdentityRequest } from "@netizen-labs/miniapp-sdk";
+import type { MiniAppIdentityRequest } from "@ortis-protocol/miniapp-sdk";
 import { formatEther } from "viem";
 
 /** wei (numeric column → string or number) → xDAI for display. */

@@ -56,7 +56,7 @@ import { openDecision } from '@/lib/miniapp-open';
 import { PERMISSION_LABELS } from '@/lib/miniapp-permissions';
 import { useActiveAccount, useActiveWalletConnectionStatus } from 'thirdweb/react';
 import { AUTO_OPEN_WALLET_TIMEOUT_MS, shouldAutoOpen } from '@/lib/miniapp-autoopen';
-import { consentKeys, type ConsentKey } from '@netizen-labs/miniapp-sdk/host';
+import { consentKeys, type ConsentKey } from '@ortis-protocol/miniapp-sdk/host';
 import { useInstalledMiniApps } from '@/lib/miniapp-installs';
 import {
   buildConsentItems,

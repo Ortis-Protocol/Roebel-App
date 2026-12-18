@@ -13,7 +13,7 @@ import type {
   MiniAppManifest,
   MiniAppPermission,
   MiniAppStatus,
-} from "@netizen-labs/miniapp-sdk";
+} from "@ortis-protocol/miniapp-sdk";
 
 export type {
   MiniAppAudience,

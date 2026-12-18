@@ -1,7 +1,7 @@
 /**
  * Copies the built client ESM bundle into apps/web/public/sdk/ so the web app
  * self-hosts the SDK for single-file mini apps (no esm.sh / npm-publish
- * dependency). Run via `pnpm --filter @netizen-labs/miniapp-sdk sync-web`
+ * dependency). Run via `pnpm --filter @ortis-protocol/miniapp-sdk sync-web`
  * after every SDK change; the copies are checked in.
  *
  * Served as:

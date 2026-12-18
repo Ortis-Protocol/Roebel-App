@@ -118,7 +118,7 @@ const OPTIONS = [
     key: "sdk",
     logo: <NetizenLogo />,
     title: "Netizen SDK",
-    subtitle: "@netizen-labs/miniapp-sdk",
+    subtitle: "@ortis-protocol/miniapp-sdk",
     text: "Das SDK verbindet deine App mit der Röbel App: Nutzer-Kontext, Röbel-Münzen, Benachrichtigungen. Per npm oder als ES-Modul-Import.",
     snippet: SDK_SNIPPET,
     link: { href: "/developers/mini-apps", label: "Entwickler-Doku →" },

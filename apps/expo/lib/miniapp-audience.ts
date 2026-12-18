@@ -6,7 +6,7 @@
  *
  * A locked app is a courtesy, not security: the app's own server checks the credential.
  */
-import { credentialMatches, parseCredentialRef } from '@netizen-labs/miniapp-sdk/host';
+import { credentialMatches, parseCredentialRef } from '@ortis-protocol/miniapp-sdk/host';
 import type { MatchCredential } from './miniapp-credentials';
 import type { MiniApp } from './miniapps';
 

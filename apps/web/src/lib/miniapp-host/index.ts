@@ -3,7 +3,7 @@
 //   • the admin Playground (real reviewer wallet / mock user)
 //   • the AI-builder live preview (agent D)
 //
-// It constructs a `createHostBridge` from `@netizen-labs/miniapp-sdk/host`, posts
+// It constructs a `createHostBridge` from `@ortis-protocol/miniapp-sdk/host`, posts
 // replies into the iframe, and routes handler calls to the mini-apps API
 // (rewards / events / notifications) or to injected wallet/context providers.
 //
@@ -17,7 +17,7 @@ import {
   type HostBridge,
   type HostHandlers,
   type MiniAppContext,
-} from "@netizen-labs/miniapp-sdk/host";
+} from "@ortis-protocol/miniapp-sdk/host";
 import type {
   BridgeErrorCode,
   BridgeMessage,
@@ -29,7 +29,7 @@ import type {
   NetizenEvent,
   RowsCall,
   WalletAccount,
-} from "@netizen-labs/miniapp-sdk";
+} from "@ortis-protocol/miniapp-sdk";
 import { gateWalletRequest } from "./walletGate";
 import { confirmText } from "./confirmText";
 import { createUserFetch } from "./userFetch";

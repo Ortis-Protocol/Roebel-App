@@ -1,6 +1,6 @@
 /**
  * auth.signIn for mini apps: an EIP-4361 message on Gnosis, signed by the account, wrapped as an
- * "nzsi1." token the app's server verifies (@netizen-labs/miniapp-verify).
+ * "nzsi1." token the app's server verifies (@ortis-protocol/miniapp-verify).
  */
 import { buildSignInMessage, encodeSignInToken, normalizeSignInNonce, signInOrigin } from '../miniapp-signin';
 

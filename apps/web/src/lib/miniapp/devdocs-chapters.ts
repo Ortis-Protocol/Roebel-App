@@ -92,8 +92,8 @@ export const VERIFY_CHAPTER = `## Verifying the person on your server
 const t = await sdk.auth.getToken();            // { token } or null (signed out)
 if (t) await fetch("/api/me", { headers: { Authorization: \`Bearer \${t.token}\` } });
 
-// on your server (npm i @netizen-labs/miniapp-verify)
-import { verifyUserToken } from "@netizen-labs/miniapp-verify";
+// on your server (npm i @ortis-protocol/miniapp-verify)
+import { verifyUserToken } from "@ortis-protocol/miniapp-verify";
 const user = await verifyUserToken(token, { issuer: "https://id.roebel.app", slug: "<your-slug>" });
 user.id;            // pseudonym, or the address if the person shared it
 user.address;       // only when shared
@@ -148,7 +148,7 @@ if (sdk.supports("credentials.list")) {
   (the default is one \`citizen\`).
 - On your server, read public credentials straight from the chain, without the app:
   \`holdsCredential("citizen" | "attester" | "type:0x…", account)\` from
-  \`@netizen-labs/miniapp-verify\`, which also exports the contract ABIs (\`ABIS\`,
+  \`@ortis-protocol/miniapp-verify\`, which also exports the contract ABIs (\`ABIS\`,
   \`CREDENTIAL_REGISTRY_ABI\`, …) and \`ADDRESSES\`. Private holdings are not on chain; use the
   user token for those.`;
 

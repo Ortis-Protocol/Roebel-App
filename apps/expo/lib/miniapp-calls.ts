@@ -10,7 +10,7 @@
  * - `sponsorErrorToBridge` turns the sponsor's 403 / 429 answers into honest German messages.
  */
 import { toFunctionSelector } from 'viem';
-import { callRules, findDeclaredCall, type DeclaredContract } from '@netizen-labs/miniapp-sdk/host';
+import { callRules, findDeclaredCall, type DeclaredContract } from '@ortis-protocol/miniapp-sdk/host';
 import { assertHostChain, HOST_CHAIN, type BridgeErrorLike } from '@/lib/miniapp-chain';
 import type { MiniApp } from '@/lib/miniapps';
 

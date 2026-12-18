@@ -87,7 +87,7 @@ importers:
       '@ortis-protocol/credential-registry':
         specifier: workspace:*
         version: link:../../packages/credential-registry
-      '@netizen-labs/miniapp-sdk':
+      '@ortis-protocol/miniapp-sdk':
         specifier: workspace:*
         version: link:../../packages/miniapp-sdk
       '@ortis-protocol/nostr':
@@ -523,10 +523,10 @@ importers:
 
   apps/mini-apps/_template:
     dependencies:
-      '@netizen-labs/miniapp-sdk':
+      '@ortis-protocol/miniapp-sdk':
         specifier: workspace:*
         version: link:../../../packages/miniapp-sdk
-      '@netizen-labs/miniapp-verify':
+      '@ortis-protocol/miniapp-verify':
         specifier: workspace:*
         version: link:../../../packages/miniapp-verify
       next:
@@ -745,7 +745,7 @@ importers:
       '@ortis-protocol/credential-registry':
         specifier: workspace:*
         version: link:../../packages/credential-registry
-      '@netizen-labs/miniapp-sdk':
+      '@ortis-protocol/miniapp-sdk':
         specifier: workspace:*
         version: link:../../packages/miniapp-sdk
       '@ortis-protocol/nostr':

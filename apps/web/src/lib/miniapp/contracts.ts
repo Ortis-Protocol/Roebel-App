@@ -6,8 +6,8 @@
 // Röbel's own contracts and the account infrastructure can never be declared: a
 // sponsored call there could move Röbel Münzen, change identity NFTs, or change an
 // account's owners or guardians. Röbel Münzen payments go through `roebel.pay`.
-import type { DeclaredContract } from "@netizen-labs/miniapp-sdk";
-import { callRules, type CallRule } from "@netizen-labs/miniapp-sdk/host";
+import type { DeclaredContract } from "@ortis-protocol/miniapp-sdk";
+import { callRules, type CallRule } from "@ortis-protocol/miniapp-sdk/host";
 import { formatEther, isAddress, parseAbiItem, parseEther, toFunctionSelector, type AbiFunction, type Hex } from "viem";
 import { formatAbiItem } from "viem/utils";
 import { MINIAPP_FORBIDDEN_TARGETS, isMiniAppForbiddenTarget } from "../passkey/sponsor-policy";

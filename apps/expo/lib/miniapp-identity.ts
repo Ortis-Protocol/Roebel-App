@@ -12,8 +12,8 @@
  * - `shapeUser` is the one place that decides what `context.get().user` contains. Version 1 apps
  *   get exactly today's object; version 2 apps only what the person agreed to share.
  */
-import type { Credential, MiniAppContext } from '@netizen-labs/miniapp-sdk';
-import type { ConsentKey } from '@netizen-labs/miniapp-sdk/host';
+import type { Credential, MiniAppContext } from '@ortis-protocol/miniapp-sdk';
+import type { ConsentKey } from '@ortis-protocol/miniapp-sdk/host';
 import { miniAppApiBase } from './miniapp-api';
 import { buildSignedMessage, enqueueSignature, signQueued, REQUEST_TIMEOUT_MS, type MiniAppAction } from './signed-request';
 import { existingSessionOnly, signedOrSession } from './passkey/api-session-runtime';

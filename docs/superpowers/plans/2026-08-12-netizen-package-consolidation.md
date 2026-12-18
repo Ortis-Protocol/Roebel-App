@@ -90,7 +90,7 @@ five from "a warning on an unused example" to "a warning on the manifest we depl
 ## 4. What gets published, and what must not
 
 The `@netizen-labs` npm scope **already exists and is public** —
-`@netizen-labs/miniapp-sdk@0.3.0` is live. Copy its packaging pattern verbatim
+`@ortis-protocol/miniapp-sdk@0.3.0` is live. Copy its packaging pattern verbatim
 ([`packages/miniapp-sdk/package.json`](../../../packages/miniapp-sdk/package.json)): `main:
 src/index.ts` for workspace consumers, `publishConfig` overriding to `dist/` for the registry,
 a `files` allowlist, dual CJS/ESM.
