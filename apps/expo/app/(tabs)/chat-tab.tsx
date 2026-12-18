@@ -55,7 +55,7 @@ export default function ChatTab() {
           </ChatHomeChromeContext.Provider>
         </GlassBackdrop>
         <Animated.View style={[styles.nav, navHideStyle]} pointerEvents="box-none">
-          <BottomNavigation activeTab="chat" glass />
+          <BottomNavigation activeTab="chat" glass expanded={scroll.visible} />
         </Animated.View>
       </View>
     </GlassProvider>

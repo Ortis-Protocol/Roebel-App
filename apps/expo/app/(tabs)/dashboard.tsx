@@ -132,7 +132,7 @@ export default function DashboardTab() {
       />
 
       <Animated.View style={[styles.nav, navHideStyle]} pointerEvents="box-none">
-        <BottomNavigation activeTab="dashboard" glass />
+        <BottomNavigation activeTab="dashboard" glass expanded={scrollChrome.visible} />
       </Animated.View>
     </View>
     </GlassProvider>

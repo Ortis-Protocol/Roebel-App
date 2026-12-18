@@ -20,13 +20,23 @@
  * pressed, before the next screen renders.
  *
  * Behind the pill a soft fade into the page background (Uber-style) keeps
- * the icons readable over busy content; it is part of the bar, so it slides
- * away with the pill when the host hides the nav on scroll.
+ * the icons readable over busy content. Scrolling down fades it out and
+ * shrinks the pill (narrower, a little lower); scrolling up or reaching the
+ * top brings both back. The pill itself never leaves the screen
+ * (Max 2026-12-18). Real width and height, not a scale: icons keep their
+ * shape and the Android blur keeps sampling the right area.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
+import Animated, {
+  interpolate,
+  useAnimatedReaction,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassSurface from '@/components/GlassSurface';
 import { useTheme } from '@/context/ThemeContext';
@@ -34,18 +44,18 @@ import { LiquidGlassView, useLiquidGlass } from '@/lib/liquidGlass';
 import {
   GLASS_HIGHLIGHT_HEIGHT,
   GLASS_PILL_BORDER,
-  glassPillInnerWidth,
+  GLASS_PILL_COMPACT_HEIGHT,
   GLASS_PILL_HEIGHT,
   GLASS_PILL_INSET,
-  GLASS_PILL_SIDE_MARGIN,
   GLASS_PILL_TOP_GAP,
   GLASS_SCRIM_REACH,
   glassBarFootprint,
-  glassHighlightX,
   glassPillBottomGap,
-  glassTabWidth,
+  glassPillCompactWidth,
+  glassPillWidth,
 } from '@/lib/glass-tab-geometry';
 import { glassPillPalette } from '@/lib/glass-pill-palette';
+import { NAV_SLIDE, navCompact } from '@/lib/navigation/nav-compact';
 import { highlightIndex, moveHighlight } from '@/lib/navigation/tab-selection';
 
 export type GlassTab<K extends string> = {
@@ -70,6 +80,10 @@ type Props<K extends string> = {
    * re-renders behind a detail page must not pull the highlight away from the visible one.
    */
   follow?: boolean;
+  /** This bar's section is on screen: only then may it set the shared size. */
+  focused?: boolean;
+  /** The host's scroll latch: false while the user scrolls down. Omitted = always full size. */
+  expanded?: { readonly value: boolean };
 };
 
 const ICON_SIZE = 26;
@@ -80,7 +94,7 @@ function withAlpha(color: string, alpha: string): string {
   return alpha === '00' ? 'transparent' : color;
 }
 
-export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, scrimColor, follow = true }: Props<K>) {
+export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, scrimColor, follow = true, focused = true, expanded }: Props<K>) {
   const { colors, isDark, variant } = useTheme();
   const fade = scrimColor ?? colors.background;
   const insets = useSafeAreaInsets();
@@ -93,8 +107,38 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
   // Known up front from the window, so the highlight is in place on the very
   // first frame of a freshly mounted bar (no onLayout pass).
   const { width: windowWidth } = useWindowDimensions();
-  const pillWidth = glassPillInnerWidth(windowWidth);
-  const tabWidth = glassTabWidth(pillWidth, tabs.length);
+  const tabCount = tabs.length;
+  const fullWidth = glassPillWidth(windowWidth);
+  const compactWidth = glassPillCompactWidth(windowWidth, tabCount);
+
+  // The bar on screen sets the shared size from its host's scroll latch.
+  useAnimatedReaction(
+    () => (focused ? (expanded ? expanded.value : true) : null),
+    (next, previous) => {
+      if (next === null || next === previous) return;
+      navCompact.value = withTiming(next ? 0 : 1, NAV_SLIDE);
+    },
+    [focused, expanded],
+  );
+  // Every bar reads the shared size, but bars behind other screens hold still: the sections stay
+  // mounted, and laying out five hidden pills per frame would cost the scroll.
+  const compact = useSharedValue(navCompact.value);
+  useAnimatedReaction(
+    () => (follow ? navCompact.value : null),
+    (next) => {
+      if (next !== null) compact.value = next;
+    },
+    [follow],
+  );
+  const pillStyle = useAnimatedStyle(() => {
+    const height = interpolate(compact.value, [0, 1], [GLASS_PILL_HEIGHT, GLASS_PILL_COMPACT_HEIGHT]);
+    return {
+      width: interpolate(compact.value, [0, 1], [fullWidth, compactWidth]),
+      height,
+      borderRadius: height / 2,
+    };
+  }, [fullWidth, compactWidth]);
+  const scrimStyle = useAnimatedStyle(() => ({ opacity: 1 - compact.value }));
 
   // Catches selections that did not come from a press (Android Back, deep links, a detail page's
   // bar). A press already moved the highlight, so this is then a no-op.
@@ -105,11 +149,18 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
   const highlightStyle = useAnimatedStyle(() => {
     'worklet';
     const i = highlightIndex.value;
+    const width = interpolate(compact.value, [0, 1], [fullWidth, compactWidth]);
+    const tabWidth = Math.max(0, (width - (GLASS_PILL_INSET + GLASS_PILL_BORDER) * 2) / tabCount);
+    const height =
+      GLASS_HIGHLIGHT_HEIGHT - compact.value * (GLASS_PILL_HEIGHT - GLASS_PILL_COMPACT_HEIGHT);
     return {
+      width: tabWidth,
+      height,
+      borderRadius: height / 2,
       opacity: i < 0 ? 0 : 1,
       transform: [{ translateX: GLASS_PILL_INSET + Math.max(0, i) * tabWidth }],
     };
-  }, [tabWidth]);
+  }, [fullWidth, compactWidth, tabCount]);
 
   // Keyboard: Android resizes the window, which would lift the floating
   // pill onto the keyboard. Slide it away instead (never fade — Liquid
@@ -154,14 +205,19 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
       pointerEvents={keyboardUp ? 'none' : 'box-none'}
     >
       {scrim && (
-        <LinearGradient
+        <Animated.View
           pointerEvents="none"
-          colors={[withAlpha(fade, '00'), withAlpha(fade, '80'), withAlpha(fade, 'E6'), withAlpha(fade, 'FF')]}
-          locations={[0, 0.3, 0.65, 1]}
-          style={[styles.scrim, { height: footprint + GLASS_SCRIM_REACH }]}
-        />
+          style={[styles.scrim, { height: footprint + GLASS_SCRIM_REACH }, scrimStyle]}
+        >
+          <LinearGradient
+            colors={[withAlpha(fade, '00'), withAlpha(fade, '80'), withAlpha(fade, 'E6'), withAlpha(fade, 'FF')]}
+            locations={[0, 0.3, 0.65, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        </Animated.View>
       )}
-      <View style={[styles.shadowBox, { boxShadow: palette.shadow } as object]}>
+      <View style={styles.slot} pointerEvents="box-none">
+      <Animated.View style={[{ boxShadow: palette.shadow } as object, pillStyle]}>
         <View style={[styles.pill, { borderColor: palette.rim }]}>
           {liquid && LiquidGlassView ? (
             <LiquidGlassView
@@ -179,16 +235,10 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
             </>
           )}
 
-          {tabWidth > 0 && (
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                styles.highlight,
-                { width: tabWidth, backgroundColor: palette.highlight },
-                highlightStyle,
-              ]}
-            />
-          )}
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.highlight, { backgroundColor: palette.highlight }, highlightStyle]}
+          />
 
           <View style={styles.row}>
             {tabs.map((tab, index) => {
@@ -215,6 +265,7 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
             })}
           </View>
         </View>
+      </Animated.View>
       </View>
     </Animated.View>
   );
@@ -222,7 +273,13 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
 
 const styles = StyleSheet.create({
   container: {
-    paddingHorizontal: GLASS_PILL_SIDE_MARGIN,
+    alignItems: 'stretch',
+  },
+  /** Keeps the bar's footprint while the pill shrinks towards its bottom edge. */
+  slot: {
+    height: GLASS_PILL_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'flex-end',
   },
   scrim: {
     position: 'absolute',
@@ -230,11 +287,8 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
   },
-  shadowBox: {
-    borderRadius: GLASS_PILL_HEIGHT / 2,
-  },
   pill: {
-    height: GLASS_PILL_HEIGHT,
+    flex: 1,
     borderRadius: GLASS_PILL_HEIGHT / 2,
     borderWidth: GLASS_PILL_BORDER,
     overflow: 'hidden',
@@ -244,8 +298,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: GLASS_PILL_INSET,
-    height: GLASS_HIGHLIGHT_HEIGHT,
-    borderRadius: GLASS_HIGHLIGHT_HEIGHT / 2,
   },
   row: {
     flexDirection: 'row',

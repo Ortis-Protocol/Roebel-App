@@ -33,8 +33,8 @@ import { isPostPinned, pinErrorMessage } from '@/lib/utils/pin';
 import type { FeedType, PostRecord } from '@/lib/types/feed';
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
-import { navHideDistance } from '@/lib/glass-tab-geometry';
-import { NAV_SLIDE } from '@/hooks/useScrollChrome';
+import { useNavHideStyle } from '@/hooks/useScrollChrome';
+import { NAV_SLIDE } from '@/lib/navigation/nav-compact';
 import GlassSurface, { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import ScreenTransition from '@/components/skeleton/ScreenTransition';
 import { FeedEntrySkeleton } from '@/components/skeleton/EntrySkeletons';
@@ -242,17 +242,8 @@ export default function FeedHome() {
   const chromeHidden = useSharedValue(0);
   // Glass pill draws its own glass; the full-width surface is the standard bar's.
   const navBarStyle = useNavBarStyle();
-  const hideDistance = navHideDistance(insets.bottom);
-  const bottomNavAnimatedStyle = useAnimatedStyle(() => {
-    'worklet';
-    return {
-      transform: [
-        {
-          translateY: withTiming(chromeHidden.value === 1 ? hideDistance : 0, NAV_SLIDE),
-        },
-      ],
-    };
-  });
+  const navExpanded = useDerivedValue(() => chromeHidden.value !== 1);
+  const bottomNavAnimatedStyle = useNavHideStyle(navExpanded);
 
   // FAB shrinks away alongside the bottom nav so it doesn't float in
   // empty space when the chrome is hidden.
@@ -776,6 +767,7 @@ export default function FeedHome() {
       )}
 
       <Animated.View
+        pointerEvents="box-none"
         style={[styles.bottomFloating, bottomNavAnimatedStyle]}
       >
         {/* The feed screen's ONE Android blur sampler (single-sampler rule —
@@ -785,7 +777,7 @@ export default function FeedHome() {
             (Task 7) — no extra paddingBottom here, or the home-indicator
             inset would be applied twice and the glass overlay would grow
             taller than the scroll content's reserved bottomPadding below. */}
-        <BottomNavigation activeTab="home" onTabPress={handleNavTabPress} transparent />
+        <BottomNavigation activeTab="home" onTabPress={handleNavTabPress} transparent expanded={navExpanded} />
       </Animated.View>
       </GlassProvider>
     </SafeAreaView>

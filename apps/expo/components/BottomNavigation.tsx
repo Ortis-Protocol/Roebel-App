@@ -48,9 +48,11 @@ type Props = {
   scrim?: boolean;
   /** Colour the fade ends in, when the page is not on `colors.background`. */
   scrimColor?: string;
+  /** Glass pill only: the host's scroll latch; the pill shrinks while it is false. */
+  expanded?: { readonly value: boolean };
 };
 
-export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true, scrimColor }: Props) {
+export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true, scrimColor, expanded }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { visible: exploreDotVisible, dismiss: dismissExploreDot } = useExploreDot();
@@ -114,6 +116,8 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
         scrim={scrim}
         scrimColor={scrimColor}
         follow={focused || pending != null}
+        focused={focused}
+        expanded={expanded}
       />
     );
   }

@@ -4,7 +4,9 @@ import {
   glassBarFootprint,
   glassHighlightX,
   glassPillBottomGap,
+  glassPillCompactWidth,
   glassPillInnerWidth,
+  glassPillWidth,
   glassTabWidth,
   navHideDistance,
   standardBarFootprint,
@@ -59,6 +61,13 @@ describe('glass tab geometry', () => {
   it('derives the inner width from the window', () => {
     expect(glassPillInnerWidth(412)).toBe(412 - 40 - 2);
     expect(glassPillInnerWidth(10)).toBe(0);
+  });
+
+  it('shrinks the pill on scroll but keeps 48 px slots, and never grows it', () => {
+    expect(glassPillWidth(412)).toBe(372);
+    expect(glassPillCompactWidth(412, 5)).toBe(270);
+    expect((glassPillCompactWidth(320, 5) - 10) / 5).toBeGreaterThanOrEqual(48);
+    expect(glassPillCompactWidth(200, 5)).toBe(glassPillWidth(200));
   });
 
   it('highlight fits inside the pill', () => {

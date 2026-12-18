@@ -18,6 +18,11 @@ export const GLASS_PILL_MIN_BOTTOM_GAP = 12;
 /** Clearance above the system gesture bar / home indicator. */
 export const GLASS_PILL_SAFE_GAP = 6;
 
+/** Pill height while the user scrolls down: "a little bit" lower, still a 48 px touch target. */
+export const GLASS_PILL_COMPACT_HEIGHT = 52;
+/** Slot per tab in the compact pill. */
+export const GLASS_COMPACT_SLOT = 52;
+
 export const GLASS_HIGHLIGHT_HEIGHT = GLASS_PILL_HEIGHT - GLASS_PILL_BORDER * 2 - GLASS_PILL_INSET * 2;
 
 /**
@@ -42,7 +47,7 @@ export function standardBarFootprint(insetBottom: number): number {
 /** How far the fade behind the pill reaches above the bar. */
 export const GLASS_SCRIM_REACH = 56;
 
-/** How far the bar must slide to leave the screen completely, fade included. */
+/** How far the standard bar slides to leave the screen (the glass pill shrinks instead). */
 export function navHideDistance(insetBottom: number): number {
   return glassBarFootprint(insetBottom) + GLASS_SCRIM_REACH;
 }
@@ -63,4 +68,15 @@ export function glassHighlightX(pillWidth: number, tabCount: number, index: numb
 /** Content width inside the rim, derived from the window (no layout pass needed). */
 export function glassPillInnerWidth(windowWidth: number): number {
   return Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2 - GLASS_PILL_BORDER * 2);
+}
+
+/** Outer width of the pill at full size. */
+export function glassPillWidth(windowWidth: number): number {
+  return Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2);
+}
+
+/** Outer width of the pill while the user scrolls down; never wider than the full pill. */
+export function glassPillCompactWidth(windowWidth: number, tabCount: number): number {
+  const compact = tabCount * GLASS_COMPACT_SLOT + (GLASS_PILL_INSET + GLASS_PILL_BORDER) * 2;
+  return Math.min(glassPillWidth(windowWidth), compact);
 }

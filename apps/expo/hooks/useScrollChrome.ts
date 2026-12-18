@@ -1,6 +1,7 @@
 /**
- * Bottom chrome (nav + floating buttons) that slides away while the user
- * scrolls DOWN and returns on any scroll UP or at the top — the Austausch
+ * Bottom chrome (nav + floating buttons) that steps back while the user
+ * scrolls DOWN (standard bar: slides away; glass pill: shrinks, see
+ * GlassTabBar) and returns on any scroll UP or at the top — the Austausch
  * behaviour, for the other main screens. Runs entirely on the UI thread:
  * no JS re-render per scroll frame.
  */
@@ -16,18 +17,12 @@ import { useCallback, useRef } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
-import { navHideDistance } from '@/lib/glass-tab-geometry';
+import { GLASS_PILL_COMPACT_HEIGHT, GLASS_PILL_HEIGHT, navHideDistance } from '@/lib/glass-tab-geometry';
+import { useNavBarStyle } from '@/lib/nav-bar-style';
+import { NAV_SLIDE } from '@/lib/navigation/nav-compact';
 
 /** Dead zone (px per event) so frame jitter can't flap the latch. */
 const JITTER = 6;
-/**
- * One motion for everything that leaves with the bar, on every tab (Austausch included). Eased at
- * both ends and as long as the Karte pill's, so the bar visibly glides out instead of vanishing
- * (Max 2026-12-18). Not ease-out: the bar is off screen after half the way, so a fast start is all
- * one would see.
- */
-export const NAV_SLIDE = { duration: 420, easing: Easing.inOut(Easing.quad) } as const;
-
 /** Direction latch + scroll handler. `visible` is true while the chrome shows. */
 export function useScrollChrome(): {
   visible: SharedValue<boolean>;
@@ -75,23 +70,25 @@ export function useScrollChromeJs(): {
   return { visible, onScroll };
 }
 
-/** Slide style for the bottom nav overlay, driven by a `visible` latch. */
-export function useNavHideStyle(visible: SharedValue<boolean>) {
+/** Slide style for the bottom nav overlay. The glass pill stays on screen and shrinks itself. */
+export function useNavHideStyle(visible: { readonly value: boolean }) {
   const insets = useSafeAreaInsets();
-  const distance = navHideDistance(insets.bottom);
+  const distance = useNavBarStyle() === 'glass' ? 0 : navHideDistance(insets.bottom);
   return useAnimatedStyle(() => ({
     transform: [{ translateY: withTiming(visible.value ? 0 : distance, NAV_SLIDE) }],
   }));
 }
 
 /**
- * Slide for things that float just above the nav (mini player, FABs): when the
- * nav slides away they glide down into its place instead of hanging in the air
+ * Slide for things that float just above the nav (mini player): they follow the top
+ * edge of the glass pill, and when the standard bar slides away they glide down into its place instead of hanging in the air
  * (or disappearing), and rise again with it.
  */
 export function useNavCompanionStyle(visible: SharedValue<boolean>) {
+  const drop =
+    useNavBarStyle() === 'glass' ? GLASS_PILL_HEIGHT - GLASS_PILL_COMPACT_HEIGHT : BOTTOM_NAV_HEIGHT;
   return useAnimatedStyle(() => ({
-    transform: [{ translateY: withTiming(visible.value ? 0 : BOTTOM_NAV_HEIGHT, NAV_SLIDE) }],
+    transform: [{ translateY: withTiming(visible.value ? 0 : drop, NAV_SLIDE) }],
   }));
 }
 

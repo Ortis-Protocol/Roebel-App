@@ -461,7 +461,7 @@ export default function ProfileScreen() {
 
         {/* Slides away on scroll-down, like Austausch. */}
         <Animated.View style={[styles.navOverlay, navHideStyle]} pointerEvents="box-none">
-          <BottomNavigation activeTab="profile" onTabPress={handleTabPress} glass scrimColor={colors.backdrop} />
+          <BottomNavigation activeTab="profile" onTabPress={handleTabPress} glass scrimColor={colors.backdrop} expanded={chrome.visible} />
         </Animated.View>
 
         {/* Fades out on scroll-down like Erkunden's Karte pill; floats just above the glass bar
