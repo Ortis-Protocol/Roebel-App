@@ -475,6 +475,8 @@ export interface ChatConnector {
   /** Catalogue id (lib/chat/connector-catalog.ts); null for a server added by address. */
   service?: string | null;
   connectedAt?: string;
+  /** Google only: the link may read mail. */
+  readsMail?: boolean;
 }
 
 export interface ChatConnectorList {
@@ -547,8 +549,8 @@ export async function completeMcpConnect(account: SigningAccount, input: { code:
 }
 
 /** Google consent URL; throws ChatApiError status 503 while Google is not set up on the server. */
-export async function startGoogleConnect(account: SigningAccount, returnUrl: string): Promise<string> {
-  const res = await request<{ url: string }>(account, 'GET', `/api/chat/connectors/google/start?return=${enc(returnUrl)}`);
+export async function startGoogleConnect(account: SigningAccount, returnUrl: string, opts: { mailRead?: boolean } = {}): Promise<string> {
+  const res = await request<{ url: string }>(account, 'GET', `/api/chat/connectors/google/start?return=${enc(returnUrl)}${opts.mailRead ? '&mail=read' : ''}`);
   return res.url;
 }
 

@@ -36,8 +36,16 @@ export const GOOGLE_SCOPE_PROFILES = {
   verified: ["openid", "email", `${S}calendar`, `${S}gmail.send`, `${S}drive.file`] as readonly string[],
 } as const;
 
-export function googleScopes(env: Record<string, string | undefined> = process.env): readonly string[] {
-  return env.GOOGLE_OAUTH_SCOPE_PROFILE?.trim() === "verified" ? GOOGLE_SCOPE_PROFILES.verified : GOOGLE_SCOPE_PROFILES.full;
+/**
+ * Opt-in "E-Mails lesen": the restricted Gmail scopes, asked for only when the user taps it. Until the app
+ * has passed Google's restricted-scope review (CASA), Google shows its "nicht verifiziert" warning on this
+ * consent and caps the app at 100 such users; everyone else stays on the profile above.
+ */
+export const GOOGLE_MAIL_READ_SCOPES = [`${S}gmail.readonly`, `${S}gmail.compose`] as const;
+
+export function googleScopes(env: Record<string, string | undefined> = process.env, opts: { mailRead?: boolean } = {}): readonly string[] {
+  const base = env.GOOGLE_OAUTH_SCOPE_PROFILE?.trim() === "verified" ? GOOGLE_SCOPE_PROFILES.verified : GOOGLE_SCOPE_PROFILES.full;
+  return opts.mailRead ? [...new Set([...base, ...GOOGLE_MAIL_READ_SCOPES])] : base;
 }
 
 /** True when the granted scope string (space separated, from the token response) includes `scope`. */
@@ -118,12 +126,12 @@ export function openState(state: string, now = Date.now(), key?: Buffer): { wall
   }
 }
 
-export function buildAuthUrl(cfg: GoogleConfig, opts: { redirectUri: string; state: string; challenge: string }): string {
+export function buildAuthUrl(cfg: GoogleConfig, opts: { redirectUri: string; state: string; challenge: string; mailRead?: boolean }): string {
   const p = new URLSearchParams({
     client_id: cfg.clientId,
     redirect_uri: opts.redirectUri,
     response_type: "code",
-    scope: googleScopes().join(" "),
+    scope: googleScopes(process.env, { mailRead: opts.mailRead }).join(" "),
     access_type: "offline",
     prompt: "consent",
     include_granted_scopes: "true",
@@ -379,7 +387,7 @@ export function googleTools(row: ConnectorRow): HarnessTool[] {
     name: "google_gmail_send",
     pack: "connectors",
     risk: "external",
-    description: "Sendet im Namen des Menschen eine E-Mail über sein Gmail. Nur nach ausdrücklicher Freigabe; vorher Empfänger, Betreff und Text zeigen.",
+    description: "Sendet im Namen des Menschen eine E-Mail über sein Gmail. Nur nach ausdrücklicher Freigabe; vorher Empfänger, Betreff und Text zeigen. Lesen kann dieses Werkzeug nicht: Soll der Assistent das Postfach durchsuchen, schaltet der Mensch unter Verbindungen → Google „E-Mails lesen“ ein.",
     inputSchema: gmailDraftInput,
     summarize: ({ to, subject }) => `E-Mail an ${to.slice(0, 60)} senden: „${subject.slice(0, 60)}“`,
     preview: ({ to, subject, body }) => ({

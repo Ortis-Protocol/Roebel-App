@@ -8,8 +8,9 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /**
- * GET /api/chat/connectors/google/start?return=<app deep link> — { url } of the
+ * GET /api/chat/connectors/google/start?return=<app deep link>[&mail=read] — { url } of the
  * Google consent screen (PKCE S256; state = sealed wallet + verifier, 10 min).
+ * mail=read also asks for reading mail (restricted Gmail scopes, opt-in).
  * 503 until GOOGLE_OAUTH_CLIENT_ID / GOOGLE_OAUTH_CLIENT_SECRET are set.
  */
 export async function GET(request: Request) {
@@ -20,9 +21,10 @@ export async function GET(request: Request) {
   try {
     const cfg = googleConfig()!;
     const { verifier, challenge } = pkcePair();
-    const returnUrl = safeReturnUrl(new URL(request.url).searchParams.get("return"));
+    const params = new URL(request.url).searchParams;
+    const returnUrl = safeReturnUrl(params.get("return"));
     const state = sealState({ wallet, verifier, returnUrl });
-    const url = buildAuthUrl(cfg, { redirectUri: googleRedirectUri(request.url), state, challenge });
+    const url = buildAuthUrl(cfg, { redirectUri: googleRedirectUri(request.url), state, challenge, mailRead: params.get("mail") === "read" });
     return NextResponse.json({ url, returnUrl });
   } catch (err) {
     return handleError(err, "connectors/google/start");
