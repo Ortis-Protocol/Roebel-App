@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import { deriveOrgIdentity } from "@netizen-labs/nostr";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import { deriveOrgIdentity } from "@ortis-protocol/nostr";
 import { ORG_REGISTRY_ABI } from "../src/abi.js";
 import { replayOrgEvents, type DirectoryLog } from "../src/replay.js";
 import { createOrgRegistryReader } from "../src/reader.js";

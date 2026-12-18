@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { articleToSpec, businessToSpec, dealToSpec, eventToSpec, movieToSpec, newsToSpec, orgToSpec } from "@netizen-labs/publisher";
-import { deriveOrgIdentity } from "@netizen-labs/nostr";
+import { articleToSpec, businessToSpec, dealToSpec, eventToSpec, movieToSpec, newsToSpec, orgToSpec } from "@ortis-protocol/publisher";
+import { deriveOrgIdentity } from "@ortis-protocol/nostr";
 import { RecordClient } from "../src/index";
 import { listArticles, listEvents, listMovies, listNews, listOrgs, unixToBerlin } from "../src/datasets";
 import { listDeals } from "../src/civic";

@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 /**
- * NSP-12 — the Public Decision Record grammar.
+ * OSP-12 — the Public Decision Record grammar.
  *
  * The EIP-1/EIP-7723 pipeline mapped to German civic stages. This module is
  * the single source of truth for stage names, transition legality and the
- * NSP-12 kind numbers; the publisher and (later) the editor-agent, explorer
+ * OSP-12 kind numbers; the publisher and (later) the editor-agent, explorer
  * and coordinator all import from here rather than re-encoding the table.
  * See docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md §2–§3.
  */
@@ -57,7 +57,7 @@ export const STAGE_MOVERS: Record<Stage, readonly Role[]> = {
   zurueckgezogen: ["author"],
 };
 
-/** NSP-12 kind numbers, claimed. The publisher's mappers.ts aliases these —
+/** OSP-12 kind numbers, claimed. The publisher's mappers.ts aliases these —
  * one registry, no drifting literals. Spec §3. */
 export const DECISION_KINDS = {
   head: 32100, transition: 2100, meeting: 32103,

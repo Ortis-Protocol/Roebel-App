@@ -24,7 +24,7 @@ of the sessions that built it.
 
 **Deploy command** (from the repo root, ssh key loaded):
 ```bash
-pnpm --filter @netizen-labs/cli exec tsx src/cli.ts up \
+pnpm --filter @ortis-protocol/cli exec tsx src/cli.ts up \
   "$PWD/packages/protocol/examples/roebel.netizen.json" --host root@178.105.19.80
 ```
 `up` = rsync the rendered bundle to the box, then run the idempotent `bootstrap.sh`.

@@ -6,7 +6,7 @@
 
 **Architecture:** All logic lives in `apps/web/src/lib/credentials/` as pure modules over an injected `CredentialStore` (in-memory in tests, Supabase with the service role in production). Nothing on chain is ever sent by the server on a person's behalf: a desktop prepares an **action** (an ordered list of register steps), the phone fetches the steps, encodes the calls itself and sends them, and the server learns the outcome from the chain. The chain is the truth; the mirror exists to make lists fast and to hold the salts and claim keys that make the proofs.
 
-**Tech Stack:** Next.js 15 route handlers (`runtime = "nodejs"`), Supabase Postgres (migration files; applied through the Supabase MCP by the owner), viem ^2.47, `@netizen-labs/credential-registry` (plan 1), node:test via tsx, `@react-pdf/renderer` and `qrcode` (already dependencies), the existing `send-notification` edge function, Resend through the existing mailer.
+**Tech Stack:** Next.js 15 route handlers (`runtime = "nodejs"`), Supabase Postgres (migration files; applied through the Supabase MCP by the owner), viem ^2.47, `@ortis-protocol/credential-registry` (plan 1), node:test via tsx, `@react-pdf/renderer` and `qrcode` (already dependencies), the existing `send-notification` edge function, Resend through the existing mailer.
 
 **Spec:** `docs/superpowers/specs/2026-11-17-credential-register-design.md` (sections 5.3, 5.4, 5.7, 6, 8). Contract and encodings: `docs/superpowers/plans/2026-11-17-credreg-1-contract.md` ("The interface", "Encodings"). Read both.
 
@@ -38,7 +38,7 @@
 - Modules that tests load with `npx tsx --test` use **relative imports**, not the `@/` alias (see the header of `apps/web/src/lib/signed-request/message.ts`).
 - Supabase: every schema change is a file under `supabase/migrations/`. New tables: RLS enabled, no policies, `revoke all … from anon, authenticated`. Applying a migration and deploying an edge function are owner gates through the Supabase MCP, never an agent step.
 - The server never holds a key that can issue for an org, with one exception introduced in plan 4 (the optional badge delegate).
-- No new npm dependencies except `@netizen-labs/credential-registry` (`workspace:*`). pnpm only.
+- No new npm dependencies except `@ortis-protocol/credential-registry` (`workspace:*`). pnpm only.
 - Web tests: `cd apps/web && npx tsx --test tests/<file>`. Lint: `cd apps/web && npx next lint --file <path>` for touched files.
 - Work in a git worktree: `git worktree add .worktrees/credreg-2 -b feat/credreg-2-backend` (from `feat/credreg-1-contract` if that is not on `main` yet), `pnpm install --frozen-lockfile`. Stage by explicit path. Every task ends with commit + `git push -u origin feat/credreg-2-backend`. Never merge to `main`, never deploy.
 - Commit convention: `feat(web): …`, `feat(credential-registry): …`, `test(web): …`, `docs: …`.
@@ -133,7 +133,7 @@ test("claimCall passes 0x as signature for an account leaf", …);
 ### Task 3: Server core — config, callers, org rights, store, metadata
 
 **Files:**
-- Modify: `apps/web/package.json` (add `"@netizen-labs/credential-registry": "workspace:*"`), `apps/web/next.config.*` (add it to `transpilePackages`; add a headers entry for `/api/credentials/:path*` identical to the `/api/chat/:path*` one at about line 153)
+- Modify: `apps/web/package.json` (add `"@ortis-protocol/credential-registry": "workspace:*"`), `apps/web/next.config.*` (add it to `transpilePackages`; add a headers entry for `/api/credentials/:path*` identical to the `/api/chat/:path*` one at about line 153)
 - Modify: `apps/web/src/lib/signed-request/message.ts` (add the scope and action type)
 - Create: `apps/web/src/lib/credentials/config.ts`, `caller.ts`, `rights.ts`, `store.ts`, `store-supabase.ts`, `templates.ts`, `metadata.ts`, `secrets.ts`
 - Create: `apps/web/src/app/api/credentials/types/[typeId]/metadata/route.ts`
@@ -156,7 +156,7 @@ export async function authenticateCaller(
   Rule: a `Bearer` token that does not start with `pst1.` is tried as a chat session token; if it verifies, the caller is `{ wallet: sub, via: "chat_session" }` with `action` and `payload` read from the body, and an action in `APP_ONLY_ACTIONS` is refused with `403 APP_ONLY` ("Das geht nur in der Röbel App."). A Bearer token that fails verification is `401`, never a fall-through. Everything else goes to `verifySignedRequest(body, { scope: CREDENTIALS_SCOPE, actions, headers })`.
 - Produces (`rights.ts`):
   - `type OrgContext = { accountId: string; orgId: Hex; name: string; subType: string | null; membersPublicColumn: boolean | null; role: "owner" | "admin" }`
-  - `orgContextFor(store: CredentialStore, accountId: string, wallet: string): Promise<OrgContext | { error: "FORBIDDEN" | "NOT_FOUND" }>` — role from `account_owners` (owner or admin only; member is `FORBIDDEN`), `orgId` = `orgIdFromUuid(accountId)` from `@netizen-labs/protocol`.
+  - `orgContextFor(store: CredentialStore, accountId: string, wallet: string): Promise<OrgContext | { error: "FORBIDDEN" | "NOT_FOUND" }>` — role from `account_owners` (owner or admin only; member is `FORBIDDEN`), `orgId` = `orgIdFromUuid(accountId)` from `@ortis-protocol/protocol`.
   - `SENSITIVE_SUB_TYPES = ["fraktion", "stadt"] as const`; `membersMayBePublic(o: { subType: string | null; membersPublicColumn: boolean | null }): boolean` = `membersPublicColumn ?? !SENSITIVE_SUB_TYPES.includes(subType)` (spec 5.3: Fraktion and Stadt start closed, every other org open; once the chain flag was set, the chain decides).
   - `needsPrivateOnlyStep(o: OrgContext, chainPrivateOnly: boolean): boolean` = `!membersMayBePublic(o) && !chainPrivateOnly` (a closed org whose chain flag is not set yet: the next prepared action that creates a membership type sets it first).
   - `chainReadiness(reader, o: OrgContext, wallet: Address): Promise<"ready" | "org_not_registered" | "no_chain_authority">` — `org_not_registered` when `OrgRegistry.isRegistered(orgId)` is false; `no_chain_authority` when `reader.canManage(orgId, wallet)` is false.

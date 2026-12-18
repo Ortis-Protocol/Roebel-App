@@ -13,7 +13,7 @@ jest.mock('@/lib/supabase-app-settings', () => ({
 }));
 jest.mock('expo-updates', () => ({ channel: 'preview' }));
 
-import { RESERVED_TYPE_IDS, selfClaimCall } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS, selfClaimCall } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import {
   __resetGuestCacheForTests,

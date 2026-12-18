@@ -22,7 +22,7 @@ Röbel Münzen are still not covered — see [Out of scope](#out-of-scope).
 |---|---|
 | **AttesterNFTv2 (test)** | `0x5983F6300bCE3D9C1336a858Bd73F259bB8330F3` |
 | **CitizenNFTv2 (test)** | `0x0Be374808A567c9088aC8208B90a4239432B3220` |
-| **OrgRegistry (test, NSP-14)** | `0x5Ca513D9D593a2eCEA9F254901F2EA4F882D1eF7` |
+| **OrgRegistry (test, OSP-14)** | `0x5Ca513D9D593a2eCEA9F254901F2EA4F882D1eF7` |
 | **CredentialRegistry (test)** | `0xB599e7D7F6F78B4862b592bAD868272008ea8796` (block 49342321, 2026-11-18; e2e green) |
 | Owner (burner EOA) | `0xd5028284017A32C672CbD73Fe35aCD897bA874cf` |
 
@@ -157,7 +157,7 @@ production stack. Run them from `contracts/governor-contract/`.
 | `simulate-applicant.cjs` | Creates a citizenship request from a throwaway derived EOA, without opening the app. `--index N` for a fresh applicant. |
 | `set-bands.cjs --fast\|--prod` | Retunes thresholds. `--fast` makes every gate 1-of-1 for quick UI loops. |
 | `deploy.cjs` | Deploys a fresh environment. `--dry-run`, `--fast-bands`. |
-| `org-registry-e2e.cjs` | NSP-14: deploys/reuses the test **OrgRegistry** and drives two Safe orgs through register → key → role → revoke. `--dry-run`. `ORG_E2E_REHEARSAL=1 GNOSIS_FORK=1 npx hardhat run …` rehearses on a fork. |
+| `org-registry-e2e.cjs` | OSP-14: deploys/reuses the test **OrgRegistry** and drives two Safe orgs through register → key → role → revoke. `--dry-run`. `ORG_E2E_REHEARSAL=1 GNOSIS_FORK=1 npx hardhat run …` rehearses on a fork. |
 | `credential-registry-e2e.cjs` | Credential register: deploys/reuses the test **CredentialRegistry** and drives one issue → claim → prove → revoke → Guest cycle. `--dry-run`, `--fresh`. `CRED_E2E_REHEARSAL=1 GNOSIS_FORK=1 npx hardhat run …` rehearses on a fork. See [Credential register](#credential-register). |
 | `rehearse.cjs` | Runs the whole thing on a local Hardhat chain (`npx hardhat run scripts/test-env/rehearse.cjs`). Run before any real deploy. |
 

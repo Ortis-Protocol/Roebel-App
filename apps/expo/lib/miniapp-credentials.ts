@@ -8,7 +8,7 @@
  * file causes is the public type directory, which is unsigned and the same for everyone.
  */
 import { useEffect, useMemo, useState } from 'react';
-import { RESERVED_TYPE_IDS } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS } from '@ortis-protocol/credential-registry';
 import { useUser } from '@/context/UserContext';
 import { useVerificationContext } from '@/context/VerificationContext';
 import { useWalletBoot } from '@/context/WalletBootContext';

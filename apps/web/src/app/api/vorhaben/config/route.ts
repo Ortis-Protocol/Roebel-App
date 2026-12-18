@@ -2,7 +2,7 @@ import { jsonFail, jsonOk } from "@/lib/signed-request/verify";
 
 export const dynamic = "force-dynamic";
 
-// GET → { townPubkey }: the town key person-signed Vorhaben actions address their objects under (NSP-13 Stage 2).
+// GET → { townPubkey }: the town key person-signed Vorhaben actions address their objects under (OSP-13 Stage 2).
 // Public: the key is already in every published event. 503 when unset — the app then keeps the legacy signed request.
 export function GET() {
   const town = (process.env.VORHABEN_TOWN_PUBKEY ?? "").trim().toLowerCase();

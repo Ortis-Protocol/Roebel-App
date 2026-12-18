@@ -1,5 +1,5 @@
 /**
- * NSP-14 bootstrap: register every org Safe that has applied (from the app's
+ * OSP-14 bootstrap: register every org Safe that has applied (from the app's
  * "Safe erstellen") in ONE owner transaction — `migrationRegister` — instead of
  * attesters approving each org one by one.
  *
@@ -179,7 +179,7 @@ async function main() {
         chainId: "100",
         createdAt: Date.now(),
         meta: {
-          name: `NSP-14 migrationRegister (${rows.length} orgs)`,
+          name: `OSP-14 migrationRegister (${rows.length} orgs)`,
           description: "Registers org Safes created in the Röbel app. Review every Safe against the app first.",
           createdFromSafeAddress: owner,
         },

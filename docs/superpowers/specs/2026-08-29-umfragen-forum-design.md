@@ -3,13 +3,13 @@
 - **Date:** 2026-08-29
 - **Status:** Approved design, pre-implementation
 - **Scope:** apps/expo (primary), Supabase migrations, packages/nostr; packages/publisher + packages/protocol + manifest in a separate server-rail slice
-- **Relates to:** NSP-12 Public Decision Record (`docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md`), NSP-9 federation, `docs/STATE_OF_NOSTR.md`
+- **Relates to:** OSP-12 Public Decision Record (`docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md`), OSP-9 federation, `docs/STATE_OF_NOSTR.md`
 
 ## 1. Problem
 
 The Umfragen page (feed key `rathaus`) shows finished governance artifacts — proposals, proposal comments, rathaus posts — but there is no place where a citizen can *start* a discussion that later becomes a proposal. Ethereum's governance works precisely because that space exists (Ethereum Magicians / Discourse forums) and because ideas are **promoted** through explicit stages rather than jumping straight to a binding vote.
 
-This feature adds a public discussion forum on the Umfragen page, on Nostr, structured so that a matured thread can later climb the already-specified NSP-12 stage ladder (`idee → entwurf → diskussion → meinungsbild → beschlussvorlage → beschlossen/abgelehnt → umgesetzt`).
+This feature adds a public discussion forum on the Umfragen page, on Nostr, structured so that a matured thread can later climb the already-specified OSP-12 stage ladder (`idee → entwurf → diskussion → meinungsbild → beschlussvorlage → beschlossen/abgelehnt → umgesetzt`).
 
 ## 2. Research findings this design leans on
 
@@ -24,13 +24,13 @@ This feature adds a public discussion forum on the Umfragen page, on Nostr, stru
 
 **Nostr protocol landscape:** NIP-28 (chat channels) and NIP-72 (moderated communities) are both officially marked *unrecommended*. The modern stack is kind-11 threads (NIP-7D) + kind-1111 comments (NIP-22). NIP-29 managed groups were considered and **rejected**: their design intent is containment (group events must not leak off the group relay), which is the opposite of what public governance discussion wants, and they would require new relay software (archived upstream).
 
-**Repo state:** the civic relay (`relay.roebel.app`, strfry) already enforces citizen-only writes (CitizenNFT allow-list via packages/relay-sync, fail-closed). The Expo app already derives a per-citizen Nostr identity (`apps/expo/lib/nostr/identity.ts`) and dual-writes posts/comments/likes (`apps/expo/lib/nostr/publish.ts`), but has never read relay content into a feed. NSP-12 slice 1 (stage grammar, transition validation) is shipped in `packages/protocol/src/decisions.ts`; its producers (slices 2–4) are deliberately unbuilt — this feature is the first app-side step toward them.
+**Repo state:** the civic relay (`relay.roebel.app`, strfry) already enforces citizen-only writes (CitizenNFT allow-list via packages/relay-sync, fail-closed). The Expo app already derives a per-citizen Nostr identity (`apps/expo/lib/nostr/identity.ts`) and dual-writes posts/comments/likes (`apps/expo/lib/nostr/publish.ts`), but has never read relay content into a feed. OSP-12 slice 1 (stage grammar, transition validation) is shipped in `packages/protocol/src/decisions.ts`; its producers (slices 2–4) are deliberately unbuilt — this feature is the first app-side step toward them.
 
 ## 3. Decisions (settled with Max, 2026-08-29)
 
 | Decision | Choice |
 |---|---|
-| Substrate | Existing civic relay + NSP grammar extension. No NIP-28/29/72, no new relay. |
+| Substrate | Existing civic relay + OSP grammar extension. No NIP-28/29/72, no new relay. |
 | Read path | Nostr is the public record; the app keeps the existing dual-write pattern (Supabase row first, best-effort Nostr publish, `nostr_publications` dedupe ledger). Feed reads come from Supabase. |
 | Membership | **None.** No join/leave, no member lists. Forum is open: citizens read and reply anywhere. |
 | Structure | **Categories, not channels.** `Verkehr`, `Bildung`, … are a curated taxonomy. Citizens do NOT create containers; every citizen creates a **Thema** (thread) directly and *optionally* attaches one category. |
@@ -45,23 +45,23 @@ This feature adds a public discussion forum on the Umfragen page, on Nostr, stru
 
 Code identifiers in English: `forum_categories`, `forum_threads`, `forum_replies`, `ForumThreadCard`, etc.
 
-## 5. Nostr event grammar (NSP extension)
+## 5. Nostr event grammar (OSP extension)
 
-All events on `relay.roebel.app` (writes already citizen-gated relay-wide). No raw wallet addresses in any event (standing NSP rule).
+All events on `relay.roebel.app` (writes already citizen-gated relay-wide). No raw wallet addresses in any event (standing OSP rule).
 
 ### Kind 32107 — Kategorie definition (addressable)
 
 - `d = "category:<slug>"` (ASCII slug, e.g. `category:verkehr`)
 - Tags: `["name", "Verkehr"]`, `["about", "<one-line description>"]`, `["published_at", …]`
 - Author: the town/publisher identity (seeded server-side or via one-time script), not individual citizens. New categories are an admin act (Supabase insert + 32107 publish), not a UI feature.
-- Next free slot after the existing NSP kinds 32100–32106.
+- Next free slot after the existing OSP kinds 32100–32106.
 
 ### Kind 11 — Thema (NIP-7D thread)
 
 - `["title", "<thread title>"]`
-- Optional `["t", "<category-slug>"]` — standard Nostr topic tag; taxonomy labels use `t`, not `a` (the NSP a-tag rule covers event cross-references, not labels).
+- Optional `["t", "<category-slug>"]` — standard Nostr topic tag; taxonomy labels use `t`, not `a` (the OSP a-tag rule covers event cross-references, not labels).
 - Content: the thread body (plain text, same conventions as kind-1 posts).
-- Kind 11 is a **regular immutable event** — its event id is a stable permalink, so a future NSP-12 head (kind 32100) can permanently cite the originating discussion with an `e` tag. This is the v2 seam.
+- Kind 11 is a **regular immutable event** — its event id is a stable permalink, so a future OSP-12 head (kind 32100) can permanently cite the originating discussion with an `e` tag. This is the v2 seam.
 
 ### Kind 1111 — Antwort (NIP-22 comment)
 
@@ -106,12 +106,12 @@ Post-hoc and form-based ("editors judge form, never merit"): author deletion = r
 
 Extending `packages/publisher` (mappers claim kinds 11/1111/32107; backfeed ingests externally-authored threads/replies into the forum tables, gated on bound citizens as today) and widening `services.indexer.kinds` in the manifest. **Held out of slice A** because `packages/publisher`/`packages/protocol`/manifest have the documented two-repo divergence hazard with `netizen_labs` — slice B starts with a divergence check and deploys from the verified-current copy. Until slice B lands, app-originated content is fully functional; only externally-authored Nostr events won't surface in-app.
 
-Federation note: forum kinds are ordinary public-record kinds — peers may opt in via `peers[].kinds` per NSP-9. No containment requirement (that was the NIP-29 concern; it does not apply here).
+Federation note: forum kinds are ordinary public-record kinds — peers may opt in via `peers[].kinds` per OSP-9. No containment requirement (that was the NIP-29 concern; it does not apply here).
 
 ## 10. v2 seams (explicitly out of scope now)
 
 - Thread cards reserve a "Zum Vorschlag entwickeln" affordance (hidden/disabled in v1).
-- The promotion ladder — Entwurf template gate (Motivation/Spezifikation/Begründung), citizen co-signing, 32104 Meinungsbild (pinned `advisory` tag, wording "Meinungsbild" never "Abstimmung"), Attester sponsorship into the web propose flow, kind-2100 stage transitions against the shipped NSP-12 validators — is the follow-up project with its own spec.
+- The promotion ladder — Entwurf template gate (Motivation/Spezifikation/Begründung), citizen co-signing, 32104 Meinungsbild (pinned `advisory` tag, wording "Meinungsbild" never "Abstimmung"), Attester sponsorship into the web propose flow, kind-2100 stage transitions against the shipped OSP-12 validators — is the follow-up project with its own spec.
 - Category subscriptions / "follow for notifications".
 - Admin UI for category management (admin act = SQL + publish script for now).
 
@@ -156,7 +156,7 @@ The thread screen's custom input row is replaced by the **`CommentInput`** compo
 - Everyone: **Digitaler Nachweis** (when the target is on the relay — ledger lookup, links to index.roebel.app), **Teilen**, **Text kopieren** (expo-clipboard), **Melden** (new `forum_reports` table, unique-reporter idiom, reusing `ReportDrawer`).
 - Thread sheet additionally: **Benachrichtigungen an/aus** (per-thread subscription, A2.6).
 - Own content: **Bearbeiten**, **Löschen** (replaces slice A's bare "Löschen" links).
-- **Edit follows the posts precedent** (`updatePost`): Supabase-only with `edited_at` + "Bearbeitet" badge; the relay keeps the original event (thread event-ids stay stable for future NSP-12 citations). Thread edit reuses `/forum/new` in edit mode; reply edit puts the comment bar into edit mode.
+- **Edit follows the posts precedent** (`updatePost`): Supabase-only with `edited_at` + "Bearbeitet" badge; the relay keeps the original event (thread event-ids stay stable for future OSP-12 citations). Thread edit reuses `/forum/new` in edit mode; reply edit puts the comment bar into edit mode.
 
 ## A2.6 Notification model (Max's spec)
 

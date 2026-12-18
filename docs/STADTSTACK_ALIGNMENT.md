@@ -57,7 +57,7 @@ the alignment, and means less to negotiate:
 | Their design | What exists here today |
 |---|---|
 | Nostr carries signed public discussion, readable off-client | Live. Citizens publish from the app; verified by `nak` off `wss://relay.roebel.app` |
-| Own relay, replication between nodes | Live. NSP-9 federation, NIP-77 negentropy, pull-only into a separate mirror |
+| Own relay, replication between nodes | Live. OSP-9 federation, NIP-77 negentropy, pull-only into a separate mirror |
 | Citizens hold their own key identity, with verifiable attestations | Live. Wallet-derived npub, client-held key, mutual wallet↔npub binding, CitizenNFT-gated writes |
 | Agents are fallible contractors, never authorities | Live, and enforced in the data: every agent event carries NIP-24 `bot: true` and a `netizen_agent` tag |
 | Agents get explicit, revocable capabilities rather than user rights | Partially. Relay write access is declared per agent key in the manifest and revoked by removing it |
@@ -85,7 +85,7 @@ Each carrying: schema version, jurisdiction, topic/case ID, timestamp, producer,
 provenance, visibility class, review status, authority binding, and a correction/revocation
 reference.
 
-**Netizen has nothing at this layer.** NSP-0…10 describe a *node* — its services, peers, index.
+**Netizen has nothing at this layer.** OSP-0…10 describe a *node* — its services, peers, index.
 Nothing describes a *civic process*. This is the right shape (few, versioned, at the boundary)
 and it is additive to what exists.
 

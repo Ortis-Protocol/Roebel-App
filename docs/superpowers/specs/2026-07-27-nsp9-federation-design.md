@@ -1,4 +1,4 @@
-# NSP-9 Federation — slice 1: two nodes, mirrored public record
+# OSP-9 Federation — slice 1: two nodes, mirrored public record
 
 **Date:** 2026-07-27
 **Status:** IMPLEMENTED and verified on the node, 2026-07-28

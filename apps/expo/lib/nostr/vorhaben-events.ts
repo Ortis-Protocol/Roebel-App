@@ -1,12 +1,12 @@
-// NSP-13 Stage 2: a Vorhaben action signed with the person's own Nostr key IS the API request
+// OSP-13 Stage 2: a Vorhaben action signed with the person's own Nostr key IS the API request
 // (POST /api/vorhaben/events, apps/web/src/lib/vorhaben/person-events.ts). The town only relays it.
 //
 // Signing is local (the key lives on this device), so no wallet prompt and no sign queue. Whenever the
 // event path is not available — no key, no registered binding, server feature off, a shape the server
 // refuses before acting — the caller falls back to the legacy wallet-signed request. The fallback is only
 // taken when the server certainly did NOT apply the action (never after a timeout or an unknown failure).
-import { buildEvent, type NostrEvent } from '@netizen-labs/nostr';
-import { headAddress, payloadHash, pollAddress, taskAddress } from '@netizen-labs/protocol';
+import { buildEvent, type NostrEvent } from '@ortis-protocol/nostr';
+import { headAddress, payloadHash, pollAddress, taskAddress } from '@ortis-protocol/protocol';
 import { randomUUID } from 'expo-crypto';
 import { getApiBaseUrl, type ApiResult, type VorhabenAction } from '../signed-request';
 import { getRegisteredAt, loadStoredIdentity } from './identity';
@@ -15,7 +15,7 @@ export type PersonRole = 'proposer' | 'assignee' | 'attester' | 'wahlhelfer';
 
 /** What the screen knows about the object; the server checks every claim against its own state. */
 export interface TaskEventContext {
-  /** proposals.proposal_id — the key the NSP-12 head is published under. */
+  /** proposals.proposal_id — the key the OSP-12 head is published under. */
   proposalKey: string;
   /** The role the signer acts in (screen context). */
   role: PersonRole;
@@ -23,7 +23,7 @@ export interface TaskEventContext {
   status?: string | null;
 }
 
-/** API action → NSP-13 action (parity with PERSON_SIGNED_ACTIONS in person-events.ts). Applications stay legacy. */
+/** API action → OSP-13 action (parity with PERSON_SIGNED_ACTIONS in person-events.ts). Applications stay legacy. */
 export const PERSON_SIGNED_ACTIONS: Readonly<Partial<Record<VorhabenAction, string>>> = {
   task_create: 'task_created', task_assign: 'task_assigned', task_start: 'task_started', task_proof: 'proof_added',
   task_submit: 'task_submitted', task_approve: 'task_approved', task_request_changes: 'changes_requested',

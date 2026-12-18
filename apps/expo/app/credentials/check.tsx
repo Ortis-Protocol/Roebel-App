@@ -8,7 +8,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
-import { recoverClaimSigner } from '@netizen-labs/credential-registry';
+import { recoverClaimSigner } from '@ortis-protocol/credential-registry';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import QRScanner, { type QRScanResult } from '@/components/QRScanner';

@@ -1,5 +1,5 @@
 /**
- * `@netizen-labs/relay-sync` — keeps a Netizen relay's write allow-list in step
+ * `@ortis-protocol/relay-sync` — keeps a Netizen relay's write allow-list in step
  * with on-chain membership.
  *
  * Each pass: read the private wallet↔npub registry, verify both halves of every

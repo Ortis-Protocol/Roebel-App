@@ -1,9 +1,9 @@
-# NSP-13 Vorhaben record on Nostr — design
+# OSP-13 Vorhaben record on Nostr — design
 
 Date: 2026-10-02 · Status: DRAFT, awaiting Max's review
 Builds on: [2026-10-01 proposal tasks + payouts](2026-10-01-proposal-tasks-payouts-design.md) (the Supabase system this mirrors),
-[2026-07-31 NSP-12 Public Decision Record](2026-07-31-nsp12-public-decision-record-design.md) (proposal heads, stages, Meinungsbild),
-`docs/future-research/2026-09-09_PALANTIR_ONTOLOGY_LESSONS.md` §3 (the NSP-13 "Governed Actions" sketch this formalises).
+[2026-07-31 OSP-12 Public Decision Record](2026-07-31-nsp12-public-decision-record-design.md) (proposal heads, stages, Meinungsbild),
+`docs/future-research/2026-09-09_PALANTIR_ONTOLOGY_LESSONS.md` §3 (the OSP-13 "Governed Actions" sketch this formalises).
 
 ## 1. Intent
 
@@ -14,7 +14,7 @@ happened, without trusting our server: signatures and on-chain tx hashes are emb
 Supabase stays the working system.
 
 **Later (not this spec, but the grammar must already fit):**
-1. *Federation / blueprint* — other towns' nodes mirror the record (NSP-9) and run the same flow; the
+1. *Federation / blueprint* — other towns' nodes mirror the record (OSP-9) and run the same flow; the
    grammar is a reusable standard.
 2. *Nostr as source of truth* — people sign their own actions on their devices; Supabase becomes a fast
    read index rebuilt from the relay.
@@ -32,19 +32,19 @@ tasks, assignees, proofs and payouts 1:1 like the Röbel app, using only `relay.
 | Applications | Not published (personal data before any decision). Only the assignment is public. |
 | Task comments | Not published now; later as person-signed NIP-22 comments (kind 1111) on the task. |
 | Architecture | Outbox written by Postgres triggers → existing publisher drains it → immutable action events + addressable state events. Signed by the node's `town` key now; the same kinds are signed by the acting person later. |
-| NSP-12 mapping | The vote itself is a Meinungsbild (32104, advisory). The **Gemeinschaftskasse** is registered as its own NSP-12 decision body (`gemeinschaftskasse`, notices signed by the town key) — it decides about its *own* funds, clearly separate from the Stadtvertretung. Path (legal under NSP-12's topology): `meinungsbild → beschlussvorlage → beschlossen \| abgelehnt` (each gated by a Gemeinschaftskasse notice 32102) `→ umgesetzt` once all payouts are confirmed. The detailed lifecycle lives in a separate `vorhaben` tag. (Revised 2026-10-02 after checking `ALLOWED_TRANSITIONS`: the first draft's direct `meinungsbild → umgesetzt` was illegal.) |
+| OSP-12 mapping | The vote itself is a Meinungsbild (32104, advisory). The **Gemeinschaftskasse** is registered as its own OSP-12 decision body (`gemeinschaftskasse`, notices signed by the town key) — it decides about its *own* funds, clearly separate from the Stadtvertretung. Path (legal under OSP-12's topology): `meinungsbild → beschlussvorlage → beschlossen \| abgelehnt` (each gated by a Gemeinschaftskasse notice 32102) `→ umgesetzt` once all payouts are confirmed. The detailed lifecycle lives in a separate `vorhaben` tag. (Revised 2026-10-02 after checking `ALLOWED_TRANSITIONS`: the first draft's direct `meinungsbild → umgesetzt` was illegal.) |
 
-## 2. Event grammar (NSP-13 v1)
+## 2. Event grammar (OSP-13 v1)
 
-Conventions inherited from NSP-12: cross-references are `a` tags (never event ids), except `prior` (§2.2) which
+Conventions inherited from OSP-12: cross-references are `a` tags (never event ids), except `prior` (§2.2) which
 links immutable events by id. German human text in `content`; machine values in tags. All amounts are decimal
 strings in the asset's display unit (`"5"`, `"0.25"`, `"10"`). Kind numbers checked free in the repo on
 2026-10-02 (32107 is taken by the forum category, so the research sketch's numbers are not used).
 
 | Kind | Name | Type | `d` tag |
 |---|---|---|---|
-| 32100 | Proposal head (NSP-12, exists) | addressable | `proposal:<proposal_id>` (unchanged) |
-| 32104 | Meinungsbild result (NSP-12) | addressable | `poll:<proposal_id>` (NSP-12 requires `poll:<id>`) |
+| 32100 | Proposal head (OSP-12, exists) | addressable | `proposal:<proposal_id>` (unchanged) |
+| 32104 | Meinungsbild result (OSP-12) | addressable | `poll:<proposal_id>` (OSP-12 requires `poll:<id>`) |
 | 32102 | Civic notice (exists) | addressable | `gemeinschaftskasse:<proposal_id>:<beschluss\|ablehnung\|ausgefuehrt>` |
 | **2101** | Action applied | regular (immutable) | — |
 | **32108** | Task | addressable | `task:<task uuid>` |
@@ -52,12 +52,12 @@ strings in the asset's display unit (`"5"`, `"0.25"`, `"10"`). Kind numbers chec
 | **32111** | Payout line | addressable | `payout:<line uuid>` |
 
 `<proposal_id>` is `proposals.proposal_id` (the hex key the publisher already uses for 32100). Internal UUIDs
-appear only inside `d` tags of NSP-13 objects and in `["proposal_uuid", …]` on the head, so a client can join.
+appear only inside `d` tags of OSP-13 objects and in `["proposal_uuid", …]` on the head, so a client can join.
 
 ### 2.1 Proposal head 32100 — additions
 
 ```
-["stage", "<NSP-12 stage>"]          // meinungsbild | beschlussvorlage | beschlossen | abgelehnt | umgesetzt
+["stage", "<OSP-12 stage>"]          // meinungsbild | beschlussvorlage | beschlossen | abgelehnt | umgesetzt
 ["vorhaben", "<lifecycle_stage>"]    // abstimmung | auszaehlung | angenommen | abgelehnt | in_umsetzung | umgesetzt
 ["proposal_uuid", "<uuid>"]
 ["budget", "<amount>", "<asset>"]    // only if set
@@ -67,7 +67,7 @@ appear only inside `d` tags of NSP-13 objects and in `["proposal_uuid", …]` on
 ```
 The existing `status` tag (governor state snapshot) is unchanged.
 
-Stage mapping (`vorhaben` → `stage`) and the NSP-12 2100 transitions the publisher emits (signed by the town key):
+Stage mapping (`vorhaben` → `stage`) and the OSP-12 2100 transitions the publisher emits (signed by the town key):
 - `abstimmung`, `auszaehlung` → `meinungsbild` (the head starts there; no transition emitted).
 - `angenommen` / `in_umsetzung` → `beschlossen`: emit `meinungsbild → beschlussvorlage`, then
   `beschlussvorlage → beschlossen` citing `["a","32102:<town pk>:gemeinschaftskasse:<id>:beschluss","","notice"]`.
@@ -120,7 +120,7 @@ so in the proof drawer ("Nachweise (Fotos, Dateien, Transaktions-Hash) sind öff
 öffentlichen Protokoll verlinkt. Dein Text bleibt in der App.").
 
 **Ordering notes.**
-- One stage change can expand into several NSP-12 hops (§2.1); those hops share one `created_at`. Order them by
+- One stage change can expand into several OSP-12 hops (§2.1); those hops share one `created_at`. Order them by
   their `from`/`to` chain, never by `created_at` alone.
 - Payout lines publish only the states in `PUBLISHED_LINE_STATUSES`; the intermediate `sendend`/`gesendet` are
   skipped, so a payout chain may jump (e.g. `from` = `vorgeschlagen`, `to` = `bestaetigt`, or a `from` naming an
@@ -167,9 +167,9 @@ content: ""
 A person's payout line never carries a name or wallet address; the tx hash leads to the chain, where the
 recipient address is public by nature of the transfer.
 
-### 2.5 Meinungsbild 32104 (NSP-12)
+### 2.5 Meinungsbild 32104 (OSP-12)
 
-Published once the tally is on-chain, `d` = `poll:<proposal_id>`: `["advisory","true"]` (pinned by NSP-12), `["a", head, "", "proposal"]`,
+Published once the tally is on-chain, `d` = `poll:<proposal_id>`: `["advisory","true"]` (pinned by OSP-12), `["a", head, "", "proposal"]`,
 `["for", n]`, `["against", n]`, `["abstain", n]`, `["tally_contract", "<0x…>"]`, `["result_hash", "<0x…>"]`,
 `["chain","100"]`. Each Wahlhelfer confirmation is a separate 2101 `tally_confirmed` pointing at it.
 `created_at` = max(`tally_confirm_opened_at`, latest `proposal_wahlhelfer.confirmed_at`, `proposals.updated_at`)
@@ -233,7 +233,7 @@ The relay already allows it.
 ### 3.3 Discovery
 
 - The new kinds are added to the indexer source kinds for the Röbel node (manifest / `packages/cli` render) and
-  to the `record.decisions` block of the NSP-0 manifest (`packages/protocol/examples/roebel.netizen.json`), so a
+  to the `record.decisions` block of the OSP-0 manifest (`packages/protocol/examples/roebel.netizen.json`), so a
   third-party client learns from the manifest which kinds and which signer to trust.
 - `packages/record-client` gets typed readers: `listTasks(proposalAddress, townPubkey)`,
   `getContractLines(contractAddress, townPubkey)`, `getContract(contractAddress, townPubkey)`,
@@ -269,7 +269,7 @@ The relay already allows it.
   the town key OR by the `p` actor whose role the manifest allows for that action.
 - **Applications:** encrypted to the proposer (NIP-44) as a separate kind, defined then.
 - **Comments:** NIP-22 kind 1111 on the 32108 address, person-signed.
-- **Federation:** other nodes mirror via NSP-9; their own town key signs their records; the grammar is node-neutral.
+- **Federation:** other nodes mirror via OSP-9; their own town key signs their records; the grammar is node-neutral.
 - **Supabase as index:** a relay-to-Supabase ingester using `replayVorhaben`.
 
 ## 6. Error handling and privacy

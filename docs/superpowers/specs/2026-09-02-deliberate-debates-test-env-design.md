@@ -116,7 +116,7 @@ documented in the handoff message (dev server steps, what to tap, expected state
    ingest (new arguments / phase changes / outcome pushes).
 5. Legal copy pass (Meinungsbild framing; bounties stay OFF — markets + money needs review).
 6. thirdweb dashboard: confirm gas sponsorship covers the new contract (test will reveal).
-7. NSP-12 seam: 32100 head cites thread kind-11 id + debateId; 32104 Meinungsbild references
+7. OSP-12 seam: 32100 head cites thread kind-11 id + debateId; 32104 Meinungsbild references
    `outcome()`.
 
 ## 7. Out of scope (test env)

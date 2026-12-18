@@ -94,7 +94,7 @@ This also closes a documented gap for every outside consumer, not just our seam.
 
 ## 5. Part 3 — `packages/record-client`
 
-A new workspace package, `@netizen-labs/record-client`: isomorphic, `fetch`-only,
+A new workspace package, `@ortis-protocol/record-client`: isomorphic, `fetch`-only,
 dependency-free (mirroring `packages/nostr`'s discipline). It is both the app's fallback data
 layer and the reference implementation of the consumer contract for outside builders.
 

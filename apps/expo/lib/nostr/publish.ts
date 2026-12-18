@@ -11,7 +11,7 @@ import {
   buildNoteEvent,
   buildProfileEvent,
   KIND_FORUM_REPLY,
-} from '@netizen-labs/nostr';
+} from '@ortis-protocol/nostr';
 import { supabase } from '../supabase';
 import { type NostrIdentity, loadStoredIdentity } from './identity';
 import {
@@ -96,7 +96,7 @@ async function publish(
   }
 }
 
-/** Publish an already-signed event with ledger bookkeeping (social lists, NSP-15). Best-effort. */
+/** Publish an already-signed event with ledger bookkeeping (social lists, OSP-15). Best-effort. */
 export function publishSigned(event: NostrEvent, sourceType: string, sourceId: string): Promise<PublicationStatus> {
   return publish(event, sourceType, sourceId);
 }

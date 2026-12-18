@@ -1,5 +1,5 @@
 /**
- * NSP-14 attester inbox — pure selection of the open org registration requests an
+ * OSP-14 attester inbox — pure selection of the open org registration requests an
  * attester can still act on, plus the orgId → app org lookup (no I/O).
  */
 import type { Address, Hex } from 'viem';
@@ -44,7 +44,7 @@ export function orgDirectory(orgs: readonly OrgRef[]): Map<string, OrgRef> {
     try {
       map.set(orgIdFromUuid(o.id).toLowerCase(), o);
     } catch {
-      // not a uuid: cannot be an NSP-14 org
+      // not a uuid: cannot be an OSP-14 org
     }
   }
   return map;

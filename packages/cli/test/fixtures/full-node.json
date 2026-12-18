@@ -320,7 +320,7 @@
         0,
         1
       ],
-      "why": "Federation test fixture on the same host: proves NSP-9 sync and is the regression fixture for every federation change. Plaintext is safe here because the name resolves only on this machine's docker network."
+      "why": "Federation test fixture on the same host: proves OSP-9 sync and is the regression fixture for every federation change. Plaintext is safe here because the name resolves only on this machine's docker network."
     }
   ],
   "record": {

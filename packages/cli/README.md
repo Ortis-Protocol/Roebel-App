@@ -1,4 +1,4 @@
-# @netizen-labs/cli — `netizen`
+# @ortis-protocol/cli — `netizen`
 
 The one-time installer for a sovereign node. Reads a
 [Netizen Node Manifest](../protocol/) and stands the node up — idempotently,
@@ -29,8 +29,8 @@ apply script `up` runs), `PLAN.md` (ordered steps) and `SECRETS.md` (the referen
 must supply). **Secrets are never written into the bundle** — only their references.
 
 ```bash
-pnpm --filter @netizen-labs/cli netizen render packages/protocol/examples/roebel.netizen.json --out ./bundle
-pnpm --filter @netizen-labs/cli test
+pnpm --filter @ortis-protocol/cli netizen render packages/protocol/examples/roebel.netizen.json --out ./bundle
+pnpm --filter @ortis-protocol/cli test
 ```
 
 ## Status

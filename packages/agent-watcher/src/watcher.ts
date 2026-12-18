@@ -4,7 +4,7 @@ import {
   isAgentEvent,
   type AgentIdentity,
   type NostrEvent,
-} from "@netizen-labs/nostr";
+} from "@ortis-protocol/nostr";
 import { recordReply, shouldAnswer, type Bounds, type ReplyHistory } from "./bounds";
 
 /**

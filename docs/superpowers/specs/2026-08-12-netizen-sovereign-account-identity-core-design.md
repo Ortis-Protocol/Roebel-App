@@ -8,7 +8,7 @@
 > — the keystone authenticates people **itself**, with no thirdweb in the path. Phase A already
 > shipped the other half: the node signer holds the per-user key and derives the Nostr identity.
 >
-> **Code homes.** The keystone is `apps/roebel-id` in THIS repo. `@netizen-labs/connect-react`,
+> **Code homes.** The keystone is `apps/roebel-id` in THIS repo. `@ortis-protocol/connect-react`,
 > `apps/ortis` and `packages/ortis-core` are in the netizen_labs monorepo. The Autar client is
 > its own repo, `Netizen-Labs-Org/Autar`.
 
@@ -18,7 +18,7 @@ Replace thirdweb as the thing that proves who someone is. thirdweb's `inAppWalle
 separable jobs inside the keystone today: it **proves identity** (social OAuth, email and SMS
 codes) and it **holds the key** (an enclave-derived, deterministic address).
 
-Job two is already replaced — `@netizen-labs/signer` holds per-user EOAs, envelope-encrypted
+Job two is already replaced — `@ortis-protocol/signer` holds per-user EOAs, envelope-encrypted
 with subject-bound AAD, deterministic per subject, returning the Nostr identity at creation.
 
 **Netizen Sovereign Account = that signer + job one, which this spec builds.**
@@ -210,7 +210,7 @@ today and badly in a year.
 ### 6.4 Bring-your-own-npub — a method-registry entry
 
 The direct door is a purely local key operation: generate a Nostr keypair or import one. **No
-keystone involvement whatsoever.** It appears in `@netizen-labs/connect-react` as a new method
+keystone involvement whatsoever.** It appears in `@ortis-protocol/connect-react` as a new method
 kind, `local`, rendered like any other button, with a callback that does everything client-side.
 
 The registry already carries `redirect | qr | inline`; `local` is a fourth. The modal's structure

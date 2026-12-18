@@ -7,7 +7,7 @@
 // Never log tokens, claim keys or wallet addresses.
 // Relative imports only: loaded by `npx tsx --test`.
 import { createHash } from "node:crypto";
-import { signClaim } from "@netizen-labs/credential-registry";
+import { signClaim } from "@ortis-protocol/credential-registry";
 import type { Address, Hex } from "viem";
 import type { Fail, Result } from "./actions";
 import type { Caller } from "./caller";

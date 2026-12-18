@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { NextcloudError, ScopeViolationError } from "@netizen-labs/workspace";
+import { NextcloudError, ScopeViolationError } from "@ortis-protocol/workspace";
 import { WorkspaceAuthError } from "./context";
 import { isWorkspaceEnabled } from "./config";
 

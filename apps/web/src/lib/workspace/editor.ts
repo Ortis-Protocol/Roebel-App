@@ -1,4 +1,4 @@
-import { parseDiscovery } from "@netizen-labs/workspace";
+import { parseDiscovery } from "@ortis-protocol/workspace";
 
 /** Lowercased extension, or "" when the basename has none. */
 export function extensionOf(path: string): string {

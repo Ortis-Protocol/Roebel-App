@@ -1,5 +1,5 @@
 /**
- * NSP-13 Vorhaben readers: tasks (32108), payout lines (32111) and the action
+ * OSP-13 Vorhaben readers: tasks (32108), payout lines (32111) and the action
  * log (2101), each looked up by the `a` address they hang off. Pure readers
  * over `RecordClient`, pinned to `packages/publisher/src/vorhaben.ts`.
  */
@@ -180,7 +180,7 @@ export async function getContractLines(client: RecordClient, contractAddress: st
   return events.filter(byTown(townPubkey)).map(toLine).filter(nonNull);
 }
 
-/** Which `p`-tag marker roles may sign each person-signable action; every other action is town-only. Mirrors @netizen-labs/protocol PERSON_ACTION_ROLES (parity-tested). */
+/** Which `p`-tag marker roles may sign each person-signable action; every other action is town-only. Mirrors @ortis-protocol/protocol PERSON_ACTION_ROLES (parity-tested). */
 const PERSON_ACTION_ROLES: Readonly<Record<string, readonly string[]>> = {
   task_started: ["assignee"], proof_added: ["assignee"], task_submitted: ["assignee"],
   task_assigned: ["proposer", "attester"], task_cancelled: ["proposer", "attester"],
@@ -195,7 +195,7 @@ export type ActionTrustLevel = "town" | "person-claimed" | "untrusted";
  * How far a kind-2101 action can be trusted from its shape alone. "town": signed by the town key.
  * "person-claimed": a person-signable action with exactly ONE p tag marked with a role allowed for that action; that
  * tag names the event's own pubkey, its marker equals the `role` tag, and the signer's p tag comes first (a second
- * role-marked p tag is a forged co-claim → untrusted). Mirrors @netizen-labs/protocol isTrustedAction (parity-tested).
+ * role-marked p tag is a forged co-claim → untrusted). Mirrors @ortis-protocol/protocol isTrustedAction (parity-tested).
  * This is a MARKER check, NOT authorization: anyone can claim a role. UIs should show it as
  * a claim; a third-party client must still verify the signer really holds the role (assignee per the task's
  * state event, attester via AttesterNFT, ...).

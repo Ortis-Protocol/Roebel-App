@@ -1,4 +1,4 @@
-# NSP-14 — Organisations as Safes (Org Identity)
+# OSP-14 — Organisations as Safes (Org Identity)
 
 **2026-09-26.** Status: **slice 1 built on `feat/org-safe-protocol`, audited and hardened. R1 LIVE on the onchain test environment. Nothing in production.**
 First step of the move from "the database is the truth" to "the protocol is the truth"
@@ -15,14 +15,14 @@ itself (`packages/nostr/src/org.ts`).
 
 ## 2. The model
 
-| Question | Answer after NSP-14 | Where |
+| Question | Answer after OSP-14 | Where |
 |---|---|---|
 | What is an org? | A **Safe** holding a soulbound OrgNFT | `OrgRegistry` (Gnosis) |
 | Who may create one? | Any Safe can ask. The community's **attesters** approve on threshold bands, like a Citizen | `requestRegistration` → `approveRequest` |
 | Who owns it? | The Safe's owners, read live from the Safe, never duplicated | `isOrgOwner` |
 | Admins / members? | Roles the **Safe** sets | `setRole` / `roleOf` |
 | Who may publish as the org on Nostr? | A **set** of x-only pubkeys the Safe authorises, each revocable on its own | `setNostrKey` / `isNostrKeyAuthorized` |
-| How does a reader check an event? | The event carries `["netizen_org", <orgId>]` and its pubkey is authorised for that org | `verifyOrgEvent` (`@netizen-labs/protocol`) |
+| How does a reader check an event? | The event carries `["netizen_org", <orgId>]` and its pubkey is authorised for that org | `verifyOrgEvent` (`@ortis-protocol/protocol`) |
 | Canonical id | `keccak256("netizen:org:v1:" + lowercase uuid)`, **frozen**. tokenId = uint256(orgId) | `orgIdFromUuid` |
 | Can the community remove an org? | Yes: attester revocation (67 %/floor 3 by default). Its generation bumps, so old keys and roles never come back | `requestRevocation` |
 | Can an org change Safes? | Two steps: the current Safe calls `proposeRotation` and the new Safe calls `acceptRotation`. This is the only way the NFT ever moves | |
@@ -46,7 +46,7 @@ one-time `migrationRegister`. It **cannot** touch any org's keys, roles or metad
   one Safe transaction, whenever it wants.
 - **Profile edits stay off-chain.** Name, bio and images live in a kind 0 event signed
   by an authorised key, so editing them needs no Safe transaction. `metadataURI` is
-  optional (NSP-14 metadata schema).
+  optional (OSP-14 metadata schema).
 - **Threshold 1 by default ("parity").** Today any single owner can act alone. The
   planner offers `majority` for orgs that will hold money.
 - **Owners are citizen accounts.** The passkey work keeps every citizen's address.
@@ -59,7 +59,7 @@ one-time `migrationRegister`. It **cannot** touch any org's keys, roles or metad
 | Piece | Path | Tests |
 |---|---|---|
 | `OrgRegistry` contract | `contracts/governor-contract/contracts/verification-system/OrgRegistry.sol` | 16 (hardhat) |
-| NSP-14 schema: id, roles, tag, metadata, `verifyOrgEvent`, manifest `contracts.orgRegistry` | `packages/protocol/src/orgs.ts` | 7 (+55 existing) |
+| OSP-14 schema: id, roles, tag, metadata, `verifyOrgEvent`, manifest `contracts.orgRegistry` | `packages/protocol/src/orgs.ts` | 7 (+55 existing) |
 | Reader, log replay (rebuild directory from chain), migration planner + `netizen-org-plan` CLI | `packages/org-registry/` | 8, incl. ABI drift check against the compiled artifact |
 
 Nothing in `apps/`, `supabase/`, `packages/blockchain` or the publisher changed.
@@ -130,7 +130,7 @@ and the onboarding account stays only as long as the org wants it.
 - Record: `contracts/governor-contract/deployments/gnosis-test.json` → `orgRegistry`, `testOrgs`.
 - Rebuilt from chain logs alone:
   ```
-  pnpm --filter @netizen-labs/org-registry exec tsx src/directory-cli.ts \
+  pnpm --filter @ortis-protocol/org-registry exec tsx src/directory-cli.ts \
     --registry 0x5Ca513D9D593a2eCEA9F254901F2EA4F882D1eF7 --from-block 48452489
   ```
   This returns exactly org A (key, admin role, metadata) and no org B.

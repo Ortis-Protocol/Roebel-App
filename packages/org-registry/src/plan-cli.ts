@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * netizen-org-plan — dry-run plan for moving orgs onto Safes (NSP-14).
+ * netizen-org-plan — dry-run plan for moving orgs onto Safes (OSP-14).
  *
  *   netizen-org-plan --accounts accounts.json --owners owners.json \
  *     [--threshold parity|majority] [--node-id roebel] > plan.json

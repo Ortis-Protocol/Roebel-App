@@ -1,7 +1,7 @@
-import type { NostrEvent } from '@netizen-labs/nostr';
+import type { NostrEvent } from '@ortis-protocol/nostr';
 import {
   buildContactListEvent, buildPrivateListEvent, KIND_FOLLOW_SET, KIND_MUTE_LIST, UNFOLLOWED_SET_D,
-} from '@netizen-labs/nostr';
+} from '@ortis-protocol/nostr';
 import { supabase } from '../supabase';
 import type { RelationsSnapshot } from '../relations-state';
 import { loadStoredIdentity } from './identity';
@@ -55,7 +55,7 @@ export async function hasPendingSocialLists(): Promise<boolean> {
 }
 
 /**
- * Mirror the viewer's follows/mutes to the relay as NSP-15 lists. Best-effort and serialised:
+ * Mirror the viewer's follows/mutes to the relay as OSP-15 lists. Best-effort and serialised:
  * Supabase stays the source of truth; a user without a Nostr identity (non-citizen, no consent) is skipped.
  * Never throws.
  */

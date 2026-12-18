@@ -1,5 +1,5 @@
 /**
- * `@netizen-labs/indexer` — the Netizen cross-node query layer.
+ * `@ortis-protocol/indexer` — the Netizen cross-node query layer.
  *
  * Federation gave a node two stores: its own members-only relay and a mirror of
  * its peers. This indexes both into Postgres and answers the questions that span

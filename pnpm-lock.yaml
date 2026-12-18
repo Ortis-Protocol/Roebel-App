@@ -84,16 +84,16 @@ importers:
       '@livekit/react-native-webrtc':
         specifier: 150.1.1
         version: 150.1.1(react-native@0.85.3(@babel/core@7.29.0)(@react-native/jest-preset@0.85.3(@babel/core@7.29.0)(react@19.2.3))(@react-native/metro-config@0.85.3(@babel/core@7.29.0)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@5.0.10))
-      '@netizen-labs/credential-registry':
+      '@ortis-protocol/credential-registry':
         specifier: workspace:*
         version: link:../../packages/credential-registry
       '@netizen-labs/miniapp-sdk':
         specifier: workspace:*
         version: link:../../packages/miniapp-sdk
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../../packages/nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
       '@noble/ciphers':
@@ -742,22 +742,22 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.29.0
         version: 1.29.0(zod@3.25.76)
-      '@netizen-labs/credential-registry':
+      '@ortis-protocol/credential-registry':
         specifier: workspace:*
         version: link:../../packages/credential-registry
       '@netizen-labs/miniapp-sdk':
         specifier: workspace:*
         version: link:../../packages/miniapp-sdk
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../../packages/nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
-      '@netizen-labs/record-client':
+      '@ortis-protocol/record-client':
         specifier: workspace:*
         version: link:../../packages/record-client
-      '@netizen-labs/workspace':
+      '@ortis-protocol/workspace':
         specifier: workspace:*
         version: link:../../packages/workspace
       '@noble/hashes':
@@ -1092,7 +1092,7 @@ importers:
 
   packages/agent-watcher:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
     devDependencies:
@@ -1141,7 +1141,7 @@ importers:
 
   packages/cli:
     dependencies:
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
@@ -1163,7 +1163,7 @@ importers:
         specifier: ^2.47.6
         version: 2.53.1(bufferutil@4.1.0)(typescript@5.8.3)(utf-8-validate@6.0.6)(zod@4.3.6)
     devDependencies:
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
       '@types/node':
@@ -1199,10 +1199,10 @@ importers:
 
   packages/gateway:
     dependencies:
-      '@netizen-labs/facilitator':
+      '@ortis-protocol/facilitator':
         specifier: workspace:*
         version: link:../facilitator
-      '@netizen-labs/indexer':
+      '@ortis-protocol/indexer':
         specifier: workspace:*
         version: link:../indexer
       pg:
@@ -1227,7 +1227,7 @@ importers:
 
   packages/indexer:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
       pg:
@@ -1308,10 +1308,10 @@ importers:
 
   packages/org-registry:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
       viem:
@@ -1349,10 +1349,10 @@ importers:
 
   packages/publisher:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
@@ -1371,13 +1371,13 @@ importers:
 
   packages/record-client:
     devDependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
-      '@netizen-labs/publisher':
+      '@ortis-protocol/publisher':
         specifier: workspace:*
         version: link:../publisher
       '@types/node':
@@ -1392,7 +1392,7 @@ importers:
 
   packages/relay-sync:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
       viem:

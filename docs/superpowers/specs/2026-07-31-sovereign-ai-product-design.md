@@ -16,7 +16,7 @@ and the Cloud spec's "one box per customer" architecture (see §4.2).
 [`2026-07-27_DATA_SOVEREIGNTY_AND_MARKETPLACE.md`](../../future-research/2026-07-27_DATA_SOVEREIGNTY_AND_MARKETPLACE.md) §3.1,
 [`2026-07-26_CHAT_PROTOCOL_DECISION.md`](../../future-research/2026-07-26_CHAT_PROTOCOL_DECISION.md),
 [`../../SOVEREIGN_AI_COMMUNITY_WEALTH_STUDY.md`](../../SOVEREIGN_AI_COMMUNITY_WEALTH_STUDY.md),
-and NSP-6/NSP-8 in `netizen_labs/packages/protocol/src/manifest.ts`.
+and OSP-6/OSP-8 in `netizen_labs/packages/protocol/src/manifest.ts`.
 
 ---
 
@@ -94,7 +94,7 @@ that makes AI private:
 - the **egress policy** — which data class may reach which sovereignty tier;
   governance-controlled where the node has governance, operator-controlled
   otherwise,
-- the **agent workers** — NSP-6 charters: scopes, kill switch, audit sink,
+- the **agent workers** — OSP-6 charters: scopes, kill switch, audit sink,
   bounds engine (the agent-watcher pattern: pure, testable rules).
 
 ### 4.2 Three rails, chosen per data class
@@ -146,9 +146,9 @@ ships, not whether.
 Never: training on citizen data, cross-tenant retrieval, selling the corpus.
 "Sell the answer, never the corpus" (marketplace doc §2.4) binds this product.
 
-## 5. Protocol changes (NSP-8 extensions)
+## 5. Protocol changes (OSP-8 extensions)
 
-NSP-8 already declares `gateway`, `selfHosted`, `gpuHost`, per-role `models`,
+OSP-8 already declares `gateway`, `selfHosted`, `gpuHost`, per-role `models`,
 `sovereignty { tier, model, dataEgressPolicy }`, `mcp.toolBus`, `contextGraph`,
 `workers`. Three additions:
 
@@ -164,7 +164,7 @@ NSP-8 already declares `gateway`, `selfHosted`, `gpuHost`, per-role `models`,
    Declaring it early keeps the schema honest about intent and gives counsel a
    concrete object to review.
 
-Agent workers stay NSP-6. Cross-node agent interop (the "AI routers on the
+Agent workers stay OSP-6. Cross-node agent interop (the "AI routers on the
 Netizen network" ambition) remains the declared R&D bet per the chat-protocol
 decision: Nostr/DVM job market when Buzz matures past v0.x. The manifest
 declares the a2a surface now (`agents.a2a`), so nodes are addressable the day

@@ -34,10 +34,10 @@ Node setup: [WORKSPACE_SSO_SETUP.md](WORKSPACE_SSO_SETUP.md)
 | **Org scope** | The same components, scoped to a per-org Nextcloud group folder. |
 | **Installer** | Declared in the Netizen manifest, rendered by `netizen render/up`, checked by `netizen doctor`. |
 
-**The package.** `@netizen-labs/workspace` — scope guard, PROPFIND parser,
+**The package.** `@ortis-protocol/workspace` — scope guard, PROPFIND parser,
 WebDAV client, OCS provisioning, WOPI host, provenance seam. Node-agnostic: it
 takes configuration, never Röbel constants, and is written to extract with the
-other `@netizen-labs/*` packages.
+other `@ortis-protocol/*` packages.
 
 **Why the session is server-side.** Collabora calls the WOPI endpoints
 server-to-server, carrying no browser cookie. A cookie-only session is unreadable

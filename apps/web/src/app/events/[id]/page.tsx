@@ -12,7 +12,7 @@ import { DeepLinkRedirect } from "@/components/deep-link-redirect"
 import { ExperienceSection } from "@/components/app/ExperienceSection"
 import { getExperiences, getExperienceCount } from "@/app/actions/experiences"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { getEventById, RecordUnavailableError } from "@netizen-labs/record-client"
+import { getEventById, RecordUnavailableError } from "@ortis-protocol/record-client"
 
 interface Event {
   id: string

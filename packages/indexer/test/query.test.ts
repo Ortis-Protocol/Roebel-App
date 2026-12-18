@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildNoteEvent, deriveNostrSecretKey } from "@netizen-labs/nostr";
+import { buildNoteEvent, deriveNostrSecretKey } from "@ortis-protocol/nostr";
 import { MAX_LIMIT, buildEventQuery, toRow } from "../src/query.js";
 import { normaliseRow, queryFromUrl } from "../src/api.js";
 

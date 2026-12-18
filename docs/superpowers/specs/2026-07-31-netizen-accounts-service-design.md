@@ -43,8 +43,8 @@ operation that changes no member's address. See §3.8.
 
 Unchanged from v1: per-node planes over shareable rails (approach C; the central-SaaS
 and pure-toolkit alternatives stay rejected — G2's "never one central Sign in as
-Netizen" still binds), per-node paymaster *policy*, node-local analytics on NSP-10,
-`@netizen-labs/accounts` as the runtime reader of `identity.authBridge`, address
+Netizen" still binds), per-node paymaster *policy*, node-local analytics on OSP-10,
+`@ortis-protocol/accounts` as the runtime reader of `identity.authBridge`, address
 continuity for existing Röbel citizens (thirdweb adapter until opt-in migration), and
 the agent-first sequencing rule.
 
@@ -56,7 +56,7 @@ the agent-first sequencing rule.
 | Smart account, same address on all chains | One admin EOA per user + deterministic factory on every enabled chain (§3.3) | **Yes** |
 | Gasless everywhere | Per-chain bundler + paymaster rails, per-node gas budgets (§3.4) | **Yes** |
 | Connect UI (ConnectButton/ConnectEmbed) | Bottom sheet (mobile) + wallet modal (desktop), node-branded, German-first (§3.6) | **Yes** |
-| SDK + RPC + React bindings | `@netizen-labs/accounts` (viem-first) + react / react-native | **Yes** |
+| SDK + RPC + React bindings | `@ortis-protocol/accounts` (viem-first) + react / react-native | **Yes** |
 | Server wallets ("Engine") | Agent/org accounts in the same signer service + Zodiac budgets | **Yes** (= agent path) |
 | Data / analytics ("Insight") | Multichain onchain module in `packages/indexer` + operator dashboard (§3.5) | **Yes** |
 | Auth backend (SIWE/JWT verify) | Already sovereign — consolidate into one `verifyNodeSignature()` | **Consolidate** |
@@ -89,7 +89,7 @@ the agent-first sequencing rule.
 The per-node OIDC keystone (Röbel ID pattern, live) remains the root. Additions:
 
 - **Phone number (SMS OTP)** as a first-class auth method (`authMethods: [... , "phone"]`
-  in NSP-1). Needs an SMS provider credential per node (EU provider, e.g. seven.io;
+  in OSP-1). Needs an SMS provider credential per node (EU provider, e.g. seven.io;
   secret by reference in the manifest). SIM-swap risk is accepted for civic-tier
   accounts and mitigated by step-up (email or social re-auth) for sensitive actions
   (key export, signer rotation).
@@ -227,7 +227,7 @@ point `bundlerRpc`/`paymaster` at its own deployment instead and lose nothing.
 
 ### 3.5 Data plane — multichain analytics without a tracker
 
-Unchanged in shape from v1, widened per chain: `packages/indexer` (NSP-10) gains an
+Unchanged in shape from v1, widened per chain: `packages/indexer` (OSP-10) gains an
 onchain ingestion module reading the node's declared contracts **and account cohort on
 every enabled chain** into node-local Postgres. Operator dashboard: active accounts
 (D/W/M), new accounts by auth method, retention cohorts, transaction/currency volume,
@@ -236,7 +236,7 @@ node-local; the community is the data controller; no client-side trackers; displ
 names never raw addresses; wallet addresses treated as personal data (DPIA precedent
 becomes the customer template). Cross-node aggregation does not exist in v1.
 
-### 3.6 SDK — `@netizen-labs/accounts` (+ react, react-native)
+### 3.6 SDK — `@ortis-protocol/accounts` (+ react, react-native)
 
 - **Core (viem-first):** `createNodeAccountClient(manifest)` reads
   `identity.authBridge` — `provider: "netizen" | "thirdweb"` selects the adapter;
@@ -257,9 +257,9 @@ becomes the customer template). Cross-node aggregation does not exist in v1.
 
 ### 3.7 Protocol
 
-Still no new NSP. **NSP-1** `identity.authBridge` grows: `chains[]`, `signer`
+Still no new OSP. **OSP-1** `identity.authBridge` grows: `chains[]`, `signer`
 (service ref + vault ref), `sponsorship` (voucher policy + per-chain budgets), `phone`
-auth method. **NSP-10** grows the `onchain` ingestion + analytics retention block.
+auth method. **OSP-10** grows the `onchain` ingestion + analytics retention block.
 Everything renders via `netizen render`, reports via `netizen doctor` (the "provider is
 thirdweb" warning becomes clearable for real), and Atlas `/conformance` gains the check.
 
@@ -267,7 +267,7 @@ thirdweb" warning becomes clearable for real), and Atlas `/conformance` gains th
 
 **Netizen Account is a full service and product of Netizen Labs, sold in two modes over
 one codebase.** The modes are not two products and not two code paths: the same
-`@netizen-labs/signer`, the same `@netizen-labs/accounts` SDK, the same manifest block,
+`@ortis-protocol/signer`, the same `@ortis-protocol/accounts` SDK, the same manifest block,
 the same `netizen render` output. What differs is **who runs the box and who holds the
 master key** — and the manifest records which, so `doctor` can state it honestly.
 
@@ -308,7 +308,7 @@ by definition, which makes the dogfood path also the lower-risk path.
 | # | Milestone | Gate / proof |
 |---|---|---|
 | M0 | ✅ **DONE 2026-07-31.** Onchain truth (factory `0x85e2…DF00`, EntryPoint **v0.6**, impl `0xf221…a346`) **+ the account-implementation bake-off** | Both written up: research addendum + [bake-off report](../../future-research/2026-07-31_ACCOUNT_IMPL_BAKEOFF.md); §3.3 now names a decision |
-| M1 | ✅ **DONE 2026-07-31.** Phone auth in all five `inAppWallet` configs · the two live verifier bugs fixed · **and the new stack's first half shipped instead of an SDK skeleton**: `@netizen-labs/signer` (vault, policy, audit, OIDC API) + `@netizen-labs/accounts` (SDK core, Nostr identity) + NSP-1 signer block + installer rendering | Suites green; installer renders the signer; `useAccount()` adoption deferred to the app-migration tranche |
+| M1 | ✅ **DONE 2026-07-31.** Phone auth in all five `inAppWallet` configs · the two live verifier bugs fixed · **and the new stack's first half shipped instead of an SDK skeleton**: `@ortis-protocol/signer` (vault, policy, audit, OIDC API) + `@ortis-protocol/accounts` (SDK core, Nostr identity) + OSP-1 signer block + installer rendering | Suites green; installer renders the signer; `useAccount()` adoption deferred to the app-migration tranche |
 | M2 | **Rails:** ✅ policy half done (typed error codes · EIP-712 sponsorship vouchers · fail-closed per-chain budgets behind `/v1/sponsor` · Alto rendered per declared chain). **Remaining: the verifying paymaster contract** that consumes the voucher, plus voucher settlement/nonce consumption | Gasless citizen tx end-to-end on own rails; non-member refused; cap fails closed under load |
 | M3 | **Signer plane + agent accounts:** ✅ signer plane shipped in M1; remaining is the **Kernel v3 smart-account wrapper** (§3.3) + minting **agent** accounts first — zero thirdweb in the agent path | An agent authenticates via `client_credentials`, transacts gaslessly within a Zodiac budget, every action audited |
 | M4 | **Human embedded accounts:** keystone phone/email/social → node signer → smart account, for **new** signups on Röbel + customer nodes; bottom sheet + wallet modal ship with it | A new citizen onboards by phone number, transacts gaslessly, exports their key; existing citizens untouched |

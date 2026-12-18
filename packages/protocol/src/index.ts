@@ -49,9 +49,9 @@ export {
 
 export {
   ACTION_NAMES, ACTOR_ROLES, LIFECYCLE_STAGES, LINE_ROLES, PUBLISHED_LINE_STATUSES, TASK_STATUSES, VORHABEN_KINDS,
-  contractAddress, kasseNoticeAddress, kasseNoticeD, nsp12StageFor, nsp12TransitionsBetween, payoutLineAddress, pollAddress,
+  contractAddress, kasseNoticeAddress, kasseNoticeD, osp12StageFor, osp12TransitionsBetween, payoutLineAddress, pollAddress,
   PERSON_ACTION_ROLES, hashMessage, isTrustedAction, payloadHash, replayVorhaben, verifyPayoutTx, verifyTallyConfirmation,
   safeParseAction, safeParseContract, safeParsePayoutLine, safeParseTask, taskAddress, validateActionChain,
   type ActionName, type ActorRole, type KasseNotice, type LifecycleStage, type ParsedAction, type ReplayState, type TaskStatus, type VerifyClient,
 } from "./vorhaben.js";
-export { NSP15_ACCOUNT_TAG, NSP15_KINDS, NSP15_ORG_LEDGER_SOURCE, NSP15_UNFOLLOWED_D } from "./social.js";
+export { OSP15_ACCOUNT_TAG, OSP15_KINDS, OSP15_ORG_LEDGER_SOURCE, OSP15_UNFOLLOWED_D } from "./social.js";

@@ -1,4 +1,4 @@
-import { bindingStatement, isNostrPubkey, verifyBindingEvent } from "@netizen-labs/nostr";
+import { bindingStatement, isNostrPubkey, verifyBindingEvent } from "@ortis-protocol/nostr";
 import type { ChainVerifier, RegistryRow, VerificationOutcome } from "./types.js";
 
 const BINDING_FAILURE_REASONS = {

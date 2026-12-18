@@ -1,4 +1,4 @@
-import { leafHash, recoverClaimSigner, signClaim, type Leaf } from '@netizen-labs/credential-registry';
+import { leafHash, recoverClaimSigner, signClaim, type Leaf } from '@ortis-protocol/credential-registry';
 import { privateKeyToAccount } from 'viem/accounts';
 import type { Address, Hex } from 'viem';
 import type { Presentation } from '../types';

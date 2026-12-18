@@ -10,7 +10,7 @@
 // BatchAdded arrives.
 // Relative imports only: loaded by `npx tsx --test`.
 import { randomBytes, randomUUID } from "node:crypto";
-import { encodeSteps, type RegisterStep } from "@netizen-labs/credential-registry";
+import { encodeSteps, type RegisterStep } from "@ortis-protocol/credential-registry";
 import type { Address, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Fail, Result } from "./actions";

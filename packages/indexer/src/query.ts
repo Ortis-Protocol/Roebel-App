@@ -1,4 +1,4 @@
-import type { NostrEvent } from "@netizen-labs/nostr";
+import type { NostrEvent } from "@ortis-protocol/nostr";
 
 /**
  * Building the cross-node query.

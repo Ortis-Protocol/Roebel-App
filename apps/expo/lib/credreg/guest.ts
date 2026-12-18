@@ -14,7 +14,7 @@
  * Never logs: errors can carry addresses or call data.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { RESERVED_TYPE_IDS, selfClaimCall } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS, selfClaimCall } from '@ortis-protocol/credential-registry';
 import type { Account } from 'thirdweb/wallets';
 import type { Address, Hex } from 'viem';
 import { sendOrgCalls, sendOrgCallsKeepingHash } from '@/lib/org-safe/send';

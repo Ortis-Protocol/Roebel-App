@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { RESERVED_TYPE_IDS } from "@netizen-labs/credential-registry";
+import { RESERVED_TYPE_IDS } from "@ortis-protocol/credential-registry";
 import type { Hex } from "viem";
 import { InMemoryCredentialStore, type TypeRow } from "../src/lib/credentials/store";
 import { metadataFor, metadataUrl, RESERVED_METADATA, typeDirectory, typeMetadataJson, reservedMetadataFor } from "../src/lib/credentials/metadata";

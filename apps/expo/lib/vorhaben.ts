@@ -80,7 +80,7 @@ export function fetchTallyView(proposalUuid: string, wallet: string): Promise<Ap
 
 /**
  * The Wahlhelfer co-sign: one wallet signature over `message`. With a registered Nostr key it travels inside a
- * person-signed event (NSP-13 Stage 2, needs `proposalKey`); otherwise as the legacy request.
+ * person-signed event (OSP-13 Stage 2, needs `proposalKey`); otherwise as the legacy request.
  */
 export async function submitTally(
   account: SigningAccount, proposalUuid: string, message: string, proposalKey?: string,
@@ -262,7 +262,7 @@ export async function displayNames(wallets: string[]): Promise<Map<string, strin
 
 /**
  * One task action. With `ctx` and a registered Nostr key on this device, the action is a kind-2101 event signed
- * with the person's own key (NSP-13 Stage 2, no wallet prompt); otherwise the legacy wallet-signed request.
+ * with the person's own key (OSP-13 Stage 2, no wallet prompt); otherwise the legacy wallet-signed request.
  */
 /** `feeRecorded`/`feeOpen`: payout_record_manual on a task reward line (was the platform fee in the same tx?). */
 /** `paidAsset`/`paidAmount`: what the Gemeinschaftskasse really sent (payout_record_*); `proofStored`: card receipt saved. */

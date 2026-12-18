@@ -1,6 +1,6 @@
 import type { RelationsSnapshot } from '../relations-state';
 
-// NSP-15 (packages/protocol/src/social.ts). Pure: no keys, no network.
+// OSP-15 (packages/protocol/src/social.ts). Pure: no keys, no network.
 const ACCOUNT_TAG = 'netizen_account';
 
 export type SocialListPlan = { contacts: string[]; muteItems: string[][]; unfollowedItems: string[][] };

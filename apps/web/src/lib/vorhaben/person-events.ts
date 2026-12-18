@@ -1,4 +1,4 @@
-// NSP-13 Stage 2: a person-signed kind-2101 Nostr event IS the API request for a Vorhaben action.
+// OSP-13 Stage 2: a person-signed kind-2101 Nostr event IS the API request for a Vorhaben action.
 // Spec: docs/superpowers/specs/2026-10-02-nostr-sovereignty-roadmap-design.md (Stage 2).
 //
 // The event replaces the roebel-vorhaben-v1 wallet signature: its pubkey resolves to a wallet through the
@@ -10,11 +10,11 @@
 // Seq race: the seq is checked against next_outbox_seq BEFORE the action; the DB trigger assigns the real seq
 // when the outbox row is inserted. If another action on the same object slipped in between, the row's seq
 // differs and the row stays town-signed (personSigned: false). The action itself is never failed for that.
-import { verifyEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { verifyEvent, type NostrEvent } from "@ortis-protocol/nostr";
 import {
   PERSON_ACTION_ROLES, headAddress, isTrustedAction, payloadHash, pollAddress, safeParseAction, taskAddress,
   type ParsedAction,
-} from "@netizen-labs/protocol";
+} from "@ortis-protocol/protocol";
 import type { VorhabenAction } from "../signed-request/message";
 
 type Fail = { ok: false; status: number; code: string; message: string; next?: number };
@@ -25,7 +25,7 @@ export type OutboxObjectType = "task" | "tally";
 
 export interface PersonTaskInfo {
   proposalUuid: string;
-  /** proposals.proposal_id — the key the NSP-12 head is published under. */
+  /** proposals.proposal_id — the key the OSP-12 head is published under. */
   proposalKey: string;
   proposer: string;
   status: string;
@@ -71,7 +71,7 @@ export interface PersonEventDeps {
   log: (message: string) => void;
 }
 
-/** API action → the NSP-13 action it produces. Applications (task_apply/task_withdraw) are private (Stage 3). */
+/** API action → the OSP-13 action it produces. Applications (task_apply/task_withdraw) are private (Stage 3). */
 export const PERSON_SIGNED_ACTIONS: Readonly<Partial<Record<VorhabenAction, string>>> = {
   task_create: "task_created", task_assign: "task_assigned", task_start: "task_started", task_proof: "proof_added",
   task_submit: "task_submitted", task_approve: "task_approved", task_request_changes: "changes_requested",

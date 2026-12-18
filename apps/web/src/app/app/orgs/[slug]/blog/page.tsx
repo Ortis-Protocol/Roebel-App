@@ -9,7 +9,7 @@ import {
   type OrgSubType,
 } from "@/types/account";
 import { hasSupabase, recordClient } from "@/lib/record";
-import { getOrgBySlug, listArticles, RecordUnavailableError } from "@netizen-labs/record-client";
+import { getOrgBySlug, listArticles, RecordUnavailableError } from "@ortis-protocol/record-client";
 
 export const dynamic = "force-dynamic";
 

@@ -4,7 +4,7 @@
  *
  * Same discipline as `datasets.ts` and `civic.ts`: pure readers over
  * `RecordClient` + the tag helpers, no runtime dependency on
- * `@netizen-labs/nostr` (dependency-free per package discipline — the label
+ * `@ortis-protocol/nostr` (dependency-free per package discipline — the label
  * rules below are re-derived locally rather than imported, since
  * `isAgentEvent`/`AGENT_TAG` live in a package this one must not depend on
  * at runtime).
@@ -19,7 +19,7 @@ const KIND_NOTE = 1;
 const KIND_REACTION = 7;
 /** Profile metadata. */
 const KIND_PROFILE = 0;
-/** Tag marking an event as machine-authored — mirrors @netizen-labs/nostr's AGENT_TAG (not imported: runtime dependency-free). */
+/** Tag marking an event as machine-authored — mirrors @ortis-protocol/nostr's AGENT_TAG (not imported: runtime dependency-free). */
 const AGENT_TAG = "netizen_agent";
 
 export interface RecordPost {

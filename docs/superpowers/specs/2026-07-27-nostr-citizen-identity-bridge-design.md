@@ -56,7 +56,7 @@ the world reads that post, signed by them, off Röbel's own relay.
 | App surface | **expo only** | Publishing happens in the mobile app; the package is isomorphic so web is cheap later |
 | Consent | **Opt-in per Citizen** | Publishing to a public append-only log is irreversible in practice |
 
-## 3. `@netizen-labs/nostr` — the shared package
+## 3. `@ortis-protocol/nostr` — the shared package
 
 Isomorphic, no app coupling, dependencies limited to `@noble/curves`, `@noble/hashes`,
 `@scure/base`. No `nostr-tools`: NIP-01 is JSON over WebSocket, and a small explicit client
@@ -112,10 +112,10 @@ binding before writing. Verifying the Ethereum half there — not only in the sy
 stops a griefing upsert: otherwise anyone could overwrite a Citizen's row with a binding made
 by their own Nostr key naming the victim's wallet, and knock the victim off the allow-list.
 
-### 4.2 `@netizen-labs/relay-sync` — runs on the node
+### 4.2 `@ortis-protocol/relay-sync` — runs on the node
 
-Published like the existing `@netizen-labs/*` packages and run on the box as a compose
-service (`npx -y @netizen-labs/relay-sync`, loop interval configurable, default 5 min).
+Published like the existing `@ortis-protocol/*` packages and run on the box as a compose
+service (`npx -y @ortis-protocol/relay-sync`, loop interval configurable, default 5 min).
 Each pass:
 
 1. Fetch the registry with a **scoped service key** (never the anon key).
@@ -177,7 +177,7 @@ The drift identified at the top of this spec (`renderStrfryConf` emitting an emp
 `strfry.conf` at the plugin. No further CLI change is needed here.
 
 One consequence to track: the installer standardizes on **`members.txt`**, while the currently
-live Röbel box predates that and reads `citizens.txt`. `@netizen-labs/relay-sync` therefore
+live Röbel box predates that and reads `citizens.txt`. `@ortis-protocol/relay-sync` therefore
 defaults to `/etc/strfry/members.txt` and takes an `ALLOWLIST_PATH` override for the live box
 until it is re-applied from a fresh bundle.
 

@@ -3,7 +3,7 @@
  * (apps/web/src/lib/credentials/{holder,presentations,actions,people,batch}.ts). Keep in sync:
  * the server is the source of truth.
  */
-import type { RegisterStep } from '@netizen-labs/credential-registry';
+import type { RegisterStep } from '@ortis-protocol/credential-registry';
 import type { Address, Hex } from 'viem';
 
 export type CredentialKind = 'role' | 'membership' | 'badge';

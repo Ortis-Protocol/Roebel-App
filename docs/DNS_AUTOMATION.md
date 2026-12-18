@@ -44,7 +44,7 @@ declared desired state through an API.
 
 ## 3. Design: DNS as a manifest concern
 
-### 3.1 Manifest addition (NSP-7)
+### 3.1 Manifest addition (OSP-7)
 
 ```jsonc
 "dns": {

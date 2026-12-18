@@ -8,7 +8,7 @@
 
 ## Session brief (read this first — you are a parallel session)
 
-- **You are the B-track.** Other sessions work the same repos concurrently (line A W-track, NSP-12,
+- **You are the B-track.** Other sessions work the same repos concurrently (line A W-track, OSP-12,
   accounts). Before building anything: `git pull`, `git log --oneline -15`, and check
   `ls packages/` in BOTH repos for prior work. Commit with EXPLICIT PATHSPECS only — never
   `git add .` — and push after each task (user's global git rule).
@@ -27,7 +27,7 @@
     latest deploy came from; record the answer in your first report. Do not let the copies drift
     silently — if you must touch both, say so.
   - Röbel app + docs corpus: `/Users/maxbrych/Documents/privat/side_projects/DAO_test` (this plan,
-    state docs, `@netizen-labs/nostr` identity derivation, the manifest instance
+    state docs, `@ortis-protocol/nostr` identity derivation, the manifest instance
     `packages/protocol/examples/roebel.netizen.json` — same drift caveat).
 - **The node (Röbel Genesis Node #1):** `root@178.105.19.80` (Hetzner CPX42, Ubuntu 26.04). SSH key
   `~/.ssh/id_ed25519` is passphrase-protected — `ssh-add` first (shared macOS launchd agent).
@@ -43,7 +43,7 @@
   Postgres + Redis + MinIO — run them as DEDICATED containers (do not share the node's existing
   Postgres; isolation beats consolidation at v0.5.x, and upstream supports exactly this shape).
 - **Identity facts you need (already built, do not re-derive):**
-  - Agents: `deriveAgentIdentity(nodeSecret, nodeId, name)` in `@netizen-labs/nostr` — node-held
+  - Agents: `deriveAgentIdentity(nodeSecret, nodeId, name)` in `@ortis-protocol/nostr` — node-held
     keys from `NODE_AGENT_SECRET` (on the box). Every agent event carries NIP-24 `bot: true` +
     `netizen_agent` tagging on the PUBLIC relay; inside Buzz, agents are first-class members by
     design, but keep the same keys so one agent = one npub everywhere.
@@ -59,7 +59,7 @@
   suite (pure-function tests — the established pattern).
 - Pin container images/tags by digest or version tag — never `latest` (node convention).
 - No shell `timeout` wrapper on macOS (binary doesn't exist — use the Bash tool's timeout).
-- Secrets by reference in the manifest (`$BUZZ_*`) — an inline secret fails NSP-0 validation.
+- Secrets by reference in the manifest (`$BUZZ_*`) — an inline secret fails OSP-0 validation.
 - German-first only for Röbel-app-facing UI (none expected in B0/B1).
 
 ---
@@ -87,13 +87,13 @@ downstream keys off this report.
 **Exit:** the notes file answers every question the later tasks reference, with file paths into
 the upstream repo.
 
-### Task B0.2 — `services.buzz` in the manifest (NSP-7 surface)
+### Task B0.2 — `services.buzz` in the manifest (OSP-7 surface)
 
 - [ ] Add an optional `buzz` object to the `Services` zod schema in
   `packages/protocol/src/manifest.ts` (installer repo): `{ hostname (e.g. buzz.roebel.app),
   imageTag/digests per component, dataDir?, communityName? }` + secrets by reference
   (`$BUZZ_POSTGRES_PASSWORD`, `$BUZZ_MINIO_SECRET`, whatever B0.1 found). Follow the file's
-  jsdoc-as-spec convention; note it as NSP-7 surface.
+  jsdoc-as-spec convention; note it as OSP-7 surface.
 - [ ] Extend the renderer per the established 5-step recipe (precedent: the Nextcloud block,
   `renderNextcloudSetup`): `renderComposeYml()` gains the Buzz services + volumes;
   `renderCaddyfile()` gains the hostname → app-container route; `plan()` gains a step in the right

@@ -1,5 +1,5 @@
 /**
- * NSP-14 R1 — deploy OrgRegistry into the ONCHAIN TEST ENVIRONMENT and drive the
+ * OSP-14 R1 — deploy OrgRegistry into the ONCHAIN TEST ENVIRONMENT and drive the
  * full org lifecycle with real Safe 1.4.1 accounts on Gnosis mainnet.
  *
  *   1. Deploy OrgRegistry (owner = burner, attester set = the TEST AttesterNFTv2).
@@ -44,7 +44,7 @@ const FACTORY_ABI = [
   "event ProxyCreation(address indexed proxy, address singleton)",
 ];
 
-// NSP-14 canonical ids for two fixed test uuids (orgIdFromUuid in @netizen-labs/protocol).
+// OSP-14 canonical ids for two fixed test uuids (orgIdFromUuid in @ortis-protocol/protocol).
 const ORG_ID_PREFIX = "netizen:org:v1:";
 const TEST_ORGS = {
   A: { uuid: "00000000-0000-4000-8000-0000000000a1", saltNonce: 14001n },

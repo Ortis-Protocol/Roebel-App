@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { createGatewayServer, type GatewayDeps } from "../src/server.js";
 import { configFromEnv } from "../src/config.js";
-import type { PaymentPayload } from "@netizen-labs/facilitator";
+import type { PaymentPayload } from "@ortis-protocol/facilitator";
 
 const cfg = configFromEnv({
   NODE_ID: "roebel", PUBLIC_BASE: "https://index.roebel.app", DATABASE_URL: "x",

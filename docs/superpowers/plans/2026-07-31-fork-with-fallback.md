@@ -4,7 +4,7 @@
 
 **Goal:** A fork of `apps/web` with no Supabase credentials renders the whole public record from the node index (`https://index.roebel.app`), because every public dataset is on Nostr and every public read path falls back to a record client.
 
-**Architecture:** Three layers, built in order: (1) the indexer gains `e`/`p`/`d` tag filters so threads and single records are queryable; (2) five new publisher mappers complete the record (news, businesses, notices, menus, proposals — civic kinds 32100–32102); (3) a new dependency-free `@netizen-labs/record-client` package reads the index and returns app-shaped rows, and each web read function branches on `hasSupabase`.
+**Architecture:** Three layers, built in order: (1) the indexer gains `e`/`p`/`d` tag filters so threads and single records are queryable; (2) five new publisher mappers complete the record (news, businesses, notices, menus, proposals — civic kinds 32100–32102); (3) a new dependency-free `@ortis-protocol/record-client` package reads the index and returns app-shaped rows, and each web read function branches on `hasSupabase`.
 
 **Tech Stack:** TypeScript, node:test via `tsx --test` (packages), Next.js 15 (apps/web), PostgREST select strings (publisher input), NIP-01/23/52/15/99 event shapes.
 
@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- **pnpm only**, never npm/yarn. Package tests run with `pnpm --filter @netizen-labs/<pkg> test` (`tsx --test test/*.test.ts`).
+- **pnpm only**, never npm/yarn. Package tests run with `pnpm --filter @ortis-protocol/<pkg> test` (`tsx --test test/*.test.ts`).
 - **Pathspec-only commits** (`git add <file> <file>`), never `git add .` — parallel sessions are active on this repo. Push after every commit.
 - **Civic kinds:** proposal = `32100`, menu = `32101`, notice = `32102`. Before Task 2, spend 5 minutes verifying none is claimed in the current NIP registry (https://github.com/nostr-protocol/nips, search "32100" etc.); if claimed, shift the whole block and update the spec.
 - **Do NOT bump `MAPPER_VERSION`** — it exists for changes to *existing* mapper output; new mappers don't retro-change old events.
@@ -59,7 +59,7 @@ test("p filter matches ['p', pubkey] pairs and lowercases", () => {
 });
 ```
 
-- [ ] **Step 2: Run to verify failure** — `pnpm --filter @netizen-labs/indexer test` → FAIL (properties not in `EventQuery`).
+- [ ] **Step 2: Run to verify failure** — `pnpm --filter @ortis-protocol/indexer test` → FAIL (properties not in `EventQuery`).
 
 - [ ] **Step 3: Implement in `query.ts`.** Add to `EventQuery`:
 
@@ -84,7 +84,7 @@ In `buildEventQuery`, after the `authors` clause:
 
 Note: `d_tag` is only set for replaceable kinds — exactly the records the `d` filter is for. Bound parameters throughout; no interpolation.
 
-- [ ] **Step 4: Run tests** — `pnpm --filter @netizen-labs/indexer test` → PASS.
+- [ ] **Step 4: Run tests** — `pnpm --filter @ortis-protocol/indexer test` → PASS.
 
 - [ ] **Step 5: Wire HTTP params in `api.ts` parseQuery**, following the existing `authors` parsing style:
 
@@ -109,7 +109,7 @@ CREATE INDEX IF NOT EXISTS idx_nostr_events_tags
   ON nostr_events USING GIN (tags jsonb_path_ops);
 ```
 
-- [ ] **Step 7: Typecheck + full test** — `pnpm --filter @netizen-labs/indexer typecheck && pnpm --filter @netizen-labs/indexer test` → green.
+- [ ] **Step 7: Typecheck + full test** — `pnpm --filter @ortis-protocol/indexer typecheck && pnpm --filter @ortis-protocol/indexer test` → green.
 
 - [ ] **Step 8: Commit**
 
@@ -178,7 +178,7 @@ test("newsToSpec: planted PII cannot appear in the serialized event", () => {
 });
 ```
 
-- [ ] **Step 3: Run to verify failure** — `pnpm --filter @netizen-labs/publisher test` → FAIL (`newsToSpec` not exported).
+- [ ] **Step 3: Run to verify failure** — `pnpm --filter @ortis-protocol/publisher test` → FAIL (`newsToSpec` not exported).
 
 - [ ] **Step 4: Implement `newsToSpec`** in `mappers.ts`, directly under `articleToSpec`:
 
@@ -256,7 +256,7 @@ In `packages/protocol/src/manifest.ts:201` extend the enum to
 
 - [ ] **Step 7: Docs.** In `docs/PUBLIC_DATA_ON_NOSTR.md` §1 "Published" table add: `| **town news** — NIP-23 30023, d=news:<uuid>, town-signed, slug tag for routing | |`.
 
-- [ ] **Step 8: Typecheck + tests both packages** — `pnpm --filter @netizen-labs/publisher test && pnpm --filter @netizen-labs/publisher typecheck && pnpm --filter @netizen-labs/protocol test` → green.
+- [ ] **Step 8: Typecheck + tests both packages** — `pnpm --filter @ortis-protocol/publisher test && pnpm --filter @ortis-protocol/publisher typecheck && pnpm --filter @ortis-protocol/protocol test` → green.
 
 - [ ] **Step 9: Commit**
 
@@ -315,7 +315,7 @@ test("businessToSpec: planted contact PII never serializes", () => {
 });
 ```
 
-- [ ] **Step 3: Verify failure** — `pnpm --filter @netizen-labs/publisher test` → FAIL.
+- [ ] **Step 3: Verify failure** — `pnpm --filter @ortis-protocol/publisher test` → FAIL.
 
 - [ ] **Step 4: Implement:**
 
@@ -852,7 +852,7 @@ git push
 
 ---
 
-### Task 7: `@netizen-labs/record-client` — package + HTTP core
+### Task 7: `@ortis-protocol/record-client` — package + HTTP core
 
 **Files:**
 - Create: `packages/record-client/package.json`, `packages/record-client/tsconfig.json`, `packages/record-client/src/index.ts`, `packages/record-client/src/client.ts`, `packages/record-client/src/tags.ts`
@@ -884,7 +884,7 @@ export function dTag(ev: RecordEvent): string | null;
 export function dSuffix(ev: RecordEvent, prefix: string): string | null; // "event:123" → "123"
 ```
 
-- [ ] **Step 1: Scaffold.** `package.json` — copy the shape of `packages/nostr/package.json`: name `@netizen-labs/record-client`, `"type": "module"`, `"main": "src/index.ts"`, `"exports": {".": "./src/index.ts"}`, scripts `test: "tsx --test test/*.test.ts"`, `typecheck: "tsc --noEmit"`, devDeps `@types/node`, `tsx`, `typescript`, and devDep `"@netizen-labs/publisher": "workspace:*"` (parity fixtures only — NEVER a runtime dep; the package stays dependency-free). `tsconfig.json`: copy from `packages/nostr`. **Imports between src files use extensionless relative paths** (Metro rule — this package will serve Expo later).
+- [ ] **Step 1: Scaffold.** `package.json` — copy the shape of `packages/nostr/package.json`: name `@ortis-protocol/record-client`, `"type": "module"`, `"main": "src/index.ts"`, `"exports": {".": "./src/index.ts"}`, scripts `test: "tsx --test test/*.test.ts"`, `typecheck: "tsc --noEmit"`, devDeps `@types/node`, `tsx`, `typescript`, and devDep `"@ortis-protocol/publisher": "workspace:*"` (parity fixtures only — NEVER a runtime dep; the package stays dependency-free). `tsconfig.json`: copy from `packages/nostr`. **Imports between src files use extensionless relative paths** (Metro rule — this package will serve Expo later).
 
 - [ ] **Step 2: Failing tests** (fetch injected, no network):
 
@@ -1020,10 +1020,10 @@ Mapping rules (all from `CONSUMING_THE_RECORD.md`): events = kind 31923 where ta
 ```typescript
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { eventToSpec, movieToSpec, newsToSpec, orgToSpec } from "@netizen-labs/publisher";
+import { eventToSpec, movieToSpec, newsToSpec, orgToSpec } from "@ortis-protocol/publisher";
 import { RecordClient } from "../src/index";
 import { listEvents, listMovies, listNews, listOrgs, unixToBerlin } from "../src/datasets";
-import type { PublishSpec } from "@netizen-labs/publisher";
+import type { PublishSpec } from "@ortis-protocol/publisher";
 
 /** A PublishSpec becomes the IndexedEvent the index would serve (crypto stubbed — parity is about content+tags). */
 function asRecordEvent(spec: PublishSpec, pubkey = "f".repeat(64)) {
@@ -1246,7 +1246,7 @@ export const supabase: SupabaseClient = hasSupabase
 - [ ] **Step 2: Create `lib/record.ts`:**
 
 ```typescript
-import { RecordClient } from "@netizen-labs/record-client";
+import { RecordClient } from "@ortis-protocol/record-client";
 export { hasSupabase } from "@/lib/supabase";
 
 /** The node's public index — the read path of record mode. Default is Röbel's
@@ -1256,7 +1256,7 @@ export const recordClient = new RecordClient(
 );
 ```
 
-- [ ] **Step 3: Wire the workspace package.** `apps/web/package.json` dependencies: `"@netizen-labs/record-client": "workspace:*"`; `next.config.mjs:27`: `transpilePackages: ["@netizen-labs/miniapp-sdk", "@netizen-labs/workspace", "@netizen-labs/record-client"]`. Run `pnpm install`.
+- [ ] **Step 3: Wire the workspace package.** `apps/web/package.json` dependencies: `"@ortis-protocol/record-client": "workspace:*"`; `next.config.mjs:27`: `transpilePackages: ["@netizen-labs/miniapp-sdk", "@ortis-protocol/workspace", "@ortis-protocol/record-client"]`. Run `pnpm install`.
 
 - [ ] **Step 4: Verify no regression WITH env** — `NODE_OPTIONS=--max-old-space-size=8192 pnpm --filter web exec tsc --noEmit` (expect only the pre-existing error baseline; none new) and `pnpm --filter web build` with the normal `.env.local` → green. (The keyless build is verified in Task 14, after the seams exist — before that, prerendered pages would hit the Proxy.)
 
@@ -1286,7 +1286,7 @@ The pattern, identical at every site — branch FIRST, existing code untouched b
 
 ```typescript
 import { hasSupabase, recordClient } from "@/lib/record";
-import { listEvents } from "@netizen-labs/record-client";
+import { listEvents } from "@ortis-protocol/record-client";
 
 // inside the loader:
 if (!hasSupabase) {

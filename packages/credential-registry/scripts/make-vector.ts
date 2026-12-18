@@ -2,7 +2,7 @@ import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import type { Address, Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
 import { claimDigest, signClaim } from "../src/claim";
 import { credentialTypeId, localIdFromUuid } from "../src/ids";
 import { leafHash, leafToTuple, type Leaf } from "../src/leaf";

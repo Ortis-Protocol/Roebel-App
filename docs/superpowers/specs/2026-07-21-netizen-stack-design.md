@@ -41,7 +41,7 @@ and it is exactly the Decidim adoption path the decade plan already commits to.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  NETIZEN PROTOCOL      thin, versioned specs (NSP-0 … NSP-6)    │
+│  NETIZEN PROTOCOL      thin, versioned specs (OSP-0 … OSP-6)    │
 │                        manifest · contract interfaces · node    │
 │                        API · mini-app contract · agent charter  │
 ├─────────────────────────────────────────────────────────────────┤
@@ -49,7 +49,7 @@ and it is exactly the Decidim adoption path the decade plan already commits to.
 │                        (the packaged Supabase layer + chain     │
 │                        indexer + coordinator + AI gateway)      │
 ├─────────────────────────────────────────────────────────────────┤
-│  NETIZEN SDK + APPS    @netizen-labs/* client packages,         │
+│  NETIZEN SDK + APPS    @ortis-protocol/* client packages,         │
 │                        white-label Expo/web apps, mini-app      │
 │                        platform, reference contracts            │
 └─────────────────────────────────────────────────────────────────┘
@@ -124,7 +124,7 @@ functions + two Fly workers" becomes a versioned, deployable distribution:
 
 1. **Postgres + API + Realtime + Storage** — v0 engine is the open-source Supabase stack
    (managed cloud *or* self-hosted; both are instances of the same migrations). The **Node API
-   spec (NSP-4) is the contract; Supabase is an implementation detail** behind it, swappable later.
+   spec (OSP-4) is the contract; Supabase is an implementation detail** behind it, swappable later.
 2. **Auth = SIWE** (wallet-native, EIP-1271-aware for smart accounts) issuing node JWTs — replaces
    both Supabase Auth coupling and the `x-wallet-address` MVP auth flagged as tech debt.
 3. **Chain indexer** — watches the community's four contracts + Circles group; feeds
@@ -151,17 +151,17 @@ community manifest → hand back a running community with white-label apps point
 ## 5. The Netizen Protocol — spec set v1
 
 Numbered, versioned, markdown-first, in a public repo. Written by *describing what already runs*,
-not by inventing. (Naming note: "NSP" = Netizen Stack Proposal; NIP/NEP are taken by Nostr/NEAR.)
+not by inventing. (Naming note: "OSP" = Ortis Specification Proposal; NIP/NEP are taken by Nostr/NEAR.)
 
 | Spec | Name | Content | Source today |
 |---|---|---|---|
-| NSP-0 | **Community Manifest** | one signed JSON doc = the community: id, `chainId`, four contract addresses, node endpoints, admission/governance/treasury policies, branding, module flags. The unit of forkability — the DNS record of a community. Later anchored in an on-chain **CommunityRegistry** on Gnosis (discovery, federation root). | `packages/blockchain/src/index.ts` + `deployments/*.json` + scattered env |
-| NSP-1 | Membership interface | `INetizenMembership` + admission-policy registry; attester semantics; revocation | CitizenNFTv2 / AttesterNFTv2 |
-| NSP-2 | Governance config | weighting · privacy · execution matrix; coordinator interface incl. threshold-key ceremony | MaciAttesterGovernor + Shamir runbook |
-| NSP-3 | Fiscal Constitution | splits, timelock, dividend epochs, **agent budget scopes** (Zodiac Roles policy format + audit events) | Gemeinschaftskasse + 50/30/20 design |
-| NSP-4 | Node API | SIWE auth handshake; REST + realtime surface the SDK/apps/mini-apps consume; versioning | today's implicit Supabase/API-route surface |
-| NSP-5 | Mini-app contract | postMessage bridge (`{netizen:1,…}`), manifest, ready/splash, rewards, CMS, notifications, subdomain serving | `packages/miniapp-sdk` + docs — de-facto spec, needs formalizing |
-| NSP-6 | Agent Charter | agent identity registration, scope grant, audit-trail requirements, kill switch, x402 payment bounds | scoped-agent-budget experiment (decade plan H1) |
+| OSP-0 | **Community Manifest** | one signed JSON doc = the community: id, `chainId`, four contract addresses, node endpoints, admission/governance/treasury policies, branding, module flags. The unit of forkability — the DNS record of a community. Later anchored in an on-chain **CommunityRegistry** on Gnosis (discovery, federation root). | `packages/blockchain/src/index.ts` + `deployments/*.json` + scattered env |
+| OSP-1 | Membership interface | `INetizenMembership` + admission-policy registry; attester semantics; revocation | CitizenNFTv2 / AttesterNFTv2 |
+| OSP-2 | Governance config | weighting · privacy · execution matrix; coordinator interface incl. threshold-key ceremony | MaciAttesterGovernor + Shamir runbook |
+| OSP-3 | Fiscal Constitution | splits, timelock, dividend epochs, **agent budget scopes** (Zodiac Roles policy format + audit events) | Gemeinschaftskasse + 50/30/20 design |
+| OSP-4 | Node API | SIWE auth handshake; REST + realtime surface the SDK/apps/mini-apps consume; versioning | today's implicit Supabase/API-route surface |
+| OSP-5 | Mini-app contract | postMessage bridge (`{netizen:1,…}`), manifest, ready/splash, rewards, CMS, notifications, subdomain serving | `packages/miniapp-sdk` + docs — de-facto spec, needs formalizing |
+| OSP-6 | Agent Charter | agent identity registration, scope grant, audit-trail requirements, kill switch, x402 payment bounds | scoped-agent-budget experiment (decade plan H1) |
 
 The protocol is *deliberately thin*. Everything else — UI, AI models, media, hosting — is
 implementation, competitive and swappable.
@@ -173,8 +173,8 @@ already public AGPL). Extraction inside `packages/`:
 
 ```
 packages/
-  protocol/        NSP specs + zod schemas + TS types (manifest parsing)   [new]
-  core/            @netizen-labs/core — SIWE client, node API client,
+  protocol/        OSP specs + zod schemas + TS types (manifest parsing)   [new]
+  core/            @ortis-protocol/core — SIWE client, node API client,
                    wallet/identity glue, points/rewards client             [extracted from apps/*/lib]
   contracts/       interfaces + reference implementations (generalized
                    from governor-contract) + deploy factory               [refactor of contracts/]
@@ -199,10 +199,10 @@ something Röbel needs anyway; the app is the forcing function and the proof.
 
 | Phase | What | Röbel value shipped (the forcing function) | Exit test |
 |---|---|---|---|
-| **0. Specs + inventory** (weeks) | Draft NSP-0/4/5 by describing what runs. Dump the live Supabase schema/policies/functions into versioned migrations under `packages/node`. | **The live DB schema finally lives in git** — today it has drifted from the repo and is a real single point of failure. | A fresh Supabase project stood up from migrations serves the app in staging. |
-| **1. Core extraction** | `@netizen-labs/core` (SIWE auth, typed node-API client generated from schema), apps consume packages. | kills `x-wallet-address` MVP auth; deduplicates web/expo lib code; first *typed* API client (chips at the ~431-error untyped-Supabase debt). | Both apps run entirely through `core`; no direct Supabase-client scatter. |
+| **0. Specs + inventory** (weeks) | Draft OSP-0/4/5 by describing what runs. Dump the live Supabase schema/policies/functions into versioned migrations under `packages/node`. | **The live DB schema finally lives in git** — today it has drifted from the repo and is a real single point of failure. | A fresh Supabase project stood up from migrations serves the app in staging. |
+| **1. Core extraction** | `@ortis-protocol/core` (SIWE auth, typed node-API client generated from schema), apps consume packages. | kills `x-wallet-address` MVP auth; deduplicates web/expo lib code; first *typed* API client (chips at the ~431-error untyped-Supabase debt). | Both apps run entirely through `core`; no direct Supabase-client scatter. |
 | **2. Deployment #2** | `netizen init` v0. Two instances: (a) a Röbel Verein as *tenant* (org mesh — decade plan H1), (b) one clean-room second *node* (e.g. a demo town / Sommercamp community). | Verein onboarding is a committed H1 goal anyway — the mesh test and the platform test are the same work. | Second node stood up from manifest + CLI only — config, not code. |
-| **3. Contracts generalized** | interfaces per NSP-1/2/3, deploy factory, CommunityRegistry on Gnosis; Fiscal Constitution modules (splitter, agent budgets). | 50/30/20 on-chain + first scoped-agent budget = decade-plan next-90-days items 2–3. | A new community deploys its full contract set in one guided flow. |
+| **3. Contracts generalized** | interfaces per OSP-1/2/3, deploy factory, CommunityRegistry on Gnosis; Fiscal Constitution modules (splitter, agent budgets). | 50/30/20 on-chain + first scoped-agent budget = decade-plan next-90-days items 2–3. | A new community deploys its full contract set in one guided flow. |
 | **4. Federation + Cloud** | cross-node identity (manifest lookup + SIWE), shared mini-app store, inter-community Circles settlement; **Netizen Cloud** managed hosting. | Röbel's mini-app store gains reach; hosting revenue funds maintenance. | Two nodes interoperate: a member of one is verifiable at the other; a mini-app ships once, runs on both. |
 
 Gating (imported from the decade plan's kill conditions): **if Röbel's own Vereine won't adopt in

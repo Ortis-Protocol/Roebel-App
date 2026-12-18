@@ -1,5 +1,5 @@
-import { deriveOrgIdentity } from "@netizen-labs/nostr";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
+import { deriveOrgIdentity } from "@ortis-protocol/nostr";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
 
 /**
  * Plan the move of existing organisations (Supabase `accounts` +

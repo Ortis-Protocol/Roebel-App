@@ -4,7 +4,7 @@
  * the record-client reference implementation.
  *
  * Same discipline as `datasets.ts`: pure readers over `RecordClient` + the
- * tag helpers, no runtime dependency on `@netizen-labs/publisher` (it is a
+ * tag helpers, no runtime dependency on `@ortis-protocol/publisher` (it is a
  * devDependency for the parity fixtures only), and every mapping rule is
  * pinned against `packages/publisher/src/mappers.ts` — the shipped mapper is
  * the truth, not the wire-format prose in the design spec, wherever the two
@@ -24,7 +24,7 @@ const KIND_PROPOSAL_META = 32100;
 const KIND_MENU = 32101;
 /** Netizen civic notice (service alerts, announcements). */
 const KIND_CIVIC_NOTICE = 32102;
-/** NSP-13 payout contract, one per Vorhaben. */
+/** OSP-13 payout contract, one per Vorhaben. */
 const KIND_PAYOUT_CONTRACT = 32110;
 
 /** Civic-record roster is town-scale, not paginated; one generous fetch covers it (mirrors ORG_FETCH_LIMIT in datasets.ts). */
@@ -125,9 +125,9 @@ export interface ProposalMetaRow {
   irys_tx: string | null;
   status: string | null;
   published_at: string | null;
-  /** NSP-12 `stage` tag of the head; null for a proposal without one. */
+  /** OSP-12 `stage` tag of the head; null for a proposal without one. */
   stage: string | null;
-  /** NSP-13 lifecycle stage (`vorhaben` tag); null unless Vorhaben-enabled. */
+  /** OSP-13 lifecycle stage (`vorhaben` tag); null unless Vorhaben-enabled. */
   vorhaben: string | null;
   /** proposals.id — keys the payout contract (`32110:<town>:contract:<uuid>`). */
   proposal_uuid: string | null;
@@ -136,7 +136,7 @@ export interface ProposalMetaRow {
   beneficiary: string | null;
 }
 
-/** NSP-13 payout contract (kind 32110). */
+/** OSP-13 payout contract (kind 32110). */
 export interface ContractRow {
   proposal_uuid: string;
   proposal_address: string | null;

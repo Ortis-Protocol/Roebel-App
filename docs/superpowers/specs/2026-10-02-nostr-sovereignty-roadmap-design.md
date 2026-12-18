@@ -1,9 +1,9 @@
 # Nostr sovereignty + federation blueprint — roadmap design
 
 Date: 2026-10-02 · Status: DRAFT, awaiting Max's review
-Builds on: [NSP-13 Vorhaben record](2026-10-02-nsp13-vorhaben-record-design.md), [proposal tasks + payouts](2026-10-01-proposal-tasks-payouts-design.md),
-[Nostr citizen identity bridge](2026-07-27-nostr-citizen-identity-bridge-design.md), [NSP-9 federation](2026-07-27-nsp9-federation-design.md),
-[NSP-12 decision record](2026-07-31-nsp12-public-decision-record-design.md).
+Builds on: [OSP-13 Vorhaben record](2026-10-02-nsp13-vorhaben-record-design.md), [proposal tasks + payouts](2026-10-01-proposal-tasks-payouts-design.md),
+[Nostr citizen identity bridge](2026-07-27-nostr-citizen-identity-bridge-design.md), [OSP-9 federation](2026-07-27-nsp9-federation-design.md),
+[OSP-12 decision record](2026-07-31-nsp12-public-decision-record-design.md).
 
 ## 1. Goal
 
@@ -20,7 +20,7 @@ can run the same system on its own node (**blueprint / federation**).
   the app tables.
 - The relay write policy (`packages/cli/policies/nostr-citizen-write`, allow-list synced by `packages/relay-sync`)
   admits **CitizenNFT holders only**.
-- The Vorhaben lifecycle is published by the node's **town key** (NSP-13): actions name the actor by npub only.
+- The Vorhaben lifecycle is published by the node's **town key** (OSP-13): actions name the actor by npub only.
 
 ## 2. Decisions (brainstorming 2026-10-02)
 
@@ -30,7 +30,7 @@ can run the same system on its own node (**blueprint / federation**).
 | Write path for person actions | **The signed Nostr event IS the API request.** The app signs; the server verifies signature + binding + rules, writes Supabase synchronously (fast UI) and relays the identical event. Other clients may later post the same event straight to the relay; the ingester (Stage 4) handles it. |
 | Exit / keys | **NIP-46 remote signer in the app** (key never leaves the phone) **plus nsec export** behind biometrics + warning. The key stays re-derivable from the wallet. |
 | Open relay | **Later stage (7):** unknown keys may write with NIP-13 proof-of-work, rate limits and quarantine (not indexed until a trusted key interacts). |
-| Federation | **Included (Stage 6):** NSP-13 as a published standard, manifest-declared trust rules, a Vorhaben preset for `netizen`, mirroring via NSP-9. |
+| Federation | **Included (Stage 6):** OSP-13 as a published standard, manifest-declared trust rules, a Vorhaben preset for `netizen`, mirroring via OSP-9. |
 | Data fetching | Apps keep reading from Supabase for speed; Supabase must always be rebuildable from the relay. |
 
 ## 3. Stages
@@ -39,24 +39,24 @@ Each stage gets its own spec section refinement → plan → implementation; eac
 Order: 0 → 1 → 2 → 3 → 4 → 5 → 6 → 7 (5 may run in parallel with 3–4).
 
 ### Stage 0 — Node deploy (operator: Max)
-Build `@netizen-labs/publisher` and `@netizen-labs/indexer`, `netizen doctor` + `netizen up` from DAO_test `main`
+Build `@ortis-protocol/publisher` and `@ortis-protocol/indexer`, `netizen doctor` + `netizen up` from DAO_test `main`
 (runbook: `docs/RELAY_NODE_REBUILD.md`). Done when `index.roebel.app` serves the #3 task (32108) and its
 `task_created` action (2101), and the head carries `stage`/`vorhaben`.
 
 ### Stage 1 — A bound Nostr identity for every account
 - **App:** every signed-in account (citizen or not) derives and binds its key on first use (today's flow may only
-  run for citizens — verify in the plan; the edge fn already accepts any wallet). Orgs: NSP-14 org keys (Safe-set)
+  run for citizens — verify in the plan; the edge fn already accepts any wallet). Orgs: OSP-14 org keys (Safe-set)
   stay the path for organisation identities; personal accounts only here.
 - **Relay policy:** new policy `nostr-member-write` replaces `nostr-citizen-write`: allow-list = all bound,
   non-revoked identities (from `nostr_identities`), synced by `relay-sync`; per-pubkey rate limit
   (e.g. 120 events/hour, burst 20) and size limit (64 KB); **kind allow-list** (0, 1, 5, 6, 7, 11, 1111, 16, 2101,
-  30078, 31922/31923, the NSP-12/13 kinds, 1059 gift wraps, 24133 NIP-46). Citizen-gated kinds (forum votes,
+  30078, 31922/31923, the OSP-12/13 kinds, 1059 gift wraps, 24133 NIP-46). Citizen-gated kinds (forum votes,
   anything that counts as a civic vote) still require the pubkey to be on the citizen list.
 - **Privacy:** binding stays private (`nostr_identities` not readable by anon); the npub is public by design.
 - Done when a non-citizen test account can publish a kind-1 from the app and a kind-1 from a third-party client.
 
 ### Stage 2 — Signed events as the API (person-signed Vorhaben actions)
-- **Event:** the NSP-13 2101 grammar, signed by the person. Required tags as today plus `["p", <own pubkey>, "", <role>]`
+- **Event:** the OSP-13 2101 grammar, signed by the person. Required tags as today plus `["p", <own pubkey>, "", <role>]`
   (self-reference) — the signer IS the actor.
 - **API:** `POST /api/vorhaben/events` takes one signed event. Server:
   1. `verifyEvent` (schnorr) and `safeParseAction`;
@@ -70,7 +70,7 @@ Build `@netizen-labs/publisher` and `@netizen-labs/indexer`, `netizen doctor` + 
 - **Wahlhelfer:** the co-sign carries BOTH the person's Nostr signature (event) and the wallet EIP-191/ERC-1271
   signature over the tally text (`signed_text`/`signature`/`signer_account` tags) — the wallet signature remains
   the on-chain-verifiable proof of eligibility.
-- **Privacy rule unchanged:** the event `content` is the fixed German default (NSP-13 §free text), except the
+- **Privacy rule unchanged:** the event `content` is the fixed German default (OSP-13 §free text), except the
   attester/proposer reason actions; free text the person writes for the team goes into Stage 3 conversation events.
 - **Trust rule (manifest `record.vorhaben.signers`):** a 2101 counts if signed by the town key, OR by the `p` actor
   whose role is allowed for that action (e.g. `task_approved` ← attester; `proof_added` ← assignee). Indexer and
@@ -88,7 +88,7 @@ Build `@netizen-labs/publisher` and `@netizen-labs/indexer`, `netizen doctor` + 
   tags `a` task, content = note) gift-wrapped (NIP-59, kind 1059) once per recipient — the proposer and each
   current Attester. The server stores a copy (as today) for the fast UI; the applicant owns the original.
   Withdrawal = a new wrapped rumor with `["status","zurueckgezogen"]`.
-- **Assignment** stays a public action (the chosen npub), as in NSP-13.
+- **Assignment** stays a public action (the chosen npub), as in OSP-13.
 
 ### Stage 4 — Supabase as an index of the relay
 - **Ingester** (extends `packages/publisher/backfeed.ts`): subscribes to the Vorhaben kinds (2101, 1111 on task/
@@ -111,12 +111,12 @@ Build `@netizen-labs/publisher` and `@netizen-labs/indexer`, `netizen doctor` + 
   request per event and the existing vanish request.
 
 ### Stage 6 — Federation and blueprint
-- **Standard:** `docs/protocol/NSP-13.md` (grammar, trust rules, privacy rules, stage mapping) +
+- **Standard:** `docs/protocol/OSP-13.md` (grammar, trust rules, privacy rules, stage mapping) +
   `docs/protocol/CONSUMING_THE_RECORD.md` (how a third-party client reads and verifies).
 - **Manifest:** `record.vorhaben` block: kinds, town signer scope, role→action trust table, decision bodies.
 - **Preset:** a `vorhaben` preset for `netizen` (Supabase migrations for the 10-01 + 10-02 tables, publisher
   dataset, cron routes, app config keys) so a second town can deploy the whole flow with its own town key.
-- **Mirroring:** peers mirror Vorhaben kinds via NSP-9 into their mirror relay; `index` attributes events by
+- **Mirroring:** peers mirror Vorhaben kinds via OSP-9 into their mirror relay; `index` attributes events by
   `node_id`; trust is always per origin node's manifest.
 
 ### Stage 7 — Open relay tier
@@ -127,11 +127,11 @@ Build `@netizen-labs/publisher` and `@netizen-labs/indexer`, `netizen doctor` + 
 - Optional paid writes for heavy external writers (x402, reusing the metered-access work).
 
 ## 4. Cross-cutting rules
-- Never put display names or wallet addresses into events (NSP-13 privacy rules); names come from the person's kind 0.
-- German UI copy; legal framing as in NSP-13 (Bürgerabstimmung/Bürgervotum, Gemeinschaftskasse decides about its
+- Never put display names or wallet addresses into events (OSP-13 privacy rules); names come from the person's kind 0.
+- German UI copy; legal framing as in OSP-13 (Bürgerabstimmung/Bürgervotum, Gemeinschaftskasse decides about its
   own funds).
 - Every stage keeps Supabase in sync for the fast app UI.
 - Keys: never leave the device except via the explicit nsec export.
 
 ## 5. Out of scope
-Changing the on-chain governance (MACI) or the Circles/treasury rails; organisation keys (NSP-14 has its own path).
+Changing the on-chain governance (MACI) or the Circles/treasury rails; organisation keys (OSP-14 has its own path).

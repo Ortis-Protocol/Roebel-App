@@ -1,5 +1,5 @@
 /**
- * `@netizen-labs/nostr` — the Nostr primitives a Netizen node and its apps share.
+ * `@ortis-protocol/nostr` — the Nostr primitives a Netizen node and its apps share.
  *
  * Wallet-derived identity, NIP-01 events, the wallet↔npub binding proof, and a
  * dependency-free relay client. Isomorphic: the same code runs in the Expo app,

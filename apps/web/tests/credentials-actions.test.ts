@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import { CREDENTIAL_REGISTRY_ABI, credentialTypeId, type ChainLog, type RegisterLog, type RegisterStep } from "@netizen-labs/credential-registry";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import { CREDENTIAL_REGISTRY_ABI, credentialTypeId, type ChainLog, type RegisterLog, type RegisterStep } from "@ortis-protocol/credential-registry";
 import { encodeAbiParameters, encodeEventTopics, type Address, type Hex } from "viem";
 import { InMemoryCredentialStore, type TypeRow } from "../src/lib/credentials/store";
 import {

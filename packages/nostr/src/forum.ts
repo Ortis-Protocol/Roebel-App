@@ -6,7 +6,7 @@ import { buildEvent, type NostrEvent } from "./events";
  * Kind 32107 — Kategorie definition (addressable, d = "category:<slug>").
  *   Authored by the town/publisher identity, never by citizens.
  * Kind 11   — Thema (NIP-7D thread): title tag + optional t category tag.
- *   Regular immutable event: its id is a stable permalink a future NSP-12
+ *   Regular immutable event: its id is a stable permalink a future OSP-12
  *   head can cite.
  * Kind 1111 — Antwort (NIP-22 comment): uppercase E/K/P = thread root scope,
  *   lowercase e/k/p = direct parent (the root itself for top-level replies).

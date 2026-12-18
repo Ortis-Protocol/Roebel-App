@@ -38,7 +38,7 @@ this spec is the first to decide it.
 
 | Service | Today (vendor / jurisdiction) | Sovereign target (Hetzner/EU) | Source |
 |---|---|---|---|
-| **Postgres + API + Realtime + Storage** | Supabase (AWS, US parent) | **Self-hosted Supabase OSS** on Hetzner (Docker/Coolify); Storage → S3-compatible **MinIO/Garage**. NSP-4 is the contract, Supabase the impl. **M** | Decided — blueprint §4(1), §3 L5 |
+| **Postgres + API + Realtime + Storage** | Supabase (AWS, US parent) | **Self-hosted Supabase OSS** on Hetzner (Docker/Coolify); Storage → S3-compatible **MinIO/Garage**. OSP-4 is the contract, Supabase the impl. **M** | Decided — blueprint §4(1), §3 L5 |
 | **Auth** | Supabase Auth + `x-wallet-address` MVP | **SIWE** (EIP-1271-aware) issuing node JWTs. **M** | Decided — blueprint §4(2) |
 | **Web hosting** | **Vercel** (US) | **Coolify on Hetzner** (self-hosted Vercel-equivalent: git→build→deploy, TLS, preview URLs). **M** | **Gap** (corpus only flags Vercel as a persisting SPOF, blueprint §8) |
 | **Coordinator + workers** | 2× Fly.io apps (US) | Docker on Hetzner (or Coolify). **S** | Node §4(5) |

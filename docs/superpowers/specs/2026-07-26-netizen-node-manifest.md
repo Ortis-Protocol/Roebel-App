@@ -1,8 +1,8 @@
-# Netizen Node Manifest — NSP-0 v2 (Design)
+# Netizen Node Manifest — OSP-0 v2 (Design)
 
 **Date:** 2026-07-26
 **Status:** Design — **approved to build** ("looks good, commit and push"). Brainstorming output.
-**Supersedes:** the NSP-0 sketch in [`2026-07-21-netizen-stack-design.md`](2026-07-21-netizen-stack-design.md) §5 — this is the concrete, comprehensive v2.
+**Supersedes:** the OSP-0 sketch in [`2026-07-21-netizen-stack-design.md`](2026-07-21-netizen-stack-design.md) §5 — this is the concrete, comprehensive v2.
 
 ## Goal
 
@@ -16,7 +16,7 @@ same file.
 ## Locked decisions
 
 1. **One unified doc, modular underneath.** A single `*.netizen.json` = the node.
-   In code it's a `zod` schema (`@netizen-labs/protocol`) composed of one sub-schema
+   In code it's a `zod` schema (`@ortis-protocol/protocol`) composed of one sub-schema
    per dimension, but it validates and signs as one file. (Rejected: a top-level doc
    that `$ref`s per-dimension files — fragments "one doc = the node", doubles the
    versioning surface.)
@@ -40,20 +40,20 @@ same file.
 
 ## The manifest — top-level shape
 
-Each section maps to an NSP spec (so this unifies the blueprint rather than competing):
+Each section maps to an OSP spec (so this unifies the blueprint rather than competing):
 
-| Section | NSP | Captures |
+| Section | OSP | Captures |
 |---|---|---|
-| `id`, `name`, `manifestVersion`, `nsp` | NSP-0 | node identity + spec/version |
-| `chain`, `contracts` | NSP-0/1/2/3 | chainId + RPC + the deployed contract addresses |
-| `identity` | **NSP-1 (Identity & SSO)** | the sovereign OIDC IdP, auth-bridge seam, relying parties, membership/admission, agent principals, **federation** |
-| `governance` | NSP-2 | MACI engine, quorum, coordinator (Shamir), execution matrix |
-| `treasury` | NSP-3 | Safe multisig (signers/threshold), fiscal splits, agent budgets (Zodiac) |
-| `services` | **NSP-7 (Infra, new)** | host, workspace (Nextcloud/Collabora), chat (Matrix + Nostr), secret-refs |
-| `ai` | **NSP-8 (Sovereign AI, new)** | model routing gateway, sovereignty tier, MCP tool bus, data-egress policy |
-| `agents` | NSP-6 | agent charter (scopes, kill switch, audit, x402 bounds), A2A transport |
-| `branding`, `modules` | NSP-0 | white-label + module on/off flags |
-| `signature` | NSP-0 | operator signature over the doc |
+| `id`, `name`, `manifestVersion`, `nsp` | OSP-0 | node identity + spec/version |
+| `chain`, `contracts` | OSP-0/1/2/3 | chainId + RPC + the deployed contract addresses |
+| `identity` | **OSP-1 (Identity & SSO)** | the sovereign OIDC IdP, auth-bridge seam, relying parties, membership/admission, agent principals, **federation** |
+| `governance` | OSP-2 | MACI engine, quorum, coordinator (Shamir), execution matrix |
+| `treasury` | OSP-3 | Safe multisig (signers/threshold), fiscal splits, agent budgets (Zodiac) |
+| `services` | **OSP-7 (Infra, new)** | host, workspace (Nextcloud/Collabora), chat (Matrix + Nostr), secret-refs |
+| `ai` | **OSP-8 (Sovereign AI, new)** | model routing gateway, sovereignty tier, MCP tool bus, data-egress policy |
+| `agents` | OSP-6 | agent charter (scopes, kill switch, audit, x402 bounds), A2A transport |
+| `branding`, `modules` | OSP-0 | white-label + module on/off flags |
+| `signature` | OSP-0 | operator signature over the doc |
 
 ### `identity` (the keystone — expanded)
 
@@ -69,14 +69,14 @@ is peer-to-peer ("Sign in with `<node>`"), never a central "Sign in as Netizen".
 - `membership`: `credential` (CitizenNFTv2), `admission` (attester band, sybil tier),
   `portable`/`exitable` — the wallet holds the credential, not the institution.
 - `agentIdentity`: `grant: client_credentials`, `delegation: rfc8693-act`, `killSwitch`
-  — agent principals from the same IdP (NSP-6).
+  — agent principals from the same IdP (OSP-6).
 - `federation`: `trustedIssuers[]` (peer node issuers), `registry` (CommunityRegistry
   on Gnosis, deferred to node #2).
 
 *(See [`examples/roebel.netizen.json`](../../../packages/protocol/examples/roebel.netizen.json)
 for every field populated with Röbel's real values.)*
 
-## Package: `@netizen-labs/protocol`
+## Package: `@ortis-protocol/protocol`
 
 ```
 packages/protocol/

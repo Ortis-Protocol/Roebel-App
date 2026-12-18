@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { listMovies, RecordUnavailableError } from "@netizen-labs/record-client"
+import { listMovies, RecordUnavailableError } from "@ortis-protocol/record-client"
 
 export interface Movie {
   id: string

@@ -79,7 +79,7 @@ Neither ever sees Nextcloud or Collabora chrome, and neither leaves the Röbel d
 The user constraint on this build: *do the hard thing now so others set it up easily later.*
 Concretely, the workspace must arrive on node #2 through `netizen up`, not through a runbook.
 
-**A new node-agnostic package, `@netizen-labs/workspace` (`packages/workspace`).** It imports no
+**A new node-agnostic package, `@ortis-protocol/workspace` (`packages/workspace`).** It imports no
 Röbel constants and holds no React — it takes configuration and explicit arguments, exactly like
 `packages/nostr`, `packages/relay-sync` and `packages/protocol` already do
 ([State of the Netizen Stack §3](../../STATE_OF_THE_NETIZEN_STACK.md)). It is written to be
@@ -170,7 +170,7 @@ leave the previous Citizen's files on screen — an identity bug, not a caching 
 
 ## 6. Nextcloud access
 
-`@netizen-labs/workspace`'s client covers `listDirectory · download · upload · createFolder ·
+`@ortis-protocol/workspace`'s client covers `listDirectory · download · upload · createFolder ·
 move · delete` over WebDAV, authenticated with `Authorization: Bearer <access_token>`.
 
 This works through `user_oidc`'s bearer-token validation, and it needed **user_oidc ≥ 7.4.0**

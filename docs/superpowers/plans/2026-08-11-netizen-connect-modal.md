@@ -4,7 +4,7 @@
 
 **Goal:** A Netizen-branded Connect surface for Ortis dashboard sign-in — a button that opens a method picker when signed out and an account menu when signed in, shipped as a reusable package.
 
-**Architecture:** A new `@netizen-labs/connect-react` package holds the button, the responsive modal (bottom sheet on mobile, centered modal on desktop), a method registry and a token-driven theme. It is a *launcher*: it picks a method and starts the existing OIDC flow with a hint; the keystone still authenticates. Every visual value is a theme token so a future visual editor is additive rather than a rewrite.
+**Architecture:** A new `@ortis-protocol/connect-react` package holds the button, the responsive modal (bottom sheet on mobile, centered modal on desktop), a method registry and a token-driven theme. It is a *launcher*: it picks a method and starts the existing OIDC flow with a hint; the keystone still authenticates. Every visual value is a theme token so a future visual editor is additive rather than a rewrite.
 
 **Tech Stack:** React 19.2.4, Next 16.2.7, TypeScript 5, vitest 4 + jsdom + @testing-library/react, Tailwind v4 (Ortis only — the package itself ships plain CSS custom properties).
 
@@ -79,7 +79,7 @@
 
 ```json
 {
-  "name": "@netizen-labs/connect-react",
+  "name": "@ortis-protocol/connect-react",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -183,7 +183,7 @@ describe("no hardcoded colours", () => {
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/connect-react test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/connect-react test`
 Expected: FAIL — `../src/theme` does not exist.
 
 - [ ] **Step 4: Write the implementation**
@@ -351,7 +351,7 @@ export { loadTheme } from "./branding.js";
 
 - [ ] **Step 6: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/connect-react test`
+Run: `pnpm --filter @ortis-protocol/connect-react test`
 Expected: PASS (8 tests).
 
 - [ ] **Step 7: Install and typecheck**
@@ -360,7 +360,7 @@ Run:
 ```bash
 cd ~/Documents/privat/side_projects/netizen/netizen_labs
 pnpm install
-pnpm --filter @netizen-labs/connect-react typecheck
+pnpm --filter @ortis-protocol/connect-react typecheck
 ```
 Expected: install succeeds and adds the new workspace package; typecheck clean.
 
@@ -452,7 +452,7 @@ describe("hintFor", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/connect-react test`
+Run: `pnpm --filter @ortis-protocol/connect-react test`
 Expected: FAIL — `../src/methods` does not exist.
 
 - [ ] **Step 3: Write the implementation**
@@ -525,7 +525,7 @@ export type { ConnectMethod, MethodKind } from "./methods.js";
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `pnpm --filter @netizen-labs/connect-react test`
+Run: `pnpm --filter @ortis-protocol/connect-react test`
 Expected: PASS.
 
 - [ ] **Step 5: Widen the Ortis tenant union**
@@ -541,7 +541,7 @@ Replace it with:
 ```ts
     /** Which sign-in methods this tenant offers. Rendered by the Connect modal in the order
      *  given. The `social-*` values map to keystone strategies — see
-     *  `@netizen-labs/connect-react`'s method registry, which is the only translation
+     *  `@ortis-protocol/connect-react`'s method registry, which is the only translation
      *  between this vocabulary and the keystone's. */
     loginMethods?: Array<
       | "email-otp"
@@ -558,8 +558,8 @@ This is additive: every stored settings value remains valid, and the seeded pilo
 
 Run:
 ```bash
-pnpm --filter @netizen-labs/ortis-core typecheck
-pnpm --filter @netizen-labs/connect-react test
+pnpm --filter @ortis-protocol/ortis-core typecheck
+pnpm --filter @ortis-protocol/connect-react test
 ```
 Expected: both clean. `ortis-core`'s test suite needs Postgres; if it is unavailable, the typecheck is the gate — say so in your report rather than claiming the suite passed.
 
@@ -681,7 +681,7 @@ describe("ConnectModal", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/connect-react test`
+Run: `pnpm --filter @ortis-protocol/connect-react test`
 Expected: FAIL — `../src/ConnectModal` does not exist.
 
 - [ ] **Step 3: Write the stylesheet**
@@ -860,7 +860,7 @@ export type { ConnectModalProps } from "./ConnectModal.js";
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/connect-react test && pnpm --filter @netizen-labs/connect-react typecheck`
+Run: `pnpm --filter @ortis-protocol/connect-react test && pnpm --filter @ortis-protocol/connect-react typecheck`
 Expected: PASS, typecheck clean. The no-hardcoded-colour test from Task 1 must still pass — `ConnectModal.tsx` contains no colour literals (the one `rgb()` lives in `styles.css`, which that test does not scan, and is a backdrop scrim rather than a brandable surface).
 
 - [ ] **Step 6: Commit**
@@ -969,7 +969,7 @@ describe("signed in", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/connect-react test`
+Run: `pnpm --filter @ortis-protocol/connect-react test`
 Expected: FAIL — `../src/ConnectButton` does not exist.
 
 - [ ] **Step 3: Write the component**
@@ -1108,7 +1108,7 @@ export type { ConnectButtonProps, ConnectAccount } from "./ConnectButton.js";
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/connect-react test && pnpm --filter @netizen-labs/connect-react typecheck`
+Run: `pnpm --filter @ortis-protocol/connect-react test && pnpm --filter @ortis-protocol/connect-react typecheck`
 Expected: PASS (all tests from Tasks 1–4), typecheck clean.
 
 - [ ] **Step 5: Commit**
@@ -1175,24 +1175,24 @@ describe("buildAuthorizeUrl with a method hint", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/ortis test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/ortis test`
 Expected: FAIL — `buildAuthorizeUrl` takes no argument yet.
 
 - [ ] **Step 3: Add the dependency**
 
-In `apps/ortis/package.json`, add to `dependencies` (keep alphabetical order with the existing `@netizen-labs/*` entries):
+In `apps/ortis/package.json`, add to `dependencies` (keep alphabetical order with the existing `@ortis-protocol/*` entries):
 
 ```json
-    "@netizen-labs/connect-react": "workspace:*",
+    "@ortis-protocol/connect-react": "workspace:*",
 ```
 
 In `apps/ortis/next.config.ts`, extend the existing array:
 
 ```ts
   transpilePackages: [
-    "@netizen-labs/ortis-core",
-    "@netizen-labs/ortis-operator",
-    "@netizen-labs/connect-react",
+    "@ortis-protocol/ortis-core",
+    "@ortis-protocol/ortis-operator",
+    "@ortis-protocol/connect-react",
   ],
 ```
 
@@ -1217,7 +1217,7 @@ and immediately before `return { url: url.toString(), state, nonce, codeVerifier
 In `apps/ortis/app/api/auth/login/route.ts`, read and validate the incoming method:
 
 ```ts
-import { hintFor } from "@netizen-labs/connect-react";
+import { hintFor } from "@ortis-protocol/connect-react";
 ```
 
 and inside the handler, replacing the existing `buildAuthorizeUrl()` call:
@@ -1232,7 +1232,7 @@ and inside the handler, replacing the existing `buildAuthorizeUrl()` call:
 
 - [ ] **Step 5: Run test to verify it passes**
 
-Run: `pnpm --filter @netizen-labs/ortis test`
+Run: `pnpm --filter @ortis-protocol/ortis test`
 Expected: PASS — both new tests plus the existing scope test.
 
 - [ ] **Step 6: Build the login client component**
@@ -1242,8 +1242,8 @@ Create `apps/ortis/components/LoginConnect.tsx`:
 ```tsx
 "use client";
 
-import { ConnectModal, resolveMethods, type ConnectMethod } from "@netizen-labs/connect-react";
-import "@netizen-labs/connect-react/styles.css";
+import { ConnectModal, resolveMethods, type ConnectMethod } from "@ortis-protocol/connect-react";
+import "@ortis-protocol/connect-react/styles.css";
 import { useState } from "react";
 
 /** The Connect surface on /login. The page stays a server component and passes the tenant's
@@ -1326,9 +1326,9 @@ Record what you observed in your report. If the seeded tenant lists only `email-
 Run:
 ```bash
 cd ~/Documents/privat/side_projects/netizen/netizen_labs
-pnpm --filter @netizen-labs/ortis test
-pnpm --filter @netizen-labs/ortis typecheck
-pnpm --filter @netizen-labs/connect-react test
+pnpm --filter @ortis-protocol/ortis test
+pnpm --filter @ortis-protocol/ortis typecheck
+pnpm --filter @ortis-protocol/connect-react test
 ```
 Expected: all pass.
 
@@ -1465,8 +1465,8 @@ git commit -m "feat(roebel-id): a Connect surface can name which login method to
 
 ## Definition of done
 
-- `pnpm --filter @netizen-labs/connect-react test` and `typecheck` pass, including the branding fallback cases (a down endpoint degrades the look, never the login).
-- `pnpm --filter @netizen-labs/ortis test` and `typecheck` pass, including the pre-existing `netizen` scope assertion.
+- `pnpm --filter @ortis-protocol/connect-react test` and `typecheck` pass, including the branding fallback cases (a down endpoint degrades the look, never the login).
+- `pnpm --filter @ortis-protocol/ortis test` and `typecheck` pass, including the pre-existing `netizen` scope assertion.
 - `apps/roebel-id`: 83 pre-existing tests plus the new ones pass; `pnpm build` clean.
 - The local path in Task 5 Step 8 was actually run and observed, with findings recorded.
 - No file under `app/(operator)/`, `components/operator/`, `packages/ortis-operator/`, `packages/router/` or `packages/agent-watcher/` was modified.

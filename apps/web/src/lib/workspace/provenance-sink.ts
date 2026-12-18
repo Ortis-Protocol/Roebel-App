@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { createRecorder, type ProvenanceSink, type WorkspaceAction } from "@netizen-labs/workspace";
+import { createRecorder, type ProvenanceSink, type WorkspaceAction } from "@ortis-protocol/workspace";
 
 /**
  * Slice 1's only sink. Slice 2 adds a Nostr sink beside it — the call site does

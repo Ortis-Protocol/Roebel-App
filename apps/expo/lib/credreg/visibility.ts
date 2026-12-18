@@ -4,7 +4,7 @@
  * register's history. Public again is `makePublic` (accept flow).
  */
 import type { Account } from 'thirdweb/wallets';
-import { renounceCall } from '@netizen-labs/credential-registry';
+import { renounceCall } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import { sendOrgCalls } from '@/lib/org-safe/send';
 import { REGISTRY } from './chain';

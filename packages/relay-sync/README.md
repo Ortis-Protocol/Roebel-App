@@ -1,4 +1,4 @@
-# @netizen-labs/relay-sync
+# @ortis-protocol/relay-sync
 
 Keeps a Netizen relay's **write allow-list** in step with **on-chain membership**, so
 admission and revocation are automatic instead of hand-run `add-citizen.sh`.
@@ -33,7 +33,7 @@ The package is not published to npm, and the box has no compose file — `strfry
 run as plain `docker run` containers. So it ships as a **single bundled file**:
 
 ```bash
-pnpm --filter @netizen-labs/relay-sync build      # → dist/relay-sync.cjs (self-contained)
+pnpm --filter @ortis-protocol/relay-sync build      # → dist/relay-sync.cjs (self-contained)
 scp dist/relay-sync.cjs root@178.105.19.80:/root/relay-sync/relay-sync.cjs
 ```
 
@@ -76,6 +76,6 @@ which is correct, but means nobody gets admitted yet.
 ## Local
 
 ```bash
-pnpm --filter @netizen-labs/relay-sync test
-pnpm --filter @netizen-labs/relay-sync sync -- --once   # single pass, then exit
+pnpm --filter @ortis-protocol/relay-sync test
+pnpm --filter @ortis-protocol/relay-sync sync -- --once   # single pass, then exit
 ```

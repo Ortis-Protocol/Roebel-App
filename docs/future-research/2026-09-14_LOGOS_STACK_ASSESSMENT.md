@@ -288,7 +288,7 @@ Supabase, verifiable from the signed record, and mirrorable by anyone. Three par
    favour). sha256-addressed blobs, `GET /<sha256>`, Nostr-signed uploads (kind 24242 auth
    events, so the same citizen key that signs the post authorises the media), delete by the
    owner, mirroring between servers (BUD-04), and a user server list (BUD-03) so any Nostr
-   client resolves media without asking us. Peers that already mirror our relay (NSP-9)
+   client resolves media without asking us. Peers that already mirror our relay (OSP-9)
    mirror the blobs the same way. Verify the exact BUD numbers against the current spec
    before implementing, as the NIP rule in `DATA_PLACEMENT_AND_CRUD.md` demands.
 3. **Portability tag.** Derive an IPFS **CIDv1 `raw` + sha2-256** from the same digest for

@@ -24,7 +24,7 @@
 
 ## File Structure
 
-**New package `packages/router`** (`@netizen-labs/router`) — the routing decision engine. Pure functions plus a manifest loader; it performs no I/O to model providers, which is what makes it fully testable.
+**New package `packages/router`** (`@ortis-protocol/router`) — the routing decision engine. Pure functions plus a manifest loader; it performs no I/O to model providers, which is what makes it fully testable.
 
 | File | Responsibility |
 |---|---|
@@ -219,7 +219,7 @@ Then extend the existing `.superRefine((ai, ctx) => { ... })` at the end of `Ai`
 
 - [ ] **Step 5: Export the engine type from the package entry point**
 
-`packages/router` imports `Engine` from `@netizen-labs/protocol`, whose entry point is
+`packages/router` imports `Engine` from `@ortis-protocol/protocol`, whose entry point is
 `packages/protocol/src/index.ts`. That file currently exports only the manifest and preset symbols,
 so add `EngineSchema` and the `Engine` type to its first export block. **Note this file uses `.js`
 extensions in its re-exports** (unlike relative imports elsewhere) — keep that as-is:
@@ -271,7 +271,7 @@ keeps validating."
 - Test: `packages/router/test/types.test.ts`
 
 **Interfaces:**
-- Consumes: `Engine` type from `@netizen-labs/protocol`.
+- Consumes: `Engine` type from `@ortis-protocol/protocol`.
 - Produces: `Classification`, `LatencyClass`, `classificationRank(c: Classification): number`, `latencyRank(l: LatencyClass): number`, `RouteRequest`, `RouteDecision`, `RouteRefusedError`.
 
 - [ ] **Step 1: Create the package manifest**
@@ -280,7 +280,7 @@ Create `packages/router/package.json`:
 
 ```json
 {
-  "name": "@netizen-labs/router",
+  "name": "@ortis-protocol/router",
   "version": "0.1.0",
   "private": true,
   "description": "Autar model router — resolves classification, latency budget and cost to one engine.",
@@ -293,7 +293,7 @@ Create `packages/router/package.json`:
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "@netizen-labs/protocol": "workspace:*" },
+  "dependencies": { "@ortis-protocol/protocol": "workspace:*" },
   "devDependencies": {
     "@types/node": "^22.7.4",
     "tsx": "^4.19.2",
@@ -367,7 +367,7 @@ Expected: FAIL — `../src/types` does not exist.
 Create `packages/router/src/types.ts`:
 
 ```ts
-import type { Engine } from "@netizen-labs/protocol";
+import type { Engine } from "@ortis-protocol/protocol";
 
 export type { Engine };
 
@@ -1060,7 +1060,7 @@ where a caller forwards records to the audit log on the private relay."
 - Test: `packages/agent-watcher/test/routed-think.test.ts`
 
 **Interfaces:**
-- Consumes: `buildRegistry`, `matchShape`, `resolve`, `createTelemetry`, `RouteRefusedError`, `Engine`, `Telemetry`, `Classification` from `@netizen-labs/router`.
+- Consumes: `buildRegistry`, `matchShape`, `resolve`, `createTelemetry`, `RouteRefusedError`, `Engine`, `Telemetry`, `Classification` from `@ortis-protocol/router`.
 - Produces: `makeRoutedThink(options: RoutedThinkOptions): (question: string, event: unknown) => Promise<string | null>`, matching the existing `WatcherDeps["think"]` signature in `packages/agent-watcher/src/watcher.ts`. `RoutedThinkOptions = { engines: Engine[]; classification: Classification; latencyBudget: LatencyClass; telemetry?: Telemetry; now?: () => number; call: (engineId: string, question: string) => Promise<string> }`.
 
 - [ ] **Step 1: Add the dependency**
@@ -1069,8 +1069,8 @@ In `packages/agent-watcher/package.json`, change the `dependencies` block to:
 
 ```json
   "dependencies": {
-    "@netizen-labs/nostr": "workspace:*",
-    "@netizen-labs/router": "workspace:*"
+    "@ortis-protocol/nostr": "workspace:*",
+    "@ortis-protocol/router": "workspace:*"
   },
 ```
 
@@ -1088,8 +1088,8 @@ Create `packages/agent-watcher/test/routed-think.test.ts`:
 ```ts
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import type { Engine } from "@netizen-labs/router";
-import { createTelemetry } from "@netizen-labs/router";
+import type { Engine } from "@ortis-protocol/router";
+import { createTelemetry } from "@ortis-protocol/router";
 import { makeRoutedThink } from "../src/routed-think";
 
 const hosted: Engine = {
@@ -1194,7 +1194,7 @@ import {
   type Engine,
   type LatencyClass,
   type Telemetry,
-} from "@netizen-labs/router";
+} from "@ortis-protocol/router";
 
 export interface RoutedThinkOptions {
   /** The manifest's declared engines. Nothing outside this list is reachable. */

@@ -1,5 +1,5 @@
 /**
- * Deploy the PRODUCTION NSP-14 OrgRegistry on Gnosis (chain 100).
+ * Deploy the PRODUCTION OSP-14 OrgRegistry on Gnosis (chain 100).
  *
  *   owner     = the Attester Safe (bands + one-time migrationRegister only; it can
  *               never touch an org's keys, roles or metadata)
@@ -76,7 +76,7 @@ async function main() {
         attesterNFT: attesterNft,
         bands: BANDS,
         migrationFinalized: false,
-        note: "NSP-14. Owner may only tune bands and run migrationRegister until finalizeMigration(); hand ownership to the Timelock after bootstrap.",
+        note: "OSP-14. Owner may only tune bands and run migrationRegister until finalizeMigration(); hand ownership to the Timelock after bootstrap.",
       },
       null,
       2,

@@ -7,7 +7,7 @@ import {
   type NextcloudClient,
   type Provisioner,
   type WorkspaceScope,
-} from "@netizen-labs/workspace";
+} from "@ortis-protocol/workspace";
 import { workspaceConfig } from "./config";
 import { fetchUserinfo, groupsFrom, refreshTokens } from "./oidc";
 import { createSessionStore } from "./session-store";
@@ -56,7 +56,7 @@ export class WorkspaceAuthError extends Error {
  * already authorises and that a citizen cannot forge, rename, or collide:
  * it is `accounts.id`, the table's own primary key, unique by construction.
  * `orgFolderMount` needs no lookup and no I/O — see its own doc comment in
- * `@netizen-labs/workspace` for the full incident writeup.
+ * `@ortis-protocol/workspace` for the full incident writeup.
  *
  * `orgName`, if present on `params`, carries no authority and is never
  * read. It is NOT here because a production caller still sends one —

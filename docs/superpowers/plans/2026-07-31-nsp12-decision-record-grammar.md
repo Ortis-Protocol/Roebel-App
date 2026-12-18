@@ -1,10 +1,10 @@
-# NSP-12 Slice 1 — Decision-Record Grammar Implementation Plan
+# OSP-12 Slice 1 — Decision-Record Grammar Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Encode the NSP-12 Public Decision Record grammar — lifecycle stages, transition legality, event-shape schemas, the manifest block, and the publisher's kind registry + transition builder — per [the NSP-12 spec](../specs/2026-07-31-nsp12-public-decision-record-design.md) §2–§3 and §7.
+**Goal:** Encode the OSP-12 Public Decision Record grammar — lifecycle stages, transition legality, event-shape schemas, the manifest block, and the publisher's kind registry + transition builder — per [the OSP-12 spec](../specs/2026-07-31-nsp12-public-decision-record-design.md) §2–§3 and §7.
 
-**Architecture:** `@netizen-labs/protocol` gains a `decisions.ts` module owning the stage machine and zod event schemas (single source of truth for NSP-12 numbers and rules); `manifest.ts` gains the optional top-level `record` block; `@netizen-labs/publisher` aliases the kind constants into its registry (`mappers.ts`) and adds one signer-agnostic pure builder, `transitionToSpec`. No producers for meeting/impact/cycle/meinungsbild events — those belong to later slices (editor-agent, workspace, coordinator).
+**Architecture:** `@ortis-protocol/protocol` gains a `decisions.ts` module owning the stage machine and zod event schemas (single source of truth for OSP-12 numbers and rules); `manifest.ts` gains the optional top-level `record` block; `@ortis-protocol/publisher` aliases the kind constants into its registry (`mappers.ts`) and adds one signer-agnostic pure builder, `transitionToSpec`. No producers for meeting/impact/cycle/meinungsbild events — those belong to later slices (editor-agent, workspace, coordinator).
 
 **Tech Stack:** TypeScript ESM, zod 3, node:test via `tsx --test`, pnpm workspaces.
 
@@ -22,14 +22,14 @@
 
 ## File Structure
 
-- Create: `packages/protocol/src/decisions.ts` — NSP-12 stage machine + event schemas + kind registry (`DECISION_KINDS`).
+- Create: `packages/protocol/src/decisions.ts` — OSP-12 stage machine + event schemas + kind registry (`DECISION_KINDS`).
 - Create: `packages/protocol/test/decisions.test.ts` — all protocol-side tests.
 - Modify: `packages/protocol/src/manifest.ts` — add optional top-level `record` block (imports from `decisions.js`).
 - Modify: `packages/protocol/src/index.ts` — export the decisions module.
 - Modify: `packages/protocol/examples/roebel.netizen.json` — adopt the grammar (record block + indexer kinds widened).
 - Modify: `packages/protocol/test/manifest.test.ts` — dogfood assertions for the record block.
 - Modify: `packages/publisher/src/mappers.ts` — kind aliases + `transitionToSpec`.
-- Modify: `packages/publisher/package.json` — add `@netizen-labs/protocol` workspace dep.
+- Modify: `packages/publisher/package.json` — add `@ortis-protocol/protocol` workspace dep.
 - Modify: `packages/publisher/test/mappers.test.ts` — transition builder tests.
 
 ---
@@ -116,11 +116,11 @@ Expected: FAIL — `Cannot find module '../src/decisions.js'`
 import { z } from "zod";
 
 /**
- * NSP-12 — the Public Decision Record grammar.
+ * OSP-12 — the Public Decision Record grammar.
  *
  * The EIP-1/EIP-7723 pipeline mapped to German civic stages. This module is
  * the single source of truth for stage names, transition legality and the
- * NSP-12 kind numbers; the publisher and (later) the editor-agent, explorer
+ * OSP-12 kind numbers; the publisher and (later) the editor-agent, explorer
  * and coordinator all import from here rather than re-encoding the table.
  * See docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md §2–§3.
  */
@@ -183,7 +183,7 @@ Expected: PASS (decisions tests green; pre-existing manifest tests stay green)
 ```bash
 cd ~/Documents/privat/side_projects/DAO_test
 git add packages/protocol/src/decisions.ts packages/protocol/test/decisions.test.ts
-git commit -m "feat(protocol): NSP-12 stage machine — ten civic stages, legal hops, movers table
+git commit -m "feat(protocol): OSP-12 stage machine — ten civic stages, legal hops, movers table
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
   -- packages/protocol/src/decisions.ts packages/protocol/test/decisions.test.ts
@@ -290,7 +290,7 @@ Expected: FAIL — `DECISION_KINDS` / `headAddress` / `safeParseTransition` not 
 - [ ] **Step 3: Write minimal implementation** (append to `decisions.ts`)
 
 ```ts
-/** NSP-12 kind numbers, claimed. The publisher's mappers.ts aliases these —
+/** OSP-12 kind numbers, claimed. The publisher's mappers.ts aliases these —
  * one registry, no drifting literals. Spec §3. */
 export const DECISION_KINDS = {
   head: 32100, transition: 2100, meeting: 32103,
@@ -372,7 +372,7 @@ Expected: PASS
 ```bash
 cd ~/Documents/privat/side_projects/DAO_test
 git add packages/protocol/src/decisions.ts packages/protocol/test/decisions.test.ts
-git commit -m "feat(protocol): NSP-12 transition grammar — one head ref, legal hops only, notice-gated outcomes
+git commit -m "feat(protocol): OSP-12 transition grammar — one head ref, legal hops only, notice-gated outcomes
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
   -- packages/protocol/src/decisions.ts packages/protocol/test/decisions.test.ts
@@ -503,7 +503,7 @@ Expected: PASS
 ```bash
 cd ~/Documents/privat/side_projects/DAO_test
 git add packages/protocol/src/decisions.ts packages/protocol/test/decisions.test.ts
-git commit -m "feat(protocol): NSP-12 trail validation — every proposal's history replays from idee or fails loudly
+git commit -m "feat(protocol): OSP-12 trail validation — every proposal's history replays from idee or fails loudly
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
   -- packages/protocol/src/decisions.ts packages/protocol/test/decisions.test.ts
@@ -715,7 +715,7 @@ Expected: PASS, no type errors
 ```bash
 cd ~/Documents/privat/side_projects/DAO_test
 git add packages/protocol/src/decisions.ts packages/protocol/src/index.ts packages/protocol/test/decisions.test.ts
-git commit -m "feat(protocol): NSP-12 shape gates — meetings, advisory-only meinungsbild, audience-bound impact, one-headliner cycles
+git commit -m "feat(protocol): OSP-12 shape gates — meetings, advisory-only meinungsbild, audience-bound impact, one-headliner cycles
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
   -- packages/protocol/src/decisions.ts packages/protocol/src/index.ts packages/protocol/test/decisions.test.ts
@@ -741,7 +741,7 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
 - [ ] **Step 1: Write the failing test** (append to `manifest.test.ts`)
 
 ```ts
-test("the Röbel manifest adopts the NSP-12 decision record with default kinds", () => {
+test("the Röbel manifest adopts the OSP-12 decision record with default kinds", () => {
   const m = parseManifest(roebel);
   assert.ok(m.record, "roebel example must declare the record block");
   assert.equal(m.record!.decisions.kinds.transition, 2100);
@@ -804,7 +804,7 @@ Add before `NetizenManifestSchema` (after the `Operations` block):
 
 ```ts
 /**
- * NSP-12 — the Public Decision Record: the proposal pipeline as public,
+ * OSP-12 — the Public Decision Record: the proposal pipeline as public,
  * signed events. See docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md §7.
  *
  * Agents are referenced by watcher-style slug (identity derived from the node
@@ -854,7 +854,7 @@ const RecordBlock = z.object({
 In `NetizenManifestSchema`, after the `peers` line add:
 
 ```ts
-  /** NSP-12 — the public decision record. Absent means the node does not run the pipeline. */
+  /** OSP-12 — the public decision record. Absent means the node does not run the pipeline. */
   record: RecordBlock.optional(),
 ```
 
@@ -880,7 +880,7 @@ Expected: PASS — including the pre-existing minimal-node and testnode tests (t
 ```bash
 cd ~/Documents/privat/side_projects/DAO_test
 git add packages/protocol/src/manifest.ts packages/protocol/examples/roebel.netizen.json packages/protocol/test/manifest.test.ts
-git commit -m "feat(protocol): manifest learns the decision record — NSP-12 block, indexer kinds widened, Röbel dogfoods it
+git commit -m "feat(protocol): manifest learns the decision record — OSP-12 block, indexer kinds widened, Röbel dogfoods it
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
   -- packages/protocol/src/manifest.ts packages/protocol/examples/roebel.netizen.json packages/protocol/test/manifest.test.ts
@@ -891,12 +891,12 @@ Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
 ### Task 6: Publisher — kind registry aliases + `transitionToSpec`
 
 **Files:**
-- Modify: `packages/publisher/package.json` (add dep `"@netizen-labs/protocol": "workspace:*"`)
+- Modify: `packages/publisher/package.json` (add dep `"@ortis-protocol/protocol": "workspace:*"`)
 - Modify: `packages/publisher/src/mappers.ts`
 - Modify: `packages/publisher/test/mappers.test.ts`
 
 **Interfaces:**
-- Consumes: `DECISION_KINDS`, `headAddress`, `isLegalTransition` from `@netizen-labs/protocol`.
+- Consumes: `DECISION_KINDS`, `headAddress`, `isLegalTransition` from `@ortis-protocol/protocol`.
 - Produces (from `mappers.ts`):
   - `KIND_DECISION_TRANSITION`, `KIND_MEETING_RECORD`, `KIND_MEINUNGSBILD_RESULT`, `KIND_IMPACT_SUMMARY`, `KIND_DECISION_CYCLE` (aliases of `DECISION_KINDS.*` — the registry stays readable in one file without duplicating literals).
   - `interface TransitionInput { scope: string; proposalId: string; headPubkey: string; from: string; to: string; reason?: string; noticeAddress?: string; at: number }`
@@ -963,8 +963,8 @@ describe("decision transition mapping", () => {
 Run:
 ```bash
 cd ~/Documents/privat/side_projects/DAO_test/packages/publisher
-# add "@netizen-labs/protocol": "workspace:*" to dependencies in package.json (Edit tool)
-cd ~/Documents/privat/side_projects/DAO_test && pnpm install --filter @netizen-labs/publisher... 2>/dev/null || pnpm install
+# add "@ortis-protocol/protocol": "workspace:*" to dependencies in package.json (Edit tool)
+cd ~/Documents/privat/side_projects/DAO_test && pnpm install --filter @ortis-protocol/publisher... 2>/dev/null || pnpm install
 cd packages/publisher && pnpm test
 ```
 Expected: FAIL — `transitionToSpec` not exported
@@ -972,13 +972,13 @@ Expected: FAIL — `transitionToSpec` not exported
 - [ ] **Step 4: Implement** (append to `mappers.ts`, after `proposalToSpec`)
 
 ```ts
-import { DECISION_KINDS, headAddress, isLegalTransition } from "@netizen-labs/protocol";
+import { DECISION_KINDS, headAddress, isLegalTransition } from "@ortis-protocol/protocol";
 ```
 (placed with the file's imports at the top)
 
 ```ts
 /**
- * NSP-12 decision-record kinds. The numbers live in @netizen-labs/protocol
+ * OSP-12 decision-record kinds. The numbers live in @ortis-protocol/protocol
  * (DECISION_KINDS) so validation and construction can never drift; these
  * aliases keep this file readable as the one-stop kind registry.
  * See docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md §3.
@@ -1046,7 +1046,7 @@ Expected: PASS — all pre-existing mapper/backfeed/sync tests stay green
 ```bash
 cd ~/Documents/privat/side_projects/DAO_test
 git add packages/publisher/package.json packages/publisher/src/mappers.ts packages/publisher/test/mappers.test.ts pnpm-lock.yaml
-git commit -m "feat(publisher): NSP-12 kinds claimed and transitions buildable — immutable, notice-gated, signer-agnostic
+git commit -m "feat(publisher): OSP-12 kinds claimed and transitions buildable — immutable, notice-gated, signer-agnostic
 
 Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>" \
   -- packages/publisher/package.json packages/publisher/src/mappers.ts packages/publisher/test/mappers.test.ts pnpm-lock.yaml

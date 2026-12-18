@@ -3,7 +3,7 @@
 - **Date:** 2026-09-16
 - **Status:** Approved by Max in conversation (2026-09-16), implementation follows
 - **Scope:** apps/expo (primary), Supabase migrations, packages/nostr, packages/protocol manifest, node ops
-- **Relates to:** Umfragen-Forum spec (`2026-08-29-umfragen-forum-design.md`), NSP-12 Public Decision Record (`2026-07-31-nsp12-public-decision-record-design.md`), Deliberate test env (`2026-09-02-deliberate-debates-test-env-design.md`)
+- **Relates to:** Umfragen-Forum spec (`2026-08-29-umfragen-forum-design.md`), OSP-12 Public Decision Record (`2026-07-31-nsp12-public-decision-record-design.md`), Deliberate test env (`2026-09-02-deliberate-debates-test-env-design.md`)
 
 ## 1. Problem
 
@@ -26,7 +26,7 @@ End goal (unchanged, later slices): discussion → on-chain proposal → executi
 | Neutrality | Every thread is labelled as a quote from the brochure, carries the citation and the NDR link, and includes the Bürgermeister comments verbatim where the brochure has one. Empfehlung 7 stays complete including the Mein-Ort-App remark. |
 | Deliberate | UI removed from the app. `lib/deliberate` and `constants/deliberate.ts` stay as a dormant, tested protocol module. Remote flag set to `false` so already-shipped builds hide it too. |
 | Discussion UI | Facebook-group style thread: avatar rail, "Autor" badge, connector lines, `@Name` prefix on targeted replies, replies collapsed behind "N Antworten anzeigen" when more than two. Chronological order, no "Beste" sort yet. |
-| Stage tracking | `stage` on threads using the NSP-12 vocabulary, plus a history table. Admin-only writes (SQL for now, no admin page). |
+| Stage tracking | `stage` on threads using the OSP-12 vocabulary, plus a history table. Admin-only writes (SQL for now, no admin page). |
 | Main feed | A Bürgerrat card after the first post (Max's mockup). Tap switches to the Umfragen tab. |
 | Nostr | Threads, replies and votes stay on the relay (already dual-written). The explorer must index them. Sweep gains forum retries so nothing stays unmirrored. |
 | Mecky in threads | Next slice. This slice reserves the seams (AI badge on replies, `author_kind` column, watcher and backfeed kinds named in §11). |
@@ -89,7 +89,7 @@ Empty state, comment bar, edit banner, subscription bell: unchanged.
 `forum_threads`:
 - `source text not null default 'citizen' check (source in ('citizen','buergerrat'))`
 - `source_rank int null`, `source_score int null` (Punkte), `source_citation text null`, `source_url text null`, `official_comment text null` (the Bürgermeister comment, verbatim)
-- `stage text null check (stage in ('idee','entwurf','diskussion','meinungsbild','beschlussvorlage','beschlossen','abgelehnt','umgesetzt','ruhend','zurueckgezogen'))` — the NSP-12 `STAGES` list from `packages/protocol/src/decisions.ts`, mirrored as a CHECK.
+- `stage text null check (stage in ('idee','entwurf','diskussion','meinungsbild','beschlussvorlage','beschlossen','abgelehnt','umgesetzt','ruhend','zurueckgezogen'))` — the OSP-12 `STAGES` list from `packages/protocol/src/decisions.ts`, mirrored as a CHECK.
 - Guard trigger `forum_threads_guard_official` (BEFORE INSERT): unless `current_user` is `postgres`, `supabase_admin` or `service_role`, force `source='citizen'`, and null `source_rank`, `source_score`, `source_citation`, `source_url`, `official_comment`, `stage`. Clients insert through the anon key (`forum_threads_insert` policy is `status='published'` for `public`), so this is what keeps official fields admin-only. Direct client UPDATEs do not exist (no update policy); the owner-checked RPC touches only title/body/category.
 
 `forum_thread_stage_events` (new):
@@ -201,7 +201,7 @@ Org-account content is skipped (node publishes under the org key, same rule as p
 **Reply parent:** the NIP-22 `e` parent becomes the directly answered reply (`reply_to_reply_id ?? parent_reply_id`).
 
 **Named next-slice seams (not built here):**
-- Stage changes → kind-2100 transitions and a 32100 head citing the kind-11 thread id (NSP-12 slice 2; mover key lives on the node).
+- Stage changes → kind-2100 transitions and a 32100 head citing the kind-11 thread id (OSP-12 slice 2; mover key lives on the node).
 - Mecky in threads → `packages/agent-watcher` widens its mention query from `kinds:[1]` to `[1, 11, 1111]`, fetches the thread root + replies from the relay as context, answers as kind 1111 under the agent key; `packages/publisher/src/backfeed.ts` widens `kinds:[1,6,7]` to include 1111 and writes `forum_replies` rows with `author_kind='agent'`. The app's "KI" badge and `author_kind` column are ready for it.
 
 ## 12. Dark-mode event card border

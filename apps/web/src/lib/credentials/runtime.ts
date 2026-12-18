@@ -1,6 +1,6 @@
 // Production wiring for the credential routes: Supabase (service role) store, a Gnosis reader of
 // the configured register, the receipt lookup and the push hub. Server-only; never loaded by tests.
-import { CREDENTIAL_REGISTRY_ABI, REGISTER_EVENTS, type RegisterLog } from "@netizen-labs/credential-registry";
+import { CREDENTIAL_REGISTRY_ABI, REGISTER_EVENTS, type RegisterLog } from "@ortis-protocol/credential-registry";
 import { createPublicClient, createWalletClient, http, TransactionReceiptNotFoundError, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { gnosis } from "viem/chains";

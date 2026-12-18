@@ -133,7 +133,7 @@ Requires Docker Compose ≥ 2.24.4 only for upstream's `!reset` TLS override, wh
 ## 6. The CLI-copy question (plan asked: which copy deployed the node last?)
 
 **Answer: the Röbel repo copy (`DAO_test/packages/cli`).** Proof: the box's live manifest
-includes the `record` (NSP-12) block and the extended indexer kinds — `DAO_test`'s protocol
+includes the `record` (OSP-12) block and the extended indexer kinds — `DAO_test`'s protocol
 schema parses that manifest; **`netizen_labs`'s schema has no `record` field and cannot**
 (strict schema → parse failure). Conversely `netizen_labs` carries signer/sponsorship/rails
 blocks the Röbel copy lacks. The fork is bidirectional:

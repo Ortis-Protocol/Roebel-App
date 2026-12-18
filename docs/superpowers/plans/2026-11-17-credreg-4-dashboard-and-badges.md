@@ -6,7 +6,7 @@
 
 **Architecture:** The dashboard is a set of client pages in `apps/web` that call the plan-2 routes with a signed request from the browser's account, exactly as the members page talks to the `org-membership` function. Nothing is sent on chain from the browser: every change becomes a plan-2 action that the phone confirms. Event badges are a thin layer over plan 2: one more lib module that finds attendees, builds `createType` + `addBatch` steps in one action, and an optional cron that issues small batches with a node-held delegate key.
 
-**Tech Stack:** Next.js 15 (App Router, client components, Tailwind CSS), viem ^2.47, `@netizen-labs/credential-registry`, node:test via tsx, Expo SDK 56 for one small app task.
+**Tech Stack:** Next.js 15 (App Router, client components, Tailwind CSS), viem ^2.47, `@ortis-protocol/credential-registry`, node:test via tsx, Expo SDK 56 for one small app task.
 
 **Spec:** `docs/superpowers/specs/2026-11-17-credential-register-design.md` (sections 5.4, 5.5, 5.8). Server contract: `docs/superpowers/plans/2026-11-17-credreg-2-backend.md` (Tasks 3 to 8 — names used below are defined there). Phone side: `docs/superpowers/plans/2026-11-17-credreg-3-expo.md` (Task 6, the approve screen).
 

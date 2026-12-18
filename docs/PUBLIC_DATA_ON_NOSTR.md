@@ -12,7 +12,7 @@ the record is civic rather than social and the identities are attested.
 ## 1. What is actually published today
 
 **Since 2026-07-30, most of it.** The node runs a **publisher service**
-(`@netizen-labs/publisher`, declared as `services.publisher` in the manifest) that mirrors the
+(`@ortis-protocol/publisher`, declared as `services.publisher` in the manifest) that mirrors the
 public datasets onto the relay every 5 minutes — first live pass: 41 events accepted.
 
 | Published to the relay now | Not yet |

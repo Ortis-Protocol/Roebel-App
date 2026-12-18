@@ -26,7 +26,7 @@ Two things make this credible rather than self-promotional:
 
 | # | Rule | Why |
 |---|---|---|
-| R1 | **Quote, track, never author.** Threads carry `source='buergerrat'`, `source_citation`, `official_comment`. The app is the Umsetzungs-Tracker (NSP-12 stages), the Bürgerrat is the author. | Keeps the line between Bürgerrat text and app discussion visible; matches the "Zitat aus der Broschüre" framing. |
+| R1 | **Quote, track, never author.** Threads carry `source='buergerrat'`, `source_citation`, `official_comment`. The app is the Umsetzungs-Tracker (OSP-12 stages), the Bürgerrat is the author. | Keeps the line between Bürgerrat text and app discussion visible; matches the "Zitat aus der Broschüre" framing. |
 | R2 | **Citizen-carried, partner-hosted.** Each feature names its partner (Verein, Betreiber, Eigentümer, Jugendrat, Bibliothek). No partner, no feature. | Turns "private initiative" from an accusation into the design. |
 | R3 | **Never digitise what the Stadt is building.** Mein-Ort channels, the municipal Gutscheinkarte, a Mängelmelder for the Bauhof, Standortmarketing for Fachärzte. | Each of these is named in the brochure as the Stadt's job or the Stadt's project. |
 | R4 | **Wording.** „Meinungsbild“, never „Abstimmung“ ([forum spec §10](../superpowers/specs/2026-08-29-umfragen-forum-design.md)); „Unterstützen“, never „Spende“ ([donations runbook](../DONATIONS_OPERATIONS.md)); „Röbel Münzen“, never CRC; never „Blockchain-Verwaltungsprojekt“ ([compliance doc](../DSGVO_AI_ACT_COMPLIANCE.md)). | Legal and political hygiene already settled elsewhere; this workstream inherits it. |
@@ -169,7 +169,7 @@ Consequences, so no future session reopens this:
 
 | Service | What it is | State on 2026-09-18 |
 |---|---|---|
-| **Umsetzungs-Tracker** | Each recommendation's NSP-12 stage (`diskussion` → `beschlussvorlage` → `beschlossen` → `umgesetzt`, or `abgelehnt`/`ruhend`/`zurueckgezogen`) with a dated, cited Verlauf. The Bürgerrat participants themselves are the audience: they get to see what became of their work. | Built; stage changes are SQL inserts, no admin page; threads hidden. Stage notes must cite a public source (R6). |
+| **Umsetzungs-Tracker** | Each recommendation's OSP-12 stage (`diskussion` → `beschlussvorlage` → `beschlossen` → `umgesetzt`, or `abgelehnt`/`ruhend`/`zurueckgezogen`) with a dated, cited Verlauf. The Bürgerrat participants themselves are the audience: they get to see what became of their work. | Built; stage changes are SQL inserts, no admin page; threads hidden. Stage notes must cite a public source (R6). |
 | **Meinungsbild per recommendation** | Advisory sentiment on each thread once shown. | Vocabulary and validators exist; the 32104 Meinungsbild ladder is the follow-up spec of the forum. |
 | **Public record** | The 11 threads and their replies as signed kind-11/1111 events on the relay, browsable at `index.roebel.app/events?kinds=11`. | Live since 2026-09-17. Nothing to build; mention it only as „Digitaler Nachweis“, never as blockchain. |
 | **Story engine** | „Positive Beispiele sichtbar machen“ appears in #7, #8, #9, #10, #11. Mecky co-writes, the subject publishes. | Persistent Mecky shipped; story engine (Plan B) per the local-news spec. |

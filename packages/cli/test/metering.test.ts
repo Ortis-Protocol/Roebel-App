@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { renderBundle, renderCaddyfile, renderComposeYml } from "../src/render.js";
-import { parseManifest } from "@netizen-labs/protocol";
+import { parseManifest } from "@ortis-protocol/protocol";
 
 const example = JSON.parse(
   readFileSync(fileURLToPath(new URL("../../protocol/examples/roebel.netizen.json", import.meta.url)), "utf8"),

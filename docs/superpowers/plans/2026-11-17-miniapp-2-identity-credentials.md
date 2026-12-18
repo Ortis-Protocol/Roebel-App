@@ -588,7 +588,7 @@ test("the verify package ships the same signature rule as the server", () => {
 
 ### Task 14: Plug in the credential register (only after it is merged)
 
-Do this task only when `docs/superpowers/plans/2026-11-17-credreg-1-contract.md` Task 6 (package `@netizen-labs/credential-registry`: ABI and reader) and `docs/superpowers/plans/2026-11-17-credreg-2-backend.md` Tasks 3 and 8 (`apps/web/src/lib/credentials/`) are on `main`. Otherwise skip it; everything above works with the built-ins.
+Do this task only when `docs/superpowers/plans/2026-11-17-credreg-1-contract.md` Task 6 (package `@ortis-protocol/credential-registry`: ABI and reader) and `docs/superpowers/plans/2026-11-17-credreg-2-backend.md` Tasks 3 and 8 (`apps/web/src/lib/credentials/`) are on `main`. Otherwise skip it; everything above works with the built-ins.
 
 **Files:**
 - Modify: `apps/web/src/lib/miniapp/credentialSource.ts` (`registerCredentialSource`, `getCredentialSource`)
@@ -601,7 +601,7 @@ Do this task only when `docs/superpowers/plans/2026-11-17-credreg-1-contract.md`
   - `holdings(d: Deps, c: Caller, p: { typeIds: Hex[] }): Promise<Result<{ typeId; held; visibility: "public" | "private" | null; validUntil: string | null }[]>>` (`apps/web/src/lib/credentials/holder.ts`) — the one answer for public and private holdings. Called in-process with a `Caller` built for the wallet the token or identity state is being made for (`{ ok: true, wallet, via: "passkey_session", action: "holdings", payload: {} }`); the identity and token routes already authenticated that wallet.
   - `typeDirectory(store): Promise<DirectoryEntry[]>` (`apps/web/src/lib/credentials/metadata.ts`; entries `{ typeId, kind, name, imageUrl, orgName, orgAccountId, recognised }`) — names types and maps an `org:` ref to its type ids. Cached in memory for 5 minutes.
   - `supabaseCredentialStore(admin)` (`apps/web/src/lib/credentials/store-supabase.ts`) for both calls.
-  - `RESERVED_TYPE_IDS` (`@netizen-labs/credential-registry`) — `citizen` / `attester` / `guest` stay with `builtinCredentialSource`; a register entry with one of these type ids is skipped so nothing is answered twice.
+  - `RESERVED_TYPE_IDS` (`@ortis-protocol/credential-registry`) — `citizen` / `attester` / `guest` stay with `builtinCredentialSource`; a register entry with one of these type ids is skipped so nothing is answered twice.
   - For the verify package: the `holds(bytes32 typeId, address account)` fragment of `CREDENTIAL_REGISTRY_ABI` (copy only that fragment into `src/abis.ts`; the package must not depend on the private workspace package) and the address `CONTRACTS.credentialRegistry` from `packages/blockchain/src/index.ts` (empty string = not deployed; `holdsCredential` then throws `MiniAppVerifyError` with code `"unsupported"` for a `type:` ref).
 - Produces:
   - `registerCredentialSource(deps: { builtin: CredentialSource; holdings(wallet: string, typeIds: Hex[]): Promise<{ typeId: Hex; held: boolean; visibility: 'public' | 'private' | null; validUntil: number | null }[]>; directory(): Promise<{ typeId: Hex; kind: 'role' | 'membership' | 'badge'; name: string; imageUrl: string | null; orgName: string | null; orgAccountId: string | null; recognised: boolean }[]> }): CredentialSource`

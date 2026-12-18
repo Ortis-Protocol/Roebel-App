@@ -7,7 +7,7 @@ import { FeedProposalHero } from "@/components/proposals/FeedProposalHero"
 import { getProposals } from "@/lib/supabase"
 import { ProposalState, type Proposal } from "@/lib/proposal-types"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { listEvents, listNews, RecordUnavailableError } from "@netizen-labs/record-client"
+import { listEvents, listNews, RecordUnavailableError } from "@ortis-protocol/record-client"
 
 /** Matches components/events/events-page.tsx's local `Event` interface (the
  * card grid it renders). Declared here so the record-mode branch below can

@@ -1,4 +1,4 @@
-import type { NetizenManifest } from "@netizen-labs/protocol";
+import type { NetizenManifest } from "@ortis-protocol/protocol";
 import { collectSecretRefs, plan, type Step } from "./render.js";
 
 /**

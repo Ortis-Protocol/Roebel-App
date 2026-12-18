@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { verifyEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { verifyEvent, type NostrEvent } from "@ortis-protocol/nostr";
 import { buildSpecs, publishOnce, type DatasetName, type LedgerRow, type PublisherDeps } from "../src/sync.js";
 
 const SECRET = "a-node-secret-with-plenty-of-entropy-0123456789";

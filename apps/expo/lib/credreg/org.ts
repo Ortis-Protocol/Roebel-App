@@ -9,7 +9,7 @@
  * app's own REGISTRY and sends everything as one operation. Never logs and never returns a raw
  * error: errors can carry addresses or call data.
  */
-import { credentialTypeId, encodeSteps, parseSteps, type RegisterStep } from '@netizen-labs/credential-registry';
+import { credentialTypeId, encodeSteps, parseSteps, type RegisterStep } from '@ortis-protocol/credential-registry';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Account } from 'thirdweb/wallets';
 import type { Address, Hex } from 'viem';

@@ -21,14 +21,14 @@ because it does not wait on the account layer ([K1](2026-08-11_K1_NETIZEN_ACCOUN
 - **`apps/expo` does not depend on it at all** (`grep -c record-client apps/expo/package.json` → `0`). The PWA therefore goes dark if Supabase does.
 - Write path: [`apps/expo/lib/nostr/publish.ts`](../../apps/expo/lib/nostr/publish.ts) — its header states the current contract plainly: *"Supabase remains the app's source of truth for this slice; the relay is a parallel, signed, portable copy."* Relay: `wss://relay.roebel.app`.
 - The only read-ish reference in the app is an outbound link to `https://index.roebel.app` in [`components/feed/PostOptionsDrawer.tsx:9`](../../apps/expo/components/feed/PostOptionsDrawer.tsx#L9).
-- Nostr is fully web-compatible: `@netizen-labs/nostr` has no native deps (`@noble/curves`, `@noble/hashes`, `@scure/base`) and uses the global `WebSocket`; identity persists through the SecureStore facade, which on web is localStorage.
+- Nostr is fully web-compatible: `@ortis-protocol/nostr` has no native deps (`@noble/curves`, `@noble/hashes`, `@scure/base`) and uses the global `WebSocket`; identity persists through the SecureStore facade, which on web is localStorage.
 
 So this task is **wiring and coverage**, not building a read stack from scratch.
 
 ## 3. Scope
 
 **In scope**
-1. Add `@netizen-labs/record-client` to `apps/expo` and introduce a data-source seam so read paths can resolve from Supabase (primary) or the record (fallback).
+1. Add `@ortis-protocol/record-client` to `apps/expo` and introduce a data-source seam so read paths can resolve from Supabase (primary) or the record (fallback).
 2. A coverage audit: for each screen the app renders, does the record actually carry the data? Project memory flags gaps in `news_articles`, menus, and proposal metadata — verify against the live relay/index rather than trusting the note, and fix the **publisher** side where a gap is real.
 3. A visible, honest degraded state in German when running on the record (stale/limited data is fine; pretending it is live is not).
 

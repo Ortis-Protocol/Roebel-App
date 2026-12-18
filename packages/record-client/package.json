@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/record-client",
+  "name": "@ortis-protocol/record-client",
   "version": "0.1.0",
   "private": true,
   "description": "Netizen record-client — dependency-free HTTP client for a node's public index API (events, manifest, media). The reference implementation of CONSUMING_THE_RECORD.md.",
@@ -15,9 +15,9 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@netizen-labs/nostr": "workspace:*",
-    "@netizen-labs/protocol": "workspace:*",
-    "@netizen-labs/publisher": "workspace:*",
+    "@ortis-protocol/nostr": "workspace:*",
+    "@ortis-protocol/protocol": "workspace:*",
+    "@ortis-protocol/publisher": "workspace:*",
     "@types/node": "^22.7.4",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"

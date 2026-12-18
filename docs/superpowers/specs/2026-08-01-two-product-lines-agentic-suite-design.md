@@ -47,7 +47,7 @@ both.**
   with Postgres-backed channel membership — **the relay is the boundary**. This resolves our
   "private Nostr groups unreachable" blocker by changing the trust model: privacy = your own
   relay's access control, **not E2EE**. (No message E2EE documented; watch Marmot/NIP-EE.)
-- Identity = Schnorr keypairs. **Our wallet→npub derivation (live, `@netizen-labs/nostr`) gives
+- Identity = Schnorr keypairs. **Our wallet→npub derivation (live, `@ortis-protocol/nostr`) gives
   every Röbel citizen and every Netizen agent a Buzz identity for free.** Payments, EVM identity,
   governance, cross-org federation: still absent — still our moat.
 
@@ -92,7 +92,7 @@ both.**
   open protocols (Nostr, Ethereum, MCP/ACP), open licenses (Apache-2.0/AGPL), forkable manifest,
   verified exit — the properties we already enforce.
 - The **§3b two-plane rule generalizes**: line B's workspace channels are the *private* plane
-  (own relay, membership-gated); the public record stays on the strfry relay + NSP-9/NSP-10 —
+  (own relay, membership-gated); the public record stays on the strfry relay + OSP-9/OSP-10 —
   two relays per node, which is ALREADY the federation-mirror pattern.
 
 ## 4. Fork / adopt / build — the discipline table
@@ -102,7 +102,7 @@ both.**
 | Buzz (workspace shell, agents, workflows, canvases, git) | **DEPLOY stock first, FORK only where identity/money demand it** — never clone from scratch | Apache-2.0, 2k commits of momentum, upstream velocity is free R&D; a from-scratch clone re-fights every battle they already won and loses upstream forever |
 | Fileverse dDocs/dSheets | **ADOPT + integrate (MCP + embed); contribute upstream; self-host study** | AGPL fits; the agent door exists; docs/sheets remain "far harder than they look" (portfolio rule) |
 | Identity binding (wallet→npub→Buzz account; agents via ACP with existing npubs) | **BUILD** (thin) | Our derivation is live; this is the moat seam |
-| Money in the workspace (tips, bounties, agent budgets on tasks) | **BUILD** (on Safe/Zodiac/Circles — NSP-3) | Buzz explicitly "not blockchain, no payments" — the whitespace named by G6 |
+| Money in the workspace (tips, bounties, agent budgets on tasks) | **BUILD** (on Safe/Zodiac/Circles — OSP-3) | Buzz explicitly "not blockchain, no payments" — the whitespace named by G6 |
 | Meetings | **MatrixRTC stays the E2EE meetings plane (both lines, external/institutional); line B teams ALSO get Buzz huddles** (shipped v0.5.3, relay-gated voice with native agent transcription) | Huddles arrived mid-design and deliver the "AI transcript" ambition for internal line-B calls for free; E2EE calls remain MatrixRTC per the 07-31 decision |
 | Presentations / mail / calendar | Unchanged portfolio decisions (embed later / two-lane mail / CalDAV) | YAGNI |
 | E2EE chat (Marmot/NIP-EE/MLS-over-Nostr) | **WATCH, do not build** | Nobody has shipped it production-grade; honest threat-model note in line B marketing until then |
@@ -116,7 +116,7 @@ budget, audit) is toolset-agnostic; it already exists in design (G6 L4) and in s
 
 1. **`workspace-tools` (line A adapter, mostly built):** Nextcloud WebDAV/OCS + our WOPI host →
    `create_doc`, `read_folder`, `write_doc` against Collabora-backed storage — the
-   `@netizen-labs/workspace` package IS this adapter minus the MCP wrapper.
+   `@ortis-protocol/workspace` package IS this adapter minus the MCP wrapper.
 2. **`suite-tools` (line B adapter):** Fileverse MCP (E2EE docs/sheets) + `buzz-cli`/ACP
    (channels, workflows, reviews, git).
 
@@ -134,7 +134,7 @@ identity, same audit trail, same kill switch. **This is the demo that sells both
   buildable by a separate session (Max's intent) because it touches disjoint surfaces.
 - G6 three-plane table: now executable — office plane (A: openDesk components / B: Fileverse),
   coordination plane (A: Matrix / B: Buzz), moat plane (ours, shared).
-- NSP: `services.buzz` (compose bundle: relay+postgres+redis+minio+app) and `services.fileverse`
+- OSP: `services.buzz` (compose bundle: relay+postgres+redis+minio+app) and `services.fileverse`
   (integration config; self-host TBD by B1 study) become manifest blocks — **everything into the
   installer**, as always.
 
@@ -145,7 +145,7 @@ identity, same audit trail, same kill switch. **This is the demo that sells both
 | **B0 — Deploy, don't build (days)** | Stock Buzz on the Röbel node via `services.buzz` in the manifest + `netizen render/up`; behind Caddy; NO fork | a channel with Max + one agent works on `buzz.roebel.app`; `netizen doctor` reports it |
 | **B1 — Identity binding** | Wallet→npub login glue (citizens use derived keys); agents join via ACP under their EXISTING npubs (bot-labeled); membership sync from CitizenNFT/org claims (relay-sync pattern) | a citizen and Mecky exchange messages in a members-only channel, both under identities the node can prove |
 | **B2 — Fileverse agent door** | Fileverse MCP wired into the agent tool bus; agent drafts an E2EE dDoc from a Buzz channel command; dDocs links unfurl in-app | "@mecky draft the Vereinsantrag" → E2EE dDoc appears, humans co-edit, agent revises |
-| **B3 — The two-toolset demo** | `workspace-tools` MCP wrapper over `@netizen-labs/workspace`; ONE agent produces the same document class into Nextcloud (line A) and dDocs (line B) on command | the §5 demo, recorded, becomes the flagship artifact |
+| **B3 — The two-toolset demo** | `workspace-tools` MCP wrapper over `@ortis-protocol/workspace`; ONE agent produces the same document class into Nextcloud (line A) and dDocs (line B) on command | the §5 demo, recorded, becomes the flagship artifact |
 | **B4 — Money + moat** | Münzen tips/bounties on Buzz tasks; Zodiac-bounded agent budgets visible in-channel; provenance events to the public relay | an agent completes a bounty, payment settles onchain, audit trail spans both relays |
 | **B5 — Fork decision point** | ONLY NOW decide what to fork (branding, EVM identity in-client, governance surfaces) vs upstream vs keep stock | a written fork-scope doc with upstream-first bias |
 

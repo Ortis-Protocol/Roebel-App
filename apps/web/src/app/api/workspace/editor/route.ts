@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildEditorUrl, encodeFileId, mintWopiToken } from "@netizen-labs/workspace";
+import { buildEditorUrl, encodeFileId, mintWopiToken } from "@ortis-protocol/workspace";
 import {
   readSessionId,
   requireWorkspace,

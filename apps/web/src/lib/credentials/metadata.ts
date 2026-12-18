@@ -2,7 +2,7 @@
 // goes on chain, so name and art can be corrected without a transaction). Never carries an
 // account address, holder or count.
 // Relative imports only: loaded by `npx tsx --test`.
-import { RESERVED_TYPE_IDS } from "@netizen-labs/credential-registry";
+import { RESERVED_TYPE_IDS } from "@ortis-protocol/credential-registry";
 import type { Hex } from "viem";
 import { publicBaseUrl } from "./config";
 import type { ActionStatus, CredentialStore, Kind, TypeRow } from "./store";

@@ -3,7 +3,7 @@ import {
   buildAgentProfileEvent,
   type AgentIdentity,
   type ProfileMetadata,
-} from "@netizen-labs/nostr";
+} from "@ortis-protocol/nostr";
 
 /**
  * Announce the agent's own kind 0 profile.

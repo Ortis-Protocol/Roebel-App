@@ -1,4 +1,4 @@
-// Attester inbox for NSP-14: open org registration requests, approve or reject.
+// Attester inbox for OSP-14: open org registration requests, approve or reject.
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';

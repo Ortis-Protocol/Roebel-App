@@ -1,4 +1,4 @@
-import { RecordClient } from "@netizen-labs/record-client";
+import { RecordClient } from "@ortis-protocol/record-client";
 export { hasSupabase } from "@/lib/supabase";
 
 /** The node's public index — the read path of record mode. Default is Röbel's

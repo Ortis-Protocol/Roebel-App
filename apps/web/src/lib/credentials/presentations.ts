@@ -5,7 +5,7 @@
 // present_create is app only; present_resolve also accepts a pairing session.
 // Relative imports only: loaded by `npx tsx --test`.
 import { createHash, randomInt } from "node:crypto";
-import { leafHash, recoverClaimSigner, verifyProof } from "@netizen-labs/credential-registry";
+import { leafHash, recoverClaimSigner, verifyProof } from "@ortis-protocol/credential-registry";
 import { isAddress, type Address, type Hex } from "viem";
 import type { Fail, Result } from "./actions";
 import type { Caller } from "./caller";

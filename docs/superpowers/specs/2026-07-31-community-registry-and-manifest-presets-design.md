@@ -16,9 +16,9 @@
 1. **`CommunityRegistry.sol`** — one per chain (Gnosis first): `communityId → full contract set +
    manifest URI`. Kills address-sprawl ("every client, SDK, indexer and agent resolves a tenant's
    entire deployment from one onchain read" — `NETIZEN_STACK_ARCHITECTURE_PLAN.md` L0) and answers
-   the standing NSP discovery question (roadmap #6: `peers` is "already shaped for a contract to
+   the standing OSP discovery question (roadmap #6: `peers` is "already shaped for a contract to
    populate it"). With Hardhat tests + a staged (not executed) Gnosis deploy script.
-2. **Manifest presets** in `@netizen-labs/protocol` — `town`, `verein`, `genossenschaft`,
+2. **Manifest presets** in `@ortis-protocol/protocol` — `town`, `verein`, `genossenschaft`,
    `company`: each yields a schema-valid pre-deploy manifest skeleton plus a typed **deploy plan**
    (the contract between template selection and the future factory). With tests.
 
@@ -44,7 +44,7 @@ struct Community {
     address safe;
     address gatekeeper;     // optional → address(0)
     address circlesGroup;   // optional → address(0)
-    string  manifestURI;    // where the signed NSP-0 manifest lives
+    string  manifestURI;    // where the signed OSP-0 manifest lives
     address controller;     // who may update — the community's timelock or Safe
 }
 ```
@@ -75,7 +75,7 @@ communities; get() of unknown id reverts (distinguishable from a zeroed record).
 **Staged, not executed** — deployment costs gas and uses `DEPLOYER_PRIVATE_KEY`; the user runs it
 (standing pattern: stage outward-facing actions for the user).
 
-## 2. Manifest presets (`@netizen-labs/protocol`)
+## 2. Manifest presets (`@ortis-protocol/protocol`)
 
 **Location**: `packages/protocol/src/presets.ts`, exported from `index.ts` (`./presets.js` ESM
 import, matching package style). Tests in `test/presets.test.ts` (`tsx --test`, matching

@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Badge } from "@/components/ui/badge"
 import { Calendar, User, Eye, Star } from "lucide-react"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { listNews, RecordUnavailableError } from "@netizen-labs/record-client"
+import { listNews, RecordUnavailableError } from "@ortis-protocol/record-client"
 
 export const dynamic = "force-dynamic"
 

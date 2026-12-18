@@ -6,7 +6,7 @@
 
 **Architecture:** Extends slice A in place. Votes: `forum_votes` + denormalized counters via trigger, optimistic UI, best-effort kind-7 mirror per the like/unlike idiom. Notifications: rewritten reply fanout (author ∪ parent author ∪ subscribers − actor) + new anonymous-in-app `forum_vote` type. Edit: Supabase-only + `edited_at` (posts precedent — relay keeps the original event).
 
-**Tech Stack:** as slice A (Expo SDK 56, TanStack Query, Supabase MCP, `@netizen-labs/nostr`), plus expo-clipboard (already installed), RN `Share`, reanimated (FAB morph).
+**Tech Stack:** as slice A (Expo SDK 56, TanStack Query, Supabase MCP, `@ortis-protocol/nostr`), plus expo-clipboard (already installed), RN `Share`, reanimated (FAB morph).
 
 **Spec:** `docs/superpowers/specs/2026-08-29-umfragen-forum-design.md` — §"Slice A2" (A2.1–A2.6) is the binding text for this plan.
 

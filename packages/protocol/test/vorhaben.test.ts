@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  ACTION_NAMES, VORHABEN_KINDS, contractAddress, kasseNoticeAddress, nsp12StageFor, nsp12TransitionsBetween,
+  ACTION_NAMES, VORHABEN_KINDS, contractAddress, kasseNoticeAddress, osp12StageFor, osp12TransitionsBetween,
   payoutLineAddress, pollAddress, safeParseAction, safeParseContract, safeParsePayoutLine, safeParseTask,
   taskAddress, validateActionChain,
 } from "../src/vorhaben.js";
@@ -25,27 +25,27 @@ test("kinds and addresses", () => {
   assert.equal(ACTION_NAMES.length, 17);
 });
 
-test("lifecycle → NSP-12 stage", () => {
-  assert.equal(nsp12StageFor("abstimmung"), "meinungsbild");
-  assert.equal(nsp12StageFor("auszaehlung"), "meinungsbild");
-  assert.equal(nsp12StageFor("angenommen"), "beschlossen");
-  assert.equal(nsp12StageFor("in_umsetzung"), "beschlossen");
-  assert.equal(nsp12StageFor("abgelehnt"), "abgelehnt");
-  assert.equal(nsp12StageFor("umgesetzt"), "umgesetzt");
+test("lifecycle → OSP-12 stage", () => {
+  assert.equal(osp12StageFor("abstimmung"), "meinungsbild");
+  assert.equal(osp12StageFor("auszaehlung"), "meinungsbild");
+  assert.equal(osp12StageFor("angenommen"), "beschlossen");
+  assert.equal(osp12StageFor("in_umsetzung"), "beschlossen");
+  assert.equal(osp12StageFor("abgelehnt"), "abgelehnt");
+  assert.equal(osp12StageFor("umgesetzt"), "umgesetzt");
 });
 
-test("transition paths are legal NSP-12 hops with notices where required", () => {
-  const won = nsp12TransitionsBetween("meinungsbild", "beschlossen");
+test("transition paths are legal OSP-12 hops with notices where required", () => {
+  const won = osp12TransitionsBetween("meinungsbild", "beschlossen");
   assert.deepEqual(won, [
     { from: "meinungsbild", to: "beschlussvorlage" },
     { from: "beschlussvorlage", to: "beschlossen", notice: "beschluss" },
   ]);
-  assert.deepEqual(nsp12TransitionsBetween("meinungsbild", "abgelehnt").at(-1), { from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" });
-  assert.deepEqual(nsp12TransitionsBetween("meinungsbild", "umgesetzt").map((t) => t.to), ["beschlussvorlage", "beschlossen", "umgesetzt"]);
-  assert.deepEqual(nsp12TransitionsBetween("beschlossen", "umgesetzt"), [{ from: "beschlossen", to: "umgesetzt" }]);
-  assert.deepEqual(nsp12TransitionsBetween("beschlossen", "beschlossen"), []);
-  for (const t of nsp12TransitionsBetween("meinungsbild", "umgesetzt")) assert.ok(isLegalTransition(t.from, t.to));
-  assert.throws(() => nsp12TransitionsBetween("umgesetzt", "meinungsbild"));
+  assert.deepEqual(osp12TransitionsBetween("meinungsbild", "abgelehnt").at(-1), { from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" });
+  assert.deepEqual(osp12TransitionsBetween("meinungsbild", "umgesetzt").map((t) => t.to), ["beschlussvorlage", "beschlossen", "umgesetzt"]);
+  assert.deepEqual(osp12TransitionsBetween("beschlossen", "umgesetzt"), [{ from: "beschlossen", to: "umgesetzt" }]);
+  assert.deepEqual(osp12TransitionsBetween("beschlossen", "beschlossen"), []);
+  for (const t of osp12TransitionsBetween("meinungsbild", "umgesetzt")) assert.ok(isLegalTransition(t.from, t.to));
+  assert.throws(() => osp12TransitionsBetween("umgesetzt", "meinungsbild"));
 });
 
 const action = (over: Partial<{ tags: string[][]; content: string; kind: number }> = {}) => ({
@@ -109,7 +109,7 @@ test("validateActionChain detects a broken prior link", () => {
   assert.equal(validateActionChain([a1, orphan]).ok, false);
 });
 
-test("Bürgervotum d-tag is NSP-12 compliant", () => {
+test("Bürgervotum d-tag is OSP-12 compliant", () => {
   assert.equal(safeParseMeinungsbild({ kind: 32104, content: "", created_at: 1, tags: [["d", "poll:0xabc"], ["advisory", "true"]] }).ok, true);
 });
 
@@ -143,7 +143,7 @@ test("fix round 1: chain walk, strict tags, kind/action fit, transitions", () =>
   assert.equal(safeParseAction(action({ tags: swap("signature", "nothex") })).ok, false);
   assert.equal(safeParseAction(action({ tags: swap("result_hash", "0x12") })).ok, false);
   assert.equal(safeParseAction(action({ tags: swap("chain", "gnosis") })).ok, false);
-  assert.deepEqual(nsp12TransitionsBetween("beschlussvorlage", "abgelehnt"), [{ from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" }]);
-  assert.throws(() => nsp12TransitionsBetween("beschlossen", "abgelehnt"));
-  assert.throws(() => nsp12TransitionsBetween("beschlussvorlage", "meinungsbild"));
+  assert.deepEqual(osp12TransitionsBetween("beschlussvorlage", "abgelehnt"), [{ from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" }]);
+  assert.throws(() => osp12TransitionsBetween("beschlossen", "abgelehnt"));
+  assert.throws(() => osp12TransitionsBetween("beschlussvorlage", "meinungsbild"));
 });

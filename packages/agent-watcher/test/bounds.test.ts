@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildAgentNoteEvent, buildNoteEvent, deriveAgentIdentity, deriveNostrSecretKey } from "@netizen-labs/nostr";
+import { buildAgentNoteEvent, buildNoteEvent, deriveAgentIdentity, deriveNostrSecretKey } from "@ortis-protocol/nostr";
 import { DEFAULT_BOUNDS, emptyHistory, recordReply, shouldAnswer } from "../src/bounds";
 
 const NODE_SECRET = "a-node-secret-with-plenty-of-entropy-0123456789";

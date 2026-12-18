@@ -2,7 +2,7 @@
  * Credential register — the pure model: what a person holds (register data) → profile cards and
  * badges. No React, no network, no storage.
  */
-import { RESERVED_TYPE_IDS } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import type { CardDesign } from '@roebel/card-design';
 import { CREDENTIAL_COPY, credentialKindsFor, type CredentialKind } from '@/lib/credentials';

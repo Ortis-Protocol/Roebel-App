@@ -1,4 +1,4 @@
-import { RelayClient, verifyEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { RelayClient, verifyEvent, type NostrEvent } from "@ortis-protocol/nostr";
 import {
   DELETE_EVENT_BY_ADDR_SQL,
   DELETE_EVENT_BY_ID_SQL,
@@ -50,7 +50,7 @@ export interface IngestResult {
 const OVERLAP_SECONDS = 300;
 
 /**
- * The outbox-drained kinds (2100 NSP-12 transition, 2101 NSP-13 action) are signed by the drain
+ * The outbox-drained kinds (2100 OSP-12 transition, 2101 OSP-13 action) are signed by the drain
  * and can reach the relay well after their created_at (retries, a drain outage), so
  * they would fall behind a 5-minute overlap. Seven days covers any realistic gap;
  * INSERT ... ON CONFLICT (id) DO NOTHING makes the re-read idempotent. The per-kind

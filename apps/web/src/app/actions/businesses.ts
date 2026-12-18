@@ -21,7 +21,7 @@ import {
   RecordUnavailableError,
   type OrgRow,
   type DealRow,
-} from "@netizen-labs/record-client"
+} from "@ortis-protocol/record-client"
 
 /** businesses-table entries are `OrgRow`s with `is_business` true (see
  * datasets.ts's own doc comment) — this is the join back to the Gewerbe

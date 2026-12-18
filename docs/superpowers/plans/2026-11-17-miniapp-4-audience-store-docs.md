@@ -140,7 +140,7 @@ test("the list never contains a wallet", …);
   - `useCredentialsGate()` (`apps/expo/lib/credreg/gate.ts`) — `true` turns the register path on.
   - `useHeld()` (`apps/expo/lib/credreg/held.ts`) — `held: HeldCredential[]` with `typeId`, `visibility: 'public' | 'private'`, `validUntil`. It already includes private holdings (accepted invitations), from the device's own signed request and cache; nothing about them is sent anywhere by this file.
   - The public type directory `GET /api/credentials/types` (`docs/superpowers/plans/2026-11-17-credreg-2-backend.md` Task 3), which `loadPublicHeld` in `held.ts` already fetches and caches; reuse that fetch (export it from `held.ts` if it is not exported) for `orgAccountId`. It is unsigned and the same for everyone, so fetching it says nothing about the person.
-  - `RESERVED_TYPE_IDS` from `@netizen-labs/credential-registry`.
+  - `RESERVED_TYPE_IDS` from `@ortis-protocol/credential-registry`.
   - The org switch "Mitglieder dürfen öffentlich sichtbar sein" needs no handling here: a membership of an org with the switch off is a private holding, and private holdings are matched on the device exactly like public ones.
 
 - [ ] **Step 1: Write the failing test**

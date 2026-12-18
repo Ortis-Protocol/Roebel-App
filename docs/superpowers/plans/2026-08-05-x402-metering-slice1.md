@@ -10,9 +10,9 @@
 
 ## Global Constraints
 
-- **pnpm only** — never npm/yarn. Workspace packages named `@netizen-labs/<dir>`.
+- **pnpm only** — never npm/yarn. Workspace packages named `@ortis-protocol/<dir>`.
 - **A parallel session is active on Expo web work.** Every commit MUST use explicit pathspecs (`git commit -- <paths>`), never `git add .`/`-A`. Push after every commit.
-- Per-package verification only: `pnpm --filter @netizen-labs/<pkg> test` and `pnpm --filter @netizen-labs/<pkg> typecheck`. Do NOT run repo-wide tsc (~431 pre-existing errors in apps/expo).
+- Per-package verification only: `pnpm --filter @ortis-protocol/<pkg> test` and `pnpm --filter @ortis-protocol/<pkg> typecheck`. Do NOT run repo-wide tsc (~431 pre-existing errors in apps/expo).
 - Probe-confirmed settlement constants (do not re-derive): asset `0x2a22f9c3b484C3629090FeED35F17Ff8F88f76F0` (USDC.e, 6 decimals), EIP-712 domain name `Bridged USDC (Gnosis)` version `2`, chainId 100, network id `eip155:100`. payTo = GK Safe `0x3A08c86Efc5ff38CC35d850F1D4d564e497bFDEa`.
 - When `packages/protocol/examples/roebel.netizen.json` changes, `packages/cli` tests must also run (standing repo rule).
 - Secrets never enter the manifest or bundle — compose interpolates `${...}` from the box's `.env` (pattern: `render.ts` relay-sync service).
@@ -89,7 +89,7 @@ test("prices are atomic-unit integer strings", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/protocol test`
+Run: `pnpm --filter @ortis-protocol/protocol test`
 Expected: FAIL — `metering` is unknown/undefined on the parsed manifest (first test), others may pass vacuously via throws; the first assertion must fail.
 
 - [ ] **Step 3: Add the schema**
@@ -182,7 +182,7 @@ In `packages/protocol/examples/roebel.netizen.json`, inside `"services"` (siblin
 
 - [ ] **Step 5: Run tests to verify they pass — protocol AND cli (example changed)**
 
-Run: `pnpm --filter @netizen-labs/protocol test && pnpm --filter @netizen-labs/protocol typecheck && pnpm --filter netizen test`
+Run: `pnpm --filter @ortis-protocol/protocol test && pnpm --filter @ortis-protocol/protocol typecheck && pnpm --filter netizen test`
 Expected: protocol PASS. If cli tests fail because the example now has metering but render doesn't know the field yet, that's acceptable ONLY if the failure is a snapshot-style mismatch — inspect; render must ignore unknown blocks silently (it reads specific fields, so it should pass). Fix any genuine break before committing.
 
 - [ ] **Step 6: Commit**
@@ -245,7 +245,7 @@ export async function verifyExact(payload: PaymentPayload, req: PaymentRequireme
 
 ```json
 {
-  "name": "@netizen-labs/facilitator",
+  "name": "@ortis-protocol/facilitator",
   "version": "0.1.0",
   "private": true,
   "description": "Self-run x402 facilitator — verifies and settles exact-scheme EIP-3009 payments on the node's own chain.",
@@ -389,7 +389,7 @@ test("network mismatch is rejected before any chain call", async () => {
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/facilitator test`
+Run: `pnpm --filter @ortis-protocol/facilitator test`
 Expected: FAIL — modules `../src/verify.js` etc. do not exist.
 
 - [ ] **Step 4: Implement types.ts, eip3009.ts, verify.ts, index.ts**
@@ -528,7 +528,7 @@ export { verifyExact, type VerifyDeps } from "./verify.js";
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/facilitator test && pnpm --filter @netizen-labs/facilitator typecheck`
+Run: `pnpm --filter @ortis-protocol/facilitator test && pnpm --filter @ortis-protocol/facilitator typecheck`
 Expected: PASS (9 tests).
 
 - [ ] **Step 6: Commit**
@@ -626,7 +626,7 @@ test("malformed JSON is a 400, not a crash", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/facilitator test`
+Run: `pnpm --filter @ortis-protocol/facilitator test`
 Expected: FAIL — `../src/server.js` does not exist.
 
 - [ ] **Step 3: Implement settle.ts, server.ts, cli.ts**
@@ -795,7 +795,7 @@ export { createFacilitatorServer, type ServerDeps } from "./server.js";
 
 - [ ] **Step 4: Run tests + typecheck + build**
 
-Run: `pnpm --filter @netizen-labs/facilitator test && pnpm --filter @netizen-labs/facilitator typecheck && pnpm --filter @netizen-labs/facilitator build`
+Run: `pnpm --filter @ortis-protocol/facilitator test && pnpm --filter @ortis-protocol/facilitator typecheck && pnpm --filter @ortis-protocol/facilitator build`
 Expected: PASS; `dist/facilitator.cjs` exists.
 
 - [ ] **Step 5: Commit**
@@ -816,7 +816,7 @@ git push
 - Test: `packages/gateway/test/x402.test.ts`
 
 **Interfaces:**
-- Consumes: types from `@netizen-labs/facilitator` (types only — the runtime talks HTTP).
+- Consumes: types from `@ortis-protocol/facilitator` (types only — the runtime talks HTTP).
 - Produces (consumed by Tasks 5–8):
 
 ```ts
@@ -849,7 +849,7 @@ export class FacilitatorClient {
 
 ```json
 {
-  "name": "@netizen-labs/gateway",
+  "name": "@ortis-protocol/gateway",
   "version": "0.1.0",
   "private": true,
   "description": "Metered machine-scale access to the public record — x402-paid bulk, export and firehose endpoints wrapping the indexer.",
@@ -866,8 +866,8 @@ export class FacilitatorClient {
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@netizen-labs/facilitator": "workspace:*",
-    "@netizen-labs/indexer": "workspace:*",
+    "@ortis-protocol/facilitator": "workspace:*",
+    "@ortis-protocol/indexer": "workspace:*",
     "pg": "^8.13.1"
   },
   "devDependencies": {
@@ -890,7 +890,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { configFromEnv, formatAtomic } from "../src/config.js";
 import { FacilitatorClient, body402, encodePaymentResponse, parsePayment, requirementsFor } from "../src/x402.js";
-import type { PaymentPayload } from "@netizen-labs/facilitator";
+import type { PaymentPayload } from "@ortis-protocol/facilitator";
 
 const ENV = {
   NODE_ID: "roebel",
@@ -981,7 +981,7 @@ test("FacilitatorClient posts to /verify and /settle", async () => {
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/gateway test`
+Run: `pnpm --filter @ortis-protocol/gateway test`
 Expected: FAIL — modules missing.
 
 - [ ] **Step 4: Implement config.ts and x402.ts**
@@ -1048,7 +1048,7 @@ export function formatAtomic(amount: string, decimals: number): string {
 `src/x402.ts`:
 
 ```ts
-import type { PaymentPayload, PaymentRequirements, SettleResult, VerifyResult } from "@netizen-labs/facilitator";
+import type { PaymentPayload, PaymentRequirements, SettleResult, VerifyResult } from "@ortis-protocol/facilitator";
 import type { MeteringConfig } from "./config.js";
 
 export function requirementsFor(
@@ -1128,7 +1128,7 @@ export { FacilitatorClient, body402, encodePaymentResponse, parsePayment, requir
 
 - [ ] **Step 5: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/gateway test && pnpm --filter @netizen-labs/gateway typecheck`
+Run: `pnpm --filter @ortis-protocol/gateway test && pnpm --filter @ortis-protocol/gateway typecheck`
 Expected: PASS.
 
 - [ ] **Step 6: Commit**
@@ -1209,7 +1209,7 @@ test("insertServingSql expands to one row per author, null on empty", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/gateway test`
+Run: `pnpm --filter @ortis-protocol/gateway test`
 Expected: FAIL — `../src/ledger.js` missing.
 
 - [ ] **Step 3: Implement ledger.ts**
@@ -1326,7 +1326,7 @@ export {
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/gateway test`
+Run: `pnpm --filter @ortis-protocol/gateway test`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -1347,7 +1347,7 @@ git push
 - Test: `packages/gateway/test/bulk.test.ts`
 
 **Interfaces:**
-- Consumes: `EventQuery` type from `@netizen-labs/indexer`.
+- Consumes: `EventQuery` type from `@ortis-protocol/indexer`.
 - Produces (consumed by Task 8):
 
 ```ts
@@ -1426,7 +1426,7 @@ test("loadExclusions reads pubkeys, skips comments, tolerates a missing file", (
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/gateway test`
+Run: `pnpm --filter @ortis-protocol/gateway test`
 Expected: FAIL — modules missing.
 
 - [ ] **Step 3: Implement bulk.ts and exclusions.ts**
@@ -1434,7 +1434,7 @@ Expected: FAIL — modules missing.
 `src/bulk.ts`:
 
 ```ts
-import type { EventQuery } from "@netizen-labs/indexer";
+import type { EventQuery } from "@ortis-protocol/indexer";
 
 /**
  * The paid twin of the indexer's /events: same filter grammar, 50× the limit,
@@ -1551,7 +1551,7 @@ export { loadExclusions } from "./exclusions.js";
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/gateway test && pnpm --filter @netizen-labs/gateway typecheck`
+Run: `pnpm --filter @ortis-protocol/gateway test && pnpm --filter @ortis-protocol/gateway typecheck`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -1643,7 +1643,7 @@ test("firehose batch filters on indexed_at watermark and exclusions", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/gateway test`
+Run: `pnpm --filter @ortis-protocol/gateway test`
 Expected: FAIL — modules missing.
 
 - [ ] **Step 3: Implement exportStream.ts and firehose.ts**
@@ -1764,7 +1764,7 @@ export { firehoseBatchQuery, mintPassSql, passLookupSql } from "./firehose.js";
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `pnpm --filter @netizen-labs/gateway test`
+Run: `pnpm --filter @ortis-protocol/gateway test`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**
@@ -1809,7 +1809,7 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import { createGatewayServer, type GatewayDeps } from "../src/server.js";
 import { configFromEnv } from "../src/config.js";
-import type { PaymentPayload } from "@netizen-labs/facilitator";
+import type { PaymentPayload } from "@ortis-protocol/facilitator";
 
 const cfg = configFromEnv({
   NODE_ID: "roebel", PUBLIC_BASE: "https://index.roebel.app", DATABASE_URL: "x",
@@ -1965,7 +1965,7 @@ test("/metering/stats returns totals and split", async () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `pnpm --filter @netizen-labs/gateway test`
+Run: `pnpm --filter @ortis-protocol/gateway test`
 Expected: FAIL — `../src/server.js` missing.
 
 - [ ] **Step 3: Implement server.ts, pay.ts, cli.ts**
@@ -1977,8 +1977,8 @@ Expected: FAIL — `../src/server.js` missing.
 ```ts
 import { createServer, type Server } from "node:http";
 import { randomBytes } from "node:crypto";
-import { queryFromUrl } from "@netizen-labs/indexer";
-import type { PaymentRequirements, SettleResult } from "@netizen-labs/facilitator";
+import { queryFromUrl } from "@ortis-protocol/indexer";
+import type { PaymentRequirements, SettleResult } from "@ortis-protocol/facilitator";
 import type { MeteringConfig } from "./config.js";
 import { body402, encodePaymentResponse, parsePayment, requirementsFor, type FacilitatorClient } from "./x402.js";
 import { buildBulkQuery, decodeCursor, nextCursor, BULK_MAX_LIMIT } from "./bulk.js";
@@ -2220,7 +2220,7 @@ export { payPageHtml } from "./pay.js";
 
 - [ ] **Step 4: Run tests + typecheck + build**
 
-Run: `pnpm --filter @netizen-labs/gateway test && pnpm --filter @netizen-labs/gateway typecheck && pnpm --filter @netizen-labs/gateway build`
+Run: `pnpm --filter @ortis-protocol/gateway test && pnpm --filter @ortis-protocol/gateway typecheck && pnpm --filter @ortis-protocol/gateway build`
 Expected: PASS; `dist/gateway.cjs` exists.
 
 - [ ] **Step 5: Commit**
@@ -2253,7 +2253,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { renderBundle, renderCaddyfile, renderComposeYml } from "../src/render.js";
-import { parseManifest } from "@netizen-labs/protocol";
+import { parseManifest } from "@ortis-protocol/protocol";
 
 const base = parseManifest(JSON.parse(
   readFileSync(fileURLToPath(new URL("../../protocol/examples/roebel.netizen.json", import.meta.url)), "utf8"),
@@ -2497,9 +2497,9 @@ git push
 
 Run:
 ```bash
-pnpm --filter @netizen-labs/protocol test && \
-pnpm --filter @netizen-labs/facilitator test && \
-pnpm --filter @netizen-labs/gateway test && \
+pnpm --filter @ortis-protocol/protocol test && \
+pnpm --filter @ortis-protocol/facilitator test && \
+pnpm --filter @ortis-protocol/gateway test && \
 pnpm --filter netizen test
 ```
 Expected: all PASS.
@@ -2508,16 +2508,16 @@ Expected: all PASS.
 
 Run:
 ```bash
-pnpm --filter @netizen-labs/protocol typecheck && \
-pnpm --filter @netizen-labs/facilitator typecheck && \
-pnpm --filter @netizen-labs/gateway typecheck && \
+pnpm --filter @ortis-protocol/protocol typecheck && \
+pnpm --filter @ortis-protocol/facilitator typecheck && \
+pnpm --filter @ortis-protocol/gateway typecheck && \
 pnpm --filter netizen typecheck
 ```
 Expected: clean.
 
 - [ ] **Step 3: Builds produce deployable artifacts**
 
-Run: `pnpm --filter @netizen-labs/facilitator build && pnpm --filter @netizen-labs/gateway build && ls -la packages/facilitator/dist packages/gateway/dist`
+Run: `pnpm --filter @ortis-protocol/facilitator build && pnpm --filter @ortis-protocol/gateway build && ls -la packages/facilitator/dist packages/gateway/dist`
 Expected: `facilitator.cjs` and `gateway.cjs` exist.
 
 - [ ] **Step 4: Render the Röbel bundle end-to-end**

@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/nostr",
+  "name": "@ortis-protocol/nostr",
   "version": "0.1.0",
   "private": true,
   "description": "Netizen Nostr primitives — wallet-derived identity, NIP-01 events, wallet↔npub binding proofs, minimal relay client.",

@@ -34,7 +34,7 @@ blockchain-spezifischen Prüfpunkten (§§ 97–99) — diese Struktur wird hier
 | Vorschläge, Ergebnisse | Governor `0x5F5e49…` | Proposer-Adresse, Tallies |
 | Gemeinschaftswährung | Circles-Gruppe `0xAc2C…` | Zahlungsgraph (pseudonym) |
 | Spenden | Safe + EURe V2 | Spender-Adressen |
-| Organisationen (Safe-Identität, NSP-14) | OrgRegistry `0x320b4e…` | `RoleSet`-Logs: wer Admin oder Mitglied welcher Organisation ist — auch von Fraktionen (Art.-9-Nähe, siehe R10); bestehende Einträge bleiben, neue Mitglieder werden ab dem App-Release von Plan 3 nicht mehr dorthin geschrieben |
+| Organisationen (Safe-Identität, OSP-14) | OrgRegistry `0x320b4e…` | `RoleSet`-Logs: wer Admin oder Mitglied welcher Organisation ist — auch von Fraktionen (Art.-9-Nähe, siehe R10); bestehende Einträge bleiben, neue Mitglieder werden ab dem App-Release von Plan 3 nicht mehr dorthin geschrieben |
 | Credential-Register (Ausweise, Mitgliedschaften) | CredentialRegistry (Gnosis) | **Öffentlich:** Ausweis-Typ, Batch-Größe und Merkle-Wurzel je Ausgabe; bei einem öffentlichen Anspruch zusätzlich Konto ↔ Ausweis. **Nicht öffentlich:** nie beanspruchter Einträge — dort steht nur ein gesalzenes Commitment (Blatt-Hash), keine Person |
 
 **Credential-Register — Öffentlich zeigen / Privat behalten.** Jede Person entscheidet je

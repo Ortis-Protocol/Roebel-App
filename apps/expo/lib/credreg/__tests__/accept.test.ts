@@ -5,7 +5,7 @@ jest.mock('@/constants/gnosis', () => ({ credentialRegistryGnosisAddress: '0x' +
 jest.mock('@/lib/org-safe/send', () => ({ sendOrgCalls: jest.fn() }));
 jest.mock('thirdweb/react', () => ({ useActiveAccount: () => undefined }));
 
-import { claimCall, leafHash, renounceCall } from '@netizen-labs/credential-registry';
+import { claimCall, leafHash, renounceCall } from '@ortis-protocol/credential-registry';
 import { getAddress, type Hex } from 'viem';
 import type { HeldCredential } from '../held';
 import type { InvitationView } from '../types';

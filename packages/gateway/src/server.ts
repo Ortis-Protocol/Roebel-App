@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { randomBytes } from "node:crypto";
-import { queryFromUrl } from "@netizen-labs/indexer";
-import type { PaymentRequirements, SettleResult } from "@netizen-labs/facilitator";
+import { queryFromUrl } from "@ortis-protocol/indexer";
+import type { PaymentRequirements, SettleResult } from "@ortis-protocol/facilitator";
 import type { MeteringConfig } from "./config.js";
 import { body402, encodePaymentResponse, parsePayment, requirementsFor, type FacilitatorClient } from "./x402.js";
 import { buildBulkQuery, decodeCursor, nextCursor, BULK_MAX_LIMIT } from "./bulk.js";

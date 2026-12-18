@@ -1,7 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { AppEventsContent } from "@/components/app/AppEventsContent";
 import { hasSupabase, recordClient } from "@/lib/record";
-import { listEvents, RecordUnavailableError } from "@netizen-labs/record-client";
+import { listEvents, RecordUnavailableError } from "@ortis-protocol/record-client";
 
 export const dynamic = "force-dynamic";
 

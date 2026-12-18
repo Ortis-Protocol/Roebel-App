@@ -28,7 +28,7 @@ Netizen Wallet (credentials, Kohaku privacy, EEZ), the Röbel web app, and Autar
 | Question | Decision |
 |---|---|
 | Where does authentication happen? | **Launcher.** The modal picks a method and starts the OIDC flow with a hint; the keystone still authenticates. Auth logic stays in one place. |
-| Where does the component live? | **New package `@netizen-labs/connect-react`**, consumed by `apps/ortis`. |
+| Where does the component live? | **New package `@ortis-protocol/connect-react`**, consumed by `apps/ortis`. |
 | Phase 1 surface | **Button + modal + connected account menu.** `/login` hosts the modal. |
 | Ortis as a node | **Deferred to its own spec.** The modal is unchanged by it; the account panel is an additive seam. |
 | Theming | **Default theme now, ready for Ortis.** A visual editor is a later product. |
@@ -55,7 +55,7 @@ Netizen Wallet (credentials, Kohaku privacy, EEZ), the Röbel web app, and Autar
 ## 4. Architecture
 
 ```
-packages/connect-react/                    NEW — @netizen-labs/connect-react
+packages/connect-react/                    NEW — @ortis-protocol/connect-react
   ConnectButton      signed out -> opens modal;  signed in -> account menu
   ConnectModal       responsive: bottom sheet <640px, centered modal >=640px
   methods            declarative registry, rendered from tenant config

@@ -10,7 +10,7 @@ import {
   type RegisterDirectoryEntry,
   type RegisterHolding,
 } from "../src/lib/miniapp/credentialSource";
-import { RESERVED_TYPE_IDS } from "@netizen-labs/credential-registry";
+import { RESERVED_TYPE_IDS } from "@ortis-protocol/credential-registry";
 import { CONTRACTS } from "../../../packages/blockchain/src/index";
 
 const W = "0xc49de63ccfee46c6c5c3e393293f66779799fb28";

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orgPostToSpec } from "@netizen-labs/publisher";
+import { orgPostToSpec } from "@ortis-protocol/publisher";
 import { RecordClient } from "../src/index";
 import { getThread, listPosts } from "../src/social";
 import { asRecordEvent } from "./helpers";

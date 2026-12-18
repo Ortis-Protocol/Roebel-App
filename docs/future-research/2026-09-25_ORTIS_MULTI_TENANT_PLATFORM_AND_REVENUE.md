@@ -121,7 +121,7 @@ reproduced where they matter).
 
 | Component | Tenant-ready | What is hard-coded to Röbel | Effort to generalise |
 |---|---|---|---|
-| NSP manifest, `netizen render/up/deploy/dns`, presets town/verein/genossenschaft/company | yes | example manifest only | S |
+| OSP manifest, `netizen render/up/deploy/dns`, presets town/verein/genossenschaft/company | yes | example manifest only | S |
 | `CommunityRegistry` `0x1c4B…` (unowned) and `community-factory.cjs` | yes | MACI ceremony constants are shared, which is fine | S |
 | CitizenNFTv2 contract | partial | `ERC721("Roebel Citizen","ROEBEL-CITIZEN")` and the EIP-712 domain name are literals; every tenant's citizen NFT would be called "Roebel Citizen" | M (v3 contract plus review) |
 | `packages/blockchain/src/index.ts` | no | one `CONTRACTS` set, `CHAIN_ID = 100`, no registry lookup; Expo defaults to Röbel addresses (env-overridable) | S to M |
@@ -157,7 +157,7 @@ civic app's backend should converge on, not the other way round.
 ```
 Community (a place)                 Organisation (inside a place)          Person
 ────────────────────                ─────────────────────────────          ──────
-community.json (NSP-0)              org record in tenant DB                one account, many memberships
+community.json (OSP-0)              org record in tenant DB                one account, many memberships
 registry record (keccak(slug))      org Safe (treasury)                    Netizen Account (smart account)
 AttesterNFT, CitizenNFT, MACI,      Hats roles on the Safe (officers)      passkey or node-held signer
 Timelock, Governor (factory)        private member attestations            guardians (recovery)
@@ -240,7 +240,7 @@ never runs a Safe Transaction Service or a block explorer per tenant (§4.3, §4
 ### 4.2 Nostr relays
 
 **Decided and unchanged:** the civic record stays public (NIP-42 read walls were rejected,
-ROADMAP_AND_DEFERRED #7); writes are gated to citizens; NSP-9 federation is pull-only negentropy into a
+ROADMAP_AND_DEFERRED #7); writes are gated to citizens; OSP-9 federation is pull-only negentropy into a
 separate mirror; relay-enforced groups (NIP-29) are deferred.
 
 **Architecture for many towns on one small box.** strfry has no tenancy: one process is one database,

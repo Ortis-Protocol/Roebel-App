@@ -6,7 +6,7 @@ import {
   deriveNostrIdentity,
   getPublicKeyHex,
   npubEncode,
-} from '@netizen-labs/nostr';
+} from '@ortis-protocol/nostr';
 import { supabase } from '../supabase';
 import { passkeySessionOf } from '../passkey/active';
 import { loadDerivedKeysRuntime } from '../passkey/load-derived-keys';

@@ -3,7 +3,7 @@ import { getPublicKeyHex } from "./keys";
 import { getConversationKey, nip44Decrypt, nip44Encrypt } from "./nip44";
 
 /**
- * NSP-15 Social lists. Follows of ORGS are a public NIP-02 contact list; mutes (NIP-51 kind
+ * OSP-15 Social lists. Follows of ORGS are a public NIP-02 contact list; mutes (NIP-51 kind
  * 10000) and the "unfollowed" follow set (kind 30000, d=netizen-unfollowed) live ONLY in the
  * NIP-44 private part, encrypted to the author. Persons are referenced by account uuid
  * (`netizen_account`), never by npub, so no list publishes the wallet-npub link.

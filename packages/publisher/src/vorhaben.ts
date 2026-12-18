@@ -1,14 +1,14 @@
 /**
- * NSP-13 "Vorhaben" mappers: outbox rows and lifecycle tables → Nostr event specs.
+ * OSP-13 "Vorhaben" mappers: outbox rows and lifecycle tables → Nostr event specs.
  * Pure functions; what a mapper does not copy cannot leak. A person never appears
  * by name or wallet address — only as a pubkey the identity bridge resolved.
  * Spec: docs/superpowers/specs/2026-10-02-nsp13-vorhaben-record-design.md §2.
  */
 import {
   ACTION_NAMES, DECISION_KINDS, LIFECYCLE_STAGES, PUBLISHED_LINE_STATUSES, TASK_STATUSES, VORHABEN_KINDS,
-  contractAddress, headAddress, kasseNoticeD, nsp12StageFor, payoutLineAddress, pollAddress, taskAddress,
+  contractAddress, headAddress, kasseNoticeD, osp12StageFor, payoutLineAddress, pollAddress, taskAddress,
   type KasseNotice, type LifecycleStage,
-} from "@netizen-labs/protocol";
+} from "@ortis-protocol/protocol";
 import { KIND_CIVIC_NOTICE, MAPPER_VERSION, TOWN_SCOPE, str, unixFromUpdatedAt, type PublishSpec } from "./mappers.js";
 
 type Row = Record<string, unknown>;
@@ -31,7 +31,7 @@ export interface OutboxRow {
   published_at: string | null;
   attempts: number;
   last_error?: string | null;
-  /** Per-object position in the action chain (NSP-13); rows without it cannot be mapped. */
+  /** Per-object position in the action chain (OSP-13); rows without it cannot be mapped. */
   seq?: number | null;
   /** True when the person's own signed event (signed_event) is relayed verbatim; the town key never signs it. */
   person_signed?: boolean | null;
@@ -230,7 +230,7 @@ const count = (v: unknown) => (typeof v === "string" || typeof v === "number") &
 const numberLabel = (p: Row) => (typeof p["proposal_number"] === "number" ? ` #${p["proposal_number"]}` : "");
 
 /**
- * 32104 Bürgervotum (NSP-12 Meinungsbild). Null until the tally window opened.
+ * 32104 Bürgervotum (OSP-12 Meinungsbild). Null until the tally window opened.
  * created_at = max(window opened, latest Wahlhelfer confirmation, proposals.updated_at)
  * + MAPPER_VERSION, so a later version (counts, result_hash) always supersedes.
  */
@@ -275,7 +275,7 @@ export function kasseNoticeToSpec(proposal: Row, kind: KasseNotice, txs: string[
 export function proposalVorhabenTags(proposal: Row, townPubkey: string, taskIds: string[]): string[][] {
   const stageRaw = str(proposal, "lifecycle_stage") ?? "abstimmung";
   const stage = (LIFECYCLE_STAGES as readonly string[]).includes(stageRaw) ? (stageRaw as LifecycleStage) : "abstimmung";
-  const tags: string[][] = [["stage", nsp12StageFor(stage)], ["vorhaben", stage]];
+  const tags: string[][] = [["stage", osp12StageFor(stage)], ["vorhaben", stage]];
   const uuid = str(proposal, "id");
   if (uuid) tags.push(["proposal_uuid", uuid]);
   const budget = decimal(proposal["budget_amount"]), asset = str(proposal, "budget_asset");

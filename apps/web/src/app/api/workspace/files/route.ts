@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildAction, GroupFolderConflictError } from "@netizen-labs/workspace";
+import { buildAction, GroupFolderConflictError } from "@ortis-protocol/workspace";
 import { ensureOrgFolder, requireWorkspace, resolveScope } from "@/lib/workspace/context";
 import {
   errorResponse,

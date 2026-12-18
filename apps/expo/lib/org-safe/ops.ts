@@ -1,5 +1,5 @@
 /**
- * NSP-14 org Safes — pure calldata builders and planners (no I/O).
+ * OSP-14 org Safes — pure calldata builders and planners (no I/O).
  *
  * An org becomes a Safe 1.4.1 whose owners are the org's `owner` rows; the Safe
  * then registers in the OrgRegistry and carries the org's admin roles
@@ -38,7 +38,7 @@ export const SAFE_FALLBACK_HANDLER: Address = '0xfd0732Dc9E303f09fCEf3a7388Ad10A
 /** Safe owner linked-list sentinel. */
 export const SAFE_OWNERS_SENTINEL: Address = '0x0000000000000000000000000000000000000001';
 
-/** FROZEN (NSP-14): changing this re-keys every organisation. */
+/** FROZEN (OSP-14): changing this re-keys every organisation. */
 export const ORG_ID_PREFIX = 'netizen:org:v1:';
 
 export type OrgRole = 'member' | 'admin';

@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/facilitator",
+  "name": "@ortis-protocol/facilitator",
   "version": "0.1.0",
   "private": true,
   "description": "Self-run x402 facilitator — verifies and settles exact-scheme EIP-3009 payments on the node's own chain.",

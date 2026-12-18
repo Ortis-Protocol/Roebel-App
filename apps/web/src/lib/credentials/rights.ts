@@ -1,8 +1,8 @@
 // Org rights for the credential register: who may act for an org in the database
 // (account_owners: owner or admin) and whether the chain lets them (OrgRegistry + canManage).
 // Relative imports only: loaded by `npx tsx --test`.
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import { createCredentialRegistryReader, CREDENTIAL_REGISTRY_ABI, type CredentialRegistryReader } from "@netizen-labs/credential-registry";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import { createCredentialRegistryReader, CREDENTIAL_REGISTRY_ABI, type CredentialRegistryReader } from "@ortis-protocol/credential-registry";
 import { parseAbi, type Address, type Hex, type PublicClient } from "viem";
 import type { CredentialStore } from "./store";
 

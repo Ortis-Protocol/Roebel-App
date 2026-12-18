@@ -41,7 +41,7 @@ const state = (over: Partial<OrgChainState> = {}): OrgChainState => ({
 });
 
 describe('org Safe ids and addresses', () => {
-  it('derives the frozen NSP-14 org id', () => {
+  it('derives the frozen OSP-14 org id', () => {
     expect(orgIdFromUuid(UUID)).toBe(ORG);
     expect(orgIdFromUuid(UUID.toUpperCase())).toBe(ORG);
     expect(() => orgIdFromUuid('nope')).toThrow();

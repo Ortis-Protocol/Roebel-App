@@ -73,7 +73,7 @@ export type BindingResult =
  * Verify the Nostr half of a binding — pure, no network.
  *
  * The Ethereum half (ERC-1271 `isValidSignature` against the smart account) needs
- * an RPC call and is verified by the caller; see `@netizen-labs/relay-sync`.
+ * an RPC call and is verified by the caller; see `@ortis-protocol/relay-sync`.
  */
 export function verifyBindingEvent(event: NostrEvent, expectedAccount: string): BindingResult {
   if (event.kind !== KIND.appData) return { valid: false, reason: "wrong-kind" };

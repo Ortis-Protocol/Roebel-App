@@ -4,9 +4,9 @@
 
 **Goal:** Make the register visible and usable in the Röbel app: profile cards and a badge grid driven by the register, accepting an Ausweis with the public/private choice, showing and scanning a proof, the org side on the phone (issue to one person, revoke, confirm an action prepared on a desktop, door-scanner delegate), Guest as a self-claimed token, all behind a flag pair.
 
-**Architecture:** A new folder `apps/expo/lib/credreg/` holds everything that is not a screen: gate, chain reads, the signed API client, a pure model that turns register data into cards and badges, a pure verifier for shown proofs, and a small on-device cache. Encodings and call data come only from `@netizen-labs/credential-registry`; the registry address comes only from the app's own constants, so a server can never point the phone at another contract. Screens are thin and use `StyleSheet.create()` + `useTheme()`.
+**Architecture:** A new folder `apps/expo/lib/credreg/` holds everything that is not a screen: gate, chain reads, the signed API client, a pure model that turns register data into cards and badges, a pure verifier for shown proofs, and a small on-device cache. Encodings and call data come only from `@ortis-protocol/credential-registry`; the registry address comes only from the app's own constants, so a server can never point the phone at another contract. Screens are thin and use `StyleSheet.create()` + `useTheme()`.
 
-**Tech Stack:** Expo SDK 56 / React Native, expo-router, thirdweb v5 account adapter (covers the old sign-in and passkey Safes), viem 2.53, jest-expo, `@netizen-labs/credential-registry` (plans 1 and 2).
+**Tech Stack:** Expo SDK 56 / React Native, expo-router, thirdweb v5 account adapter (covers the old sign-in and passkey Safes), viem 2.53, jest-expo, `@ortis-protocol/credential-registry` (plans 1 and 2).
 
 **Spec:** `docs/superpowers/specs/2026-11-17-credential-register-design.md` (sections 5.2, 5.3, 5.6, 5.9, 6). Server contract: `docs/superpowers/plans/2026-11-17-credreg-2-backend.md` (Tasks 3, 4, 5, 8). Chain contract: `docs/superpowers/plans/2026-11-17-credreg-1-contract.md` ("The interface").
 
@@ -34,7 +34,7 @@
 - UI text German, code and comments English. `StyleSheet.create()` + `useTheme()`; no NativeWind. Never show a wallet address: not in a card, a list, an error or a log line a person can read.
 - No vendor names in the app. "Röbel Münzen" by name.
 - Fewest prompts: related calls go into one sponsored operation (`sendOrgCalls` in `apps/expo/lib/org-safe/send.ts` sends one call as a transaction and several as one batch; reuse it).
-- No new native modules, no new dependencies except `@netizen-labs/credential-registry` (`workspace:*`). Everything ships by OTA.
+- No new native modules, no new dependencies except `@ortis-protocol/credential-registry` (`workspace:*`). Everything ships by OTA.
 - New surfaces are closed unless `credentials_enabled` is `'true'`, and on the production channel also `credentials_enabled_production` (pattern: `apps/expo/lib/org-safe/gate.ts`). A closed gate must leave the profile exactly as it is today.
 - The live app must keep working for people on the old sign-in and on passkey accounts; never log anyone out.
 - Do not run a full `tsc` in `apps/expo` (it runs out of memory). Verify with eslint on touched files plus tests: `cd apps/expo && ./node_modules/.bin/jest <path> --watchAll=false --no-watchman --ci` and `./node_modules/.bin/eslint <files>`.
@@ -54,7 +54,7 @@
 ### Task 1: Wiring — package, constants, gate, chain reads, API client
 
 **Files:**
-- Modify: `apps/expo/package.json` (add `"@netizen-labs/credential-registry": "workspace:*"`)
+- Modify: `apps/expo/package.json` (add `"@ortis-protocol/credential-registry": "workspace:*"`)
 - Modify: `apps/expo/constants/gnosis.ts` (after the OrgRegistry block, about line 52)
 - Modify: `apps/expo/lib/supabase-app-settings.ts` (after `fetchOrgSafesEnabledProduction`)
 - Modify: `apps/expo/lib/signed-request.ts` (scope and action type)

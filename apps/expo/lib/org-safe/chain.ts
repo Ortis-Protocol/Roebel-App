@@ -1,5 +1,5 @@
 /**
- * NSP-14 org Safes — chain reads (Gnosis). No database: an org's Safe is found
+ * OSP-14 org Safes — chain reads (Gnosis). No database: an org's Safe is found
  * in the OrgRegistry once registered, and from its own RegistrationRequested
  * event while it waits for approval.
  */

@@ -32,7 +32,7 @@ function req(over: Partial<RawOrgRequest> = {}): RawOrgRequest {
 }
 
 describe('orgDirectory', () => {
-  it('keys app orgs by their NSP-14 org id and skips non-uuids', () => {
+  it('keys app orgs by their OSP-14 org id and skips non-uuids', () => {
     const dir = orgDirectory([
       { id: U1, name: 'Eins' },
       { id: 'not-a-uuid', name: 'Kaputt' },

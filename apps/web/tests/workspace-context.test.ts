@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { WorkspaceAuthError, ensureOrgFolder, resolveScope } from "../src/lib/workspace/context";
 import type { WorkspaceSession } from "../src/lib/workspace/session";
-import type { NextcloudClient, Provisioner, WorkspaceScope } from "@netizen-labs/workspace";
+import type { NextcloudClient, Provisioner, WorkspaceScope } from "@ortis-protocol/workspace";
 
 const session: WorkspaceSession = {
   sub: "0xabc",

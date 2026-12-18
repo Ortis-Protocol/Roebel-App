@@ -1,4 +1,4 @@
-// NSP-13 "Vorhaben" record: the post-vote lifecycle of a proposal on Nostr.
+// OSP-13 "Vorhaben" record: the post-vote lifecycle of a proposal on Nostr.
 // Spec: docs/superpowers/specs/2026-10-02-nsp13-vorhaben-record-design.md
 import { sha256 } from "@noble/hashes/sha256";
 import { keccak_256 } from "@noble/hashes/sha3";
@@ -31,8 +31,8 @@ export const pollAddress = (pk: string, proposalId: string) => `${DECISION_KINDS
 export const kasseNoticeD = (proposalId: string, kind: KasseNotice) => `gemeinschaftskasse:${proposalId}:${kind}`;
 export const kasseNoticeAddress = (pk: string, proposalId: string, kind: KasseNotice) => `32102:${pk}:${kasseNoticeD(proposalId, kind)}`;
 
-/** The NSP-12 stage a Vorhaben lifecycle stage corresponds to (spec §2.1). */
-export function nsp12StageFor(stage: LifecycleStage): Stage {
+/** The OSP-12 stage a Vorhaben lifecycle stage corresponds to (spec §2.1). */
+export function osp12StageFor(stage: LifecycleStage): Stage {
   switch (stage) {
     case "abstimmung": case "auszaehlung": return "meinungsbild";
     case "angenommen": case "in_umsetzung": return "beschlossen";
@@ -42,18 +42,18 @@ export function nsp12StageFor(stage: LifecycleStage): Stage {
 }
 
 const PATH: Stage[] = ["meinungsbild", "beschlussvorlage", "beschlossen", "umgesetzt"];
-/** Legal NSP-12 hops from `from` to `to` along the Gemeinschaftskasse path; [] when equal; throws when backwards. */
-export function nsp12TransitionsBetween(from: Stage, to: Stage): Array<{ from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" }> {
+/** Legal OSP-12 hops from `from` to `to` along the Gemeinschaftskasse path; [] when equal; throws when backwards. */
+export function osp12TransitionsBetween(from: Stage, to: Stage): Array<{ from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" }> {
   if (from === to) return [];
   if (to === "abgelehnt") {
     const hops: Array<{ from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" }> = [];
     if (from === "meinungsbild") hops.push({ from: "meinungsbild", to: "beschlussvorlage" });
-    else if (from !== "beschlussvorlage") throw new Error(`no NSP-12 path ${from} → abgelehnt`);
+    else if (from !== "beschlussvorlage") throw new Error(`no OSP-12 path ${from} → abgelehnt`);
     hops.push({ from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" });
     return hops;
   }
   const i = PATH.indexOf(from), j = PATH.indexOf(to);
-  if (i < 0 || j < 0 || j < i) throw new Error(`no NSP-12 path ${from} → ${to}`);
+  if (i < 0 || j < 0 || j < i) throw new Error(`no OSP-12 path ${from} → ${to}`);
   const hops = [];
   for (let k = i; k < j; k++) {
     const hop: { from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" } = { from: PATH[k], to: PATH[k + 1] };
