@@ -15,7 +15,8 @@ import {
   CONNECTOR_GROUPS, CONNECTOR_SERVICES, customService, searchServices, serviceForConnector, type ConnectorService,
 } from '@/lib/chat/connector-catalog';
 import { findDirectThread } from '@/lib/chat/inspiration';
-import { BlackPillButton, GlassCircleButton, chatFont, chatSize, haloShadow, useChatTokens } from '@/components/chat';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { BlackPillButton, GlassCircleButton, ShimmerBlock, chatFont, chatSize, haloShadow, useChatTokens } from '@/components/chat';
 import { ConnectSheet } from '@/components/chat/connect/ConnectSheet';
 import { ProgressRing } from '@/components/chat/connect/ProgressRing';
 import { ServiceTile, type TileState } from '@/components/chat/connect/ServiceTile';
@@ -74,7 +75,10 @@ export default function ChatConnectionsScreen() {
 
   const connected = useMemo(() => list?.connectors ?? [], [list]);
   const connectedIds = useMemo(() => new Set(connected.map((c) => serviceForConnector(c).id)), [connected]);
-  const results = query.trim() ? searchServices(query) : null;
+  // Only services this server can really connect are listed; nothing shows before the list has loaded.
+  const available = (s: ConnectorService) => !!list
+    && (s.kind === 'google' ? list.googleAvailable : s.kind === 'microsoft' ? list.microsoftAvailable : list.services.includes(s.id));
+  const results = query.trim() ? searchServices(query).filter((s) => connectedIds.has(s.id) || available(s)) : null;
   // Light pages are grey with white cards; in the dark themes the cards are the lighter surface already.
   const page = variant === 'light' ? t.groupedBackground : t.background;
   const tileWidth = Math.floor((Math.min(width, 720) - chatSize.screenPadH * 2 - GAP * 2) / 3);
@@ -82,10 +86,15 @@ export default function ChatConnectionsScreen() {
   const stateOf = (s: ConnectorService): TileState => {
     const c = connected.find((x) => serviceForConnector(x).id === s.id);
     if (c) return c.status === 'active' ? 'connected' : 'broken';
-    if (!list) return 'open';
-    const ready = s.kind === 'google' ? list.googleAvailable : s.kind === 'microsoft' ? list.microsoftAvailable : list.services.includes(s.id);
-    return ready ? 'open' : 'soon';
+    return available(s) ? 'open' : 'soon';
   };
+
+  const skeletonTile = (i: number) => (
+    <View key={i} style={[styles.skeletonTile, { width: tileWidth, backgroundColor: t.surface }]}>
+      <ShimmerBlock width={48} height={48} radius={24} />
+      <ShimmerBlock width={tileWidth * 0.5} height={12} radius={6} style={styles.skeletonName} />
+    </View>
+  );
 
   const serviceTile = (s: ConnectorService) => (
     <ServiceTile
@@ -152,6 +161,10 @@ export default function ChatConnectionsScreen() {
     if (!target) return null;
     if (target.service.id === 'microsoft' && (target.needsAdmin || target.phase === 'intro')) {
       return { label: target.needsAdmin ? 'Freigabe-Link an die IT schicken' : 'Arbeitskonto? Freigabe-Link an die IT schicken', onPress: shareMicrosoftAdminLink };
+    }
+    // Reading mail is a separate, opt-in Google consent (restricted scope).
+    if (target.service.id === 'google' && target.phase === 'done' && target.connector?.readsMail === false) {
+      return { label: 'E-Mails lesen erlauben', onPress: () => void connect(target.service, { mailRead: true }) };
     }
     // Selling appointments inside listings uses Calendly's own key, see settings/verknuepfungen/calendly.
     if (target.service.id === 'calendly' && (target.phase === 'intro' || target.phase === 'done')) {
@@ -246,7 +259,20 @@ export default function ChatConnectionsScreen() {
           </Pressable>
         ) : null}
 
-        {results ? (
+        {!list ? (
+          error ? null : (
+            <View accessible accessibilityLabel="Dienste werden geladen">
+              {[6, 3].map((n, g) => (
+                <View key={g}>
+                  <View style={styles.sectionRow}>
+                    <ShimmerBlock width={g ? 90 : 130} height={14} radius={7} />
+                  </View>
+                  <View style={styles.grid}>{Array.from({ length: n }, (_, i) => skeletonTile(i))}</View>
+                </View>
+              ))}
+            </View>
+          )
+        ) : results ? (
           results.length ? (
             <View style={[styles.grid, styles.results]}>{results.map(serviceTile)}</View>
           ) : (
@@ -255,7 +281,7 @@ export default function ChatConnectionsScreen() {
             </Text>
           )
         ) : (
-          <>
+          <Animated.View entering={FadeIn.duration(200)}>
             {connected.length ? (
               <>
                 <Text accessibilityRole="header" style={[styles.section, styles.sectionAlone, { color: t.textPrimary }]}>Verbunden</Text>
@@ -263,7 +289,7 @@ export default function ChatConnectionsScreen() {
               </>
             ) : null}
             {CONNECTOR_GROUPS.map((g) => {
-              const items = CONNECTOR_SERVICES.filter((s) => s.group === g.id && !connectedIds.has(s.id));
+              const items = CONNECTOR_SERVICES.filter((s) => s.group === g.id && !connectedIds.has(s.id) && available(s));
               if (!items.length) return null;
               return (
                 <View key={g.id}>
@@ -280,7 +306,7 @@ export default function ChatConnectionsScreen() {
                 </View>
               );
             })}
-          </>
+          </Animated.View>
         )}
 
         <Text accessibilityRole="header" style={[styles.section, styles.sectionAlone, { color: t.textPrimary }]}>Anderer Dienst</Text>
@@ -372,6 +398,8 @@ const styles = StyleSheet.create({
   hintText: { fontFamily: chatFont.regular, fontSize: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   results: { marginTop: 18 },
+  skeletonTile: { height: 108, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  skeletonName: { marginTop: 12 },
   empty: { fontFamily: chatFont.regular, fontSize: 15, lineHeight: 21, marginTop: 20 },
   form: { borderRadius: 24, padding: 14, gap: 10 },
   input: { fontFamily: chatFont.regular, fontSize: 16, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 12 },

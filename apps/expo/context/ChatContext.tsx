@@ -951,9 +951,9 @@ export function useChatActions() {
   );
 
   const startGoogleConnect = useCallback(
-    async (returnUrl: string): Promise<string> => {
+    async (returnUrl: string, opts?: { mailRead?: boolean }): Promise<string> => {
       if (!account) throw notSignedIn();
-      return apiStartGoogleConnect(account, returnUrl);
+      return apiStartGoogleConnect(account, returnUrl, opts);
     },
     [account],
   );

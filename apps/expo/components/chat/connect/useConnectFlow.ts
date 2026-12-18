@@ -115,7 +115,7 @@ export function useConnectFlow(reload: () => Promise<ChatConnectorList | null>) 
   );
 
   const connect = useCallback(
-    async (service: ConnectorService) => {
+    async (service: ConnectorService, opts: { mailRead?: boolean } = {}) => {
       if (signingIn) return;
       signingIn = true;
       pendingService = service;
@@ -135,7 +135,7 @@ export function useConnectFlow(reload: () => Promise<ChatConnectorList | null>) 
             return finishMcp(back ?? { result: 'error' }, step);
           }
           const isGoogle = service.kind === 'google';
-          const back = await signIn(await atLeast((isGoogle ? startGoogleConnect : startMicrosoftConnect)(returnUrl)), returnUrl);
+          const back = await signIn(await atLeast(isGoogle ? startGoogleConnect(returnUrl, opts) : startMicrosoftConnect(returnUrl)), returnUrl);
           const result = isGoogle ? googleResultFromUrl(back) : microsoftResultFromUrl(back);
           if (result === 'cancelled') throw new Cancelled();
           if (result === 'admin') throw Object.assign(new Error('Eure IT muss die App einmal für eure Organisation freigeben.'), { needsAdmin: true });
