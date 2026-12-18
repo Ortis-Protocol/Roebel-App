@@ -6,6 +6,8 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated from 'react-native-reanimated';
+import { useNavHideStyle, useScrollChrome } from '@/hooks/useScrollChrome';
 import { useQueryClient } from '@tanstack/react-query';
 import BottomNavigation from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
@@ -30,6 +32,8 @@ type Section = (typeof SECTIONS)[number];
 export default function DashboardTab() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const scrollChrome = useScrollChrome();
+  const navHideStyle = useNavHideStyle(scrollChrome.visible);
   const allowed = useShellGuard('dashboard');
   const { activeAccount } = useAccount();
   const { user } = useUser();
@@ -61,7 +65,9 @@ export default function DashboardTab() {
     <GlassProvider>
     <View style={[styles.flex, { backgroundColor: colors.background }]}>
       <GlassBackdrop style={styles.flex}>
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={scrollChrome.onScroll}
+        scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: glassBarFootprint(insets.bottom) + 24 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         stickyHeaderIndices={[1]}
@@ -111,7 +117,7 @@ export default function DashboardTab() {
             {section === 'Mini-Apps' && <MiniAppsSection range={range} />}
           </View>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
       </GlassBackdrop>
 
       <DateRangeSheet
@@ -125,9 +131,9 @@ export default function DashboardTab() {
         }}
       />
 
-      <View style={styles.nav} pointerEvents="box-none">
+      <Animated.View style={[styles.nav, navHideStyle]} pointerEvents="box-none">
         <BottomNavigation activeTab="dashboard" glass />
-      </View>
+      </Animated.View>
     </View>
     </GlassProvider>
   );

@@ -44,7 +44,7 @@ export default function SearchTab() {
         {/* The glass pill slides away from the keyboard by itself; the solid bar would cover the composer. */}
         {keyboardUp && navStyle !== 'glass' ? null : (
           <View style={styles.nav} pointerEvents="box-none">
-            <BottomNavigation activeTab="search" glass />
+            <BottomNavigation activeTab="search" glass scrim={false} />
           </View>
         )}
       </View>

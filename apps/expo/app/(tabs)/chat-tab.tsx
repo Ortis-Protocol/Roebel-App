@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNavigation from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
@@ -12,6 +13,7 @@ import { glassBarFootprint } from '@/lib/glass-tab-geometry';
 import { useShellGuard } from '@/lib/navigation/useShellGuard';
 import { useShellTabs } from '@/lib/navigation/useShellTabs';
 import { useTheme } from '@/context/ThemeContext';
+import { useNavHideStyle, useScrollChromeJs } from '@/hooks/useScrollChrome';
 
 /**
  * "Chat" section. Where the bar has Suche (personal account), the agents live there and Chat is the
@@ -23,9 +25,16 @@ export default function ChatTab() {
   const insets = useSafeAreaInsets();
   const allowed = useShellGuard('chat');
   const inboxOnly = useShellTabs().includes('search');
+  // The bar slides away while the list scrolls down and returns on scroll up (like Austausch).
+  const scroll = useScrollChromeJs();
+  const navHideStyle = useNavHideStyle(scroll.visible);
   const chrome = useMemo(
-    () => ({ showBack: false, bottomExtra: glassBarFootprint(insets.bottom) - insets.bottom }),
-    [insets.bottom]
+    () => ({
+      showBack: false,
+      bottomExtra: glassBarFootprint(insets.bottom) - insets.bottom,
+      onScroll: scroll.onScroll,
+    }),
+    [insets.bottom, scroll.onScroll]
   );
   if (!allowed) return <View style={[styles.flex, { backgroundColor: colors.background }]} />;
   return (
@@ -45,9 +54,9 @@ export default function ChatTab() {
             )}
           </ChatHomeChromeContext.Provider>
         </GlassBackdrop>
-        <View style={styles.nav} pointerEvents="box-none">
+        <Animated.View style={[styles.nav, navHideStyle]} pointerEvents="box-none">
           <BottomNavigation activeTab="chat" glass />
-        </View>
+        </Animated.View>
       </View>
     </GlassProvider>
   );

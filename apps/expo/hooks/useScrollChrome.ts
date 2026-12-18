@@ -12,6 +12,8 @@ import {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useCallback, useRef } from 'react';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 
@@ -41,6 +43,29 @@ export function useScrollChrome(): {
     },
   });
   return { visible, y, onScroll };
+}
+
+/**
+ * Same latch for lists that cannot take a Reanimated scroll handler (FlashList, lists inside shared
+ * screens): a plain onScroll that only writes the shared value when the direction flips.
+ */
+export function useScrollChromeJs(): {
+  visible: SharedValue<boolean>;
+  onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+} {
+  const visible = useSharedValue(true);
+  const lastY = useRef(0);
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const offset = e.nativeEvent.contentOffset.y;
+      const dy = offset - lastY.current;
+      lastY.current = offset;
+      const next = offset <= 0 ? true : dy > JITTER ? false : dy < -JITTER ? true : visible.value;
+      if (next !== visible.value) visible.value = next;
+    },
+    [visible],
+  );
+  return { visible, onScroll };
 }
 
 /** Slide style for the bottom nav overlay, driven by a `visible` latch. */
