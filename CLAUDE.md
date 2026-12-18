@@ -180,8 +180,8 @@ It has its own EAS build profile and update channel, both called **`ortis-previe
   `3.11.0`). Icon, splash, permissions and other native changes need a new build instead:
   `eas build --profile ortis-preview --platform android`.
 - Android only so far; there is no Ortis iOS build yet.
-- Build `2804a919` (2026-12-18, commit `fff12025`, runtime 3.11.0) is the first with the signpost
-  icon. Install that one before testing new OTAs.
+- Build `e11af343` (2026-12-18, commit `a1f8e580`, runtime 3.11.0) is the current one, with the
+  signpost icon. Install that one before testing new OTAs.
 
 ## Environment Variables
 
