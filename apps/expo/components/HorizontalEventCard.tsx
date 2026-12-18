@@ -57,22 +57,23 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
     <Link href={{ pathname: '/event/[id]', params: sharedTag ? { id: event.id, st: sharedTag } : { id: event.id } }} asChild onPress={() => seedEventDetail(event)}>
       <Pressable
         onPressIn={() => prefetchEventDetail(event.id)}
-        style={({ pressed }) => [
-          styles.card,
-          fullWidth && styles.cardFullWidth,
-          pressed && styles.cardPressed,
-        ]}
+        // Plain style object, no ({ pressed }) => style: Link asChild merges styles through a Slot
+        // that drops function styles (the card lost its width and the poster grew full-screen).
+        style={fullWidth ? styles.cardFullWidth : styles.card}
         accessibilityRole="button"
         accessibilityLabel={`Details für ${event.title} öffnen`}
       >
+      {({ pressed }) => (
+      <View style={pressed ? styles.cardPressed : undefined}>
       <Link.AppleZoom>
       <Animated.View
         sharedTransitionTag={sharedTag}
         sharedTransitionStyle={sharedTag ? EVENT_SHARED_TRANSITION : undefined}
-        style={[
+        // One flattened object: Link.AppleZoom is a Slot, which mangles style arrays.
+        style={StyleSheet.flatten([
           styles.poster,
           { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
-        ]}
+        ])}
       >
         {event.image_url ? (
           <Image
@@ -112,6 +113,8 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         </Text>
         <EventInterestPeek eventId={event.id} style={styles.peek} />
       </View>
+      </View>
+      )}
       </Pressable>
     </Link>
   );
