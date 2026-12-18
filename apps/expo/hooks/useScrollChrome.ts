@@ -12,12 +12,21 @@ import {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
+import { useCallback, useRef } from 'react';
+import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
+import { navHideDistance } from '@/lib/glass-tab-geometry';
 
 /** Dead zone (px per event) so frame jitter can't flap the latch. */
 const JITTER = 6;
-const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) } as const;
+/**
+ * One motion for everything that leaves with the bar, on every tab (Austausch included). Eased at
+ * both ends and as long as the Karte pill's, so the bar visibly glides out instead of vanishing
+ * (Max 2026-12-18). Not ease-out: the bar is off screen after half the way, so a fast start is all
+ * one would see.
+ */
+export const NAV_SLIDE = { duration: 420, easing: Easing.inOut(Easing.quad) } as const;
 
 /** Direction latch + scroll handler. `visible` is true while the chrome shows. */
 export function useScrollChrome(): {
@@ -43,12 +52,35 @@ export function useScrollChrome(): {
   return { visible, y, onScroll };
 }
 
+/**
+ * Same latch for lists that cannot take a Reanimated scroll handler (FlashList, lists inside shared
+ * screens): a plain onScroll that only writes the shared value when the direction flips.
+ */
+export function useScrollChromeJs(): {
+  visible: SharedValue<boolean>;
+  onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+} {
+  const visible = useSharedValue(true);
+  const lastY = useRef(0);
+  const onScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const offset = e.nativeEvent.contentOffset.y;
+      const dy = offset - lastY.current;
+      lastY.current = offset;
+      const next = offset <= 0 ? true : dy > JITTER ? false : dy < -JITTER ? true : visible.value;
+      if (next !== visible.value) visible.value = next;
+    },
+    [visible],
+  );
+  return { visible, onScroll };
+}
+
 /** Slide style for the bottom nav overlay, driven by a `visible` latch. */
 export function useNavHideStyle(visible: SharedValue<boolean>) {
   const insets = useSafeAreaInsets();
-  const distance = BOTTOM_NAV_HEIGHT + insets.bottom + 24;
+  const distance = navHideDistance(insets.bottom);
   return useAnimatedStyle(() => ({
-    transform: [{ translateY: withTiming(visible.value ? 0 : distance, SLIDE) }],
+    transform: [{ translateY: withTiming(visible.value ? 0 : distance, NAV_SLIDE) }],
   }));
 }
 
@@ -59,7 +91,7 @@ export function useNavHideStyle(visible: SharedValue<boolean>) {
  */
 export function useNavCompanionStyle(visible: SharedValue<boolean>) {
   return useAnimatedStyle(() => ({
-    transform: [{ translateY: withTiming(visible.value ? 0 : BOTTOM_NAV_HEIGHT, SLIDE) }],
+    transform: [{ translateY: withTiming(visible.value ? 0 : BOTTOM_NAV_HEIGHT, NAV_SLIDE) }],
   }));
 }
 

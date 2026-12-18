@@ -413,6 +413,8 @@ function ChatList({
       <FlatList
         data={filtered}
         keyExtractor={(e) => e.key}
+        onScroll={chrome.onScroll}
+        scrollEventThrottle={16}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
           paddingTop: 8,

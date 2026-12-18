@@ -15,7 +15,7 @@ import { ChatProvider, useChatAccount, useChatActions, useChatBootstrap } from '
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { ChatApiError } from '@/lib/chat/api';
-import { glassBarFootprint } from '@/lib/glass-tab-geometry';
+import { glassBarFootprint, standardBarFootprint } from '@/lib/glass-tab-geometry';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
 import { useShellGuard } from '@/lib/navigation/useShellGuard';
 
@@ -44,7 +44,7 @@ export default function SearchTab() {
         {/* The glass pill slides away from the keyboard by itself; the solid bar would cover the composer. */}
         {keyboardUp && navStyle !== 'glass' ? null : (
           <View style={styles.nav} pointerEvents="box-none">
-            <BottomNavigation activeTab="search" glass />
+            <BottomNavigation activeTab="search" glass scrim={false} />
           </View>
         )}
       </View>
@@ -141,7 +141,8 @@ function Assistant() {
   );
 
   const consumeStarter = useCallback(() => setStarter(null), []);
-  const bottomBar = glassBarFootprint(insets.bottom);
+  const navStyle = useNavBarStyle();
+  const bottomBar = navStyle === 'glass' ? glassBarFootprint(insets.bottom) : standardBarFootprint(insets.bottom);
   const hasUnread = boot.threads.some((th) => th.unread && th.id !== threadId);
 
   const history = boot.isConnected ? (

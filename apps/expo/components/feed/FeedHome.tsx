@@ -33,6 +33,8 @@ import { isPostPinned, pinErrorMessage } from '@/lib/utils/pin';
 import type { FeedType, PostRecord } from '@/lib/types/feed';
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
+import { navHideDistance } from '@/lib/glass-tab-geometry';
+import { NAV_SLIDE } from '@/hooks/useScrollChrome';
 import GlassSurface, { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import ScreenTransition from '@/components/skeleton/ScreenTransition';
 import { FeedEntrySkeleton } from '@/components/skeleton/EntrySkeletons';
@@ -240,15 +242,13 @@ export default function FeedHome() {
   const chromeHidden = useSharedValue(0);
   // Glass pill draws its own glass; the full-width surface is the standard bar's.
   const navBarStyle = useNavBarStyle();
-  const navHideDistance = BOTTOM_NAV_HEIGHT + insets.bottom + 16;
+  const hideDistance = navHideDistance(insets.bottom);
   const bottomNavAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
     return {
       transform: [
         {
-          translateY: withTiming(chromeHidden.value === 1 ? navHideDistance : 0, {
-            duration: 180,
-          }),
+          translateY: withTiming(chromeHidden.value === 1 ? hideDistance : 0, NAV_SLIDE),
         },
       ],
     };
@@ -258,7 +258,7 @@ export default function FeedHome() {
   // empty space when the chrome is hidden.
   const fabVisibilityScale = useDerivedValue(() => {
     'worklet';
-    return withTiming(chromeHidden.value === 1 ? 0 : 1, { duration: 180 });
+    return withTiming(chromeHidden.value === 1 ? 0 : 1, NAV_SLIDE);
   });
 
 

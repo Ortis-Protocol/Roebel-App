@@ -6,6 +6,8 @@ import {
   glassPillBottomGap,
   glassPillInnerWidth,
   glassTabWidth,
+  navHideDistance,
+  standardBarFootprint,
 } from '../glass-tab-geometry';
 
 // Standard bar: 78 content + max(insets.bottom, 8).
@@ -47,12 +49,24 @@ describe('glass tab geometry', () => {
     }
   });
 
+  it('hiding clears both bars, the fade included', () => {
+    for (const inset of [0, 16, 24, 48]) {
+      expect(navHideDistance(inset)).toBeGreaterThanOrEqual(glassBarFootprint(inset) + 56);
+      expect(navHideDistance(inset)).toBeGreaterThan(standardBarFootprint(inset));
+    }
+  });
+
   it('derives the inner width from the window', () => {
-    expect(glassPillInnerWidth(412)).toBe(412 - 40 - 2);
-    expect(glassPillInnerWidth(10)).toBe(0);
+    // hugs its tabs where there is room ...
+    expect(glassPillInnerWidth(412, 5)).toBe(5 * 60 + 8);
+    expect(glassTabWidth(glassPillInnerWidth(412, 5), 5)).toBe(60);
+    // ... and keeps the side margins on narrow screens, with slots that stay tappable
+    expect(glassPillInnerWidth(320, 5)).toBe(320 - 40 - 2);
+    expect(glassTabWidth(glassPillInnerWidth(320, 5), 5)).toBeGreaterThanOrEqual(48);
+    expect(glassPillInnerWidth(10, 5)).toBe(0);
   });
 
   it('highlight fits inside the pill', () => {
-    expect(GLASS_HIGHLIGHT_HEIGHT).toBe(58);
+    expect(GLASS_HIGHLIGHT_HEIGHT).toBe(50);
   });
 });

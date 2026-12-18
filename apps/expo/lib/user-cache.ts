@@ -3,6 +3,17 @@ import type { UserRecord } from '@/lib/types';
 
 const CACHED_USER_KEY = '@cached_user';
 
+type CachedUserListener = (signedIn: boolean) => void;
+const cachedUserListeners = new Set<CachedUserListener>();
+
+/** Fires on every sign-in (record saved) and genuine logout (record cleared). */
+export function onCachedUserChange(listener: CachedUserListener): () => void {
+  cachedUserListeners.add(listener);
+  return () => {
+    cachedUserListeners.delete(listener);
+  };
+}
+
 /**
  * Last successfully-synced user record, persisted locally so the app can render
  * the personalized feed (tier / citizen tabs / likes) immediately on cold start —
@@ -25,6 +36,7 @@ export async function loadCachedUser(): Promise<UserRecord | null> {
 }
 
 export async function saveCachedUser(user: UserRecord | null): Promise<void> {
+  cachedUserListeners.forEach((l) => l(!!user?.wallet_address));
   try {
     if (user?.wallet_address) {
       await AsyncStorage.setItem(CACHED_USER_KEY, JSON.stringify(user));

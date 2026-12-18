@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
@@ -8,8 +8,9 @@ import GlassSurface from '@/components/GlassSurface';
 import { fontFamily } from '@/constants/theme';
 import GlassTabBar from '@/components/navigation/GlassTabBar';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
-import { usePathname } from 'expo-router';
+import { useIsFocused, usePathname } from 'expo-router';
 import { goToTab, tabSwitchAction } from '@/lib/navigation/goToTab';
+import { arriveTab, pressTab, usePendingTab } from '@/lib/navigation/tab-selection';
 
 import { bottomNavItems } from '@/components/navigation/tab-items';
 import { useShellTabs } from '@/lib/navigation/useShellTabs';
@@ -43,9 +44,13 @@ type Props = {
    * <GlassBackdrop> or Android falls back to the tinted fill.
    */
   glass?: boolean;
+  /** Glass pill only: the fade behind it (default on; off where a composer sits above the bar). */
+  scrim?: boolean;
+  /** Colour the fade ends in, when the page is not on `colors.background`. */
+  scrimColor?: string;
 };
 
-export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false }: Props) {
+export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true, scrimColor }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { visible: exploreDotVisible, dismiss: dismissExploreDot } = useExploreDot();
@@ -54,6 +59,15 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
   const { activeAccount } = useAccount();
   const TABS = bottomNavItems(shellTabs, { org: isOrgAccount(activeAccount) });
 
+  // Optimistic selection shared by every bar (lib/navigation/tab-selection): a pressed tab shows as
+  // selected at once, on this bar and on the one the switch reveals.
+  const pending = usePendingTab();
+  const focused = useIsFocused();
+  const shownTab: TabKey = pending && TABS.some((t) => t.key === pending) ? pending : activeTab;
+  useEffect(() => {
+    if (focused) arriveTab(activeTab);
+  }, [focused, activeTab]);
+
   // Dots: "Neu" on Erkunden (brand colour), unread messages / assistant answers (red).
   const { unreadCount: unreadDms } = useMessaging();
   const { hasUnread: unreadEventChats } = useEventChatInbox();
@@ -61,7 +75,7 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
   const unreadAssistant = useAssistantUnread();
   const dots = tabDots({
     tabs: shellTabs,
-    activeTab,
+    activeTab: shownTab,
     exploreNew: exploreDotVisible,
     unreadMessages,
     unreadAssistant,
@@ -82,7 +96,10 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
       onTabPress?.(key);
       return;
     }
-    goToTab(key, pathname);
+    pressTab(key);
+    // One frame for the bar to paint its new state before the (heavier) screen switch renders;
+    // the glass highlight is already sliding on the UI thread.
+    requestAnimationFrame(() => goToTab(key, pathname));
   };
 
   if (navStyle === 'glass') {
@@ -92,8 +109,11 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
     return (
       <GlassTabBar
         tabs={TABS.map((t) => ({ ...t, dotColor: dotColor(t.key) }))}
-        activeKey={activeTab}
+        activeKey={shownTab}
         onTabPress={handlePress}
+        scrim={scrim}
+        scrimColor={scrimColor}
+        follow={focused || pending != null}
       />
     );
   }
@@ -109,7 +129,7 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
       {glass && <GlassSurface edge="top" androidExperimentalBlur />}
       <View style={styles.tabsContainer}>
         {TABS.map((tab) => {
-          const isActive = activeTab === tab.key;
+          const isActive = shownTab === tab.key;
           const tintColor = isActive ? activeColor : inactiveColor;
           const Icon = isActive ? tab.filled : tab.stroke;
 

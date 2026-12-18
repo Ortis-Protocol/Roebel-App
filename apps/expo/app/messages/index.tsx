@@ -181,7 +181,7 @@ function MessagesInbox() {
   const router = useRouter();
   // As the Chat section: no back button, room for the bottom bar, and no Mecky row (the
   // assistant has its own section, Suche).
-  const { showBack, bottomExtra } = useChatHomeChrome();
+  const { showBack, bottomExtra, onScroll: chromeScroll } = useChatHomeChrome();
   const title = showBack ? 'Nachrichten' : 'Chat';
   const t = useChatTokens();
   const insets = useSafeAreaInsets();
@@ -425,6 +425,8 @@ function MessagesInbox() {
       ) : (
         <FlashList
           data={inboxRows}
+          onScroll={chromeScroll}
+          scrollEventThrottle={16}
           keyExtractor={(item) => item.key}
           renderItem={renderRow}
           ListHeaderComponent={

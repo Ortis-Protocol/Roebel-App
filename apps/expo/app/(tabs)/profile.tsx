@@ -459,7 +459,13 @@ export default function ProfileScreen() {
           />
         </View>
 
-        {/* Fades out on scroll-down like Erkunden's Karte pill; floats just above the glass bar. */}
+        {/* Slides away on scroll-down, like Austausch. */}
+        <Animated.View style={[styles.navOverlay, navHideStyle]} pointerEvents="box-none">
+          <BottomNavigation activeTab="profile" onTabPress={handleTabPress} glass scrimColor={colors.backdrop} />
+        </Animated.View>
+
+        {/* Fades out on scroll-down like Erkunden's Karte pill; floats just above the glass bar
+            (drawn after it: above its fade). */}
         {isConnected && canSwitch ? (
           <Animated.View
             style={[styles.switchPill, { bottom: contrastPillBottom(insets.bottom) }, pillFadeStyle]}
@@ -475,11 +481,6 @@ export default function ProfileScreen() {
             />
           </Animated.View>
         ) : null}
-
-        {/* Slides away on scroll-down, like Austausch. */}
-        <Animated.View style={[styles.navOverlay, navHideStyle]} pointerEvents="box-none">
-          <BottomNavigation activeTab="profile" onTabPress={handleTabPress} glass />
-        </Animated.View>
 
         {/* Closes itself once the login lands (no effect needed). */}
         <LoginDrawer visible={showLoginDrawer && !isConnected} onClose={() => setShowLoginDrawer(false)} />

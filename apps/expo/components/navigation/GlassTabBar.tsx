@@ -3,8 +3,9 @@
  *
  * A floating pill inset from the screen edges: very light glass, a 1 px
  * light rim and a soft wide shadow. The active tab sits in a stadium
- * highlight spanning icon + label (filled icon, bold label); inactive tabs
- * show the outline icon in mid grey.
+ * highlight (filled icon); inactive tabs show the outline icon in mid grey.
+ * Icons only (Max 2026-12-18): the names live in the accessibility labels and
+ * in the standard bar, which is the default from 40 on (lib/nav-bar-style).
  *
  * Material per platform:
  *   iOS 26+   Liquid Glass (expo-glass-effect GlassView) with a white tint
@@ -12,24 +13,23 @@
  *   Android   GlassSurface with androidExperimentalBlur — the screen's ONE
  *             blur sampler (hosts drop their full-width glass in this mode)
  *
- * There is no tab navigator: every pseudo-tab screen mounts its own bar, so
- * the highlight remembers the last tab at module level and springs from it
- * on mount — the slide reads as one bar across the instant screen cuts.
+ * Every section mounts its own bar, so the selection and the highlight live
+ * in one shared store (lib/navigation/tab-selection): all bars show the same
+ * tab and the same point of the same slide, and the screen cuts read as one
+ * bar. The highlight starts sliding on the UI thread the moment the tab is
+ * pressed, before the next screen renders.
+ *
+ * Behind the pill a soft fade into the page background (Uber-style) keeps
+ * the icons readable over busy content; it is part of the bar, so it slides
+ * away with the pill when the host hides the nav on scroll.
  */
 import React, { useEffect, useMemo, useState } from 'react';
-import { Keyboard, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withTiming,
-} from 'react-native-reanimated';
-import { useIsFocused } from 'expo-router';
+import Animated, { useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
+import { LinearGradient } from 'expo-linear-gradient';
 import GlassSurface from '@/components/GlassSurface';
 import { useTheme } from '@/context/ThemeContext';
-import { fontFamily } from '@/constants/theme';
 import { LiquidGlassView, useLiquidGlass } from '@/lib/liquidGlass';
 import {
   GLASS_HIGHLIGHT_HEIGHT,
@@ -39,12 +39,14 @@ import {
   GLASS_PILL_INSET,
   GLASS_PILL_SIDE_MARGIN,
   GLASS_PILL_TOP_GAP,
+  GLASS_SCRIM_REACH,
   glassBarFootprint,
   glassHighlightX,
   glassPillBottomGap,
   glassTabWidth,
 } from '@/lib/glass-tab-geometry';
 import { glassPillPalette } from '@/lib/glass-pill-palette';
+import { highlightIndex, moveHighlight } from '@/lib/navigation/tab-selection';
 
 export type GlassTab<K extends string> = {
   key: K;
@@ -59,61 +61,55 @@ type Props<K extends string> = {
   tabs: readonly GlassTab<K>[];
   activeKey: K;
   onTabPress: (key: K) => void;
+  /** Fade behind the pill (default on). Off where a composer sits right above the bar. */
+  scrim?: boolean;
+  /** Page colour the fade ends in (default `colors.background`). */
+  scrimColor?: string;
+  /**
+   * Whether this bar may move the shared highlight to its own tab (the bar on screen). A bar that
+   * re-renders behind a detail page must not pull the highlight away from the visible one.
+   */
+  follow?: boolean;
 };
 
-const ICON_SIZE = 24;
-/** Highlight slide: short and decisive so it lands with the color change, no spring overshoot. */
-const SLIDE = { duration: 220, easing: Easing.out(Easing.cubic) } as const;
+const ICON_SIZE = 26;
 
-// Last highlighted tab across all bar instances (one per pseudo-tab screen).
-let lastHighlightIndex: number | null = null;
+/** `#rrggbb` + alpha byte; other colour formats fall back to clear / the colour itself. */
+function withAlpha(color: string, alpha: string): string {
+  if (/^#[0-9a-f]{6}$/i.test(color)) return `${color}${alpha}`;
+  return alpha === '00' ? 'transparent' : color;
+}
 
-export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress }: Props<K>) {
-  const { isDark, variant } = useTheme();
+export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, scrimColor, follow = true }: Props<K>) {
+  const { colors, isDark, variant } = useTheme();
+  const fade = scrimColor ?? colors.background;
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const liquid = useLiquidGlass();
 
-  // Immediate feedback on press. Cleared only when this bar's screen GAINS
-  // focus again (or the host's activeKey changes) — never on blur: resetting
-  // on blur flipped the still-visible outgoing bar back to the old tab for a
-  // frame before the next screen appeared (the "color jumps back" flicker).
-  const [pressedKey, setPressedKey] = useState<K | null>(null);
-  // expo-router's own hook — the @react-navigation/native one crashes under
-  // expo-router 56 (memory: reference_expo_router_use_is_focused).
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (focused) setPressedKey(null);
-  }, [activeKey, focused]);
-  const shownKey = pressedKey ?? activeKey;
-  const activeIndex = Math.max(0, tabs.findIndex((t) => t.key === shownKey));
+  // `activeKey` is already the shared (optimistic) selection — see BottomNavigation.
+  const activeIndex = Math.max(0, tabs.findIndex((t) => t.key === activeKey));
 
   // Known up front from the window, so the highlight is in place on the very
-  // first frame of a freshly mounted bar (waiting for onLayout left one frame
-  // without it on every tab switch).
+  // first frame of a freshly mounted bar (no onLayout pass).
   const { width: windowWidth } = useWindowDimensions();
-  const pillWidth = glassPillInnerWidth(windowWidth);
+  const pillWidth = glassPillInnerWidth(windowWidth, tabs.length);
   const tabWidth = glassTabWidth(pillWidth, tabs.length);
-  const x = useSharedValue(0);
-  const placed = useSharedValue(0);
 
+  // Catches selections that did not come from a press (Android Back, deep links, a detail page's
+  // bar). A press already moved the highlight, so this is then a no-op.
   useEffect(() => {
-    if (pillWidth <= 0) return;
-    const target = glassHighlightX(pillWidth, tabs.length, activeIndex);
-    if (placed.value === 0) {
-      // First layout: start where the previous screen's bar left off.
-      const from = lastHighlightIndex ?? activeIndex;
-      x.value = glassHighlightX(pillWidth, tabs.length, from);
-      placed.value = 1;
-    }
-    x.value = reduceMotion ? target : withTiming(target, SLIDE);
-    lastHighlightIndex = activeIndex;
-  }, [pillWidth, activeIndex, tabs.length, reduceMotion, x, placed]);
+    if (follow) moveHighlight(activeIndex, !reduceMotion);
+  }, [activeIndex, reduceMotion, follow]);
 
   const highlightStyle = useAnimatedStyle(() => {
     'worklet';
-    return { opacity: placed.value, transform: [{ translateX: x.value }] };
-  });
+    const i = highlightIndex.value;
+    return {
+      opacity: i < 0 ? 0 : 1,
+      transform: [{ translateX: GLASS_PILL_INSET + Math.max(0, i) * tabWidth }],
+    };
+  }, [tabWidth]);
 
   // Keyboard: Android resizes the window, which would lift the floating
   // pill onto the keyboard. Slide it away instead (never fade — Liquid
@@ -142,8 +138,9 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
     [isDark, variant],
   );
 
-  const handlePress = (key: K) => {
-    if (key !== shownKey) setPressedKey(key);
+  const handlePress = (key: K, index: number) => {
+    // UI thread first: the slide runs while JS renders the next screen.
+    moveHighlight(index, !reduceMotion);
     onTabPress(key);
   };
 
@@ -156,7 +153,15 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
       ]}
       pointerEvents={keyboardUp ? 'none' : 'box-none'}
     >
-      <View style={[styles.shadowBox, { boxShadow: palette.shadow } as object]}>
+      {scrim && (
+        <LinearGradient
+          pointerEvents="none"
+          colors={[withAlpha(fade, '00'), withAlpha(fade, '80'), withAlpha(fade, 'E6'), withAlpha(fade, 'FF')]}
+          locations={[0, 0.3, 0.65, 1]}
+          style={[styles.scrim, { height: footprint + GLASS_SCRIM_REACH }]}
+        />
+      )}
+      <View style={[styles.shadowBox, { width: pillWidth + GLASS_PILL_BORDER * 2 }, { boxShadow: palette.shadow } as object]}>
         <View style={[styles.pill, { borderColor: palette.rim }]}>
           {liquid && LiquidGlassView ? (
             <LiquidGlassView
@@ -186,14 +191,14 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
           )}
 
           <View style={styles.row}>
-            {tabs.map((tab) => {
-              const active = tab.key === shownKey;
+            {tabs.map((tab, index) => {
+              const active = tab.key === activeKey;
               const Icon = active ? tab.filled : tab.stroke;
               const tint = active ? palette.active : palette.inactive;
               return (
                 <Pressable
                   key={tab.key}
-                  onPress={() => handlePress(tab.key)}
+                  onPress={() => handlePress(tab.key, index)}
                   style={({ pressed }) => [styles.tab, pressed && !active && styles.tabPressed]}
                   accessibilityRole="tab"
                   accessibilityLabel={tab.dotColor ? `${tab.label}, neu` : tab.label}
@@ -205,12 +210,6 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
                       <View style={[styles.dot, { backgroundColor: tab.dotColor, borderColor: isDark ? '#1C1C1E' : '#FFFFFF' }]} />
                     )}
                   </View>
-                  <Text
-                    numberOfLines={1}
-                    style={[styles.label, { color: tint, fontFamily: active ? fontFamily.bold : fontFamily.semiBold }]}
-                  >
-                    {tab.label}
-                  </Text>
                 </Pressable>
               );
             })}
@@ -225,7 +224,14 @@ const styles = StyleSheet.create({
   container: {
     paddingHorizontal: GLASS_PILL_SIDE_MARGIN,
   },
+  scrim: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
   shadowBox: {
+    alignSelf: 'center',
     borderRadius: GLASS_PILL_HEIGHT / 2,
   },
   pill: {
@@ -256,17 +262,10 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   iconBox: {
-    width: 26,
-    height: 24,
+    width: 28,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  label: {
-    // More air between icon and label, slightly smaller type (Max's reference, 2026-11-20).
-    marginTop: 4,
-    fontSize: 10.5,
-    lineHeight: 13,
-    letterSpacing: 0.1,
   },
   dot: {
     position: 'absolute',
