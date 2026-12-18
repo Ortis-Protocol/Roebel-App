@@ -32,23 +32,27 @@ import * as SecureStore from "@/lib/storage/secureStorage";
 import { useActiveAccount } from "thirdweb/react";
 import type { Account } from "thirdweb/wallets";
 import { resolveSignUpWithRecovery } from "@/lib/maci-signup-lookup";
-import {
-  deriveLegacyMaciKeypairs,
-  isCitizenTokenRegistered,
-  lookupMaciSignUp,
-} from "@/lib/maci-signup-runtime";
-import {
-  deserializeKeypair,
-  type SerializedKeypair,
-  Keypair,
-} from "@/lib/maci";
+import type { SerializedKeypair, Keypair } from "@/lib/maci";
 import { passkeySessionOf } from "@/lib/passkey/active";
 import { loadMaciKeyRuntime } from "@/lib/passkey/load-derived-keys";
 import { MACI_KEYPAIR_STORE_KEY } from "@/lib/passkey/derived-keys";
 import { MaciThirdwebNeededError } from "@/lib/passkey/maci-key-resolver";
 import type { PasskeySession } from "@/lib/passkey/session";
-import { deriveMaciKeypairFromWalletSignature } from "@/lib/maci-key-derivation";
 import { chooseStoredKeypair, maciKeypairAccountKey, pickLastVote } from "@/lib/vote-flow";
+
+// Loaded on first use instead of at app start. This provider sits in the root
+// layout, and these three modules pull in the voting cryptography (maci-crypto,
+// maci-domainobjs) and the chain readers. Every use below is inside a callback
+// or an effect, so nothing here is needed before the first screen is drawn.
+const maciLib = () => require("@/lib/maci") as typeof import("@/lib/maci");
+const signupRuntime = () =>
+  require("@/lib/maci-signup-runtime") as typeof import("@/lib/maci-signup-runtime");
+const keyDerivation = () =>
+  require("@/lib/maci-key-derivation") as typeof import("@/lib/maci-key-derivation");
+const deserializeKeypair = (kp: SerializedKeypair) => maciLib().deserializeKeypair(kp);
+/** SignUp stateIndex for a pubkey: explorer first, RPC window scan fallback. */
+const lookupSignUp: typeof import("@/lib/maci-signup-runtime").lookupMaciSignUp = (...args) =>
+  signupRuntime().lookupMaciSignUp(...args);
 
 const SECURE_KEY = MACI_KEYPAIR_STORE_KEY; // "roebel.maci.keypair.v1"
 const VOTES_KEY = "roebel.maci.votes.v1";
@@ -158,15 +162,13 @@ export function MaciProvider({ children }: { children: React.ReactNode }) {
     legacyCandidatesRef.current = null;
   }, [account?.address]);
 
-  /** SignUp stateIndex for a pubkey: explorer first, RPC window scan fallback. */
-  const lookupSignUp = lookupMaciSignUp;
 
   /** Re-derive the July (Base-signed) voting key candidates. One wallet
    *  signature; both raw and ERC-6492 variants (see lib/maci-legacy-key.ts).
    *  The Base smart account must be this account (on a passkey session the
    *  active address is the identity = the legacy thirdweb account). */
   const deriveLegacyKeyCandidates = useCallback(async (): Promise<LegacyCandidate[]> => {
-    const keypairs = await deriveLegacyMaciKeypairs(account?.address ?? null);
+    const keypairs = await signupRuntime().deriveLegacyMaciKeypairs(account?.address ?? null);
     return keypairs.map((keypair) => ({ pubX: BigInt(keypair.pubX), pubY: BigInt(keypair.pubY), keypair }));
   }, [account?.address]);
 
@@ -291,7 +293,7 @@ export function MaciProvider({ children }: { children: React.ReactNode }) {
       current: { pubX, pubY },
       lookup: lookupSignUp,
       alreadyRegistered: opts?.alreadyRegistered,
-      isTokenRegistered: async () => (account?.address ? isCitizenTokenRegistered(account.address) : null),
+      isTokenRegistered: async () => (account?.address ? signupRuntime().isCitizenTokenRegistered(account.address) : null),
       deriveLegacyCandidates: () => {
         if (!legacyCandidatesRef.current) {
           legacyCandidatesRef.current = deriveLegacyKeyCandidates().catch((err) => {
@@ -402,7 +404,7 @@ export function MaciProvider({ children }: { children: React.ReactNode }) {
 
     // Derive the voting key deterministically from a wallet signature so the
     // same wallet reproduces the same key on every device / after a reinstall.
-    const derived = await deriveMaciKeypairFromWalletSignature(account);
+    const derived = await keyDerivation().deriveMaciKeypairFromWalletSignature(account);
     const derivedHash = deserializeKeypair(derived).pubKey.hash() as bigint;
 
     // The derived key is the account's one key: if it already has a SignUp on

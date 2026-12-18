@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, Pressable, TextInput, ActivityIndicator, Image, StyleSheet } from 'react-native';
+import { View, Text, Pressable, TextInput, ActivityIndicator, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -141,7 +142,7 @@ export default function CreateOrgLocationScreen() {
               <Image
                 source={{ uri: staticMapUrl }}
                 style={styles.mapImage}
-                resizeMode="cover"
+                contentFit="cover"
               />
             </View>
           ) : (

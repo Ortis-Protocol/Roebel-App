@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
-  Image,
   Platform,
   Pressable,
   ScrollView,
@@ -9,6 +8,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -131,7 +131,7 @@ export default function RewardScreen() {
           ]}
         >
           {hasAsset ? (
-            <Image source={{ uri: assetUrl }} style={styles.art} resizeMode="contain" />
+            <Image source={{ uri: assetUrl }} style={styles.art} contentFit="contain" />
           ) : (
             <Text style={styles.artFallback}>🎁</Text>
           )}

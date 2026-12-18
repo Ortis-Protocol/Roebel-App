@@ -3,13 +3,13 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   View,
   Text,
-  FlatList,
   Pressable,
   ScrollView,
   ActivityIndicator,
   RefreshControl,
   StyleSheet,
 } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import { routeForNotification } from '@/lib/navigation/notificationRoute';
@@ -260,6 +260,7 @@ export default function NotificationsInboxScreen() {
     if (item.data.type === 'attester_task') {
       return (
         <AttesterTaskNotificationCard
+          key={item.data.id}
           notification={item.data}
           onRead={(n) => {
             if (!n.is_read) userNotifs.markAsRead(n.id);
@@ -271,6 +272,7 @@ export default function NotificationsInboxScreen() {
     if (item.data.type === 'org_invite') {
       return (
         <InviteNotificationCard
+          key={item.data.id}
           notification={item.data}
           onAccept={userNotifs.acceptInvite}
           onDecline={userNotifs.declineInvite}
@@ -370,10 +372,19 @@ export default function NotificationsInboxScreen() {
           ))}
         </View>
       ) : (
-        <FlatList
+        <FlashList
           data={filtered}
           keyExtractor={(item) => `${item.kind}-${item.data.id}`}
           renderItem={renderItem}
+          // Cells are recycled within their own kind only; the two cards that
+          // hold local state are keyed by notification id below.
+          getItemType={(item) =>
+            item.kind === 'push'
+              ? 'push'
+              : item.data.type === 'attester_task' || item.data.type === 'org_invite'
+                ? item.data.type
+                : 'activity'
+          }
           refreshControl={
             <RefreshControl refreshing={isRefreshing} onRefresh={handleRefresh} tintColor={colors.primary} />
           }

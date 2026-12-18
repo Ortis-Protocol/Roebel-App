@@ -15,7 +15,7 @@
     "export:web": "NODE_OPTIONS=--max-old-space-size=8192 expo export --platform web",
     "smoke:web": "node scripts/web-smoke.mjs",
     "deploy:web": "pnpm export:web && ([ -d .vercel ] && cp -R .vercel dist/.vercel || true) && cd dist && npx vercel --prod",
-    "update:preview": "NODE_OPTIONS=--max-old-space-size=8192 eas update --channel preview",
+    "update:preview": "EXPO_INLINE_REQUIRES=1 NODE_OPTIONS=--max-old-space-size=8192 eas update --channel preview",
     "update:production": "NODE_OPTIONS=--max-old-space-size=8192 eas update --channel production"
   },
   "jest": {
@@ -57,6 +57,7 @@
     "@roebel/card-design": "workspace:*",
     "@sentry/cli": "2.58.4",
     "@sentry/react-native": "~7.11.0",
+    "@shopify/flash-list": "2.3.3",
     "@shopify/react-native-skia": "2.6.2",
     "@stripe/stripe-react-native": "0.78.0",
     "@supabase/supabase-js": "^2.45.3",
@@ -208,6 +209,11 @@
       "exclude": [
         "@stripe/stripe-react-native"
       ]
+    }
+  },
+  "reanimated": {
+    "staticFeatureFlags": {
+      "ENABLE_SHARED_ELEMENT_TRANSITIONS": true
     }
   }
 }

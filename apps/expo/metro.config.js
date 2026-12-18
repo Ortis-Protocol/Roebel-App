@@ -14,6 +14,22 @@ const config = getDefaultConfig(__dirname);
 // bundler heap during `expo export --platform=all`. Excluding them keeps memory at
 // the pre-mini-app baseline. The SDK still resolves (it's packages/miniapp-sdk).
 
+// Inline requires (opt-in, EXPO_INLINE_REQUIRES=1): Metro turns each import
+// into a require() at its first use, so a module is evaluated when code first
+// touches it instead of all at once before the first screen. Expo's default is
+// off. Enabled for the `preview` build profile and `update:preview` to measure
+// start time before it reaches production; unset everywhere else.
+if (process.env.EXPO_INLINE_REQUIRES === '1') {
+  const baseTransformOptions = config.transformer.getTransformOptions;
+  config.transformer.getTransformOptions = async (...args) => {
+    const options = (await baseTransformOptions?.(...args)) ?? {};
+    return {
+      ...options,
+      transform: { ...options.transform, inlineRequires: true },
+    };
+  };
+}
+
 // SVG transformer configuration
 config.transformer.babelTransformerPath = require.resolve('react-native-svg-transformer');
 config.resolver.assetExts = config.resolver.assetExts.filter((ext) => ext !== 'svg');

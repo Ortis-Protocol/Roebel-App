@@ -39,6 +39,27 @@ export function getTenant(id: string = "roebel"): TenantConfig {
 export const ROEBEL_AGS = "13071124";
 const AGS_RE = /^\d{8}$/;
 
+/** place_ags for content published on the person's behalf; anything that is no AGS counts as Röbel. */
+export function contentAgsOf(placeAgs: unknown): string {
+  return typeof placeAgs === "string" && AGS_RE.test(placeAgs) ? placeAgs : ROEBEL_AGS;
+}
+
+/** Reserved key in agent_actions.input: the town a pending action was asked for in. */
+const PLACE_KEY = "_placeAgs";
+
+/** Tool input as stored with a pending action. Röbel is the default and stores nothing extra. */
+export function withActionPlace(input: unknown, contentAgs: string | undefined): unknown {
+  if (!contentAgs || contentAgs === ROEBEL_AGS || !input || typeof input !== "object" || Array.isArray(input)) return input;
+  return { ...input, [PLACE_KEY]: contentAgs };
+}
+
+/** Splits a stored action input back into the tool input and its town. */
+export function splitActionPlace(stored: unknown): { input: unknown; placeAgs: string | null } {
+  if (!stored || typeof stored !== "object" || Array.isArray(stored) || !(PLACE_KEY in stored)) return { input: stored, placeAgs: null };
+  const { [PLACE_KEY]: placeAgs, ...input } = stored as Record<string, unknown>;
+  return { input, placeAgs: typeof placeAgs === "string" && AGS_RE.test(placeAgs) ? placeAgs : null };
+}
+
 /** Row of public.places (migration 20261203b_place_tenancy). */
 export interface PlaceRow {
   ags: string;

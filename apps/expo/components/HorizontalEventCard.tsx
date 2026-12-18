@@ -1,7 +1,9 @@
-import { prefetchEventDetail } from '@/lib/queries/detailQueries';
-import { openEvent } from '@/lib/navigation/openDetail';
-import React, { memo, useState } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
+import { prefetchEventDetail, seedEventDetail } from '@/lib/queries/detailQueries';
+import React, { memo, useId, useState } from 'react';
+import { Link } from 'expo-router';
+import { View, Text, Pressable, StyleSheet, Platform } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { EVENT_SHARED_TRANSITION } from '@/lib/navigation/sharedTransition';
 import { Image } from 'expo-image';
 import { EventRecord } from '@/lib/types';
 import { currency, formatEventCardWhen, formatLocation } from '@/lib/utils';
@@ -29,6 +31,13 @@ type Props = {
  * flyer tall and uncropped, then title, price · place, a relative "when"
  * line and the interest peek (avatar stack + count). No date badge, no
  * heart — interest is toggled on the detail page.
+ *
+ * On iOS 18+ the poster zooms into the detail page's flyer
+ * (Link.AppleZoom → Link.AppleZoomTarget in app/event/[id].tsx) and shrinks
+ * back on dismiss. On Android the poster is a Reanimated shared element
+ * (needs a native build with ENABLE_SHARED_ELEMENT_TRANSITIONS; a no-op
+ * before that). Its tag is unique per card instance, because the same event
+ * can sit in two rails, and travels to the detail page as the `st` param.
  */
 function HorizontalEventCard({ event, fullWidth = false }: Props) {
   const { colors } = useTheme();
@@ -40,24 +49,30 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
   // In full-width mode we size the image container to the picture's own
   // aspect ratio so it scales up without cropping. Default to A4 until loaded.
   const [aspectRatio, setAspectRatio] = useState(POSTER_ASPECT_RATIO);
+  const reactId = useId();
+  const sharedTag = Platform.OS === 'android' ? `event-poster-${event.id}-${reactId}` : undefined;
 
   return (
-    <Pressable
-      onPress={() => openEvent(event)}
-      onPressIn={() => prefetchEventDetail(event.id)}
-      style={({ pressed }) => [
-        styles.card,
-        fullWidth && styles.cardFullWidth,
-        pressed && styles.cardPressed,
-      ]}
-      accessibilityRole="button"
-      accessibilityLabel={`Details für ${event.title} öffnen`}
-    >
-      <View
-        style={[
+    <Link href={{ pathname: '/event/[id]', params: sharedTag ? { id: event.id, st: sharedTag } : { id: event.id } }} asChild onPress={() => seedEventDetail(event)}>
+      <Pressable
+        onPressIn={() => prefetchEventDetail(event.id)}
+        // Plain style object, no ({ pressed }) => style: Link asChild merges styles through a Slot
+        // that drops function styles (the card lost its width and the poster grew full-screen).
+        style={fullWidth ? styles.cardFullWidth : styles.card}
+        accessibilityRole="button"
+        accessibilityLabel={`Details für ${event.title} öffnen`}
+      >
+      {({ pressed }) => (
+      <View style={pressed ? styles.cardPressed : undefined}>
+      <Link.AppleZoom>
+      <Animated.View
+        sharedTransitionTag={sharedTag}
+        sharedTransitionStyle={sharedTag ? EVENT_SHARED_TRANSITION : undefined}
+        // One flattened object: Link.AppleZoom is a Slot, which mangles style arrays.
+        style={StyleSheet.flatten([
           styles.poster,
           { aspectRatio: fullWidth ? aspectRatio : POSTER_ASPECT_RATIO, backgroundColor: colors.cardPlaceholder },
-        ]}
+        ])}
       >
         {event.image_url ? (
           <Image
@@ -80,7 +95,8 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         ) : null}
         {isStreaming(liveShow) ? <LiveEventMedia show={liveShow} style={{ borderRadius: POSTER_RADIUS }} /> : null}
         {event.is_cancelled && <EventCancelledScrim radius={POSTER_RADIUS} compact />}
-      </View>
+      </Animated.View>
+      </Link.AppleZoom>
 
       <View style={styles.caption}>
         <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={1}>
@@ -96,7 +112,10 @@ function HorizontalEventCard({ event, fullWidth = false }: Props) {
         </Text>
         <EventInterestPeek eventId={event.id} style={styles.peek} />
       </View>
-    </Pressable>
+      </View>
+      )}
+      </Pressable>
+    </Link>
   );
 }
 

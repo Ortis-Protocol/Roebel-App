@@ -217,6 +217,9 @@ export interface ChatErrorBody {
 }
 
 /** POST /api/chat/threads/:id/messages body. */
+/** Page of the app a message was sent from; absent = the chat screens. */
+export type ChatSurface = 'search';
+
 export interface SendMessageInput {
   text: string;
   imageUrls?: string[];
@@ -231,6 +234,7 @@ export interface SendMessageInput {
   activeAccountId?: string;
   /** Home-town AGS (eight digits) for the place agent; absent = Röbel. */
   placeAgs?: string;
+  surface?: ChatSurface;
 }
 
 /** SSE events of the send-message stream, in order (spec §3.5). */

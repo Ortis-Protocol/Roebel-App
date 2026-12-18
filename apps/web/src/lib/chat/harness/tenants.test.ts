@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ROEBEL_TENANT, resolvePlaceTenant, type PlaceRow } from "./tenants";
+import { ROEBEL_TENANT, contentAgsOf, resolvePlaceTenant, splitActionPlace, withActionPlace, type PlaceRow } from "./tenants";
 import { formatTenantBlock } from "./context";
 import { isPlaceAgentsEnabled } from "./place-flags";
 import type { StadtstackResult } from "../../stadtstack/client";
@@ -133,4 +133,18 @@ test("isPlaceAgentsEnabled: missing, true, allowlist, read error", async () => {
   assert.equal(await isPlaceAgentsEnabled(flagDb(" 0xDEF , 0xABC "), "place_agents_enabled", "0xAbC"), true);
   assert.equal(await isPlaceAgentsEnabled(flagDb("0xdef"), "place_agents_enabled", "0xabc"), false);
   assert.equal(await isPlaceAgentsEnabled(flagDb("true", true), "place_agents_enabled", "0xabc"), false);
+});
+
+test("a pending action keeps its town and gives the tool its plain input back", () => {
+  const stored = withActionPlace({ title: "Fest" }, "13071107");
+  assert.deepEqual(splitActionPlace(stored), { input: { title: "Fest" }, placeAgs: "13071107" });
+  // Röbel and older rows store nothing extra.
+  assert.deepEqual(withActionPlace({ title: "Fest" }, "13071124"), { title: "Fest" });
+  assert.deepEqual(splitActionPlace({ title: "Fest" }), { input: { title: "Fest" }, placeAgs: null });
+  assert.equal(splitActionPlace({ _placeAgs: "kaputt" }).placeAgs, null);
+});
+
+test("contentAgsOf falls back to Röbel", () => {
+  assert.equal(contentAgsOf("13071107"), "13071107");
+  for (const v of [null, undefined, "", "123", 13071107]) assert.equal(contentAgsOf(v), "13071124");
 });

@@ -34,10 +34,12 @@ export type BotSheetProps = {
   onSave?: (botId: string, patch: BotSheetPatch) => Promise<void>;
   /** When set, the sheet lists this thread's routines (toggle + delete). */
   threadId?: string;
+  /** When set, the sheet shows an "Anrufen" button that starts a voice call with the shown agent. */
+  onCall?: (bot: ChatBot) => void;
 };
 
 /** Bot sheet (tap on the chat header pill): big avatar, name, description; own bots are editable. */
-export function BotSheet({ visible, onClose, bots, onSave, threadId }: BotSheetProps) {
+export function BotSheet({ visible, onClose, bots, onSave, threadId, onCall }: BotSheetProps) {
   const t = useChatTokens();
   const insets = useSafeAreaInsets();
   const snapPoints = useMemo(() => ['80%'], []);
@@ -252,6 +254,16 @@ export function BotSheet({ visible, onClose, bots, onSave, threadId }: BotSheetP
             {bot.description ? (
               <Text style={[styles.description, { color: t.textSecondary }]}>{bot.description}</Text>
             ) : null}
+            {onCall ? (
+              <BlackPillButton
+                label="Anrufen"
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  onCall(bot);
+                }}
+                style={styles.callBtn}
+              />
+            ) : null}
             {bot.instructions && !bot.isPreset ? (
               <View style={[styles.instructionsBox, { backgroundColor: t.groupedBackground }]}>
                 <Text style={[styles.label, styles.labelInBox, { color: t.textSecondary }]}>Anweisungen</Text>
@@ -322,6 +334,7 @@ const styles = StyleSheet.create({
   },
   error: { fontFamily: chatFont.regular, fontSize: 14, marginTop: 12, textAlign: 'center' },
   saveBtn: { marginTop: 22 },
+  callBtn: { marginTop: 22 },
 });
 
 export default BotSheet;

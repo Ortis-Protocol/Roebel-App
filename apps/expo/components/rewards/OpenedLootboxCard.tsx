@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import RarityPill from '@/components/rewards/RarityPill';
 import type { UserLootboxReward } from '@/lib/supabase-rewards';
@@ -37,7 +38,7 @@ export default function OpenedLootboxCard({ userReward, onPress }: OpenedLootbox
         <Image
           source={{ uri: reward.asset_url }}
           style={styles.image}
-          resizeMode="contain"
+          contentFit="contain"
         />
         {userReward.is_equipped && (
           <View style={[styles.equippedDot, { backgroundColor: colors.primary }]}>

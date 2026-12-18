@@ -57,8 +57,14 @@ function FeedPostCard({
 }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
-  const [zoomImageUrl, setZoomImageUrl] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  // The feed recycles cells: this component instance is reused for another
+  // post when its row scrolls away. Local state is therefore stored together
+  // with the post id it belongs to, so it never carries over to the next post.
+  const [zoom, setZoom] = useState<{ postId: string; url: string } | null>(null);
+  const zoomImageUrl = zoom && zoom.postId === post.id ? zoom.url : null;
+  const setZoomImageUrl = (url: string | null) => setZoom(url ? { postId: post.id, url } : null);
+  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
+  const expanded = expandedPostId === post.id;
 
   // Repost rows render the ORIGINAL post's body; every interaction
   // (like/comment/share/views/repost) binds to that original too. Only the
@@ -149,7 +155,7 @@ function FeedPostCard({
             {showMoreToggle && (
               <Text
                 style={[styles.moreToggle, { color: colors.primary }]}
-                onPress={() => setExpanded(true)}
+                onPress={() => setExpandedPostId(post.id)}
               >
                 Mehr anzeigen
               </Text>
@@ -158,15 +164,15 @@ function FeedPostCard({
         ) : null}
 
         {display.linked_event && (
-          <PostLinkedEventCard event={display.linked_event} />
+          <PostLinkedEventCard key={display.id} event={display.linked_event} />
         )}
 
         {display.linked_marketplace && (
-          <PostLinkedMarketplaceCard listing={display.linked_marketplace} />
+          <PostLinkedMarketplaceCard key={display.id} listing={display.linked_marketplace} />
         )}
 
         {display.linked_mini_app && (
-          <PostLinkedMiniAppCard miniApp={display.linked_mini_app} />
+          <PostLinkedMiniAppCard key={display.id} miniApp={display.linked_mini_app} />
         )}
 
         {display.stadtkasse_snapshot && (
@@ -178,7 +184,10 @@ function FeedPostCard({
 
         {/* Slider runs out to both screen edges: card padding + avatar rail
             on the left, card padding on the right. */}
+        {/* Keyed by post: slider position, players and vote state below must
+            start fresh when this cell is recycled for another post. */}
         <PostMedia
+          key={display.id}
           items={media}
           isVisible={isVisible}
           onPressImage={setZoomImageUrl}
@@ -200,6 +209,7 @@ function FeedPostCard({
             `null` means the original was deleted. */}
         {display.post_type === 'quote' && display.quoted_post !== undefined && (
           <QuotedPostPreview
+            key={display.id}
             post={display.quoted_post}
             onPress={
               display.quoted_post
@@ -210,7 +220,7 @@ function FeedPostCard({
         )}
 
         {!youtubeUrl && firstLink ? (
-          <PostLinkPreview link={firstLink} />
+          <PostLinkPreview key={display.id} link={firstLink} />
         ) : null}
           </View>
         </View>
@@ -218,13 +228,13 @@ function FeedPostCard({
 
       {youtubeUrl ? (
         <View style={styles.indented}>
-          <PostYouTubePreview youtubeUrl={youtubeUrl} />
+          <PostYouTubePreview key={display.id} youtubeUrl={youtubeUrl} />
         </View>
       ) : null}
 
       {display.poll && (
         <View style={styles.indented}>
-          <PostPollView poll={display.poll} walletAddress={walletAddress} />
+          <PostPollView key={display.id} poll={display.poll} walletAddress={walletAddress} />
         </View>
       )}
 
@@ -232,6 +242,7 @@ function FeedPostCard({
           reference, 2026-08-29). */}
       <View style={styles.indented}>
         <PostActions
+          key={display.id}
           likesCount={displayLikeCount}
           commentsCount={display.comments_count}
           isLiked={isLiked}

@@ -7,6 +7,8 @@ import { sharedLimiters } from "@/lib/rate-limit/server";
 import { MINUTE_MS, takeAll } from "@/lib/rate-limit";
 import { livekitConfig, livekitToken, voiceAgentName } from "@/lib/live/livekit";
 import { randomUUID } from "node:crypto";
+import { getUsableBotRows } from "@/lib/chat/store";
+import { voicePersona } from "@/lib/live/voice-persona";
 import { advance } from "@/lib/live/stage";
 import { insertChat } from "@/lib/live/chat";
 import { normaliseChat, spamCheck, isDuplicate, SPAM_MESSAGES } from "@/lib/live/spam";
@@ -29,7 +31,7 @@ const voiceLimiters = sharedLimiters([{ name: "live-voice-wallet", limit: 6, win
 //   test_support  { show_id, amount_cents, body? } → { message }   (test shows only, no money)
 //   test_next     { show_id }           → { current }            (test shows only)
 //   report        { show_id, message_id, reason } → { reported } (3 reporters hide the message)
-//   voice_token   {}                  → { livekit_url, token, room } (dev test: talk to the voice agent)
+//   voice_token   { bot_id? }         → { livekit_url, token, room } (call a chat agent; no bot_id = Mecky)
 export async function POST(request: NextRequest) {
   const auth = request.headers.get("authorization") ?? "";
   const session = verifyLiveToken(auth.startsWith("Live ") ? auth.slice(5).trim() : null);
@@ -58,12 +60,21 @@ export async function POST(request: NextRequest) {
     const agentName = voiceAgentName();
     if (!cfg || !agentName) return jsonFail(503, "VOICE_UNAVAILABLE", "Der Sprachassistent ist noch nicht eingerichtet.");
     if (!(await takeAll(voiceLimiters, wallet.toLowerCase()))) return jsonFail(429, "RATE_LIMITED", "Zu viele Gespräche – bitte versuche es später noch einmal.");
+    // Which chat agent picks up: its name, persona and voice travel as dispatch metadata.
+    let agentMetadata: string | undefined;
+    if (b.bot_id !== undefined && b.bot_id !== null && b.bot_id !== "") {
+      const botId = String(b.bot_id);
+      if (!UUID_RE.test(botId)) return jsonFail(400, "BAD_REQUEST", "bot_id ist ungültig");
+      const [bot] = await getUsableBotRows(wallet, [botId]);
+      if (!bot) return jsonFail(404, "NOT_FOUND", "Diesen Agenten gibt es nicht.");
+      agentMetadata = JSON.stringify(await voicePersona(wallet, bot));
+    }
     const profile = await viewerProfile(admin, wallet);
     // A fresh room per conversation; the token dispatches the agent when the room is created.
     const room = `voice-${randomUUID()}`;
     const token = await livekitToken(cfg, {
       identity: `user-${wallet.toLowerCase()}`, name: profile.display_name || "Gast", room,
-      canPublish: true, ttlSeconds: 10 * 60, agentName,
+      canPublish: true, ttlSeconds: 10 * 60, agentName, agentMetadata,
     });
     return jsonOk({ livekit_url: cfg.url, token, room });
   }

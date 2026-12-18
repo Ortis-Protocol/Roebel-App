@@ -6,7 +6,8 @@
  * the ink ring; the card itself loads no animation module, so grids and sheets stay light.
  */
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 
@@ -57,7 +58,7 @@ export default function StampCard({
         />
         <Layer style={[{ width: s.stamp, height: s.stamp, opacity: faded ? 0.55 : 1 }, stampStyle]}>
           {imageUrl ? (
-            <Image source={{ uri: imageUrl }} style={{ width: s.stamp, height: s.stamp, borderRadius: s.stamp / 2 }} resizeMode="cover" />
+            <Image source={{ uri: imageUrl }} style={{ width: s.stamp, height: s.stamp, borderRadius: s.stamp / 2 }} contentFit="cover" />
           ) : (
             <DefaultStamp size={s.stamp} color={colors.primary} />
           )}

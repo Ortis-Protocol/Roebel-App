@@ -4,7 +4,6 @@ import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -16,6 +15,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -167,7 +167,7 @@ export default function InviteNeighboursScreen() {
       >
         {/* Why — the idea in two sentences, plus how far the town is. */}
         <View style={styles.hero}>
-          <Image source={HERO_COIN} style={styles.heroCoin} resizeMode="contain" />
+          <Image source={HERO_COIN} style={styles.heroCoin} contentFit="contain" />
           <Text style={styles.heroTitle}>Röbel Münzen wachsen von Mensch zu Mensch</Text>
           <Text style={styles.heroBody}>
             Niemand verteilt sie von oben. Wer schon dabei ist, holt die Nächsten dazu und steht mit
