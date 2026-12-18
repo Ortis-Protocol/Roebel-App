@@ -4,6 +4,7 @@ import { verifySignedRequest, failResponse, jsonOk, jsonFail } from "@/lib/signe
 import { orderViews } from "@/lib/tickets/views";
 import { settleOrder } from "@/lib/tickets/settle";
 import { MOLLIE_ORDER_COLUMNS, syncMollieTicketOrder, type MollieOrderRow } from "@/lib/payments/mollie/settle";
+import { STRIPE_ORDER_COLUMNS, needsStripeSync, syncStripeTicketOrder, type StripeOrderRow } from "@/lib/tickets/stripe-sync";
 export const dynamic = "force-dynamic";
 export async function POST(request: NextRequest) {
   const v = await verifySignedRequest(await request.json().catch(() => null), { headers: request.headers, actions: ["order_status"] });
@@ -34,6 +35,20 @@ export async function POST(request: NextRequest) {
         await syncMollieTicketOrder(admin, m as MollieOrderRow, { allowLate: false });
       } catch (err) {
         console.error("[tickets/order] mollie self-heal failed", orderId, err);
+      }
+    }
+  }
+
+  // Stripe self-heal: the webhook is the normal path, but a missed or delayed delivery must not
+  // leave a buyer charged and without tickets. Ask Stripe about this order's own Checkout Session
+  // (also for an order whose hold just ran out — a paid session still mints, like the webhook).
+  if (order && order.buyer_wallet === v.wallet && (order.status === "pending" || order.status === "expired")) {
+    const { data: s } = await admin.from("ticket_orders").select(STRIPE_ORDER_COLUMNS).eq("id", orderId).maybeSingle();
+    if (s && needsStripeSync(s as StripeOrderRow)) {
+      try {
+        await syncStripeTicketOrder(admin, s as StripeOrderRow);
+      } catch (err) {
+        console.error("[tickets/order] stripe self-heal failed", orderId, err);
       }
     }
   }

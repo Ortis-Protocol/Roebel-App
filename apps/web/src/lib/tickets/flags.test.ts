@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { assertTicketsEnabled } from "./flags";
+import { assertTicketsEnabled, mollieOfferedTo } from "./flags";
 
 /** Minimal stub of admin.from("app_settings").select("value").eq("key", k).maybeSingle(). */
 function stubAdmin(rows: Record<string, string>, opts?: { error?: string }): SupabaseClient {
@@ -52,4 +52,15 @@ test("any other value is a comma-separated wallet allowlist", async () => {
 test("a read failure is OFF", async () => {
   const admin = stubAdmin({ stripe_tickets_enabled: "true" }, { error: "relation does not exist" });
   assert.equal(await assertTicketsEnabled(admin, "stripe_tickets_enabled"), false);
+});
+
+test("Mollie in test mode is only offered to allowlisted wallets, never by a blanket 'true'", async () => {
+  const w = "0xaaaa0000000000000000000000000000000000aa";
+  assert.equal(await mollieOfferedTo(stubAdmin({ mollie_enabled: "true" }), w, false), false);
+  assert.equal(await mollieOfferedTo(stubAdmin({ mollie_enabled: w }), w, false), true);
+  assert.equal(await mollieOfferedTo(stubAdmin({ mollie_enabled: w }), "0xbb", false), false);
+  // live: the flag alone decides
+  assert.equal(await mollieOfferedTo(stubAdmin({ mollie_enabled: "true" }), w, true), true);
+  assert.equal(await mollieOfferedTo(stubAdmin({ mollie_enabled: "false" }), w, true), false);
+  assert.equal(await mollieOfferedTo(stubAdmin({}), w, true), false);
 });

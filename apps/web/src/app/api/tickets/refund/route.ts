@@ -46,6 +46,10 @@ export async function POST(request: NextRequest) {
   try {
     // refund_application_fee: the platform fee goes back too, so the org is never short after a refund.
     await stripeConnect.refunds.create({ payment_intent: order.stripe_payment_intent_id, refund_application_fee: true }, { stripeAccount: order.stripe_account_id });
+    // Mark the order here; the charge.refunded webhook converges to the same state idempotently.
+    // Without this a missed webhook leaves refunded tickets valid at the door.
+    await admin.from("ticket_orders").update({ status: "refunded", refunded_at: new Date().toISOString() }).eq("id", order.id).eq("status", "paid");
+    await admin.from("tickets").update({ status: "refunded" }).eq("order_id", order.id).in("status", ["issued", "checked_in"]);
     return jsonOk({ refunded: true });
   } catch (err) {
     return jsonFail(502, "STRIPE_ERROR", err instanceof Error ? err.message : "Stripe-Fehler");

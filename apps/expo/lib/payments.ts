@@ -1,15 +1,15 @@
 import * as WebBrowser from 'expo-web-browser';
 import { postSigned, type ApiResult, type SigningAccount } from './signed-request';
 
-// Provider-neutral org payments (apps/web /api/payments/*). Mollie is the default rail; Stripe stays
-// selectable and keeps its own flow in lib/stripe-connect.ts.
+// Provider-neutral org payments (apps/web /api/payments/*). Stripe is the default rail and keeps its
+// own flow in lib/stripe-connect.ts; Mollie is the optional second rail.
 
 export type PaymentProviderId = 'mollie' | 'stripe';
 export type OnboardingStatus = 'none' | 'needs-data' | 'in-review' | 'completed';
 
 export interface PaymentProviderEntry {
   id: PaymentProviderId;
-  /** Display name + subtitle come from the server (e.g. "Mollie" / "EU-Anbieter (Niederlande)"). */
+  /** Display name + subtitle come from the server (e.g. "Stripe" / "Vertragspartner in Irland (EU)"). */
   name: string;
   subtitle: string;
   enabled: boolean;
@@ -23,7 +23,7 @@ export interface PaymentProviderEntry {
 }
 
 export interface PaymentsStatus {
-  /** Mollie first (default), then Stripe. Only providers the org may use or already uses. */
+  /** Stripe first (default), then Mollie. Only providers the org may use or already uses. */
   providers: PaymentProviderEntry[];
   /** The provider ticket checkout uses right now, or null. */
   active: PaymentProviderId | null;
