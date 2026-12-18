@@ -214,11 +214,16 @@ const config: ExpoConfig = {
     [
       'expo-splash-screen',
       {
-        // Flat white flower on the icon's sky blue. AnimatedSplash.tsx draws the same flower at the
-        // same size and takes over from here. All icon files: scripts/render-app-icons.py.
+        // Black Ortis signpost on white, white on black when the system is dark. AnimatedSplash.tsx
+        // draws the same mark at the same size and takes over from here. All icon files:
+        // scripts/build-ortis-icons.cjs.
         image: './assets/images/splash-icon.png',
         imageWidth: 200,
-        backgroundColor: '#4FB3F2',
+        backgroundColor: '#FFFFFF',
+        dark: {
+          image: './assets/images/splash-icon-dark.png',
+          backgroundColor: '#000000',
+        },
       },
     ],
     '@react-native-community/datetimepicker',
@@ -371,9 +376,9 @@ const config: ExpoConfig = {
   ],
   ios: {
     bundleIdentifier: 'com.maxbrych.roebelonchain',
-    // Liquid Glass icon (iOS 26+): the system adds the glass highlights and the dark, clear and
-    // tinted looks itself. Older iOS versions get a flat rendering of the same layers. Edit in
-    // Apple's Icon Composer; the flower layer comes from assets/brand/app-icon.svg.
+    // Icon Composer bundle (iOS 26+): white tile, black signpost, kept flat like the Figma icon.
+    // Older iOS versions get a flat rendering of the same layers. The signpost layer is written by
+    // scripts/build-ortis-icons.cjs.
     icon: './assets/brand/AppIcon.icon',
     // Team from the AASA file (apps/web/public/.well-known); @bacons/apple-targets signs the widget with it.
     appleTeamId: '88879TXSXK',
@@ -414,10 +419,9 @@ const config: ExpoConfig = {
     versionCode: 43,
     adaptiveIcon: {
       foregroundImage: './assets/images/adaptive-icon.png',
-      backgroundImage: './assets/images/adaptive-icon-background.png',
       // Themed icons (Android 13+): the launcher tints this silhouette.
       monochromeImage: './assets/images/adaptive-icon-monochrome.png',
-      backgroundColor: '#4FB3F2'
+      backgroundColor: '#FFFFFF'
     },
     permissions: [
       'android.permission.POST_NOTIFICATIONS',
