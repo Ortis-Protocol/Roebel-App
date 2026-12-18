@@ -376,7 +376,7 @@ const config: ExpoConfig = {
   ],
   ios: {
     bundleIdentifier: 'com.maxbrych.roebelonchain',
-    // Icon Composer bundle (iOS 26+): white tile, black signpost, kept flat like the Figma icon.
+    // Icon Composer bundle (iOS 26+): white tile, dark signpost with a soft shadow, no glass.
     // Older iOS versions get a flat rendering of the same layers. The signpost layer is written by
     // scripts/build-ortis-icons.cjs.
     icon: './assets/brand/AppIcon.icon',
