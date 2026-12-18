@@ -93,7 +93,7 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
   // Known up front from the window, so the highlight is in place on the very
   // first frame of a freshly mounted bar (no onLayout pass).
   const { width: windowWidth } = useWindowDimensions();
-  const pillWidth = glassPillInnerWidth(windowWidth);
+  const pillWidth = glassPillInnerWidth(windowWidth, tabs.length);
   const tabWidth = glassTabWidth(pillWidth, tabs.length);
 
   // Catches selections that did not come from a press (Android Back, deep links, a detail page's
@@ -161,7 +161,7 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
           style={[styles.scrim, { height: footprint + GLASS_SCRIM_REACH }]}
         />
       )}
-      <View style={[styles.shadowBox, { boxShadow: palette.shadow } as object]}>
+      <View style={[styles.shadowBox, { width: pillWidth + GLASS_PILL_BORDER * 2 }, { boxShadow: palette.shadow } as object]}>
         <View style={[styles.pill, { borderColor: palette.rim }]}>
           {liquid && LiquidGlassView ? (
             <LiquidGlassView
@@ -231,6 +231,7 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   shadowBox: {
+    alignSelf: 'center',
     borderRadius: GLASS_PILL_HEIGHT / 2,
   },
   pill: {

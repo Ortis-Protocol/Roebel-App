@@ -57,8 +57,13 @@ describe('glass tab geometry', () => {
   });
 
   it('derives the inner width from the window', () => {
-    expect(glassPillInnerWidth(412)).toBe(412 - 40 - 2);
-    expect(glassPillInnerWidth(10)).toBe(0);
+    // hugs its tabs where there is room ...
+    expect(glassPillInnerWidth(412, 5)).toBe(5 * 60 + 8);
+    expect(glassTabWidth(glassPillInnerWidth(412, 5), 5)).toBe(60);
+    // ... and keeps the side margins on narrow screens, with slots that stay tappable
+    expect(glassPillInnerWidth(320, 5)).toBe(320 - 40 - 2);
+    expect(glassTabWidth(glassPillInnerWidth(320, 5), 5)).toBeGreaterThanOrEqual(48);
+    expect(glassPillInnerWidth(10, 5)).toBe(0);
   });
 
   it('highlight fits inside the pill', () => {
