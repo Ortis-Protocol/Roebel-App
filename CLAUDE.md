@@ -164,6 +164,25 @@ Before touching `apps/studio`, device pairing (`/api/chat/pair/*`), own API keys
 connector or Studio releases, READ [`docs/STATE_OF_ORTIS_STUDIO.md`](docs/STATE_OF_ORTIS_STUDIO.md).
 The app lives on branch `feat/ortis-studio-desktop` (never merge unasked); its backend is on main.
 
+## Ortis app builds and OTAs — channel `ortis-preview`
+
+The Ortis-branded Expo app lives on branch `feat/sdk59-ortis` (not on main; main is the Röbel app).
+It has its own EAS build profile and update channel, both called **`ortis-preview`**
+(`apps/expo/eas.json`), so Röbel `preview`/`production` updates never reach it and the other way round.
+
+- **Every OTA for Ortis goes to `ortis-preview`.** Never publish Ortis code to `preview` or
+  `production`: those channels feed the Röbel app, including the store version.
+- Publish from `apps/expo` on `feat/sdk59-ortis`: `pnpm update:ortis --message "<what changed>"`
+  (= `eas update --channel ortis-preview --environment preview --platform android`).
+- Use a checkout without a local `apps/expo/.env` (a worktree), so only the EAS `preview`
+  environment is bundled.
+- An OTA only reaches builds with the same runtime version (= `version` in `app.config.ts`, now
+  `3.11.0`). Icon, splash, permissions and other native changes need a new build instead:
+  `eas build --profile ortis-preview --platform android`.
+- Android only so far; there is no Ortis iOS build yet.
+- Build `2804a919` (2026-12-18, commit `fff12025`, runtime 3.11.0) is the first with the signpost
+  icon. Install that one before testing new OTAs.
+
 ## Environment Variables
 
 Each app has its own `.env.example` showing required variables. Copy to `.env.local` (web) or `.env` (expo) and fill in real values.
