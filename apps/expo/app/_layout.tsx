@@ -14,6 +14,7 @@ import {
 import { TransitionStack } from '@/lib/navigation/TransitionStack';
 import { routeForNotification } from '@/lib/navigation/notificationRoute';
 import { noTransition } from '@/lib/navigation/transitionPresets';
+import { syncWindowBackground } from '@/lib/window-background';
 import { AuthGateProvider } from '@/context/AuthGateContext';
 import { BookmarksProvider } from '@/context/BookmarksContext';
 import { InterestProvider } from '@/context/InterestContext';
@@ -285,6 +286,10 @@ function ThemedLayout() {
     const base = isDark ? DarkTheme : DefaultTheme;
     return { ...base, colors: { ...base.colors, background: colors.background, card: colors.background } };
   }, [isDark, colors.background]);
+  // Android blurs clear to the window colour, which otherwise follows the system theme.
+  useEffect(() => {
+    syncWindowBackground(colors.background);
+  }, [colors.background]);
 
   return (
     <>
