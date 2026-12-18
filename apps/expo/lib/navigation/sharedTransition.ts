@@ -6,4 +6,4 @@
  */
 import { Easing, SharedTransition } from 'react-native-reanimated';
 
-export const EVENT_SHARED_TRANSITION = SharedTransition.duration(320).easing(Easing.bezier(0.2, 0, 0, 1));
+export const EVENT_SHARED_TRANSITION = SharedTransition.duration(450).easing(Easing.bezier(0.2, 0, 0, 1));
