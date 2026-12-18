@@ -151,9 +151,6 @@ function resolveRepostTarget(post: PostRecord): PostRecord {
 // Reads the theme itself, so it needs no props from the list.
 const FeedSeparator = React.memo(function FeedSeparator() {
   const { colors } = useTheme();
-  const christmas = useChristmasSeason();
-  // Christmas: the garland strip replaces the hairline between posts.
-  if (christmas) return <ChristmasGarland />;
   return <View style={[styles.separator, { backgroundColor: colors.border }]} />;
 });
 
@@ -732,7 +729,13 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
       // re-render when video visibility changes, since renderItem no longer
       // depends on visibleVideoIds directly (see visibleVideoIdsRef above).
       extraData={visibleVideoIds}
-      ListHeaderComponent={listHeader ? <>{listHeader}</> : undefined}
+      // One Christmas garland at the very top (renders nothing outside the season).
+      ListHeaderComponent={
+        <>
+          <ChristmasGarland />
+          {listHeader}
+        </>
+      }
       ItemSeparatorComponent={FeedSeparator}
       style={{ backgroundColor: colors.background }}
       refreshControl={
