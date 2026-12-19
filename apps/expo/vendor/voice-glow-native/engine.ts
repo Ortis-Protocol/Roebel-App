@@ -63,8 +63,9 @@ const BAND_WIDTH = 2.4 * SCALE;
 const BAND_POSITION = 0.35;
 const IDLE = 0.32; // Upstream 0.18: too low to show above the composer.
 const THRESHOLD = 0.015;
-const ATTACK = 0.325;
-const RELEASE = 0.86;
+// Upstream 0.325 / 0.86; quicker, so the light moves with each word.
+const ATTACK = 0.12;
+const RELEASE = 0.45;
 const BREATHE_SECONDS = 5.2;
 
 /** Noise gate, then soft saturation, so a shout rounds off instead of clipping. */

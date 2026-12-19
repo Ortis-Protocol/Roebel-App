@@ -1,6 +1,5 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import { voiceLevel } from '../voice-level';
 import { INITIAL_GLOW_STATE, glowUniforms, stepGlow, type GlowInput, type VoiceGlowMode } from '@/vendor/voice-glow-native/engine';
 
 const input = (mode: VoiceGlowMode, level = 0): GlowInput => ({
@@ -14,13 +13,6 @@ const run = (from: typeof INITIAL_GLOW_STATE, i: GlowInput, frames: number) => {
 const numbers = (v: unknown): number[] => (Array.isArray(v) ? v : [v]) as number[];
 
 describe('voice glow', () => {
-  it('maps the recorder level to 0–1', () => {
-    expect(voiceLevel(undefined)).toBe(0.2);
-    expect(voiceLevel(-160)).toBeCloseTo(0);
-    expect(voiceLevel(-20)).toBeCloseTo(0.52, 1);
-    expect(voiceLevel(0)).toBe(1);
-  });
-
   it('rises with the voice and fades out when recording ends', () => {
     const quiet = run(INITIAL_GLOW_STATE, input('listening', 0), 90);
     const loud = run(INITIAL_GLOW_STATE, input('listening', 0.8), 90);

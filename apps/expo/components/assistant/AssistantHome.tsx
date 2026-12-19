@@ -8,9 +8,8 @@ import {
   Composer,
   ComposerFade,
   MessageParts,
-  ShimmerLine,
   TypingIndicator,
-  VoiceGlow,
+  VoiceScreen,
   chatFont,
   chatSize,
   useChatTokens,
@@ -20,7 +19,7 @@ import {
 import { useChatActions } from '@/context/ChatContext';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
-import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
+import { useLiveDictation } from '@/hooks/useLiveDictation';
 import { usePlaceScope } from '@/lib/place-scope';
 import { ROEBEL_AGS } from '@/lib/place-prefs';
 import { TEMP_ID_PREFIX } from '@/lib/chat/reducer';
@@ -82,7 +81,7 @@ export function AssistantHome({
   // The recorder callback outlives renders; it reads the latest composer state through refs.
   const latest = useRef({ draft, images, ask });
   latest.current = { draft, images, ask };
-  const voice = useVoiceRecorder({
+  const voice = useLiveDictation({
     transcribe,
     notify: (message) => showSnackbar({ message }),
     onPermissionDenied: () =>
@@ -181,23 +180,14 @@ export function AssistantHome({
       {/* The page scrolls behind the composer. */}
       <ComposerFade
         height={bottomOffset + overlayHeight + 16}
-        focused={composerFocused || voice.recording || voice.transcribing}
+        focused={composerFocused}
         reach={starting ? undefined : 'page'}
-      />
-      <VoiceGlow
-        recorder={voice.recorder}
-        recording={voice.recording}
-        transcribing={voice.transcribing}
-        bottom={bottomOffset - 8}
       />
 
       <View
         style={[styles.bottom, { bottom: bottomOffset }]}
         onLayout={(e) => setOverlayHeight(Math.round(e.nativeEvent.layout.height))}
       >
-        {voice.transcribing ? (
-          <ShimmerLine label="Wird in Text umgewandelt …" style={styles.transcribing} />
-        ) : null}
         <Composer
           botName="Mecky"
           placeholder="Frag etwas"
@@ -209,16 +199,13 @@ export function AssistantHome({
           onPickImage={pickImage}
           onTakePhoto={takePhoto}
           onPickFile={() => showSnackbar({ message: 'Bald verfügbar' })}
-          recording={voice.recording}
-          recordingSeconds={voice.recordingSeconds}
           onStartRecording={voiceEnabled && !starting ? voice.start : undefined}
-          onStopRecording={voice.stop}
-          onCancelRecording={voice.cancel}
           onFocusChange={setComposerFocused}
           working={!!starting}
-          sendDisabled={!!starting || voice.transcribing}
+          sendDisabled={!!starting}
         />
       </View>
+      <VoiceScreen voice={voice} agentName="Mecky" />
     </View>
   );
 }
@@ -266,5 +253,4 @@ const styles = StyleSheet.create({
   starting: { flex: 1, paddingHorizontal: chatSize.screenPadH, paddingTop: 16 },
   typing: { marginTop: 8 },
   bottom: { position: 'absolute', left: 0, right: 0 },
-  transcribing: { alignSelf: 'center', marginBottom: 8 },
 });

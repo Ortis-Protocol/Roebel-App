@@ -15,7 +15,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
-import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
+import { useLiveDictation } from '@/hooks/useLiveDictation';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useChatActions, useChatBootstrap, useTaskPolling, useThread } from '@/context/ChatContext';
@@ -42,7 +42,7 @@ import {
   ShimmerLine,
   ThreadSkeleton,
   TypingIndicator,
-  VoiceGlow,
+  VoiceScreen,
   chatFont,
   chatSize,
   formatDayStamp,
@@ -193,8 +193,8 @@ export function ThreadView({
     }
   }, [th.error, router]);
 
-  // ── Voice recording ── (shared with the event submission, hooks/useVoiceRecorder)
-  const voice = useVoiceRecorder({
+  // ── Voice recording ──
+  const voice = useLiveDictation({
     transcribe: (uri) => actions.transcribe(uri),
     notify: (message) => showSnackbar({ message }),
     onPermissionDenied: () =>
@@ -214,7 +214,6 @@ export function ThreadView({
       sendRef.current({ text: full, images: imagesRef.current });
     },
   });
-  const { recording, recordingSeconds, transcribing } = voice;
 
   // ── Mentions ──
   const mentionCandidates: MentionCandidate[] = useMemo(() => {
@@ -683,13 +682,7 @@ export function ThreadView({
       {/* Bottom fade + composer. */}
       <ComposerFade
         height={overlayHeight + bottomOffset + 24}
-        focused={composerFocused || recording || transcribing}
-      />
-      <VoiceGlow
-        recorder={voice.recorder}
-        recording={recording}
-        transcribing={transcribing}
-        bottom={keyboardHeight > 0 || bottomBar !== undefined ? bottomOffset - 8 : 0}
+        focused={composerFocused}
       />
       {showScrollDown ? (
         <ScrollToBottomButton
@@ -701,11 +694,6 @@ export function ThreadView({
         style={[styles.bottom, { bottom: bottomOffset }]}
         onLayout={(e) => setOverlayHeight(Math.round(e.nativeEvent.layout.height))}
       >
-        {transcribing ? (
-          <View style={styles.transcribing}>
-            <ShimmerLine label="Wird in Text umgewandelt …" color={t.textSecondary} textStyle={styles.transcribingText} />
-          </View>
-        ) : null}
         {replyTarget ? (
           <View style={[styles.replyBar, { backgroundColor: t.surface }, haloShadow(t)]}>
             <Feather name="corner-up-left" size={16} color={t.textSecondary} />
@@ -732,18 +720,16 @@ export function ThreadView({
           onPickImage={pickImage}
           onTakePhoto={takePhoto}
           onPickFile={() => soon()}
-          recording={recording}
-          recordingSeconds={recordingSeconds}
           onStartRecording={voice.start}
-          onStopRecording={voice.stop}
-          onCancelRecording={voice.cancel}
           onFocusChange={setComposerFocused}
           working={th.isStreaming}
           mentionCandidates={mentionCandidates}
           onMention={(c) => setMentions((prev) => (prev.some((p) => p.id === c.id) ? prev : [...prev, c]))}
-          sendDisabled={th.isStreaming || transcribing}
+          sendDisabled={th.isStreaming}
         />
       </View>
+
+      <VoiceScreen voice={voice} agentName={bots.length > 1 ? 'Alle Agenten' : (bots[0]?.name ?? 'Mecky')} />
 
       <MessageActionSheet
         visible={!!actionMessage}
@@ -848,14 +834,6 @@ const styles = StyleSheet.create({
   pill: { flexShrink: 1 },
   bottom: { position: 'absolute', left: 0, right: 0 },
   scrollDown: { position: 'absolute', right: 30 },
-  transcribing: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  transcribingText: { fontFamily: chatFont.regular, fontSize: 14 },
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',
