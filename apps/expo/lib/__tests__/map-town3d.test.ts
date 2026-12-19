@@ -1,4 +1,4 @@
-import { parseTown3d, town3dScaleAtZoom, town3dStyleJSON } from '../map/town3d';
+import { parseTown3d, town3dScaleAtZoom, town3dStyleJSON, town3dTapTarget } from '../map/town3d';
 import { town3dAllowed } from '../map/town3d-gate';
 
 jest.mock('expo-updates', () => ({ channel: null }));
@@ -24,6 +24,7 @@ describe('parseTown3d', () => {
       zoom: 13,
       pitch: 80,
       bearing: 0,
+      radius: 1100,
       credit: '',
     });
   });
@@ -54,5 +55,23 @@ describe('town3dScaleAtZoom', () => {
     expect(town3dScaleAtZoom(12)).toBe(1);
     expect(town3dScaleAtZoom(11)).toBe(2);
     expect(town3dScaleAtZoom(2)).toBe(1024);
+  });
+});
+
+describe('town3dTapTarget', () => {
+  const town = parseTown3d('{"url":"https://x/y.glb","center":[12.6075,53.3765]}')!;
+
+  it('flies to the tapped spot on the plate', () => {
+    expect(town3dTapTarget(town, 13, [12.61, 53.378])).toEqual([12.61, 53.378]);
+  });
+
+  it('flies to the middle from the globe, from beside the plate and without a position', () => {
+    expect(town3dTapTarget(town, 5, [12.61, 53.378])).toEqual(town.center);
+    expect(town3dTapTarget(town, 13, [12.7, 53.378])).toEqual(town.center);
+    expect(town3dTapTarget(town, 13, null)).toEqual(town.center);
+  });
+
+  it('does nothing when already close', () => {
+    expect(town3dTapTarget(town, 15.5, [12.61, 53.378])).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import {
   ROEBEL_CENTER,
@@ -18,6 +18,9 @@ import {
   TOWN3D_GLOBE_FROM_ZOOM,
   TOWN3D_MIN_ZOOM,
   town3dScaleAtZoom,
+  town3dTapTarget,
+  TOWN3D_NEAR_PITCH,
+  TOWN3D_NEAR_ZOOM,
   town3dStyleJSON,
   type Town3d,
 } from '@/lib/map/town3d';
@@ -47,6 +50,9 @@ const ZOOM_STEP = 0.5;
 const INSEPARABLE_METERS = 25;
 /** The 3D plate is rescaled in these zoom steps while it stands on the globe. */
 const TOWN3D_SCALE_STEP = 0.125;
+// Painted sky behind the globe (generated artwork, see the commit that added it).
+const TOWN3D_SKY_LIGHT = require('@/assets/images/map/town3d-sky-light.jpg');
+const TOWN3D_SKY_DARK = require('@/assets/images/map/town3d-sky-dark.jpg');
 const NO_PINS: MapGeoJSON = { type: 'FeatureCollection', features: [] };
 
 // Marker circle radius / emoji text size / PNG icon scale per size class
@@ -93,15 +99,37 @@ export default function MapboxMapView({
     [geojson, zoomStep, selectedFeatureId]
   );
 
+  const zoomRef = useRef(DEFAULT_ZOOM);
   const handleCameraChanged = useCallback((state: any) => {
     const zoom = state?.properties?.zoom;
     if (typeof zoom !== 'number') return;
+    zoomRef.current = zoom;
     const step = Math.floor(zoom / ZOOM_STEP) * ZOOM_STEP;
     setZoomStep((prev) => (prev === step ? prev : step));
     const globe =
       Math.round(Math.min(zoom, TOWN3D_GLOBE_FROM_ZOOM) / TOWN3D_SCALE_STEP) * TOWN3D_SCALE_STEP;
     setGlobeZoom((prev) => (prev === globe ? prev : globe));
   }, []);
+
+  // 3D view: one tap anywhere but on a pin flies down into the town.
+  const handleTownTap = useCallback(
+    (feature: any) => {
+      if (!town3d) return;
+      const c = feature?.geometry?.coordinates;
+      const tapped: [number, number] | null =
+        Array.isArray(c) && typeof c[0] === 'number' && typeof c[1] === 'number' ? [c[0], c[1]] : null;
+      const target = town3dTapTarget(town3d, zoomRef.current, tapped);
+      if (!target) return;
+      cameraRef.current?.setCamera({
+        centerCoordinate: target,
+        zoomLevel: TOWN3D_NEAR_ZOOM,
+        pitch: TOWN3D_NEAR_PITCH,
+        animationDuration: 1600,
+        animationMode: 'flyTo',
+      });
+    },
+    [town3d]
+  );
 
   const handleGroupPress = useCallback(
     (group: PinGroup) => {
@@ -202,8 +230,20 @@ export default function MapboxMapView({
       {/* Keyed by mode: switching the style under mounted sources left the
           model layer without its source ("Source … is not in style"), so the
           map is built fresh for each mode and opens on that mode's camera. */}
+      {town3d ? (
+        <Image
+          source={isDark ? TOWN3D_SKY_DARK : TOWN3D_SKY_LIGHT}
+          style={StyleSheet.absoluteFill}
+          resizeMode="cover"
+          accessible={false}
+        />
+      ) : null}
       <Mapbox.MapView
         key={town3d ? 'town-3d' : 'map'}
+        // A texture view can be see-through, a surface view cannot: the
+        // painted sky behind shows through where the 3D style leaves space.
+        surfaceView={town3d ? false : undefined}
+        onPress={town3d ? handleTownTap : undefined}
         style={styles.map}
         styleURL={town3dStyle ? undefined : styleURL}
         styleJSON={town3dStyle}
