@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -12,6 +12,8 @@ import Animated, {
 import type { BotAvatarSpec } from '@/lib/chat/types';
 import { botAnimationUrl } from '@/lib/chat/avatar-picture';
 import { BotAvatar } from './BotAvatar';
+import { ThinkingOrb } from '@/vendor/thinking-orbs-native';
+import { useTheme } from '@/context/ThemeContext';
 
 export type TypingIndicatorProps = {
   spec: BotAvatarSpec;
@@ -24,10 +26,11 @@ export type TypingIndicatorProps = {
 
 /**
  * Bot is thinking: characters and Mecky play their writing loop; other pictures gently breathe
- * (scale + a little bounce).
+ * (scale + a little bounce). Next to the picture a thinking orb (libraries.dev/orbs) runs.
  */
 export function TypingIndicator({ spec, name, size = 29, style }: TypingIndicatorProps) {
   const pulse = useSharedValue(0);
+  const { variant } = useTheme();
   const animated = !!botAnimationUrl(spec, name, 'writing');
 
   useEffect(() => {
@@ -51,18 +54,17 @@ export function TypingIndicator({ spec, name, size = 29, style }: TypingIndicato
   }));
 
   return (
-    <Animated.View
-      style={[{ width: size, height: size }, styles.wrap, anim, style]}
-      accessibilityRole="progressbar"
-      accessibilityLabel="Schreibt …"
-    >
-      <BotAvatar spec={spec} name={name} size={size} animate="writing" />
-    </Animated.View>
+    <View style={[styles.wrap, style]} accessibilityRole="progressbar" accessibilityLabel="Schreibt …">
+      <Animated.View style={[{ width: size, height: size }, anim]}>
+        <BotAvatar spec={spec} name={name} size={size} animate="writing" />
+      </Animated.View>
+      <ThinkingOrb state="working" size={20} theme={variant === 'light' ? 'light' : 'dark'} accessibilityLabel="Denkt nach" />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { alignSelf: 'flex-start' },
+  wrap: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
 
 export default TypingIndicator;
