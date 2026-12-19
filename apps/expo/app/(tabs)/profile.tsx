@@ -24,7 +24,7 @@ import { makePublic } from '@/lib/credreg/accept';
 import { useProfileCredentials } from '@/hooks/useProfileCredentials';
 import { useHolder } from '@/lib/card-design/holder-values';
 import { profileHeaderTitle } from '@/lib/profile-header';
-import { ORG_PROFILE_ACTIONS, PERSONAL_PROFILE_ACTIONS } from '@/lib/profile-actions';
+import { PERSONAL_PROFILE_ACTIONS } from '@/lib/profile-actions';
 import { SUB_TYPE_EMOJI, type Account } from '@/lib/types';
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
@@ -347,7 +347,6 @@ export default function ProfileScreen() {
                   </View>
                 )}
                 <OrgProfileBanners />
-                <ProfileActionGrid items={ORG_PROFILE_ACTIONS} />
                 <ProfileMenu variant="org" />
               </ProfileSheet>
               </GlassBackdrop>

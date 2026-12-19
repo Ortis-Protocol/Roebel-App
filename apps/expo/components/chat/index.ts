@@ -16,6 +16,8 @@ export * from './FileCard';
 export * from './IntegrationCard';
 export * from './CalendarEventCard';
 export * from './ApprovalCard';
+export * from './SubmissionWave';
+export * from './SubmissionTiles';
 export * from './TaskCard';
 export * from './GeneratedImageCard';
 export * from './SourcesLinks';

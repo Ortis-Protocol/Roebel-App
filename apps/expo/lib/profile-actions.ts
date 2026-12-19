@@ -1,8 +1,11 @@
 // Quick-action tiles on the profile. Art is attached in ProfileActionGrid.
+// Creating things (event, listing, service, post, organisation) lives on the chat page since
+// 2026-12-19: see lib/chat/submissions.ts. The profile keeps one "Erstellen" tile that leads there.
 
 export type ProfileActionKey =
   | 'abfallkalender'
   | 'governance'
+  | 'create'
   | 'create-org'
   | 'submit-event'
   | 'create-listing'
@@ -25,10 +28,7 @@ export type ProfileAction = {
 export const PERSONAL_PROFILE_ACTIONS: ProfileAction[] = [
   { key: 'abfallkalender', label: 'Abfall-\nkalender', href: '/abfallkalender' },
   { key: 'governance', label: 'Bürger-\nbefragung', href: '/governance' },
-  { key: 'create-org', label: 'Durchstarten', href: '/create-org' },
-  { key: 'submit-event', label: 'Veranstaltung\neinsenden', href: '/submit-event' },
-  { key: 'create-listing', label: 'Anzeige\nerstellen', href: '/create-listing' },
-  { key: 'create-service', label: 'Dienstleistung\nanbieten', href: '/create-listing', params: { listingType: 'service' } },
+  { key: 'create', label: 'Erstellen', href: '/chat' },
 ];
 
 /**
@@ -38,10 +38,4 @@ export const PERSONAL_PROFILE_ACTIONS: ProfileAction[] = [
  */
 export const HIDDEN_PROFILE_ACTIONS: ProfileAction[] = [
   { key: 'tickets', label: 'Meine\nTickets', href: '/tickets' },
-];
-
-export const ORG_PROFILE_ACTIONS: ProfileAction[] = [
-  { key: 'create-product', label: 'Anzeige\nerstellen', href: '/create-listing', params: { listingType: 'product' }, auth: true },
-  { key: 'create-service', label: 'Dienstleistung\nanbieten', href: '/create-listing', params: { listingType: 'service' }, auth: true },
-  { key: 'submit-event', label: 'Veranstaltung\nerstellen', href: '/submit-event', auth: true },
 ];

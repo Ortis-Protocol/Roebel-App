@@ -8,6 +8,7 @@ import ProfileActionTile from './ProfileActionTile';
 const ACTION_ART: Record<ProfileActionKey, ImageSourcePropType> = {
   abfallkalender: require('../../assets/illustration/profile/trash.png'),
   governance: require('../../assets/illustration/profile/02.png'),
+  create: require('../../assets/illustration/profile/04.png'),
   'create-org': require('../../assets/illustration/profile/03.png'),
   'submit-event': require('../../assets/illustration/profile/04.png'),
   'create-listing': require('../../assets/illustration/profile/05.png'),
