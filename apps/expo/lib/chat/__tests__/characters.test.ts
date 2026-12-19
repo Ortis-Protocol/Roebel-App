@@ -43,9 +43,9 @@ describe('agent characters', () => {
 
   it('points the artwork at the website', () => {
     expect(characterArt('otto')).toEqual({
-      full: 'https://www.roebel.app/agents/otto/full.webp',
-      tile: 'https://www.roebel.app/agents/otto/tile.webp',
-      card: 'https://www.roebel.app/agents/otto/card.png',
+      full: 'https://www.roebel.app/agents/otto/full.webp?v=2',
+      tile: 'https://www.roebel.app/agents/otto/tile.webp?v=2',
+      card: 'https://www.roebel.app/agents/otto/card.png?v=2',
     });
   });
 

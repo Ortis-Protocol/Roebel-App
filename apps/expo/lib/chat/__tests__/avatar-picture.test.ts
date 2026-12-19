@@ -18,7 +18,7 @@ describe('botPictureUrl (picture rule)', () => {
   });
 
   it('falls back to the character tile', () => {
-    expect(botPictureUrl({ character: 'otto' }, 'Otto')).toBe('https://www.roebel.app/agents/otto/tile.webp');
+    expect(botPictureUrl({ character: 'otto' }, 'Otto')).toBe('https://www.roebel.app/agents/otto/tile.webp?v=2');
   });
 
   it('shows Mecky for the bot named Mecky', () => {
@@ -87,9 +87,9 @@ describe('botAnimationUrl', () => {
   const base = 'https://www.roebel.app/agents';
 
   it('animates characters, Mecky by name and house artwork', () => {
-    expect(botAnimationUrl({ character: 'otto' }, 'Otto', 'idle')).toBe(`${base}/otto/idle.webp`);
+    expect(botAnimationUrl({ character: 'otto' }, 'Otto', 'idle')).toBe(`${base}/otto/idle.webp?v=2`);
     expect(botAnimationUrl(null, 'Mecky', 'writing')).toBe(`${base}/mecky/writing.webp`);
-    expect(botAnimationUrl({ imageUrl: `${base}/lumi/tile.webp` }, 'Recherche', 'idle')).toBe(`${base}/lumi/idle.webp`);
+    expect(botAnimationUrl({ imageUrl: `${base}/lumi/tile.webp` }, 'Recherche', 'idle')).toBe(`${base}/lumi/idle.webp?v=2`);
     expect(botAnimationUrl({ imageUrl: MECKY_TILE_URL }, 'Assistent', 'writing')).toBe(`${base}/mecky/writing.webp`);
   });
 
