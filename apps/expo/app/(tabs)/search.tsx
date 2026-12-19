@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import { Feather } from '@expo/vector-icons';
 import BottomNavigation from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
@@ -15,7 +16,7 @@ import { ChatProvider, useChatAccount, useChatActions, useChatBootstrap } from '
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { ChatApiError } from '@/lib/chat/api';
-import { glassBarFootprint, standardBarFootprint } from '@/lib/glass-tab-geometry';
+import { glassBarFootprint, glassCompactBarFootprint, standardBarFootprint } from '@/lib/glass-tab-geometry';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
 import { useShellGuard } from '@/lib/navigation/useShellGuard';
 
@@ -29,6 +30,8 @@ export default function SearchTab() {
   const allowed = useShellGuard('search');
   const navStyle = useNavBarStyle();
   const keyboardUp = useKeyboardHeight() > 0;
+  /** The glass pill is small while a chat is open. */
+  const navExpanded = useSharedValue(true);
   if (!allowed) return <View style={[styles.flex, { backgroundColor: t.background }]} />;
   return (
     <GlassProvider>
@@ -37,14 +40,14 @@ export default function SearchTab() {
         <GlassBackdrop style={styles.flex}>
           <ChatProvider>
             <ChatSheetsProvider>
-              <Assistant />
+              <Assistant navExpanded={navExpanded} />
             </ChatSheetsProvider>
           </ChatProvider>
         </GlassBackdrop>
         {/* The glass pill slides away from the keyboard by itself; the solid bar would cover the composer. */}
         {keyboardUp && navStyle !== 'glass' ? null : (
           <View style={styles.nav} pointerEvents="box-none">
-            <BottomNavigation activeTab="search" glass scrim={false} />
+            <BottomNavigation activeTab="search" glass scrim={false} expanded={navExpanded} />
           </View>
         )}
       </View>
@@ -52,7 +55,7 @@ export default function SearchTab() {
   );
 }
 
-function Assistant() {
+function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
   const t = useChatTokens();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -140,9 +143,15 @@ function Assistant() {
     }, [threadId])
   );
 
+  const chatting = threadId !== null || starting !== null;
+  useEffect(() => {
+    navExpanded.set(!chatting);
+  }, [navExpanded, chatting]);
+
   const consumeStarter = useCallback(() => setStarter(null), []);
   const navStyle = useNavBarStyle();
-  const bottomBar = navStyle === 'glass' ? glassBarFootprint(insets.bottom) : standardBarFootprint(insets.bottom);
+  const glassFootprint = chatting ? glassCompactBarFootprint : glassBarFootprint;
+  const bottomBar = navStyle === 'glass' ? glassFootprint(insets.bottom) : standardBarFootprint(insets.bottom);
   const hasUnread = boot.threads.some((th) => th.unread && th.id !== threadId);
 
   const history = boot.isConnected ? (

@@ -11,8 +11,6 @@ import {
   completeAction as apiCompleteAction,
   fetchMemories as apiFetchMemories,
   deleteMemory as apiDeleteMemory,
-  fetchBotGrants as apiFetchBotGrants,
-  putBotGrants as apiPutBotGrants,
   fetchAgentActions as apiFetchAgentActions,
   fetchConnectors as apiFetchConnectors,
   addMcpConnector as apiAddMcpConnector,
@@ -26,7 +24,6 @@ import {
   type ChatConnector,
   type ChatConnectorList,
   type AgentActionRecord,
-  type BotGrants,
   type ChatMemory,
   createBot as apiCreateBot,
   createThread as apiCreateThread,
@@ -599,9 +596,9 @@ export function useThread(threadId: string, surface?: SendMessageBody['surface']
 
   /** "Freigeben" on an approval card (non-money): executes server-side, bot continues. */
   const approveAction = useCallback(
-    (actionId: string, opts?: { alwaysAllow?: boolean }) =>
+    (actionId: string) =>
       runActionStream(actionId, 'approved', (onEvent, signal) =>
-        apiApproveAction(account as SigningAccount, actionId, { alwaysAllow: !!opts?.alwaysAllow }, onEvent, signal),
+        apiApproveAction(account as SigningAccount, actionId, onEvent, signal),
       ),
     [account, runActionStream],
   );
@@ -878,23 +875,6 @@ export function useChatActions() {
     [account],
   );
 
-  /** Always-allowed gated tools of one bot ("Berechtigungen"). */
-  const fetchBotGrants = useCallback(
-    async (botId: string): Promise<BotGrants> => {
-      if (!account) throw notSignedIn();
-      return apiFetchBotGrants(account, botId);
-    },
-    [account],
-  );
-
-  const setBotGrants = useCallback(
-    async (botId: string, tools: string[]): Promise<string[]> => {
-      if (!account) throw notSignedIn();
-      return apiPutBotGrants(account, botId, tools);
-    },
-    [account],
-  );
-
   /** Audit list ("Aktivität"), newest first. */
   const fetchAgentActions = useCallback(
     async (limit = 50): Promise<AgentActionRecord[]> => {
@@ -969,7 +949,7 @@ export function useChatActions() {
   return {
     createBot, updateBot, createThread, createAssistantThread, uploadImage, transcribe, fetchFile,
     fetchRoutines, updateRoutine, deleteRoutine,
-    fetchMemories, deleteMemory, fetchBotGrants, setBotGrants, fetchAgentActions,
+    fetchMemories, deleteMemory, fetchAgentActions,
     fetchConnectors, addMcpConnector, deleteConnector, refreshConnector, startGoogleConnect, startMicrosoftConnect,
     startMcpConnect, completeMcpConnect,
   };

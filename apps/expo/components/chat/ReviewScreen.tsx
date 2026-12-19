@@ -22,7 +22,7 @@ export type ReviewScreenProps = {
   error?: string | null;
   /** An answer is still being written: nothing can be sent yet. */
   disabled?: boolean;
-  onSubmit: (opts: { alwaysAllow: boolean }) => Promise<unknown>;
+  onSubmit: () => Promise<unknown>;
   /** The person wants something different; the agent comes back with a new version. */
   onChange: (changes: string) => void;
   onClose: () => void;
@@ -37,7 +37,6 @@ export function ReviewScreen({ visible, part, error, disabled, onSubmit, onChang
   const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
   const [submitting, setSubmitting] = useState(false);
-  const [alwaysAllow, setAlwaysAllow] = useState(false);
   const [editing, setEditing] = useState(false);
   const [changes, setChanges] = useState('');
   // The wave's inner view grows with its content; a fixed height keeps the button on screen.
@@ -55,7 +54,6 @@ export function ReviewScreen({ visible, part, error, disabled, onSubmit, onChang
   const open = status === 'pending';
   const busy = !done && (status === 'approved' || (submitting && open));
   const page = isDark ? t.background : '#F6F4F0';
-  const canAlwaysAllow = open && part.canAlwaysAllow && part.risk !== 'money';
 
   const headline = done ? copy.done : status === 'failed' ? 'Das hat nicht geklappt' : copy.headline;
   const hint = done
@@ -68,7 +66,7 @@ export function ReviewScreen({ visible, part, error, disabled, onSubmit, onChang
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     setSubmitting(true);
     try {
-      await onSubmit({ alwaysAllow: canAlwaysAllow && alwaysAllow });
+      await onSubmit();
     } finally {
       setSubmitting(false);
     }
@@ -155,19 +153,6 @@ export function ReviewScreen({ visible, part, error, disabled, onSubmit, onChang
                 </View>
               ))}
             </View>
-
-            {canAlwaysAllow && !editing ? (
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: alwaysAllow }}
-                hitSlop={6}
-                onPress={() => setAlwaysAllow((v) => !v)}
-                style={styles.always}
-              >
-                <Feather name={alwaysAllow ? 'check-square' : 'square'} size={18} color={t.textSecondary} />
-                <Text style={[styles.alwaysText, { color: t.textSecondary }]}>Künftig ohne Nachfrage erlauben</Text>
-              </Pressable>
-            ) : null}
           </ScrollView>
 
           <View
@@ -275,8 +260,6 @@ const styles = StyleSheet.create({
   row: { borderTopWidth: StyleSheet.hairlineWidth, marginTop: 12, paddingTop: 12, gap: 2 },
   rowLabel: { fontFamily: chatFont.medium, fontSize: 13, lineHeight: 17 },
   rowValue: { fontFamily: chatFont.regular, fontSize: 16, lineHeight: 22 },
-  always: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: 8, marginTop: 18 },
-  alwaysText: { fontFamily: chatFont.regular, fontSize: 14 },
   footer: { paddingHorizontal: 24, paddingTop: 12, gap: 6 },
   error: { fontFamily: chatFont.medium, fontSize: 14, lineHeight: 19, textAlign: 'center', marginBottom: 6 },
   input: {

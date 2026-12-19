@@ -196,7 +196,6 @@ export function AssistantHome({
           onStartRecording={voiceEnabled && !starting ? voice.start : undefined}
           onFocusChange={setComposerFocused}
           working={!!starting}
-          sendDisabled={!!starting}
         />
       </View>
       <VoiceScreen voice={voice} agentName="Mecky" />

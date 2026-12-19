@@ -23,6 +23,7 @@ import { ChatApiError } from '@/lib/chat/api';
 import { isTempId } from '@/lib/chat/reducer';
 import { threadTitle } from '@/lib/chat/format';
 import { approvalToReview } from '@/lib/chat/review';
+import { mergeQueued } from '@/lib/chat/queue';
 import { firstNewMessageId } from '@/lib/chat/unread';
 import { planMuenzenTransfer, transferErrorMessage } from '@/lib/chat/transfer';
 import { useRoebelTaler } from '@/hooks/useRoebelTaler';
@@ -138,6 +139,9 @@ export function ThreadView({
   const [replyTarget, setReplyTarget] = useState<ChatMessage | null>(null);
   const [mentions, setMentions] = useState<MentionCandidate[]>([]);
 
+  /** Written while the agent is still answering; goes out as soon as it is done. */
+  const [queued, setQueued] = useState<{ text: string; images: ComposerImage[] } | null>(null);
+
   // ── Sheets ──
   const [actionTarget, setActionTarget] = useState<ChatMessage | null>(null);
   const [botSheetOpen, setBotSheetOpen] = useState(false);
@@ -198,10 +202,10 @@ export function ThreadView({
       markRead();
       // An answer that ends in a submission opens its review page.
       const actionId = approvalToReview(messages);
-      if (actionId) setReview({ actionId, open: true, error: null });
+      if (actionId && !queued) setReview({ actionId, open: true, error: null });
     }
     wasStreaming.current = th.isStreaming;
-  }, [th.isStreaming, focused, markRead, messages]);
+  }, [th.isStreaming, focused, markRead, messages, queued]);
 
   // Quota exhausted → paywall (once per error).
   const quotaShownFor = useRef<unknown>(null);
@@ -225,12 +229,6 @@ export function ThreadView({
     onText: (text) => {
       const typed = draftRef.current.trim();
       const full = typed ? `${typed} ${text}` : text;
-      if (isStreamingRef.current) {
-        // A bot is still answering — keep the words in the composer instead of dropping them.
-        setDraft(full);
-        showSnackbar({ message: 'Text eingefügt – sende ihn, sobald die Antwort fertig ist.' });
-        return;
-      }
       sendRef.current({ text: full, images: imagesRef.current });
     },
   });
@@ -253,6 +251,12 @@ export function ThreadView({
   }, []);
 
   const onSend = ({ text, images: imgs }: { text: string; images: ComposerImage[] }) => {
+    if (th.isStreaming) {
+      setQueued((q) => mergeQueued(q, { text, images: imgs }));
+      setImages([]);
+      setDraft('');
+      return;
+    }
     // A free-text answer supersedes an open options card (ref 13: "verworfen").
     for (let i = th.messages.length - 1; i >= 0; i--) {
       const m = th.messages[i];
@@ -289,8 +293,24 @@ export function ThreadView({
   draftRef.current = draft;
   const imagesRef = useRef(images);
   imagesRef.current = images;
-  const isStreamingRef = useRef(th.isStreaming);
-  isStreamingRef.current = th.isStreaming;
+
+  /** Back into the composer, in front of whatever was typed since. */
+  const unqueue = useCallback(() => {
+    if (!queued) return;
+    const restored = mergeQueued(queued, { text: draftRef.current.trim(), images: imagesRef.current });
+    setQueued(null);
+    setDraft(restored.text);
+    setImages(restored.images);
+  }, [queued, setImages]);
+  useEffect(() => {
+    if (!queued || th.isStreaming) return;
+    if (th.error) {
+      unqueue();
+      return;
+    }
+    setQueued(null);
+    sendRef.current(queued);
+  }, [queued, th.isStreaming, th.error, unqueue]);
 
   // Starter ("Für dich", Suche): once the first page is there, send it or leave it in the composer.
   // Handled once per mount; the host drops it so a re-render never re-sends.
@@ -426,7 +446,7 @@ export function ThreadView({
       try {
         if (part.status === 'pending') {
           try {
-            await approveAction(part.actionId, { alwaysAllow: false });
+            await approveAction(part.actionId);
           } catch (err) {
             approvalFailed(err instanceof ChatApiError ? err.message : 'Freigabe fehlgeschlagen.');
             return;
@@ -454,14 +474,14 @@ export function ThreadView({
     [approveAction, completeAction, talerSend, talerAvailable, talerLoading, approvalFailed, showSnackbar, scrollToBottom]
   );
   const onApprovalApprove = useCallback(
-    async (part: ApprovalPart, m: ChatMessage, opts: { alwaysAllow: boolean }) => {
+    async (part: ApprovalPart, m: ChatMessage) => {
       if (isTempId(m.id)) return;
       if (part.signRequest?.kind === 'muenzen_transfer' || part.risk === 'money') {
         await approveMoney(part);
         return;
       }
       try {
-        await approveAction(part.actionId, { alwaysAllow: opts.alwaysAllow });
+        await approveAction(part.actionId);
         setTimeout(scrollToBottom, 50);
       } catch (err) {
         approvalFailed(err instanceof ChatApiError ? err.message : 'Freigabe fehlgeschlagen.');
@@ -524,7 +544,10 @@ export function ThreadView({
     if (th.error && th.error.retry) out.push({ kind: 'failed', key: 'failed' });
     if (th.isStreaming) {
       const streamingMsg = th.streamingMessageId ? th.messages.find((m) => m.id === th.streamingMessageId) : null;
-      if (!streamingMsg || streamingMsg.parts.length === 0) {
+      // Text that is being written speaks for itself; after a picture or card the agent may still be at work.
+      const last = streamingMsg?.parts[streamingMsg.parts.length - 1];
+      const drawing = last?.type === 'generated_image' && last.status === 'generating';
+      if (last?.type !== 'text' && !drawing) {
         const lastBot = [...th.messages].reverse().find((m) => m.role === 'bot');
         const botId = th.streamingBotId ?? lastBot?.botId ?? bots[0]?.id ?? null;
         const typingBot = bots.find((b) => b.id === botId) ?? bots[0];
@@ -748,6 +771,22 @@ export function ThreadView({
             </Pressable>
           </View>
         ) : null}
+        {queued ? (
+          <View style={[styles.replyBar, { backgroundColor: t.surface }, haloShadow(t)]}>
+            <Feather name="clock" size={16} color={t.textSecondary} />
+            <Text numberOfLines={1} style={[styles.replyText, { color: t.textSecondary }]}>
+              {`Wird gleich gesendet: ${queued.text || 'Bild'}`}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Nachricht zurückholen"
+              hitSlop={8}
+              onPress={unqueue}
+            >
+              <Feather name="x" size={18} color={t.textSecondary} />
+            </Pressable>
+          </View>
+        ) : null}
         <Composer
           botName={botName}
           value={draft}
@@ -763,7 +802,6 @@ export function ThreadView({
           working={th.isStreaming}
           mentionCandidates={mentionCandidates}
           onMention={(c) => setMentions((prev) => (prev.some((p) => p.id === c.id) ? prev : [...prev, c]))}
-          sendDisabled={th.isStreaming}
         />
       </View>
 
@@ -776,9 +814,9 @@ export function ThreadView({
           part={reviewPart.part}
           error={review.error}
           disabled={th.isStreaming}
-          onSubmit={async (opts) => {
+          onSubmit={async () => {
             setReview((r) => (r ? { ...r, error: null } : r));
-            await onApprovalApprove(reviewPart.part, reviewPart.message, opts);
+            await onApprovalApprove(reviewPart.part, reviewPart.message);
           }}
           onChange={(changes) => requestChanges(review.actionId, changes)}
           onClose={() => setReview((r) => (r ? { ...r, open: false } : r))}

@@ -15,7 +15,7 @@ export type ApprovalPart = Extract<ChatPart, { type: 'approval' }>;
 export type ApprovalCardProps = {
   part: ApprovalPart;
   /** "Freigeben" / "Mit Wallet bestätigen". Resolves when the continuation stream ended. */
-  onApprove?: (opts: { alwaysAllow: boolean }) => Promise<unknown> | void;
+  onApprove?: () => Promise<unknown> | void;
   /** "Ablehnen". */
   onReject?: () => Promise<unknown> | void;
   /** Opens the review page: the card then only says what waits, and the page shows and sends it. */
@@ -157,30 +157,14 @@ function PreviewBlock({ part, t }: { part: ApprovalPart; t: ChatTokens }) {
   );
 }
 
-function Checkbox({ checked, t }: { checked: boolean; t: ChatTokens }) {
-  return (
-    <View
-      style={[
-        styles.checkbox,
-        checked
-          ? { backgroundColor: t.primaryButton, borderColor: t.primaryButton }
-          : { backgroundColor: 'transparent', borderColor: t.textTertiary },
-      ]}
-    >
-      {checked ? <Feather name="check" size={13} color={t.primaryButtonText} /> : null}
-    </View>
-  );
-}
-
 /**
  * Agent approval request (spec 2026-09-26 §6), styled like the integration card (ref 8): title,
- * summary, a preview block per kind, black "Freigeben", text "Ablehnen", optional "Immer erlauben".
+ * summary, a preview block per kind, black "Freigeben", text "Ablehnen".
  * A card that is still open when it mounts gets the submission wave: it leaves from "Freigeben"
  * as the action goes through. Cards from the history stay plain.
  */
 export function ApprovalCard({ part, onApprove, onReject, onReview, disabled, onLongPress, style }: ApprovalCardProps) {
   const t = useChatTokens();
-  const [alwaysAllow, setAlwaysAllow] = useState(false);
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
   const isMoney = part.risk === 'money' || !!part.signRequest;
   const status = part.status;
@@ -206,7 +190,7 @@ export function ApprovalCard({ part, onApprove, onReject, onReview, disabled, on
     else Haptics.selectionAsync().catch(() => {});
     setBusy(which);
     try {
-      await (which === 'approve' ? onApprove?.({ alwaysAllow: !isMoney && part.canAlwaysAllow && alwaysAllow }) : onReject?.());
+      await (which === 'approve' ? onApprove?.() : onReject?.());
     } catch {
       // The screen surfaces errors (snackbar); the card falls back to the part status.
     } finally {
@@ -219,22 +203,6 @@ export function ApprovalCard({ part, onApprove, onReject, onReview, disabled, on
   if (status === 'pending') {
     footer = (
       <>
-        {part.canAlwaysAllow && !isMoney && !onReview ? (
-          <Pressable
-            accessibilityRole="checkbox"
-            accessibilityState={{ checked: alwaysAllow }}
-            accessibilityLabel="Immer erlauben"
-            hitSlop={6}
-            onPress={() => {
-              Haptics.selectionAsync().catch(() => {});
-              setAlwaysAllow((v) => !v);
-            }}
-            style={styles.checkRow}
-          >
-            <Checkbox checked={alwaysAllow} t={t} />
-            <Text style={[styles.checkText, { color: t.textSecondary }]}>Immer erlauben</Text>
-          </Pressable>
-        ) : null}
         <View style={styles.actions} onLayout={onActionsLayout}>
           <Pressable
             onLayout={onApproveLayout}
@@ -368,9 +336,6 @@ const styles = StyleSheet.create({
   amount: { fontFamily: chatFont.semiBold, fontSize: 32, lineHeight: 38, letterSpacing: -0.6 },
   amountUnit: { fontFamily: chatFont.medium, fontSize: 14, marginTop: -2 },
   amountTo: { fontFamily: chatFont.medium, fontSize: 16, marginTop: 8, marginBottom: 4 },
-  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12, alignSelf: 'flex-start' },
-  checkbox: { width: 20, height: 20, borderRadius: 6, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
-  checkText: { fontFamily: chatFont.regular, fontSize: 15 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 12 },
   btn: { height: 37, borderRadius: 18.5, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', minWidth: 96 },
   btnText: { fontFamily: chatFont.medium, fontSize: 16 },

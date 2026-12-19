@@ -34,7 +34,7 @@ export type MessagePartsProps = {
   onCalendarAdd?: (message: ChatMessage, index: number) => Promise<unknown> | void;
   onCalendarDismiss?: (message: ChatMessage, index: number) => void;
   /** approval part: "Freigeben" / "Mit Wallet bestätigen" (resolves when the stream ended). */
-  onApprovalApprove?: (part: ApprovalPart, message: ChatMessage, opts: { alwaysAllow: boolean }) => Promise<unknown> | void;
+  onApprovalApprove?: (part: ApprovalPart, message: ChatMessage) => Promise<unknown> | void;
   onApprovalReject?: (part: ApprovalPart, message: ChatMessage) => Promise<unknown> | void;
   /** Opens the review page of a submission; without it the card shows and sends everything itself. */
   onApprovalReview?: (part: ApprovalPart) => void;
@@ -234,7 +234,7 @@ export function MessageParts({
                 key={key}
                 part={part}
                 disabled={approvalsDisabled}
-                onApprove={onApprovalApprove ? (opts) => onApprovalApprove(part, message, opts) : undefined}
+                onApprove={onApprovalApprove ? () => onApprovalApprove(part, message) : undefined}
                 onReject={onApprovalReject ? () => onApprovalReject(part, message) : undefined}
                 onReview={onApprovalReview ? () => onApprovalReview(part) : undefined}
                 onLongPress={lp}

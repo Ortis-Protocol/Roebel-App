@@ -153,7 +153,6 @@ describe('threadReducer · approvals (agent harness)', () => {
     summary: 'Beitrag im Röbel-Feed veröffentlichen',
     preview: { kind: 'post', fields: [], body: 'Hallo Röbel' },
     status: 'pending',
-    canAlwaysAllow: true,
     ...over,
   });
   const withApproval = () =>

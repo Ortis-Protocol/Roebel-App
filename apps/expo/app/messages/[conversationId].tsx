@@ -223,7 +223,6 @@ export default function ChatScreen() {
           imageUrl: draftListingImage || undefined,
         },
         status: 'pending',
-        canAlwaysAllow: false,
       },
     };
   });

@@ -20,7 +20,6 @@ const card = (signRequest?: ApprovalPart['signRequest']): ApprovalPart => ({
   summary: '5 Röbel Münzen an Anna senden',
   preview: { kind: 'transfer', fields: [] },
   status: 'pending',
-  canAlwaysAllow: false,
   signRequest,
 });
 

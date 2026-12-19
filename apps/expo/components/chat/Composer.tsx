@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Keyboard,
   Pressable,
   StyleSheet,
   Text,
@@ -51,7 +52,6 @@ export type ComposerProps = {
   value?: string;
   onChangeText?: (text: string) => void;
   /** Blocks sending (e.g. while a bot turn streams). */
-  sendDisabled?: boolean;
   autoFocus?: boolean;
   onFocusChange?: (focused: boolean) => void;
   style?: StyleProp<ViewStyle>;
@@ -89,7 +89,6 @@ export function Composer({
   onMention,
   value,
   onChangeText,
-  sendDisabled,
   autoFocus,
   onFocusChange,
   style,
@@ -131,10 +130,12 @@ export function Composer({
       onStopRecording?.();
       return;
     }
-    if (!hasContent || sendDisabled) return;
+    if (!hasContent) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     if (onSend({ text: text.trim(), images }) === false) return;
     setText('');
+    inputRef.current?.blur();
+    Keyboard.dismiss();
   };
 
   const pickMention = (c: MentionCandidate) => {
@@ -229,11 +230,10 @@ export function Composer({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Senden"
-                disabled={!recording && !!sendDisabled}
                 onPress={send}
                 style={({ pressed }) => [
                   styles.round,
-                  { backgroundColor: t.primaryButton, opacity: !recording && sendDisabled ? 0.4 : pressed ? 0.8 : 1 },
+                  { backgroundColor: t.primaryButton, opacity: pressed ? 0.8 : 1 },
                 ]}
               >
                 <Feather name="arrow-up" size={24} color={t.primaryButtonText} />

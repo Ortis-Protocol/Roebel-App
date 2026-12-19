@@ -383,11 +383,10 @@ async function streamPost(
 export function approveAction(
   account: SigningAccount,
   actionId: string,
-  body: { alwaysAllow?: boolean },
   onEvent: (event: ChatStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  return streamPost(account, `/api/chat/actions/${enc(actionId)}/approve`, body, onEvent, signal);
+  return streamPost(account, `/api/chat/actions/${enc(actionId)}/approve`, {}, onEvent, signal);
 }
 
 /** "Ablehnen": the bot acknowledges briefly (SSE). */
@@ -426,32 +425,6 @@ export async function fetchMemories(account: SigningAccount): Promise<ChatMemory
 
 export function deleteMemory(account: SigningAccount, id: string): Promise<{ ok: boolean }> {
   return request(account, 'DELETE', `/api/chat/memory/${enc(id)}`);
-}
-
-/** One gated tool the server may list next to the grants (label/risk for the switch row). */
-export interface GrantableTool {
-  tool: string;
-  label: string;
-  risk: 'public' | 'external';
-}
-
-export interface BotGrants {
-  /** Always-allowed gated tools for this bot. */
-  tools: string[];
-  /** Grantable tools the server offers for this bot; absent → the app falls back to its own list. */
-  available?: GrantableTool[];
-}
-
-export async function fetchBotGrants(account: SigningAccount, botId: string): Promise<BotGrants> {
-  const res = await request<BotGrants | null>(account, 'GET', `/api/chat/bots/${enc(botId)}/grants`);
-  return { tools: res?.tools ?? [], ...(res?.available ? { available: res.available } : {}) };
-}
-
-export async function putBotGrants(account: SigningAccount, botId: string, tools: string[]): Promise<string[]> {
-  const res = await request<{ tools?: string[] } | null>(account, 'PUT', `/api/chat/bots/${enc(botId)}/grants`, {
-    json: { tools },
-  });
-  return res?.tools ?? tools;
 }
 
 export type AgentActionStatus = 'pending' | 'approved' | 'rejected' | 'executed' | 'failed' | 'expired';

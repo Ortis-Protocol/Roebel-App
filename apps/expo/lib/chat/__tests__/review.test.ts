@@ -20,7 +20,6 @@ const event: ApprovalPart = {
     body: 'Musik zum Advent.',
   },
   status: 'pending',
-  canAlwaysAllow: true,
 };
 
 describe('reviewContent', () => {

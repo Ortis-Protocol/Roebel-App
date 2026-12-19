@@ -42,7 +42,6 @@ export * from './FileSheet';
 export * from './UltraPaywall';
 export * from './BotSheet';
 export * from './RoutinesSection';
-export * from './PermissionsSection';
 export * from './InspirationCard';
 export * from './InspirationEntryRow';
 export * from './Shimmer';

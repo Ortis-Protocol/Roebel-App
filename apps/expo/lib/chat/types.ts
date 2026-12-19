@@ -38,7 +38,6 @@ export type ChatPart =
       preview: ApprovalPreview;
       status: ApprovalStatus;
       resultNote?: string;
-      canAlwaysAllow: boolean;
       // money only; toWallet (lower-case) is for signing on the device, never displayed
       signRequest?: { kind: 'muenzen_transfer'; toName: string; amount: string; toWallet?: string };
     }

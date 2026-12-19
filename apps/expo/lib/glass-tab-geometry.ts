@@ -39,6 +39,11 @@ export function glassBarFootprint(insetBottom: number): number {
   return GLASS_PILL_TOP_GAP + GLASS_PILL_HEIGHT + glassPillBottomGap(insetBottom);
 }
 
+/** Same while the pill is compact. */
+export function glassCompactBarFootprint(insetBottom: number): number {
+  return GLASS_PILL_TOP_GAP + GLASS_PILL_COMPACT_HEIGHT + glassPillBottomGap(insetBottom);
+}
+
 /** Real height of the standard full-width bar: 60 content + its bottom padding (BottomNavigation). */
 export function standardBarFootprint(insetBottom: number): number {
   return 60 + Math.max(insetBottom, 8);
