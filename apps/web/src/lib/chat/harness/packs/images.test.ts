@@ -68,7 +68,7 @@ test("aspectFor: explicit aspect wins, otherwise the style default", () => {
 // ---- cap -------------------------------------------------------------------------------
 
 test("imageCapState follows the tier limits (5 / 30 / 100)", () => {
-  assert.deepEqual(IMAGE_DAILY_LIMITS, { free: 5, plus: 30, ultra: 100 });
+  assert.deepEqual(IMAGE_DAILY_LIMITS, { free: 5, plus: 30, pro: 60, ultra: 100 });
   assert.deepEqual(imageCapState(4, "free"), { limit: 5, remaining: 1, exceeded: false });
   assert.deepEqual(imageCapState(5, "free"), { limit: 5, remaining: 0, exceeded: true });
   assert.equal(imageCapState(29, "plus").exceeded, false);

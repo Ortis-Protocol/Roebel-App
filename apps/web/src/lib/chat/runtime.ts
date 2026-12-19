@@ -9,6 +9,7 @@ import { resolveModelFor, platformCostMicros } from "./models";
 import { calendarPromptBlock, formatEventWhen } from "./calendar";
 import { buildSystemPrompt, fallbackGreeting, greetingInstruction } from "./prompts";
 import { quotaState } from "./quota";
+import { tierWithRenewal } from "./subscription";
 import { getProviderKey } from "./provider-keys";
 import { nextRunAt, validateSchedule } from "./schedule";
 import { sendChatPush } from "./push";
@@ -389,7 +390,7 @@ function errorText(err: unknown): string {
 
 export async function checkQuota(wallet: string) {
   const [tier, used, ownKey] = await Promise.all([
-    store.getTier(wallet),
+    tierWithRenewal(wallet),
     store.usedTokensToday(wallet),
     getProviderKey(wallet, "anthropic").then((k) => !!k).catch(() => false),
   ]);
@@ -398,7 +399,7 @@ export async function checkQuota(wallet: string) {
   return { tier, ...state, exceeded: ownKey ? false : state.exceeded, ownKey };
 }
 
-export const QUOTA_MESSAGE = "Dein Tageskontingent ist aufgebraucht. Mit Ultra geht's sofort weiter – oder morgen wieder kostenlos.";
+export const QUOTA_MESSAGE = "Dein Tageskontingent ist aufgebraucht. Mit einem Abo geht's sofort weiter – oder morgen wieder kostenlos.";
 
 /**
  * Runs one user turn: persists the user message, then each addressed bot
