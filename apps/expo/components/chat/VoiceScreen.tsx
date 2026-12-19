@@ -25,7 +25,7 @@ export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
   const insets = useSafeAreaInsets();
   const glass = { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.6)', borderColor: t.optionBorder };
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
-  const { phase, text } = voice;
+  const { phase, text, unreachable } = voice;
   const listening = phase === 'listening';
 
   return (
@@ -50,7 +50,12 @@ export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
             onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
           >
             <Text accessibilityLiveRegion="polite" style={[styles.text, { color: text ? t.textPrimary : t.textSecondary }]}>
-              {text || (listening ? 'Ich höre zu …' : 'Einen Moment …')}
+              {text ||
+                (!listening
+                  ? 'Einen Moment …'
+                  : unreachable
+                    ? 'Die Spracherkennung ist gerade nicht erreichbar.'
+                    : 'Ich höre zu …')}
             </Text>
           </ScrollView>
         </View>

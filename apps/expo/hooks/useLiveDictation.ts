@@ -32,6 +32,8 @@ let fileCount = 0;
 export function useLiveDictation({ transcribe, onText, notify, onPermissionDenied }: LiveDictationOptions) {
   const [phase, setPhase] = useState<'idle' | 'listening' | 'finishing'>('idle');
   const [text, setText] = useState('');
+  /** The last request failed; cleared by the next one that works. */
+  const [unreachable, setUnreachable] = useState(false);
   const level = useSharedValue(0);
   const transcript = useRef<LiveTranscript | null>(null);
   const seconds = useRef(0);
@@ -76,11 +78,18 @@ export function useLiveDictation({ transcribe, onText, notify, onPermissionDenie
       await setAudioModeAsync(RECORD_MODE);
       seconds.current = 0;
       setText('');
+      setUnreachable(false);
       transcript.current = new LiveTranscript(async (wav) => {
         const file = new File(Paths.cache, `diktat-${Date.now()}-${fileCount++}.wav`);
         try {
           file.write(wav);
-          return await callbacks.current.transcribe(file.uri);
+          const heard = await callbacks.current.transcribe(file.uri);
+          setUnreachable(false);
+          return heard;
+        } catch (err) {
+          console.warn('[dictation] request failed', err);
+          setUnreachable(true);
+          throw err;
         } finally {
           if (file.exists) file.delete();
         }
@@ -149,5 +158,5 @@ export function useLiveDictation({ transcribe, onText, notify, onPermissionDenie
     [stopMicrophone],
   );
 
-  return { phase, text, level, start, finish, cancel };
+  return { phase, text, unreachable, level, start, finish, cancel };
 }

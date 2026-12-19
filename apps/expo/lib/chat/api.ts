@@ -2,6 +2,7 @@
 // Bearer token; a 401 clears it, re-signs once and retries. JSON calls time out after 20 s because
 // React Native's fetch never does on its own; the SSE send has no timeout (caller aborts).
 import { getApiBaseUrl, type SigningAccount } from '@/lib/signed-request';
+import { formFile } from '@/lib/form-file';
 import { getPlacePrefsSnapshot } from '@/lib/place-prefs';
 import { clearChatSession, ensureChatSession, ChatSessionError } from './session';
 import { consumeSSEResponse, postSSE, type ChatStreamEvent } from './stream';
@@ -287,20 +288,20 @@ export function uploadImage(account: SigningAccount, uri: string, mimeType?: str
     timeoutMs: UPLOAD_TIMEOUT_MS,
     form: () => {
       const form = new FormData();
-      form.append('file', { uri, name, type } as unknown as Blob);
+      form.append('file', formFile(uri, name, type));
       return form;
     },
   });
 }
 
-/** Multipart upload of a local m4a recording; returns the transcript. */
+/** Multipart upload of a local recording (m4a or wav); returns the transcript. */
 export async function transcribeAudio(account: SigningAccount, uri: string): Promise<string> {
   const name = fileNameFromUri(uri, 'aufnahme.m4a');
   const res = await request<{ text: string }>(account, 'POST', '/api/chat/transcribe', {
     timeoutMs: UPLOAD_TIMEOUT_MS,
     form: () => {
       const form = new FormData();
-      form.append('audio', { uri, name, type: 'audio/m4a' } as unknown as Blob);
+      form.append('audio', formFile(uri, name, name.endsWith('.wav') ? 'audio/wav' : 'audio/m4a'));
       return form;
     },
   });
@@ -662,7 +663,7 @@ export async function uploadAgentPicture(account: SigningAccount, uri: string): 
     timeoutMs: UPLOAD_TIMEOUT_MS,
     form: () => {
       const form = new FormData();
-      form.append('file', { uri, name: 'agent.jpg', type: 'image/jpeg' } as unknown as Blob);
+      form.append('file', formFile(uri, 'agent.jpg', 'image/jpeg'));
       return form;
     },
   });

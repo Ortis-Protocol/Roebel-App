@@ -7,6 +7,7 @@
 import { CryptoDigestAlgorithm, digest } from 'expo-crypto';
 import * as FileSystem from 'expo-file-system/legacy';
 import type { CardDesign } from '@roebel/card-design';
+import { formFile } from '@/lib/form-file';
 import {
   CREDENTIALS_SCOPE,
   buildSignedMessage,
@@ -210,8 +211,7 @@ export async function uploadDesignAsset(
     const signature = await signQueued(account, await buildSignedMessage(action, wallet, timestampSec, payload, CREDENTIALS_SCOPE));
     const form = new FormData();
     form.append('request', JSON.stringify({ scope: CREDENTIALS_SCOPE, action, wallet, timestampSec, payload, signature }));
-    // React Native's FormData takes a file descriptor object.
-    form.append('file', { uri: p.uri, name: p.name ?? `bild.${p.mime.split('/')[1] ?? 'png'}`, type: p.mime } as unknown as Blob);
+    form.append('file', formFile(p.uri, p.name ?? `bild.${p.mime.split('/')[1] ?? 'png'}`, p.mime));
     const res = await deps.post(`${getApiBaseUrl()}/api/credentials/designs/assets`, form);
     const json = res.json as { ok?: boolean; data?: AssetView; code?: string; message?: string } | null;
     if (json?.ok === true && json.data) return { ok: true, data: json.data };
