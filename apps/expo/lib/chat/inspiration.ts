@@ -30,7 +30,7 @@ export interface InspirationTask {
 export interface InspirationFeed {
   audiences: InspirationAudience[];
   audienceKey: string;
-  tier: 'free' | 'plus' | 'ultra';
+  tier: 'free' | 'plus' | 'pro' | 'ultra';
   tasks: InspirationTask[];
 }
 

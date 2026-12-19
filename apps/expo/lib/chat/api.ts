@@ -23,7 +23,7 @@ import {
 const JSON_TIMEOUT_MS = 20_000;
 const UPLOAD_TIMEOUT_MS = 90_000;
 
-export type ChatTier = 'free' | 'plus' | 'ultra';
+export type ChatTier = 'free' | 'plus' | 'pro' | 'ultra';
 
 export interface ChatBootstrap {
   presets: ChatBot[];
@@ -772,4 +772,54 @@ export async function buildPersona(account: SigningAccount, mode: 'full' | 'refr
 
 export async function fetchLibrary(account: SigningAccount): Promise<Library> {
   return normalizeLibrary(await request<Partial<Library> | null>(account, 'GET', '/api/chat/library'));
+}
+
+// ---- AI plans (Stripe subscription) ----------------------------------------------
+
+export type ChatPlanId = 'plus' | 'pro' | 'ultra';
+
+export interface ChatPlanOffer {
+  id: ChatPlanId;
+  name: string;
+  priceCents: number;
+}
+
+export interface ChatSubscription {
+  plan: ChatPlanId;
+  status: 'active' | 'past_due';
+  /** End of the paid month (ISO). */
+  renewsAt: string | null;
+  cancelAtPeriodEnd: boolean;
+}
+
+export interface ChatSubscriptionState {
+  /** False until plans are switched on for this account ("Bald verfügbar"). */
+  enabled: boolean;
+  tier: ChatTier;
+  subscription: ChatSubscription | null;
+  plans: ChatPlanOffer[];
+}
+
+export async function fetchSubscription(account: SigningAccount): Promise<ChatSubscriptionState> {
+  const res = await request<Partial<ChatSubscriptionState> | null>(account, 'GET', '/api/chat/subscription');
+  return {
+    enabled: Boolean(res?.enabled),
+    tier: res?.tier ?? 'free',
+    subscription: res?.subscription ?? null,
+    plans: res?.plans ?? [],
+  };
+}
+
+/** Stripe Checkout URL for a monthly plan. */
+export async function startSubscription(account: SigningAccount, plan: ChatPlanId): Promise<string> {
+  const res = await request<{ url: string }>(account, 'POST', '/api/chat/subscription', { json: { plan } });
+  return res.url;
+}
+
+/** Cancel at the end of the paid month, or take the cancellation back with `resume`. */
+export async function cancelSubscription(account: SigningAccount, resume = false): Promise<ChatSubscription | null> {
+  const res = await request<{ subscription: ChatSubscription | null }>(
+    account, 'DELETE', `/api/chat/subscription${resume ? '?resume=true' : ''}`,
+  );
+  return res?.subscription ?? null;
 }
