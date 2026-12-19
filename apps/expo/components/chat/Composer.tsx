@@ -13,7 +13,6 @@ import type { TextInputInstance, ViewInstance } from 'react-native';
 import { Feather, Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
-import type { AudioRecorder } from 'expo-audio';
 import { AttachMenu } from './AttachMenu';
 import { ComposerBeam } from './ComposerBeam';
 import { GlassCircleButton } from './GlassCircleButton';
@@ -41,8 +40,6 @@ export type ComposerProps = {
   onStartRecording?: () => void;
   /** Send tapped while recording → stop and transcribe/send. */
   onStopRecording?: () => void;
-  /** The recorder behind `recording`: its level drives the voice glow on the pill. */
-  voiceRecorder?: AudioRecorder;
   /** The assistant is working on a reply: a beam runs round the pill. */
   working?: boolean;
   /** Red pill tapped → discard the recording. Falls back to onStopRecording. */
@@ -56,6 +53,7 @@ export type ComposerProps = {
   /** Blocks sending (e.g. while a bot turn streams). */
   sendDisabled?: boolean;
   autoFocus?: boolean;
+  onFocusChange?: (focused: boolean) => void;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -86,7 +84,6 @@ export function Composer({
   onStartRecording,
   onStopRecording,
   onCancelRecording,
-  voiceRecorder,
   working = false,
   mentionCandidates = [],
   onMention,
@@ -94,6 +91,7 @@ export function Composer({
   onChangeText,
   sendDisabled,
   autoFocus,
+  onFocusChange,
   style,
 }: ComposerProps) {
   const t = useChatTokens();
@@ -107,7 +105,6 @@ export function Composer({
     },
     [value, onChangeText],
   );
-  const [focused, setFocused] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuBottom, setMenuBottom] = useState(24);
   const rowRef = useRef<ViewInstance>(null);
@@ -155,7 +152,7 @@ export function Composer({
     });
   };
 
-  const padH = focused ? chatSize.controlInset : 30;
+  const padH = chatSize.controlInset;
   const hasImages = images.length > 0;
 
   return (
@@ -164,28 +161,23 @@ export function Composer({
         <MentionPopover
           candidates={mentionList}
           onSelect={pickMention}
-          style={{ marginLeft: padH + chatSize.control + 10, marginRight: padH, marginBottom: 7 }}
+          style={{ marginLeft: padH + chatSize.composer + 10, marginRight: padH, marginBottom: 7 }}
         />
       ) : null}
 
       <View ref={rowRef} style={[styles.row, { paddingHorizontal: padH }]}>
-        <GlassCircleButton accessibilityLabel="Anhängen" onPress={openMenu}>
-          <Feather name="plus" size={26} color={t.icon} />
+        <GlassCircleButton accessibilityLabel="Anhängen" size={chatSize.composer} onPress={openMenu}>
+          <Feather name="plus" size={28} color={t.icon} />
         </GlassCircleButton>
 
         <View
           style={[
             styles.pill,
-            hasImages ? styles.pillWithImages : null,
             { backgroundColor: t.surface },
             haloShadow(t),
           ]}
         >
-          <ComposerBeam
-            mode={recording ? 'voice' : working ? 'working' : null}
-            recorder={voiceRecorder}
-            radius={hasImages ? 26 : chatSize.control / 2}
-          />
+          <ComposerBeam active={working && !recording} radius={chatSize.composer / 2} />
           {hasImages ? (
             <View style={styles.images}>
               {images.map((img, i) => (
@@ -215,8 +207,8 @@ export function Composer({
               style={[styles.input, { color: t.textPrimary }]}
               multiline
               autoFocus={autoFocus}
-              onFocus={() => setFocused(true)}
-              onBlur={() => setFocused(false)}
+              onFocus={() => onFocusChange?.(true)}
+              onBlur={() => onFocusChange?.(false)}
               selectionColor={t.textPrimary}
               accessibilityLabel={`Nachricht an ${botName}`}
             />
@@ -244,7 +236,7 @@ export function Composer({
                   { backgroundColor: t.primaryButton, opacity: !recording && sendDisabled ? 0.4 : pressed ? 0.8 : 1 },
                 ]}
               >
-                <Feather name="arrow-up" size={21} color={t.primaryButtonText} />
+                <Feather name="arrow-up" size={24} color={t.primaryButtonText} />
               </Pressable>
             ) : onStartRecording ? (
               <Pressable
@@ -256,7 +248,7 @@ export function Composer({
                 }}
                 style={({ pressed }) => [styles.round, styles.mic, { backgroundColor: t.micBackground, opacity: pressed ? 0.7 : 1 }]}
               >
-                <Ionicons name="mic" size={19} color={t.micIcon} />
+                <Ionicons name="mic" size={22} color={t.micIcon} />
               </Pressable>
             ) : null}
           </View>
@@ -280,11 +272,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
   pill: {
     flex: 1,
-    minHeight: chatSize.control,
-    borderRadius: chatSize.control / 2,
+    minHeight: chatSize.composer,
+    borderRadius: chatSize.composer / 2,
     justifyContent: 'center',
   },
-  pillWithImages: { borderRadius: 26 },
   images: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 10, paddingHorizontal: 10 },
   thumbWrap: { width: 88, height: 88, borderRadius: 14, overflow: 'hidden' },
   thumb: { width: 88, height: 88 },
@@ -299,35 +290,35 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  inputRow: { flexDirection: 'row', alignItems: 'flex-end', minHeight: chatSize.control, paddingRight: 4 },
+  inputRow: { flexDirection: 'row', alignItems: 'flex-end', minHeight: chatSize.composer, paddingRight: 6 },
   input: {
     flex: 1,
     fontFamily: chatFont.regular,
-    fontSize: 17,
-    lineHeight: 22,
-    paddingLeft: 17,
+    fontSize: 18,
+    lineHeight: 24,
+    paddingLeft: 20,
     paddingRight: 8,
-    paddingTop: 11,
-    paddingBottom: 11,
-    maxHeight: 140,
+    paddingTop: 15,
+    paddingBottom: 15,
+    maxHeight: 160,
   },
   round: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 4,
+    marginBottom: 6,
   },
   mic: {},
   recPill: {
-    height: 32,
-    borderRadius: 16,
-    paddingHorizontal: 11,
+    height: 36,
+    borderRadius: 18,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    marginBottom: 6,
+    marginBottom: 9,
     marginRight: 8,
   },
   recSquare: { width: 10, height: 10, borderRadius: 2 },

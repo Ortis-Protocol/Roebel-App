@@ -56,7 +56,10 @@ export type BotAvatarProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** Initial letter on a round tile in the bot's colour: the fallback and the loading state. */
+/**
+ * Round tile in the bot's colour: alone while the picture loads, with the initial letter when there is none.
+ * Never a letter behind a picture: animated characters are see-through and it would show.
+ */
 function InitialTile({ spec, size, name }: { spec: BotAvatarSpec; size: number; name?: string }) {
   const background = botTileColor(spec);
   const letter = botInitial(name);
@@ -86,7 +89,7 @@ function BotAvatarImpl({ spec, size, name, online, animate = 'idle', style }: Bo
   const animation = animUrl && failedUrl !== animUrl ? animUrl : null;
   return (
     <View style={[{ width: size, height: size }, style]}>
-      <InitialTile spec={spec} size={size} name={name} />
+      <InitialTile spec={spec} size={size} name={animation || picture ? undefined : name} />
       {animation ? (
         <AnimatedMascot
           uri={animation}

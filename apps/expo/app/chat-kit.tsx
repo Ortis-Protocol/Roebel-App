@@ -288,7 +288,7 @@ export default function ChatKitScreen() {
                 onIntegrationAuthorize={() => setLog('Autorisieren')}
               />
             ))}
-            <TypingIndicator spec={MECKY} style={styles.msg} />
+            <TypingIndicator style={styles.msg} />
             <View style={styles.scrollBtnRow}>
               <ScrollToBottomButton onPress={() => setLog('Nach unten')} />
             </View>

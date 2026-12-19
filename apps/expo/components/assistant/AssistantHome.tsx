@@ -1,13 +1,16 @@
 import React, { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
-import { Feather, Ionicons } from '@expo/vector-icons';
+import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {
   Composer,
+  ComposerFade,
   MessageParts,
+  ShimmerLine,
   TypingIndicator,
+  VoiceGlow,
   chatFont,
   chatSize,
   useChatTokens,
@@ -20,14 +23,24 @@ import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
 import { usePlaceScope } from '@/lib/place-scope';
 import { ROEBEL_AGS } from '@/lib/place-prefs';
-import { MECKY_AVATAR_SPEC } from '@/lib/chat/avatar-picture';
 import { TEMP_ID_PREFIX } from '@/lib/chat/reducer';
 import type { ChatMessage, ChatPart } from '@/lib/chat/types';
 import { ASSISTANT_SHORTCUTS, exampleQuestions, shortcutTarget, type AssistantShortcut } from '@/lib/assistant/starters';
 
+import { SurveyCard, WasteCard } from './LiveCards';
+
+const SHORTCUT_ART: Record<AssistantShortcut['id'], ImageSourcePropType> = {
+  event: require('../../assets/illustration/profile/04.png'),
+  sell: require('../../assets/illustration/profile/05.png'),
+  service: require('../../assets/illustration/profile/06.png'),
+  org: require('../../assets/illustration/profile/03.png'),
+  post: require('../../assets/illustration/small/fill-out.png'),
+  poll: require('../../assets/illustration/profile/dashboard.png'),
+};
+
 export type AssistantPrompt = { text: string; images: ComposerImage[] };
 
-/** Empty Suche page: greeting, shortcuts, example questions and the composer. */
+/** Empty Suche page: greeting, shortcuts, live cards (Röbel only), example questions and the composer. */
 export function AssistantHome({
   headerLeft,
   bottomBar,
@@ -58,6 +71,7 @@ export function AssistantHome({
   const { images, setImages, pickImage, takePhoto, askOpenSettings } = useComposerMedia();
   const keyboardHeight = useKeyboardHeight();
   const [overlayHeight, setOverlayHeight] = useState(64);
+  const [composerFocused, setComposerFocused] = useState(false);
 
   const ask = (prompt: AssistantPrompt): boolean => {
     const taken = onAsk(prompt);
@@ -102,14 +116,14 @@ export function AssistantHome({
       {starting ? (
         <View style={styles.starting}>
           <MessageParts message={startingMessage(starting)} />
-          <TypingIndicator spec={MECKY_AVATAR_SPEC} name="Mecky" style={styles.typing} />
+          <TypingIndicator style={styles.typing} />
         </View>
       ) : (
         <ScrollView
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={[styles.content, { paddingBottom: bottomOffset + overlayHeight + 20 }]}
+          contentContainerStyle={[styles.content, { paddingBottom: bottomOffset + overlayHeight + 10 }]}
         >
           <Text accessibilityRole="header" style={[styles.title, { color: t.textPrimary }]}>
             Was möchtest du über {place.label} wissen?
@@ -126,13 +140,20 @@ export function AssistantHome({
                   { backgroundColor: t.chipBackground, opacity: pressed ? 0.7 : 1 },
                 ]}
               >
-                <Ionicons name={s.icon} size={22} color={t.textPrimary} />
+                <Image source={SHORTCUT_ART[s.id]} style={styles.shortcutArt} resizeMode="contain" />
                 <Text numberOfLines={2} style={[styles.shortcutText, { color: t.textPrimary }]}>
                   {s.label}
                 </Text>
               </Pressable>
             ))}
           </View>
+
+          {publishesInRoebel ? (
+            <View style={styles.cards}>
+              <WasteCard />
+              <SurveyCard />
+            </View>
+          ) : null}
 
           <View style={styles.questions}>
             {exampleQuestions(place.label).map((q) => (
@@ -157,12 +178,25 @@ export function AssistantHome({
         </ScrollView>
       )}
 
+      {/* The page scrolls behind the composer. */}
+      <ComposerFade
+        height={bottomOffset + overlayHeight + 16}
+        focused={composerFocused || voice.recording || voice.transcribing}
+        reach={starting ? undefined : 'page'}
+      />
+      <VoiceGlow
+        recorder={voice.recorder}
+        recording={voice.recording}
+        transcribing={voice.transcribing}
+        bottom={bottomOffset - 8}
+      />
+
       <View
         style={[styles.bottom, { bottom: bottomOffset }]}
         onLayout={(e) => setOverlayHeight(Math.round(e.nativeEvent.layout.height))}
       >
         {voice.transcribing ? (
-          <Text style={[styles.transcribing, { color: t.textSecondary }]}>Wird transkribiert …</Text>
+          <ShimmerLine label="Wird in Text umgewandelt …" style={styles.transcribing} />
         ) : null}
         <Composer
           botName="Mecky"
@@ -180,7 +214,7 @@ export function AssistantHome({
           onStartRecording={voiceEnabled && !starting ? voice.start : undefined}
           onStopRecording={voice.stop}
           onCancelRecording={voice.cancel}
-          voiceRecorder={voice.recorder}
+          onFocusChange={setComposerFocused}
           working={!!starting}
           sendDisabled={!!starting || voice.transcribing}
         />
@@ -208,7 +242,7 @@ function startingMessage(prompt: AssistantPrompt): ChatMessage {
 const styles = StyleSheet.create({
   root: { flex: 1 },
   header: { flexDirection: 'row', paddingHorizontal: chatSize.controlInset, paddingBottom: 8, zIndex: 2 },
-  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 20, paddingTop: 12 },
+  content: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 20, paddingTop: 12 },
   title: { fontFamily: chatFont.semiBold, fontSize: 28, lineHeight: 34, letterSpacing: -0.5 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 24 },
   shortcut: {
@@ -222,13 +256,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
+  shortcutArt: { width: 36, height: 36 },
+  cards: { gap: 8, marginTop: 8 },
   shortcutText: { flex: 1, fontFamily: chatFont.medium, fontSize: 15, lineHeight: 19 },
   questions: { marginTop: 20 },
   question: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 8 },
   questionText: { flex: 1, fontFamily: chatFont.regular, fontSize: 16, lineHeight: 21 },
-  note: { fontFamily: chatFont.regular, fontSize: 13, lineHeight: 18, marginTop: 16 },
+  note: { fontFamily: chatFont.regular, fontSize: 13, lineHeight: 18, marginTop: 8 },
   starting: { flex: 1, paddingHorizontal: chatSize.screenPadH, paddingTop: 16 },
   typing: { marginTop: 8 },
   bottom: { position: 'absolute', left: 0, right: 0 },
-  transcribing: { fontFamily: chatFont.regular, fontSize: 14, textAlign: 'center', marginBottom: 8 },
+  transcribing: { alignSelf: 'center', marginBottom: 8 },
 });

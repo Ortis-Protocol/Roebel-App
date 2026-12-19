@@ -24,7 +24,6 @@ import { makePublic } from '@/lib/credreg/accept';
 import { useProfileCredentials } from '@/hooks/useProfileCredentials';
 import { useHolder } from '@/lib/card-design/holder-values';
 import { profileHeaderTitle } from '@/lib/profile-header';
-import { PERSONAL_PROFILE_ACTIONS } from '@/lib/profile-actions';
 import { SUB_TYPE_EMOJI, type Account } from '@/lib/types';
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
@@ -48,7 +47,6 @@ import CredentialDetailSheet from '@/components/profile/CredentialDetailSheet';
 import IdentityRow from '@/components/profile/IdentityRow';
 import OrgIdentityRow from '@/components/profile/OrgIdentityRow';
 import MuenzenButton from '@/components/profile/MuenzenButton';
-import ProfileActionGrid from '@/components/profile/ProfileActionGrid';
 import ProfileMenu from '@/components/profile/ProfileMenu';
 import AccountSwitchSheet from '@/components/profile/AccountSwitchSheet';
 import { fetchProfileStoryCollections, type StoryCollection } from '@/lib/supabase-story-collections';
@@ -118,7 +116,6 @@ export default function ProfileScreen() {
   const citizenRequest = userRequests.find((r: any) => r.nft_type === 'citizen') || null;
   const isAspiringCitizen = !isOrg && !isCitizen && !!citizenRequest && user?.preferred_role !== 'tourist';
   const wantsToBeCitizen = !isOrg && !isCitizen && !isAspiringCitizen && user?.preferred_role === 'buerger';
-  const showGrid = !isOrg && (isCitizen || isAspiringCitizen);
   const userBusiness = businesses.find((b) => b.status === 'published') || businesses[0] || null;
 
   const mint = useDailyMint({ isCitizen });
@@ -410,11 +407,10 @@ export default function ProfileScreen() {
                       <BuergerWerdenBanner />
                     </View>
                   )}
-                  {showGrid && <ProfileActionGrid items={PERSONAL_PROFILE_ACTIONS} />}
                   {(isCitizen || isAspiringCitizen || wantsToBeCitizen) && (
                     <StoryCollectionsBar collections={storyCollections} heading="Lerne mehr über Ortis" />
                   )}
-                  <ProfileMenu variant="personal" gridless={!showGrid} />
+                  <ProfileMenu variant="personal" />
                 </ProfileSheet>
                 </GlassBackdrop>
               </>

@@ -7,7 +7,7 @@
  *             pagination space) and RailSectionSkeleton (= ThisWeekEventsHorizontal
  *             + HorizontalEventCard).
  *   Profil    exact CredentialCardStack zone for the real card count, ProfileSheet
- *             paddings, IdentityRow, 3-column ProfileActionGrid, ProfileMenu rows.
+ *             paddings, IdentityRow, ProfileMenu rows.
  *   Austausch FeedList top padding, HomeStoryBar row, FeedPostSkeleton.
  *
  * Text bones (TextBone) hold an invisible copy of the real text style, so line
@@ -22,7 +22,6 @@ import ExploreSearchBar from '@/components/ExploreSearchBar';
 import ExploreCategoryChips from '@/components/ExploreCategoryChips';
 import FeedPostSkeleton from '@/components/feed/FeedPostSkeleton';
 import { CARD_PEEK_STEP, STACK_TOP, stackHeight } from '@/components/profile/CredentialCardStack';
-import { TILE_RADIUS, TILE_SIZE } from '@/components/profile/ProfileActionTile';
 import { POSTER_ASPECT_RATIO, POSTER_CARD_WIDTH, POSTER_RADIUS } from '@/constants/poster';
 import { CARD_ASPECT } from '@/components/profile/credential-art';
 
@@ -104,14 +103,6 @@ export function ProfileEntrySkeleton({ sheetColor, cardCount = 0 }: { sheetColor
           </View>
           <Bone width={150} height={44} radius={22} />
         </View>
-        <View style={profile.grid}>
-          {Array.from({ length: 6 }, (_, i) => (
-            <View key={i} style={profile.cell}>
-              <Bone width={TILE_SIZE} height={TILE_SIZE} radius={TILE_RADIUS} />
-              <TextBone textStyle={profile.tileLabel} width={64} lines={2} />
-            </View>
-          ))}
-        </View>
         <View style={profile.menu}>
           {[2, 5].map((rows, g) => (
             <React.Fragment key={g}>
@@ -165,7 +156,7 @@ const explore = StyleSheet.create({
   hero: {},
 });
 
-/** ProfileSheet, IdentityRow, ProfileActionGrid/Tile, ProfileMenu/ProfileMenuItem. */
+/** ProfileSheet, IdentityRow, ProfileMenu/ProfileMenuItem. */
 const profile = StyleSheet.create({
   zone: { overflow: 'visible', zIndex: 1 },
   sheet: { paddingTop: 20, zIndex: 2, borderTopLeftRadius: 24, borderTopRightRadius: 24, minHeight: 900 },
@@ -173,9 +164,6 @@ const profile = StyleSheet.create({
   texts: { flex: 1, gap: 2 },
   name: { fontSize: 17, fontFamily: 'MonaSans-SemiBold' },
   sub: { fontSize: 13, fontFamily: 'MonaSans-Regular' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, paddingHorizontal: 12, marginTop: 24 },
-  cell: { width: '33.333%', alignItems: 'center', paddingHorizontal: 4, gap: 8 },
-  tileLabel: { fontFamily: 'MonaSans-Medium', fontSize: 12, lineHeight: 15, textAlign: 'center' },
   menu: { paddingHorizontal: 16, marginTop: 24 },
   group: { gap: 8 },
   divider: { height: 1, marginVertical: 16 },

@@ -18,6 +18,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
 import {
   AbfallFraction,
+  FRACTION_COLOR,
   FRACTION_LABEL,
   enableReminder,
   disableReminder,
@@ -33,15 +34,6 @@ interface PickupRow {
   summary: string;
   starts_at: string | null;
 }
-
-const FRACTION_COLOR: Record<AbfallFraction, string> = {
-  restmuell: '#3c4043',
-  bio: '#8B5A2B',
-  papier: '#1f6feb',
-  gelbe_tonne: '#E8B100',
-  schadstoff: '#C0392B',
-  weihnachtsbaum: '#2E7D32',
-};
 
 export default function AbfallkalenderScreen() {
   const router = useRouter();

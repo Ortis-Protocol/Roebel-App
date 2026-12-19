@@ -130,6 +130,8 @@ export function haloShadow(t: ChatTokens, strong = false): ViewStyle {
 /** Sizes measured from the references (pt). */
 export const chatSize = {
   control: 44,
+  /** Composer pill and its "+" button. */
+  composer: 54,
   controlInset: 18,
   bubbleRadius: 22,
   bubbleMaxWidth: '80%',

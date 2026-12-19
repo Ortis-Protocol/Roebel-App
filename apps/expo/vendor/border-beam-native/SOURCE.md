@@ -7,8 +7,10 @@ React Native port of "Border beam" by Jakub Antalik, MIT (see LICENSE).
 - Commit: 9194b0e215390773abbc753da506b35a081ad501
 - Upstream status: beta, verified on iOS only; Android untested.
 
-Local change: `'use no memo';` at the top of the component files, so the React Compiler leaves
-them alone.
+Local changes:
+- `'use no memo';` at the top of the component files, so the React Compiler leaves them alone.
+- `padTo` (rotateShader.ts) is marked as a worklet. Upstream calls it unmarked from the UI thread in
+  LineBeam and PulseBeam, which crashes the app.
 
 Import it only through `components/chat/ComposerBeam.tsx`: the shader files throw on import when
 a shader does not compile, and that wrapper catches it and shows the composer without a beam.

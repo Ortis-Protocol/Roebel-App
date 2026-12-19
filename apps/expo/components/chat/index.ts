@@ -18,6 +18,8 @@ export * from './CalendarEventCard';
 export * from './ApprovalCard';
 export * from './SubmissionWave';
 export * from './ComposerBeam';
+export * from './ComposerFade';
+export * from './VoiceGlow';
 export * from './SubmissionTiles';
 export * from './TaskCard';
 export * from './GeneratedImageCard';

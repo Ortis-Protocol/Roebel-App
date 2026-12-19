@@ -19,6 +19,15 @@ export const FRACTION_LABEL: Record<AbfallFraction, string> = {
   weihnachtsbaum: 'Weihnachtsbaum',
 };
 
+export const FRACTION_COLOR: Record<AbfallFraction, string> = {
+  restmuell: '#3c4043',
+  bio: '#8B5A2B',
+  papier: '#1f6feb',
+  gelbe_tonne: '#E8B100',
+  schadstoff: '#C0392B',
+  weihnachtsbaum: '#2E7D32',
+};
+
 const STORAGE_PREFIX = 'abfall_reminder_';
 const NOTIFICATION_PREFIX = 'abfall_';
 const NODE_ID = 12236; // Röbel

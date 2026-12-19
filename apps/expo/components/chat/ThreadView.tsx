@@ -26,10 +26,11 @@ import { firstNewMessageId } from '@/lib/chat/unread';
 import { planMuenzenTransfer, transferErrorMessage } from '@/lib/chat/transfer';
 import { useRoebelTaler } from '@/hooks/useRoebelTaler';
 import { parseTalerAmount } from '@/lib/roebel-taler';
-import type { BotAvatarSpec, ChatBot, ChatMessage, ChatPart } from '@/lib/chat/types';
+import type { ChatBot, ChatMessage, ChatPart } from '@/lib/chat/types';
 import {
   BotSheet,
   Composer,
+  ComposerFade,
   DayStamp,
   FileSheet,
   GlassCircleButton,
@@ -41,6 +42,7 @@ import {
   ShimmerLine,
   ThreadSkeleton,
   TypingIndicator,
+  VoiceGlow,
   chatFont,
   chatSize,
   formatDayStamp,
@@ -52,7 +54,6 @@ import {
   type MentionCandidate,
 } from '@/components/chat';
 import { useComposerMedia } from '@/components/chat/useComposerMedia';
-import { MECKY_AVATAR_SPEC } from '@/lib/chat/avatar-picture';
 
 type FilePart = Extract<ChatPart, { type: 'file' }>;
 type ApprovalPart = Extract<ChatPart, { type: 'approval' }>;
@@ -61,10 +62,9 @@ type Item =
   | { kind: 'day'; key: string; iso: string }
   | { kind: 'new'; key: string }
   | { kind: 'msg'; key: string; message: ChatMessage; botName: string | null }
-  | { kind: 'typing'; key: string; spec: BotAvatarSpec; name?: string }
+  | { kind: 'typing'; key: string; name?: string }
   | { kind: 'failed'; key: string };
 
-const FALLBACK_AVATAR: BotAvatarSpec = MECKY_AVATAR_SPEC;
 function dayKey(iso: string): string {
   const d = new Date(iso);
   return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
@@ -128,6 +128,7 @@ export function ThreadView({
   const listRef = useRef<FlatList<Item>>(null);
   const keyboardHeight = useKeyboardHeight();
   const [overlayHeight, setOverlayHeight] = useState(80);
+  const [composerFocused, setComposerFocused] = useState(false);
   const [showScrollDown, setShowScrollDown] = useState(false);
 
   // ── Composer state ──
@@ -492,8 +493,7 @@ export function ThreadView({
         const lastBot = [...th.messages].reverse().find((m) => m.role === 'bot');
         const botId = th.streamingBotId ?? lastBot?.botId ?? bots[0]?.id ?? null;
         const typingBot = bots.find((b) => b.id === botId) ?? bots[0];
-        const spec = typingBot?.avatar ?? FALLBACK_AVATAR;
-        out.push({ kind: 'typing', key: 'typing', spec, name: typingBot?.name });
+        out.push({ kind: 'typing', key: 'typing', name: isGroup ? typingBot?.name : undefined });
       }
     }
     return out.reverse();
@@ -509,7 +509,7 @@ export function ThreadView({
         case 'new':
           return <NewDivider />;
         case 'typing':
-          return <TypingIndicator spec={item.spec} name={item.name} style={styles.typing} />;
+          return <TypingIndicator name={item.name} style={styles.typing} />;
         case 'failed':
           return (
             <Pressable
@@ -681,11 +681,15 @@ export function ThreadView({
       </View>
 
       {/* Bottom fade + composer. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[transparent, t.background]}
-        locations={[0, 0.45]}
-        style={[styles.bottomFade, { height: overlayHeight + bottomOffset + 24 }]}
+      <ComposerFade
+        height={overlayHeight + bottomOffset + 24}
+        focused={composerFocused || recording || transcribing}
+      />
+      <VoiceGlow
+        recorder={voice.recorder}
+        recording={recording}
+        transcribing={transcribing}
+        bottom={keyboardHeight > 0 || bottomBar !== undefined ? bottomOffset - 8 : 0}
       />
       {showScrollDown ? (
         <ScrollToBottomButton
@@ -699,7 +703,7 @@ export function ThreadView({
       >
         {transcribing ? (
           <View style={styles.transcribing}>
-            <ShimmerLine label="Wird transkribiert …" color={t.textSecondary} textStyle={styles.transcribingText} />
+            <ShimmerLine label="Wird in Text umgewandelt …" color={t.textSecondary} textStyle={styles.transcribingText} />
           </View>
         ) : null}
         {replyTarget ? (
@@ -733,7 +737,7 @@ export function ThreadView({
           onStartRecording={voice.start}
           onStopRecording={voice.stop}
           onCancelRecording={voice.cancel}
-          voiceRecorder={voice.recorder}
+          onFocusChange={setComposerFocused}
           working={th.isStreaming}
           mentionCandidates={mentionCandidates}
           onMention={(c) => setMentions((prev) => (prev.some((p) => p.id === c.id) ? prev : [...prev, c]))}
@@ -842,7 +846,6 @@ const styles = StyleSheet.create({
   },
   pillSlot: { flex: 1, alignItems: 'center', paddingHorizontal: 8 },
   pill: { flexShrink: 1 },
-  bottomFade: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   bottom: { position: 'absolute', left: 0, right: 0 },
   scrollDown: { position: 'absolute', right: 30 },
   transcribing: {
