@@ -24,7 +24,7 @@ export const IMAGE_STYLES = ["poster", "photo", "food", "illustration", "social"
 export type ImageStyle = (typeof IMAGE_STYLES)[number];
 
 /** Images per Berlin day (tier conventions of quota.ts). */
-export const IMAGE_DAILY_LIMITS: Record<ChatTier, number> = { free: 5, plus: 30, ultra: 100 };
+export const IMAGE_DAILY_LIMITS: Record<ChatTier, number> = { free: 5, plus: 30, pro: 60, ultra: 100 };
 
 /** Rough kie.ai price of one Nano Banana 2 Lite image (≈ 0,02 $), recorded in chat_runs.cost_micros. */
 export const IMAGE_COST_MICROS = 20_000;
