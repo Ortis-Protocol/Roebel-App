@@ -38,6 +38,8 @@ export type ChatPart =
       preview: ApprovalPreview;
       status: ApprovalStatus;
       resultNote?: string;
+      // executed event submissions: the event that was created
+      eventId?: string;
       // money only; toWallet (lower-case) is for signing on the device, never displayed
       signRequest?: { kind: 'muenzen_transfer'; toName: string; amount: string; toWallet?: string };
     }

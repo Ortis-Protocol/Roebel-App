@@ -1,4 +1,4 @@
-import { ASSISTANT_SHORTCUTS, exampleQuestions, fixedAnswerFor, shortcutTarget } from '../assistant/starters';
+import { ASSISTANT_SHORTCUTS, exampleQuestions, FIXED_ANSWERS, fixedAnswerFor, shortcutTarget, typedPieces } from '../assistant/starters';
 
 const byId = (id: string) => ASSISTANT_SHORTCUTS.find((s) => s.id === id)!;
 
@@ -30,5 +30,17 @@ describe('fixed answers', () => {
   it('leaves everything else to the assistant', () => {
     expect(fixedAnswerFor('Welche Vereine gibt es in Röbel?', { roebel: true })).toBeNull();
     expect(fixedAnswerFor('Wann wird der Müll abgeholt?', { roebel: false })).toBeNull();
+  });
+});
+
+describe('typed answer', () => {
+  it('adds up to the full text and never shows half a bold passage', () => {
+    for (const a of FIXED_ANSWERS) {
+      const part = a.reply[0];
+      if (part.type !== 'text') continue;
+      const pieces = typedPieces(part.text);
+      expect(pieces.join('')).toBe(part.text);
+      for (const p of pieces) expect((p.match(/\*\*/g) ?? []).length % 2).toBe(0);
+    }
   });
 });

@@ -552,6 +552,7 @@ export function useThread(threadId: string, surface?: SendMessageBody['surface']
       actionId: string,
       optimistic: 'approved' | 'rejected' | null,
       open: (onEvent: (event: ChatStreamEvent) => void, signal: AbortSignal) => Promise<void>,
+      onEventCreated?: (eventId: string, note: string | undefined) => void,
     ): Promise<void> => {
       if (!account) throw notSignedIn();
       if (current().streaming) {
@@ -571,6 +572,10 @@ export function useThread(threadId: string, surface?: SendMessageBody['surface']
           if (event.type === 'done') {
             dispatch({ type: 'upsert_thread', thread: event.thread });
             refreshAssistantUnread();
+          }
+          if (event.type === 'part' && event.part.type === 'approval' && event.part.actionId === actionId) {
+            const { status, eventId, resultNote } = event.part;
+            if (status === 'executed' && eventId) onEventCreated?.(eventId, resultNote);
           }
           if (event.type === 'error') failure = { code: event.code, message: event.message };
         }, controller.signal);
@@ -594,11 +599,17 @@ export function useThread(threadId: string, surface?: SendMessageBody['surface']
     [account, current, local, dispatch, aborters, threadId],
   );
 
-  /** "Freigeben" on an approval card (non-money): executes server-side, bot continues. */
+  /**
+   * "Freigeben" on an approval card (non-money): executes server-side, bot continues.
+   * `onEventCreated` runs as soon as a submitted event exists, before the bot has answered.
+   */
   const approveAction = useCallback(
-    (actionId: string) =>
-      runActionStream(actionId, 'approved', (onEvent, signal) =>
-        apiApproveAction(account as SigningAccount, actionId, onEvent, signal),
+    (actionId: string, onEventCreated?: (eventId: string, note: string | undefined) => void) =>
+      runActionStream(
+        actionId,
+        'approved',
+        (onEvent, signal) => apiApproveAction(account as SigningAccount, actionId, onEvent, signal),
+        onEventCreated,
       ),
     [account, runActionStream],
   );

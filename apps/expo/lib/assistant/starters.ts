@@ -112,6 +112,11 @@ export const FIXED_ANSWERS: readonly FixedAnswer[] = [
   { id: 'survey', prompt: SURVEY_QUESTION, reply: [{ type: 'live_card', card: 'survey' }] },
 ];
 
+/** Pieces a fixed answer is typed in: word by word, bold passages in one go so no ** shows up. */
+export function typedPieces(answer: string): string[] {
+  return answer.match(/\s*(?:\*\*[^*]+\*\*\S*|\S+)/g) ?? [];
+}
+
 /** The fixed answer to this text; the cards and publishing tools are Röbel only. */
 export function fixedAnswerFor(prompt: string, opts: { roebel: boolean }): FixedAnswer | null {
   if (!opts.roebel) return null;

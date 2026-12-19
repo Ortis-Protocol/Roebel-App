@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, type Href } from 'expo-router';
@@ -30,6 +30,7 @@ import {
   exampleQuestions,
   fixedAnswerFor,
   shortcutTarget,
+  typedPieces,
   type AssistantShortcut,
   type FixedAnswer,
 } from '@/lib/assistant/starters';
@@ -151,7 +152,7 @@ export function AssistantHome({
           {intro ? (
             <>
               <MessageParts message={localMessage('user', [{ type: 'text', text: intro.prompt }])} />
-              <MessageParts message={localMessage('bot', intro.reply)} />
+              <FixedReply key={intro.id} reply={intro.reply} complete={!!starting} />
             </>
           ) : null}
           {starting ? (
@@ -244,6 +245,27 @@ export function AssistantHome({
       <VoiceScreen voice={voice} agentName="Mecky" />
     </View>
   );
+}
+
+const THINK_MS = 900;
+const PIECE_MS = 28;
+
+/** A fixed answer arrives like any other: the agent thinks for a moment, then writes. */
+function FixedReply({ reply, complete }: { reply: ChatPart[]; complete: boolean }) {
+  const pieces = reply[0]?.type === 'text' ? typedPieces(reply[0].text) : [];
+  const total = pieces.length;
+  /** Words on screen; -1 while thinking. */
+  const [shown, setShown] = useState(-1);
+  const done = complete || shown >= total;
+  useEffect(() => {
+    if (done) return;
+    const timer = setTimeout(() => setShown((n) => n + 1), shown < 0 ? THINK_MS : PIECE_MS);
+    return () => clearTimeout(timer);
+  }, [done, shown]);
+
+  if (done) return <MessageParts message={localMessage('bot', reply)} />;
+  if (shown < 1) return <TypingIndicator bot={MECKY} style={styles.typing} />;
+  return <MessageParts message={localMessage('bot', [{ type: 'text', text: pieces.slice(0, shown).join('') }])} />;
 }
 
 /** The first message as the chat will show it, so opening the thread changes nothing on screen. */

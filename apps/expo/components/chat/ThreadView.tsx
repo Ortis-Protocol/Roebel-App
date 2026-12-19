@@ -473,6 +473,20 @@ export function ThreadView({
     },
     [approveAction, completeAction, talerSend, talerAvailable, talerLoading, approvalFailed, showSnackbar, scrollToBottom]
   );
+  /** A submitted event opens its edit page; going back leads to this chat. */
+  const focusedRef = useRef(focused);
+  useEffect(() => {
+    focusedRef.current = focused;
+  }, [focused]);
+  const openCreatedEvent = useCallback(
+    (eventId: string, note: string | undefined) => {
+      if (!focusedRef.current) return;
+      setReview(null);
+      showSnackbar({ message: note ?? 'Veranstaltung eingereicht.', duration: 4000 });
+      router.push({ pathname: '/edit-event/[id]', params: { id: eventId } });
+    },
+    [router, showSnackbar]
+  );
   const onApprovalApprove = useCallback(
     async (part: ApprovalPart, m: ChatMessage) => {
       if (isTempId(m.id)) return;
@@ -481,13 +495,13 @@ export function ThreadView({
         return;
       }
       try {
-        await approveAction(part.actionId);
+        await approveAction(part.actionId, openCreatedEvent);
         setTimeout(scrollToBottom, 50);
       } catch (err) {
         approvalFailed(err instanceof ChatApiError ? err.message : 'Freigabe fehlgeschlagen.');
       }
     },
-    [approveAction, approveMoney, approvalFailed, scrollToBottom]
+    [approveAction, approveMoney, approvalFailed, openCreatedEvent, scrollToBottom]
   );
   const onApprovalReject = useCallback(
     async (part: ApprovalPart, m: ChatMessage) => {
