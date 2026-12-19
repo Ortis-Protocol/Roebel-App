@@ -223,11 +223,11 @@ export const imagesDeps = {
     if (res.error) throw new Error(`[images] count: ${res.error.message}`);
     return res.count ?? 0;
   },
-  async recordRun(ctx: HarnessContext, ok: boolean, error?: string): Promise<void> {
+  async recordRun(ctx: HarnessContext, ok: boolean, error?: string, costMicros: number = IMAGE_COST_MICROS): Promise<void> {
     const store = await import("../../store");
     await store.recordRun({
       wallet: ctx.wallet, threadId: ctx.threadId, botId: ctx.botId, route: IMAGE_RUN_ROUTE,
-      inputTokens: 0, outputTokens: 0, costMicros: ok ? IMAGE_COST_MICROS : 0,
+      inputTokens: 0, outputTokens: 0, costMicros: ok ? costMicros : 0,
       status: ok ? "ok" : "error", error: error ?? null,
     });
   },

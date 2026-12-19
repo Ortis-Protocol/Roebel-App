@@ -29,6 +29,7 @@ import {
   MAX_AGENT_INSTRUCTIONS,
   MAX_AGENT_NAME,
   MAX_AGENT_ROLE,
+  RESTYLE_PREFILL,
   agentAvatarSpec,
   agentLook,
   agentRoleLine,
@@ -279,13 +280,20 @@ function AgentDetail({ agent, view }: { agent: AgentSummary; view: AgentView }) 
     Share.share(Platform.OS === 'ios' ? { message: text, url } : { message: `${text} ${url}`, title: agent.name }).catch(() => {});
   };
 
-  const startChat = async () => {
+  const resetLook = () => {
+    if (!account) return;
+    void run('look', () => patchCharacterAgent(account, agent.botId, { resetLook: true }), 'Original-Look ist zurück');
+  };
+
+  const startChat = async (prefill?: string) => {
     if (busy) return;
     setBusy('chat');
     try {
       const existing = findDirectThread(boot.threads, agent.botId);
       const threadId = existing ? existing.id : (await actions.createThread([agent.botId])).thread.id;
-      router.push(`/chat/${threadId}` as Href);
+      router.push(
+        (prefill ? { pathname: '/chat/[threadId]', params: { threadId, prefill } } : `/chat/${threadId}`) as Href,
+      );
     } catch (err) {
       showSnackbar({ message: errorText(err, 'Der Chat konnte nicht geöffnet werden.') });
     } finally {
@@ -306,6 +314,8 @@ function AgentDetail({ agent, view }: { agent: AgentSummary; view: AgentView }) 
     router.push({ pathname: '/chat/agents/new', params: { botId: agent.botId } } as unknown as Href);
   if (!agent.isPreset) {
     if (look === 'character') {
+      rows.push({ key: 'style', icon: 'edit-3', label: 'Aussehen im Chat ändern', onPress: () => void startChat(RESTYLE_PREFILL) });
+      if (agent.figureUrl) rows.push({ key: 'look', icon: 'rotate-ccw', label: 'Original-Look wiederherstellen', onPress: resetLook });
       rows.push({ key: 'character', icon: 'refresh-cw', label: 'Figur ändern', onPress: openCharacterPicker });
       rows.push({ key: 'picture', icon: 'image', label: 'Eigenes Bild verwenden', onPress: () => void changePicture() });
     } else {
@@ -365,7 +375,7 @@ function AgentDetail({ agent, view }: { agent: AgentSummary; view: AgentView }) 
           </View>
         </View>
 
-        <BlackPillButton label="Chat starten" onPress={startChat} loading={busy === 'chat'} />
+        <BlackPillButton label="Chat starten" onPress={() => void startChat()} loading={busy === 'chat'} />
 
         {editable ? (
           <>

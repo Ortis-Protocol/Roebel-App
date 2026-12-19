@@ -122,6 +122,11 @@ export interface BotAvatarSpec {
    * Clients show imageUrl, else the character, else an initial; shape/color/eyes stay only for older app builds.
    */
   imageUrl?: string;
+  /**
+   * Only with a character: the transparent figure of a look the person made in the chat (change_my_look).
+   * imageUrl is then the tile of that look and color its background.
+   */
+  figureUrl?: string;
 }
 
 export interface ChatBot {

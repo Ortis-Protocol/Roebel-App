@@ -729,6 +729,8 @@ export interface AgentPatch {
   /** How it should work, ≤ 4000. */
   instructions?: string;
   personality?: string;
+  /** true = the character's original artwork instead of a look made in the chat. */
+  resetLook?: boolean;
 }
 
 export async function patchCharacterAgent(account: SigningAccount, botId: string, patch: AgentPatch): Promise<AgentView> {

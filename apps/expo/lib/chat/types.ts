@@ -118,6 +118,11 @@ export interface BotAvatarSpec {
    * the app no longer draws (see lib/chat/avatar-picture.ts for the picture rule).
    */
   imageUrl?: string;
+  /**
+   * Only with a character: transparent figure of a look made in the chat. imageUrl is then the tile of that
+   * look and color its background.
+   */
+  figureUrl?: string;
 }
 
 export interface ChatBot {

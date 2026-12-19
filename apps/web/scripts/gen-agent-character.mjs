@@ -9,7 +9,9 @@
 // Usage (from the repo root):
 //   KIE_API_KEY=… NODE_PATH=node_modules/.pnpm/sharp@0.34.5/node_modules \
 //     node apps/web/scripts/gen-agent-character.mjs <id> <#colour> <reference.png> "<character description>" [--studio <dir>] [--master <png>]
+//       [--storybook] [--bust <share>]
 //
+// --storybook draws in the flat contour style of Mia, Bela and Emil instead (reference '-').
 // --master skips generation and rebuilds the derived files from an existing transparent PNG.
 // The master is written to $TMPDIR/agent-<id>-master.png (keep it outside git, like the other masters).
 import fs from 'node:fs';
@@ -23,6 +25,7 @@ const sharp = require('sharp');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 // Share cards (PNG) of two existing agents; kie moderation rejected the WebP figures and temp-uploaded copies.
 const STYLE_REFS = (process.env.STYLE_REFS ?? 'https://www.roebel.app/agents/klaas/card.png,https://www.roebel.app/agents/otto/card.png').split(',');
+const STORYBOOK_REFS = ['mia', 'bela', 'emil'].map((id) => `https://www.roebel.app/agents/${id}/card.png`);
 const CLEAR = { r: 0, g: 0, b: 0, alpha: 0 };
 
 function readKey() {
@@ -77,18 +80,40 @@ async function download(url, file) {
   return file;
 }
 
-async function bust(trimmed, w, h) {
-  const side = Math.min(w, Math.round(h * 0.78));
-  const crop = await sharp(trimmed).extract({ left: Math.round((w - side) / 2), top: 0, width: side, height: Math.min(side, h) }).png().toBuffer();
-  const pad = Math.round(side * 0.06);
-  return sharp(crop).extend({ top: pad, left: pad, right: pad, bottom: 0, background: CLEAR }).png().toBuffer();
+/**
+ * Head and shoulders for the avatar tile: centred on the head (a tail or a prop must not push it aside).
+ * Same rule as bustBox in src/lib/chat/agent/look-art.ts, which crops the looks people make in the chat.
+ * `share` = least height of the crop as a share of the figure (--bust, for tall ears or a long neck).
+ */
+async function bust(trimmed, w, h, share = 0.42) {
+  const alpha = await sharp(trimmed).ensureAlpha().extractChannel(3).raw().toBuffer();
+  const rows = Math.round(h * 0.28);
+  let min = w;
+  let max = 0;
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < w; x++) {
+      if (alpha[y * w + x] > 128) {
+        if (x < min) min = x;
+        if (x > max) max = x;
+      }
+    }
+  }
+  const side = Math.round(Math.min(h * 0.66, Math.max((max - min) * 1.25, h * share)));
+  const left = Math.round((min + max) / 2 - side / 2);
+  const top = Math.round(side * 0.07);
+  const x0 = Math.max(0, left);
+  const x1 = Math.min(w, left + side);
+  return sharp(trimmed)
+    .extract({ left: x0, top: 0, width: x1 - x0, height: side - top })
+    .extend({ top, bottom: 0, left: x0 - left, right: left + side - x1, background: CLEAR })
+    .png().toBuffer();
 }
 
-async function build(id, color, masterFile, studioDir) {
+async function build(id, color, masterFile, studioDir, bustShare) {
   const { data: trimmed, info } = await sharp(masterFile).trim().png().toBuffer({ resolveWithObject: true });
   const webOut = path.join(ROOT, 'public', 'agents', id);
   fs.mkdirSync(webOut, { recursive: true });
-  const head = await bust(trimmed, info.width, info.height);
+  const head = await bust(trimmed, info.width, info.height, bustShare);
 
   await sharp(trimmed).resize({ height: 1600, withoutEnlargement: false }).webp({ quality: 84, alphaQuality: 90 }).toFile(path.join(webOut, 'full.webp'));
   const tileHead = await sharp(head).resize(512, 512, { fit: 'cover', position: 'top' }).png().toBuffer();
@@ -109,6 +134,32 @@ async function build(id, color, masterFile, studioDir) {
   console.log(`✓ built ${id} → ${webOut}${studioDir ? ` + ${studioDir}` : ''}`);
 }
 
+/**
+ * Second family (2026-12: Bruno, Mia, Fiete, …): flat storybook look with thin contours. Existing figures are
+ * the style reference; recraft cuts the white background away. About 19 kie credits.
+ */
+async function storybookMaster(id, description) {
+  const stillUrl = await runTask(`${id}/still`, 'nano-banana-pro', {
+    prompt:
+      `The attached images are a STYLE REFERENCE only. Draw ONE brand-new, original character in exactly that art style: ${description}. ` +
+      'Style, matched closely: very simple chunky silhouette with slightly angular faceted edges, large simple head, ' +
+      'minimal detail, short limbs with mitten hands without fingers, very thin dark contour line, flat colours with ' +
+      'one soft warm shadow tone and gentle colour gradients, tiny black dot eyes, storybook game concept art. ' +
+      'No backpack, no bag, no straps. Not a copy of any reference character. Exactly one full-body figure standing ' +
+      'upright, three-quarter front view, centred with margin, complete from head to feet. Plain flat pure white ' +
+      'background, no ground shadow, no text, no numbers.',
+    image_input: STORYBOOK_REFS,
+    aspect_ratio: '3:4',
+    resolution: '2K',
+    output_format: 'png',
+  });
+  console.log('still →', await download(stillUrl, path.join(os.tmpdir(), `agent-${id}-still.png`)));
+  const cutUrl = await runTask(`${id}/cutout`, 'recraft/remove-background', { image: stillUrl });
+  const master = await download(cutUrl, path.join(os.tmpdir(), `agent-${id}-master.png`));
+  console.log('master →', master);
+  return master;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const take = (flag) => {
@@ -117,9 +168,13 @@ async function main() {
   };
   const studioDir = take('--studio');
   let master = take('--master');
+  const bustShare = Number(take('--bust')) || undefined;
+  const storybookAt = args.indexOf('--storybook');
+  const storybook = storybookAt >= 0 && !!args.splice(storybookAt, 1);
   const [id, color, reference, description] = args;
   if (!id || !color) throw new Error('usage: <id> <#colour> <reference.png> "<description>" [--studio dir] [--master png]');
 
+  if (!master && storybook) master = await storybookMaster(id, description);
   if (!master) {
     // '-' = no design reference image (describe the character in words instead).
     const refUrl = reference && reference !== '-' ? await kieUpload(reference) : null;
@@ -156,7 +211,7 @@ async function main() {
     master = await download(cutUrl, path.join(os.tmpdir(), `agent-${id}-master.png`));
     console.log('master →', master);
   }
-  await build(id, color, master, studioDir);
+  await build(id, color, master, studioDir, bustShare);
 }
 
 main().catch((e) => {
