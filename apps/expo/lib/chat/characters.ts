@@ -46,6 +46,12 @@ export const AGENT_CHARACTERS: AgentCharacter[] = [
 /** Mecky's colour on the roster and detail screens (the default assistant has no character). */
 export const MECKY_COLOR = '#BFD6EC';
 
+/**
+ * Version of the artwork under /agents/<id>/. Phones cache pictures by URL, so raise it whenever a figure is
+ * redrawn (2 = all characters in the storybook style, 2026-12-19).
+ */
+export const AGENT_ART_VERSION = 2;
+
 /** Origin that serves the artwork and the public share page. */
 export const AGENT_SITE_ORIGIN = 'https://www.roebel.app';
 
@@ -64,7 +70,8 @@ export function characterRoleLine(c: Pick<AgentCharacter, 'feminine' | 'role'>):
  */
 export function characterArt(id: string): { full: string; tile: string; card: string } {
   const base = `${AGENT_SITE_ORIGIN}/agents/${encodeURIComponent(id)}`;
-  return { full: `${base}/full.webp`, tile: `${base}/tile.webp`, card: `${base}/card.png` };
+  const v = `?v=${AGENT_ART_VERSION}`;
+  return { full: `${base}/full.webp${v}`, tile: `${base}/tile.webp${v}`, card: `${base}/card.png${v}` };
 }
 
 /** Public page with a link preview, for "Teilen". The name is only sent when it differs from the character's. */
