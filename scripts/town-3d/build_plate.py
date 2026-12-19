@@ -200,8 +200,16 @@ random.shuffle(carspots)
 for x, y, ang in [c for c in carspots if on(c[0], c[1], 8)][:120]:
     p = f"Paint{random.randrange(len(PAINT))}"; c, s = math.cos(ang), math.sin(ang)
     box("Tyre", x, y, Z_ROAD, Z_ROAD + 0.45, 1.9, 0.9, ang, top=False); box(p, x, y, Z_ROAD + 0.4, Z_ROAD + 1.1, 2.2, 0.9, ang); box("Glass", x - 0.2 * c, y - 0.2 * s, Z_ROAD + 1.1, Z_ROAD + 1.7, 1.15, 0.8, ang)
+MAXV = 60000  # Mapbox loads 16-bit indices only: no mesh part may exceed 65,535 vertices
 for name, (v, f) in BUCKET.items():
-    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); me.materials.append(MATS[name]); me.update(); SC.collection.objects.link(bpy.data.objects.new(name, me))
+    parts, cur, n = [], [], 0
+    for fc in f:
+        if n + len(fc) > MAXV and cur: parts.append(cur); cur, n = [], 0
+        cur.append(fc); n += len(fc)
+    parts.append(cur)
+    for k, fs in enumerate(parts):
+        base = fs[0][0]; vv = v[base:fs[-1][-1] + 1]; pn = name if len(parts) == 1 else f"{name}.{k}"
+        me = bpy.data.meshes.new(pn); me.from_pydata(vv, [], [[i - base for i in fc] for fc in fs]); me.materials.append(MATS[name]); me.update(); SC.collection.objects.link(bpy.data.objects.new(pn, me))
 
 # ---- plants: a few low-poly models stamped many times ---------------------------------
 def free(x, y): return on(x, y, 6) and (int(x // 2), int(y // 2)) not in OCC and not any(inside(x, y, p) for p in water)
@@ -244,14 +252,20 @@ def stamp(kind, x, y, s):
     co, tri, mi = random.choice(TPL[kind]); an = random.uniform(0, 6.28); c, sn = math.cos(an), math.sin(an)
     q = np.empty_like(co); q[:, 0] = (co[:, 0] * c - co[:, 1] * sn) * s + x; q[:, 1] = (co[:, 0] * sn + co[:, 1] * c) * s + y; q[:, 2] = co[:, 2] * s + Z_LAND
     CO.append(q); TRI.append(tri + off); MATI.append(mi); off += len(co)
-for x, y in trees: stamp("conifer" if random.random() < 0.28 else "broadleaf", x, y, random.uniform(9, 16))
-for x, y in bushes: stamp("bush", x, y, random.uniform(1.4, 2.8))
-co, tri, mi = np.concatenate(CO), np.concatenate(TRI), np.concatenate(MATI)
-me = bpy.data.meshes.new("Plants"); me.vertices.add(len(co)); me.vertices.foreach_set("co", co.ravel())
-me.loops.add(tri.size); me.loops.foreach_set("vertex_index", tri.ravel()); me.polygons.add(len(tri)); me.polygons.foreach_set("loop_start", np.arange(0, tri.size, 3, dtype=np.int32))
-me.polygons.foreach_set("material_index", mi); me.polygons.foreach_set("use_smooth", np.ones(len(tri), dtype=bool)); me.update(); me.validate()
-for n in (mat("Leaf", (0.30, 0.62, 0.26)), mat("Needle", (0.14, 0.40, 0.22)), mat("Bark", (0.42, 0.29, 0.20))): me.materials.append(MATS[n])
-SC.collection.objects.link(bpy.data.objects.new("Plants", me))
+PLANT_MATS = (mat("Leaf", (0.30, 0.62, 0.26)), mat("Needle", (0.14, 0.40, 0.22)), mat("Bark", (0.42, 0.29, 0.20))); nplants = 0
+def flush():
+    global CO, TRI, MATI, off, nplants
+    if not CO: return
+    co, tri, mi = np.concatenate(CO), np.concatenate(TRI), np.concatenate(MATI)
+    me = bpy.data.meshes.new(f"Plants.{nplants}"); me.vertices.add(len(co)); me.vertices.foreach_set("co", co.ravel())
+    me.loops.add(tri.size); me.loops.foreach_set("vertex_index", tri.ravel()); me.polygons.add(len(tri)); me.polygons.foreach_set("loop_start", np.arange(0, tri.size, 3, dtype=np.int32))
+    me.polygons.foreach_set("material_index", mi); me.polygons.foreach_set("use_smooth", np.ones(len(tri), dtype=bool)); me.update(); me.validate()
+    for n in PLANT_MATS: me.materials.append(MATS[n])
+    SC.collection.objects.link(bpy.data.objects.new(me.name, me)); CO, TRI, MATI, off = [], [], [], 0; nplants += 1
+for kind, x, y, s in [("conifer" if random.random() < 0.28 else "broadleaf", x, y, random.uniform(9, 16)) for x, y in trees] + [("bush", x, y, random.uniform(1.4, 2.8)) for x, y in bushes]:
+    stamp(kind, x, y, s)
+    if off > 20000: flush()  # smooth plants gain vertices at material seams on export
+flush()
 tris = sum(len(p.vertices) - 2 for o in SC.objects for p in o.data.polygons)
 print("trees", len(trees), "bushes", len(bushes), "objects", len(SC.objects), "triangles", tris, flush=True)
 
