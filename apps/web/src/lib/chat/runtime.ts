@@ -61,6 +61,8 @@ function describePartForModel(p: ChatPart): string | null {
     case "approval": return describeApproval(p);
     case "task": return `(Aufgabe: ${p.title} — ${p.status})`;
     case "generated_image": return describeGeneratedImage(p);
+    case "schedule": return `(Plan-Karte: ${p.title})`;
+    case "live_card": return p.card === "waste" ? "(Karte: nächste Müllabfuhr)" : "(Karte: Bürgerumfrage)";
   }
 }
 

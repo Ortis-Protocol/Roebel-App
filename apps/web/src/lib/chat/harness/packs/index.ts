@@ -7,6 +7,7 @@ import * as actionsTest from "./actions-test";
 import * as roebelRead from "./roebel-read";
 import * as userPrivate from "./user-private";
 import * as schedule from "./schedule";
+import * as liveCard from "./live-card";
 import * as web from "./web";
 import * as connectors from "./connectors";
 import * as tasks from "./tasks";
@@ -22,7 +23,7 @@ import * as place from "./place";
 import * as persona from "../../persona/runtime";
 
 const PACKS: { register: (registry: ToolRegistry) => void }[] = [
-  chat, memory, roebelRead, userPrivate, schedule, web, actionsTest, tasks, connectors, actions, mittagstisch, money, images, look, media, eventRequests, reports, place, persona,
+  chat, memory, roebelRead, userPrivate, schedule, liveCard, web, actionsTest, tasks, connectors, actions, mittagstisch, money, images, look, media, eventRequests, reports, place, persona,
 ];
 
 export function registerAllPacks(registry: ToolRegistry): void {

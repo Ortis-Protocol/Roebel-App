@@ -56,3 +56,11 @@ test("describeApproval / resultNoteFor / isExpired / compactResult", () => {
   assert.equal((compactResult({ big: "x".repeat(10_000) }) as { truncated: boolean }).truncated, true);
   assert.equal(compactResult(undefined), null);
 });
+
+test("a change request hands the old input and the wish back to the model", async () => {
+  const { changesNote } = await import("./actions");
+  const note = changesNote(
+    { tool: "submit_event", summary: "Veranstaltung einreichen", input: { title: "Konzert", time: "19:00" } }, "Beginn 20 Uhr",
+  );
+  assert.ok(note.includes("Beginn 20 Uhr") && note.includes('"title":"Konzert"') && note.includes("submit_event"));
+});

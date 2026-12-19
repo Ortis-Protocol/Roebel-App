@@ -176,20 +176,35 @@ export async function approveAction(opts: {
   await continueAfterDecision({ wallet, row, thread, note, emit, initialParts: emitted });
 }
 
+/** Result note of a card that was sent back for changes (the app words its state by it). */
+export const CHANGES_NOTE = "Wird geändert.";
+
+/** The old input travels along: the model only sees the summary of an earlier card. */
+export function changesNote(row: Pick<ActionRow, "summary" | "tool" | "input">, changes: string): string {
+  const { input } = splitActionPlace(row.input);
+  return `Der Mensch hat „${row.summary}“ geprüft und möchte vor dem Absenden etwas ändern: „${changes}“. ` +
+    `Es wurde noch nichts abgeschickt. Bisherige Angaben für ${row.tool}: ${clipJson(input, 6000)}. ` +
+    `Ruf ${row.tool} sofort noch einmal mit den geänderten Angaben auf und lass alles andere, wie es war. ` +
+    "Ist der Änderungswunsch unklar, frag kurz nach.";
+}
+
 export async function rejectAction(opts: {
   wallet: string; row: ActionRow; thread: ChatThread; reason: string | null; emit: Emit;
+  /** What the person wants different: the bot asks again with the corrected input. */
+  changes?: string | null;
 }): Promise<void> {
   const { wallet, row, thread, emit } = opts;
+  const changes = opts.changes?.trim().slice(0, 1000) || null;
   const reason = opts.reason?.trim().slice(0, 300) || null;
   const rejected = await transitionAction(wallet, row.id, "pending", {
-    status: "rejected", decided: true, result: reason ? { reason } : undefined,
+    status: "rejected", decided: true, result: changes ? { changes } : reason ? { reason } : undefined,
   });
   if (!rejected) {
     emit({ event: "error", data: { code: "conflict", message: "Über diese Aktion wurde schon entschieden." } });
     return;
   }
-  await emitCard(emit, await updateCard(wallet, row, "rejected", reason ? `Abgelehnt: ${reason}` : "Abgelehnt."), row.id);
-  const note = `Der Mensch hat die Aktion „${row.summary}“ abgelehnt${reason ? ` (Begründung: ${reason})` : ""}. ` +
+  await emitCard(emit, await updateCard(wallet, row, "rejected", changes ? CHANGES_NOTE : reason ? `Abgelehnt: ${reason}` : "Abgelehnt."), row.id);
+  const note = changes ? changesNote(row, changes) : `Der Mensch hat die Aktion „${row.summary}“ abgelehnt${reason ? ` (Begründung: ${reason})` : ""}. ` +
     "Bestätige das in einem kurzen Satz, führe die Aktion nicht aus und biete höchstens eine Alternative an.";
   await continueAfterDecision({ wallet, row, thread, note, emit });
 }
