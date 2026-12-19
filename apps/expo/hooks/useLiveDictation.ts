@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { requestRecordingPermissionsAsync, setAudioModeAsync, useAudioStream } from 'expo-audio';
 import { File, Paths } from 'expo-file-system';
 import { useSharedValue } from 'react-native-reanimated';
-import { LiveTranscript } from '@/lib/chat/live-transcript';
+import { LiveTranscript, pcmSamples } from '@/lib/chat/live-transcript';
 
 /** Hard cap so a forgotten microphone doesn't run forever. */
 const MAX_SECONDS = 180;
@@ -47,8 +47,7 @@ export function useLiveDictation({ transcribe, onText, notify, onPermissionDenie
     onBuffer: (buffer) => {
       const live = transcript.current;
       if (!live) return;
-      // Copied: the native side may reuse its buffer.
-      const samples = new Int16Array(buffer.data.slice(0));
+      const samples = pcmSamples(buffer.data);
       level.set(Math.min(1, live.push(samples, buffer.sampleRate) * LEVEL_GAIN));
       seconds.current += samples.length / buffer.sampleRate;
       if (seconds.current >= MAX_SECONDS) finishRef.current();

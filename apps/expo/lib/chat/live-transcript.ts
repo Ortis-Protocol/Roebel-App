@@ -29,6 +29,20 @@ type Phrase = {
 
 const newPhrase = (): Phrase => ({ chunks: [], samples: 0, heard: 0, sent: 0, closed: false, text: '', failures: 0 });
 
+/**
+ * Copies a microphone buffer into 16-bit samples. Android delivers a Uint8Array although expo-audio
+ * documents an ArrayBuffer; passed to Int16Array directly, every byte would become its own sample
+ * and speech would measure as silence.
+ */
+export function pcmSamples(data: ArrayBuffer | ArrayBufferView): Int16Array {
+  const bytes = ArrayBuffer.isView(data)
+    ? new Uint8Array(data.buffer, data.byteOffset, data.byteLength)
+    : new Uint8Array(data);
+  const samples = new Int16Array(bytes.length >> 1);
+  new Uint8Array(samples.buffer).set(bytes.subarray(0, samples.byteLength));
+  return samples;
+}
+
 /** Average loudness of 16-bit samples, 0–1. */
 export function rmsLevel(samples: Int16Array): number {
   if (!samples.length) return 0;

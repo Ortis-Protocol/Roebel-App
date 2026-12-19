@@ -1,4 +1,4 @@
-import { LiveTranscript, encodeWav, rmsLevel } from '../live-transcript';
+import { LiveTranscript, encodeWav, rmsLevel, pcmSamples } from '../live-transcript';
 
 const RATE = 16000;
 const audio = (seconds: number, amplitude: number) => new Int16Array(Math.round(seconds * RATE)).fill(amplitude);
@@ -78,5 +78,21 @@ describe('LiveTranscript', () => {
     const t = new LiveTranscript(async () => { throw new Error('offline'); }, () => {});
     speak(t, 1);
     await expect(t.finish()).rejects.toThrow('offline');
+  });
+});
+
+describe('pcmSamples', () => {
+  const pcm = Int16Array.from({ length: 1600 }, (_, i) => Math.round(Math.sin(i * 0.09) * 6000));
+
+  it('reads the same samples from an ArrayBuffer (iOS) and a Uint8Array (Android)', () => {
+    expect(pcmSamples(pcm.buffer)).toEqual(pcm);
+    expect(pcmSamples(new Uint8Array(pcm.buffer))).toEqual(pcm);
+    expect(rmsLevel(pcmSamples(new Uint8Array(pcm.buffer)))).toBeGreaterThan(0.1);
+  });
+
+  it('handles an unaligned view and an odd trailing byte', () => {
+    const shifted = new Uint8Array(pcm.byteLength + 2);
+    shifted.set(new Uint8Array(pcm.buffer), 1);
+    expect(pcmSamples(shifted.subarray(1))).toEqual(pcm);
   });
 });
