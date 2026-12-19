@@ -160,6 +160,7 @@ export function previewOfParts(parts: ChatPart[], max = 120): string {
     if (p.type === "task") return clip(`🗂️ ${p.title}`, max);
     if (p.type === "generated_image") return p.status === "failed" ? "🖼️ Bild fehlgeschlagen" : "🖼️ Bild";
     if (p.type === "schedule") return clip(`🗓️ ${p.title}`, max);
+    if (p.type === "live_card") return p.card === "waste" ? "Nächste Müllabfuhr" : "Bürgerumfrage";
   }
   return "";
 }

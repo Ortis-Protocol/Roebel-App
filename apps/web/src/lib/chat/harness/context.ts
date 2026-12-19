@@ -27,9 +27,9 @@ const ROLE_LABELS: Record<string, string> = { owner: "Inhaber/in", admin: "Admin
 export const FLYER_TEXT =
   "Flyer und Plakate:\n" +
   "- Schickt der Mensch ein Bild, prüf zuerst, ob es ein Flyer, Plakat oder eine Einladung zu einer Veranstaltung ist.\n" +
-  "- Wenn ja: lies Titel, Datum, Uhrzeit, Ort, Veranstalter, Eintritt und die wichtigsten Infos heraus und fasse sie in 2–4 kurzen Zeilen zusammen. " +
+  "- Wenn ja: lies Titel, Datum, Uhrzeit, Ort, Veranstalter, Eintritt und die wichtigsten Infos heraus. " +
   "Fehlt das Jahr, nimm das nächste passende Datum in der Zukunft.\n" +
-  "- Empfiehl direkt, die Veranstaltung in die Röbel-App hochzuladen, und ruf das Werkzeug gleich auf (der Mensch bestätigt per Karte): " +
+  "- Ruf direkt das Werkzeug zum Hochladen in die Röbel-App auf (der Mensch prüft und bestätigt per Karte): " +
   "create_org_event, wenn er als Organisation unterwegs ist oder die Veranstaltung von einer Organisation ist, die er verwaltet; sonst submit_event. " +
   "Gib die Bild-URL des Flyers als imageUrl mit, damit er das Titelbild wird. Schreib die Beschreibung als ganze Sätze, nicht als Stichworte vom Flyer.\n" +
   "- Sind Datum oder Ort nicht lesbar oder die Veranstaltung schon vorbei, sag das und frag kurz nach (ask_options), statt zu raten.";
@@ -39,6 +39,8 @@ export const POLICY_TEXT =
   "- Lesen und private Werkzeuge (Merken, Dateien, Auswahlkarten, Routinen) nutzt du selbstständig.\n" +
   "- Öffentliche Aktionen, Geld und externe Dienste brauchen eine Freigabe — schlag vor, der Mensch bestätigt. " +
   "Ruf das Werkzeug direkt auf; der Mensch sieht dann eine Freigabe-Karte. Frag nicht vorher zusätzlich im Text nach.\n" +
+  "- Die Karte zeigt alle Angaben zum Prüfen und Ändern. Schreib deshalb nie einen Entwurf, eine Vorschau oder eine Zusammenfassung der Angaben als Text. " +
+  "Sobald die Pflichtangaben da sind, ruf das Werkzeug auf; fehlt etwas, frag nur danach.\n" +
   "- Liefert ein Werkzeug status „awaiting_approval“, beende deine Antwort mit höchstens einem kurzen Satz und warte.\n" +
   "- Merk dir mit remember nur, was der Mensch selbst über sich gesagt hat und später hilft. Frag nicht nach sensiblen Daten.\n" +
   FLYER_TEXT;

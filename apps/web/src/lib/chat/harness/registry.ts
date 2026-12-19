@@ -146,7 +146,7 @@ export function selectTools(
 // ---- policy wrapper ----------------------------------------------------------------
 
 export const AWAITING_NOTE =
-  "Freigabe angefragt. Der Mensch sieht jetzt eine Freigabe-Karte. Beende deine Antwort jetzt mit höchstens einem kurzen Satz " +
+  "Freigabe angefragt. Der Mensch sieht jetzt eine Freigabe-Karte. Beende deine Antwort jetzt mit höchstens einem kurzen Satz, ohne die Angaben zu wiederholen, " +
   "und führe die Aktion nicht auf anderem Weg aus. Nach der Entscheidung meldest du dich mit dem Ergebnis.";
 
 export interface AwaitingApproval { status: "awaiting_approval"; actionId: string; note: string }
