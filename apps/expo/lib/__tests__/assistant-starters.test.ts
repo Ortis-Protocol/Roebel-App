@@ -1,4 +1,4 @@
-import { ASSISTANT_SHORTCUTS, exampleQuestions, shortcutTarget } from '../assistant/starters';
+import { ASSISTANT_SHORTCUTS, exampleQuestions, fixedAnswerFor, shortcutTarget } from '../assistant/starters';
 
 const byId = (id: string) => ASSISTANT_SHORTCUTS.find((s) => s.id === id)!;
 
@@ -18,5 +18,17 @@ describe('assistant shortcuts', () => {
   it('offers waste dates and surveys only in Röbel', () => {
     expect(exampleQuestions('Röbel', { roebel: true })).toContain('Wann wird der Müll abgeholt?');
     expect(exampleQuestions('Waren (Müritz)', { roebel: false })).toHaveLength(3);
+  });
+});
+
+describe('fixed answers', () => {
+  it('every guided shortcut and both card questions answer at once', () => {
+    for (const s of ASSISTANT_SHORTCUTS) if (s.prompt) expect(fixedAnswerFor(s.prompt, { roebel: true })?.id).toBe(s.id);
+    expect(fixedAnswerFor('Wann wird der Müll abgeholt?', { roebel: true })?.reply).toEqual([{ type: 'live_card', card: 'waste' }]);
+    expect(fixedAnswerFor('Welche Bürgerumfrage läuft gerade?', { roebel: true })?.id).toBe('survey');
+  });
+  it('leaves everything else to the assistant', () => {
+    expect(fixedAnswerFor('Welche Vereine gibt es in Röbel?', { roebel: true })).toBeNull();
+    expect(fixedAnswerFor('Wann wird der Müll abgeholt?', { roebel: false })).toBeNull();
   });
 });

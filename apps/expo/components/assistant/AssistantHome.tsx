@@ -25,7 +25,14 @@ import { ROEBEL_AGS } from '@/lib/place-prefs';
 import { MECKY_AVATAR_SPEC } from '@/lib/chat/avatar-picture';
 import { TEMP_ID_PREFIX } from '@/lib/chat/reducer';
 import type { ChatMessage, ChatPart } from '@/lib/chat/types';
-import { ASSISTANT_SHORTCUTS, exampleQuestions, shortcutTarget, type AssistantShortcut } from '@/lib/assistant/starters';
+import {
+  ASSISTANT_SHORTCUTS,
+  exampleQuestions,
+  fixedAnswerFor,
+  shortcutTarget,
+  type AssistantShortcut,
+  type FixedAnswer,
+} from '@/lib/assistant/starters';
 
 const SHORTCUT_ART: Record<AssistantShortcut['id'], ImageSourcePropType> = {
   event: require('../../assets/illustration/profile/04.png'),
@@ -43,7 +50,10 @@ export type AssistantPrompt = { text: string; images: ComposerImage[] };
 /** Empty Suche page: greeting, shortcuts, example questions and the composer. */
 export function AssistantHome({
   headerLeft,
+  headerRight,
   bottomBar,
+  intro,
+  onIntro,
   starting,
   draft,
   onChangeDraft,
@@ -51,8 +61,12 @@ export function AssistantHome({
   onAsk,
 }: {
   headerLeft: React.ReactNode;
+  headerRight?: React.ReactNode;
   /** Height of the bottom bar under the composer. */
   bottomBar: number;
+  /** A standard question with its fixed answer. No thread exists until the person writes back. */
+  intro: FixedAnswer | null;
+  onIntro: (answer: FixedAnswer) => void;
   /** The first message while its thread is being opened. */
   starting: AssistantPrompt | null;
   draft: string;
@@ -72,8 +86,16 @@ export function AssistantHome({
   const keyboardHeight = useKeyboardHeight();
   const [overlayHeight, setOverlayHeight] = useState(64);
   const [composerFocused, setComposerFocused] = useState(false);
+  const chatScroll = useRef<ScrollView>(null);
+
+  const publishesInRoebel = place.places[0]?.ags === ROEBEL_AGS;
 
   const ask = (prompt: AssistantPrompt): boolean => {
+    const fixed = intro || starting || prompt.images.length ? null : fixedAnswerFor(prompt.text, { roebel: publishesInRoebel });
+    if (fixed) {
+      onIntro(fixed);
+      return true;
+    }
     const taken = onAsk(prompt);
     if (taken) setImages([]);
     return taken;
@@ -99,7 +121,6 @@ export function AssistantHome({
     },
   });
 
-  const publishesInRoebel = place.places[0]?.ags === ROEBEL_AGS;
   const onShortcut = (s: AssistantShortcut) => {
     Haptics.selectionAsync().catch(() => {});
     const target = shortcutTarget(s, { publishesInRoebel });
@@ -111,13 +132,35 @@ export function AssistantHome({
 
   return (
     <View style={[styles.root, { backgroundColor: t.background }]}>
-      <View style={[styles.header, { paddingTop: insets.top + 6 }]}>{headerLeft}</View>
+      <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
+        {headerLeft}
+        <View style={styles.headerGap} />
+        {headerRight}
+      </View>
 
-      {starting ? (
-        <View style={styles.starting}>
-          <MessageParts message={startingMessage(starting)} />
-          <TypingIndicator bot={MECKY} style={styles.typing} />
-        </View>
+      {intro || starting ? (
+        <ScrollView
+          ref={chatScroll}
+          onContentSizeChange={() => chatScroll.current?.scrollToEnd({ animated: true })}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          showsVerticalScrollIndicator={false}
+          style={styles.chat}
+          contentContainerStyle={[styles.starting, { paddingBottom: bottomOffset + overlayHeight + 10 }]}
+        >
+          {intro ? (
+            <>
+              <MessageParts message={localMessage('user', [{ type: 'text', text: intro.prompt }])} />
+              <MessageParts message={localMessage('bot', intro.reply)} />
+            </>
+          ) : null}
+          {starting ? (
+            <>
+              <MessageParts message={localMessage('user', promptParts(starting))} />
+              <TypingIndicator bot={MECKY} style={styles.typing} />
+            </>
+          ) : null}
+        </ScrollView>
       ) : (
         <ScrollView
           keyboardShouldPersistTaps="handled"
@@ -175,7 +218,7 @@ export function AssistantHome({
       <ComposerFade
         height={bottomOffset + overlayHeight + 16}
         focused={composerFocused && keyboardHeight > 0}
-        reach={starting ? undefined : 'page'}
+        reach={intro || starting ? undefined : 'page'}
       />
 
       <View
@@ -204,13 +247,17 @@ export function AssistantHome({
 }
 
 /** The first message as the chat will show it, so opening the thread changes nothing on screen. */
-function startingMessage(prompt: AssistantPrompt): ChatMessage {
+function promptParts(prompt: AssistantPrompt): ChatPart[] {
   const parts: ChatPart[] = prompt.images.map((i) => ({ type: 'image', url: i.uri }));
   if (prompt.text) parts.push({ type: 'text', text: prompt.text });
+  return parts;
+}
+
+function localMessage(role: ChatMessage['role'], parts: ChatPart[]): ChatMessage {
   return {
     id: `${TEMP_ID_PREFIX}starting`,
     threadId: '',
-    role: 'user',
+    role,
     botId: null,
     parts,
     replyTo: null,
@@ -242,7 +289,9 @@ const styles = StyleSheet.create({
   question: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 8 },
   questionText: { flex: 1, fontFamily: chatFont.regular, fontSize: 16, lineHeight: 21 },
   note: { fontFamily: chatFont.regular, fontSize: 13, lineHeight: 18, marginTop: 8 },
-  starting: { flex: 1, paddingHorizontal: chatSize.screenPadH, paddingTop: 16 },
+  headerGap: { flex: 1 },
+  chat: { flex: 1 },
+  starting: { paddingHorizontal: chatSize.screenPadH, paddingTop: 16, gap: 8 },
   typing: { marginTop: 8 },
   bottom: { position: 'absolute', left: 0, right: 0 },
 });

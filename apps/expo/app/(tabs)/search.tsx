@@ -11,6 +11,7 @@ import { ThreadHistorySheet } from '@/components/assistant/ThreadHistorySheet';
 import { GlassCircleButton, useChatTokens } from '@/components/chat';
 import { ChatSheetsProvider } from '@/components/chat/ChatSheetsProvider';
 import { ThreadView, type ThreadStarter } from '@/components/chat/ThreadView';
+import type { FixedAnswer } from '@/lib/assistant/starters';
 import { useRequireAuth } from '@/context/AuthGateContext';
 import { ChatProvider, useChatAccount, useChatActions, useChatBootstrap } from '@/context/ChatContext';
 import { useSnackbar } from '@/context/SnackbarContext';
@@ -68,6 +69,8 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
   const [threadId, setThreadId] = useState<string | null>(null);
   const [starter, setStarter] = useState<ThreadStarter | null>(null);
   const [starting, setStarting] = useState<AssistantPrompt | null>(null);
+  /** A standard question and its fixed answer, on screen before any thread exists. */
+  const [intro, setIntro] = useState<FixedAnswer | null>(null);
   /** Asked while signed out; runs once the login is through. */
   const [queued, setQueued] = useState<AssistantPrompt | null>(null);
   const [draft, setDraft] = useState('');
@@ -80,6 +83,8 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
     setThreadId(null);
     setStarter(null);
     setStarting(null);
+    // The answer to a shortcut stays through the login it leads to.
+    if (shownWallet) setIntro(null);
     setHistoryOpen(false);
     if (!wallet) setDraft('');
   }
@@ -91,8 +96,9 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
       const startedAs = walletRef.current;
       setStarting(prompt);
       try {
-        const thread = await createAssistantThread();
+        const thread = await createAssistantThread(intro?.id);
         if (walletRef.current !== startedAs) return;
+        setIntro(null);
         setStarter({ text: prompt.text, images: prompt.images, autoSend: true });
         setThreadId(thread.id);
       } catch (err) {
@@ -104,7 +110,7 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
       }
       setStarting(null);
     },
-    [createAssistantThread, showSnackbar]
+    [createAssistantThread, showSnackbar, intro]
   );
 
   useEffect(() => {
@@ -127,23 +133,25 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
   const openThread = (id: string | null) => {
     setHistoryOpen(false);
     setStarter(null);
+    setIntro(null);
     setThreadId(id);
   };
 
   // Android back: from an open chat to the empty page first.
   useFocusEffect(
     useCallback(() => {
-      if (!threadId) return;
+      if (!threadId && !intro) return;
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         setStarter(null);
+        setIntro(null);
         setThreadId(null);
         return true;
       });
       return () => sub.remove();
-    }, [threadId])
+    }, [threadId, intro])
   );
 
-  const chatting = threadId !== null || starting !== null;
+  const chatting = threadId !== null || starting !== null || intro !== null;
   useEffect(() => {
     navExpanded.set(!chatting);
   }, [navExpanded, chatting]);
@@ -171,6 +179,12 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
     </View>
   ) : null;
 
+  const newChat = (
+    <GlassCircleButton accessibilityLabel="Neuer Chat" onPress={() => openThread(null)}>
+      <Feather name="edit" size={20} color={t.icon} />
+    </GlassCircleButton>
+  );
+
   return (
     <>
       {threadId ? (
@@ -182,16 +196,15 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
           bottomBar={bottomBar}
           surface="search"
           headerLeft={history}
-          headerRight={
-            <GlassCircleButton accessibilityLabel="Neuer Chat" onPress={() => openThread(null)}>
-              <Feather name="edit" size={20} color={t.icon} />
-            </GlassCircleButton>
-          }
+          headerRight={newChat}
         />
       ) : (
         <AssistantHome
           headerLeft={history}
+          headerRight={intro && !starting ? newChat : undefined}
           bottomBar={bottomBar}
+          intro={intro}
+          onIntro={setIntro}
           starting={starting}
           draft={draft}
           onChangeDraft={setDraft}

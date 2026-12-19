@@ -12,17 +12,21 @@ export type TypingIndicatorProps = {
   bot?: { name: string; avatar: BotAvatarSpec } | null;
   /** Who is thinking; for chats with several agents. */
   name?: string;
+  /** What the agent is doing, e.g. "Schaut in den Abfallkalender". */
+  activity?: string;
   style?: StyleProp<ViewStyle>;
 };
 
 /** The agent is working on an answer: its picture and one shimmering line of text. */
-export function TypingIndicator({ bot, name, style }: TypingIndicatorProps) {
+export function TypingIndicator({ bot, name, activity, style }: TypingIndicatorProps) {
   const [long, setLong] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setLong(true), LONG_WAIT_MS);
     return () => clearTimeout(timer);
   }, []);
-  const label = `${name ? `${name} denkt` : 'Denkt'} ${long ? 'noch ' : ''}nach …`;
+  const label = activity
+    ? `${name ? `${name}: ` : ''}${activity} …`
+    : `${name ? `${name} denkt` : 'Denkt'} ${long ? 'noch ' : ''}nach …`;
   return (
     <View style={[styles.row, style]}>
       {bot ? <BotAvatar spec={bot.avatar} name={bot.name} size={40} animate="writing" /> : null}

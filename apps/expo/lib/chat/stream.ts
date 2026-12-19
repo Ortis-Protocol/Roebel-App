@@ -9,11 +9,13 @@ export type ChatStreamEvent =
   | { type: 'bot_start'; botId: string; messageId: string }
   | { type: 'delta'; messageId: string; text: string }
   | { type: 'part'; messageId: string; part: ChatPart }
+  /** What the agent is doing right now (a tool runs). */
+  | { type: 'activity'; label: string }
   | { type: 'bot_done'; message: ChatMessage }
   | { type: 'done'; thread: ChatThread }
   | { type: 'error'; code: string; message: string };
 
-const KNOWN_EVENTS = new Set(['user', 'bot_start', 'delta', 'part', 'bot_done', 'done', 'error']);
+const KNOWN_EVENTS = new Set(['user', 'bot_start', 'delta', 'part', 'activity', 'bot_done', 'done', 'error']);
 
 function toEvent(name: string, data: string): ChatStreamEvent | null {
   if (!KNOWN_EVENTS.has(name)) return null;

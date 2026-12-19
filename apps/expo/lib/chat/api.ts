@@ -197,11 +197,14 @@ export async function updateBot(account: SigningAccount, id: string, patch: Upda
 export function createThread(
   account: SigningAccount,
   botIds: string[],
-  /** greet: false skips the bot's opening message (a server without the option still greets). */
-  opts?: { greet?: boolean },
+  /**
+   * greet: false skips the bot's opening message (a server without the option still greets).
+   * starter: id of a fixed question; the thread opens with it and its answer.
+   */
+  opts?: { greet?: boolean; starter?: string },
 ): Promise<{ thread: ChatThread; messages: ChatMessage[] }> {
   return request(account, 'POST', '/api/chat/threads', {
-    json: { botIds, ...(opts?.greet === false ? { greet: false } : {}) },
+    json: { botIds, ...(opts?.greet === false ? { greet: false } : {}), ...(opts?.starter ? { starter: opts.starter } : {}) },
   });
 }
 

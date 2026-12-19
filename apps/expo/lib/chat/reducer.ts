@@ -21,7 +21,7 @@ export interface ThreadState {
   loadSeq: number;
   loadingOlder: boolean;
   /** Non-null while a send is in flight; botId/messageId name the bot currently writing. */
-  streaming: { botId: string | null; messageId: string | null } | null;
+  streaming: { botId: string | null; messageId: string | null; activity?: string } | null;
   /** Temp id of the optimistic user message until the server's `user` event replaces it. */
   pendingTempId: string | null;
   /** Body of the in-flight send (becomes the retry payload on error). */
@@ -276,6 +276,8 @@ function applyStreamEvent(state: ThreadState, event: ChatStreamEvent): ThreadSta
         else parts.push({ type: 'text', text: event.text });
         return { ...m, parts };
       });
+    case 'activity':
+      return state.streaming ? { ...state, streaming: { ...state.streaming, activity: event.label } } : state;
     case 'part':
       // An approval/task/generated-image part that already exists (e.g. the approval being executed,
       // an image going generating → done) updates in place.

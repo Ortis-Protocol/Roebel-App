@@ -110,7 +110,7 @@ type StoreAction =
   | { type: 'thread'; threadId: string; action: ThreadAction };
 
 /** Optional part types this build renders (send body partTypes). */
-const CLIENT_PART_TYPES = ['schedule', 'live_card'];
+const CLIENT_PART_TYPES = ['schedule', 'live_card', 'activity'];
 
 const initialStore: StoreState = { status: 'idle', data: null, error: null, threads: {} };
 
@@ -645,6 +645,8 @@ export function useThread(threadId: string, surface?: SendMessageBody['surface']
     /** Bot currently writing (typing indicator); null between bubbles or before the first bot_start. */
     streamingBotId: state.streaming?.botId ?? null,
     streamingMessageId: state.streaming?.messageId ?? null,
+    /** What the agent is doing while a tool runs. */
+    activity: state.streaming?.activity,
     error: state.error as ThreadError | null,
     refresh,
     loadOlder,
@@ -774,7 +776,7 @@ export function useChatActions() {
   );
 
   const createThread = useCallback(
-    async (botIds: string[], opts?: { greet?: boolean }): Promise<{ thread: ChatThread; messages: ChatMessage[] }> => {
+    async (botIds: string[], opts?: { greet?: boolean; starter?: string }): Promise<{ thread: ChatThread; messages: ChatMessage[] }> => {
       if (!account) throw notSignedIn();
       const res = await apiCreateThread(account, botIds, opts);
       dispatch({ type: 'upsert_thread', thread: res.thread });
@@ -790,9 +792,10 @@ export function useChatActions() {
 
   /**
    * Suche: a fresh thread with the main assistant (first preset). Signs the chat session when there
-   * is none yet. No greeting: the person's first message follows immediately.
+   * is none yet. No greeting: the person's first message follows immediately. `starter` opens it with
+   * a fixed question and answer the page already shows.
    */
-  const createAssistantThread = useCallback(async (): Promise<ChatThread> => {
+  const createAssistantThread = useCallback(async (starter?: string): Promise<ChatThread> => {
     if (!account) throw notSignedIn();
     if (!hasSession && !(await startSession())) {
       throw new ChatApiError('session', 'Die Anmeldung hat nicht geklappt. Bitte versuche es erneut.');
@@ -805,7 +808,7 @@ export function useChatActions() {
     }
     const assistant = presets[0];
     if (!assistant) throw new ChatApiError('no_assistant', 'Der Assistent ist gerade nicht erreichbar.');
-    return (await createThread([assistant.id], { greet: false })).thread;
+    return (await createThread([assistant.id], { greet: false, starter })).thread;
   }, [account, hasSession, startSession, storeRef, dispatch, createThread]);
 
   const uploadImage = useCallback(

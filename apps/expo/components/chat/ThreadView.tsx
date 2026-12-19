@@ -65,7 +65,7 @@ type Item =
   | { kind: 'day'; key: string; iso: string }
   | { kind: 'new'; key: string }
   | { kind: 'msg'; key: string; message: ChatMessage; botName: string | null }
-  | { kind: 'typing'; key: string; name?: string; bot: ChatBot | null }
+  | { kind: 'typing'; key: string; name?: string; activity?: string; bot: ChatBot | null }
   | { kind: 'failed'; key: string };
 
 function dayKey(iso: string): string {
@@ -551,11 +551,11 @@ export function ThreadView({
         const lastBot = [...th.messages].reverse().find((m) => m.role === 'bot');
         const botId = th.streamingBotId ?? lastBot?.botId ?? bots[0]?.id ?? null;
         const typingBot = bots.find((b) => b.id === botId) ?? bots[0];
-        out.push({ kind: 'typing', key: 'typing', name: isGroup ? typingBot?.name : undefined, bot: typingBot ?? null });
+        out.push({ kind: 'typing', key: 'typing', name: isGroup ? typingBot?.name : undefined, activity: th.activity, bot: typingBot ?? null });
       }
     }
     return out.reverse();
-  }, [th.messages, th.error, th.isStreaming, th.streamingMessageId, th.streamingBotId, thread, bots, newBeforeId]);
+  }, [th.messages, th.error, th.isStreaming, th.streamingMessageId, th.streamingBotId, th.activity, thread, bots, newBeforeId]);
 
   const { retry, discardFailed } = th;
   const isStreamingNow = th.isStreaming;
@@ -567,7 +567,7 @@ export function ThreadView({
         case 'new':
           return <NewDivider />;
         case 'typing':
-          return <TypingIndicator bot={item.bot} name={item.name} style={styles.typing} />;
+          return <TypingIndicator bot={item.bot} name={item.name} activity={item.activity} style={styles.typing} />;
         case 'failed':
           return (
             <Pressable
