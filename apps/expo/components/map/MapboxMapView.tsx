@@ -14,6 +14,7 @@ import MapPinGroup from './MapPinGroup';
 import { EMOJI_IMAGE_POINTS, MARKER_IMAGES, emojiImagesFor } from '@/lib/map/markers';
 import type { MapEntityType } from '@/lib/types';
 import { Mapbox } from '@/lib/map/mapbox';
+import { town3dStyleJSON, type Town3d } from '@/lib/map/town3d';
 
 type Props = {
   geojson: MapGeoJSON;
@@ -29,6 +30,9 @@ type Props = {
   // A group whose members sit (almost) on the same spot — zooming can't
   // pull them apart, so the screen lists them instead.
   onGroupList?: (members: MapFeatureProperties[]) => void;
+  // Set = 3D view: the town plate model replaces the flat base map
+  // (lib/map/town3d). Pins, groups and vehicles stay as they are.
+  town3d?: Town3d | null;
 };
 
 /** Zoom is tracked in half steps so groups re-form a few times per zoom, not every frame. */
@@ -64,6 +68,7 @@ export default function MapboxMapView({
   onVehiclePress,
   markerImages,
   onGroupList,
+  town3d,
 }: Props) {
   const { isDark, colors } = useTheme();
   const cameraRef = useRef<any>(null);
@@ -114,6 +119,43 @@ export default function MapboxMapView({
       : Mapbox.StyleURL.Outdoors || Mapbox.StyleURL.Light
     : '';
 
+  // 3D view: no base map, only ground colour and a sun (see town3dStyleJSON).
+  const town3dStyle = useMemo(() => (town3d ? town3dStyleJSON(isDark) : undefined), [town3d, isDark]);
+  const town3dShape = useMemo(
+    () =>
+      town3d
+        ? ({
+            type: 'Feature',
+            properties: {},
+            geometry: { type: 'Point', coordinates: town3d.center },
+          } as GeoJSON.Feature<GeoJSON.Point>)
+        : null,
+    [town3d]
+  );
+  // Pins sit at ground level between the houses; without this a roof in
+  // front of a pin would hide it completely.
+  const overModel = town3d ? { iconOcclusionOpacity: 1, textOcclusionOpacity: 1 } : null;
+
+  // Entering 3D tilts down onto the whole plate; leaving it flattens the map again.
+  const wasTown3d = useRef(false);
+  React.useEffect(() => {
+    const is3d = !!town3d;
+    if (is3d === wasTown3d.current) return;
+    wasTown3d.current = is3d;
+    cameraRef.current?.setCamera(
+      town3d
+        ? {
+            centerCoordinate: town3d.center,
+            zoomLevel: town3d.zoom,
+            pitch: town3d.pitch,
+            heading: town3d.bearing,
+            animationDuration: 1200,
+            animationMode: 'flyTo',
+          }
+        : { pitch: 0, heading: 0, animationDuration: 800, animationMode: 'easeTo' }
+    );
+  }, [town3d]);
+
   React.useEffect(() => {
     if (flyToCoordinate && cameraRef.current) {
       cameraRef.current.setCamera({
@@ -160,7 +202,8 @@ export default function MapboxMapView({
     <View style={styles.container}>
       <Mapbox.MapView
         style={styles.map}
-        styleURL={styleURL}
+        styleURL={town3dStyle ? undefined : styleURL}
+        styleJSON={town3dStyle}
         logoEnabled={false}
         attributionEnabled={false}
         compassEnabled={false}
@@ -180,6 +223,27 @@ export default function MapboxMapView({
         />
 
         <Mapbox.Images images={{ ...emojiImages, ...MARKER_IMAGES, ...(markerImages ?? {}) }} />
+
+        {/* The town plate. Declared before the pins so they draw over it. */}
+        {town3d && town3dShape && Mapbox.Models && Mapbox.ModelLayer ? (
+          <>
+            <Mapbox.Models models={{ 'town-3d': town3d.url }} />
+            <Mapbox.ShapeSource id="town-3d-source" shape={town3dShape}>
+              <Mapbox.ModelLayer
+                id="town-3d-model"
+                style={{
+                  modelId: 'town-3d',
+                  modelScale: [town3d.scale, town3d.scale, town3d.scale],
+                  modelRotation: [0, 0, town3d.rotation],
+                  modelTranslation: [0, 0, town3d.elevation],
+                  modelType: 'common-3d',
+                  modelCastShadows: true,
+                  modelReceiveShadows: true,
+                }}
+              />
+            </Mapbox.ShapeSource>
+          </>
+        ) : null}
 
         {/* Single pins — Corner-style emoji/PNG pins. Grouped pins are drawn
             as MapPinGroup marker views below. */}
@@ -215,6 +279,7 @@ export default function MapboxMapView({
               iconSize: EMOJI_ICON_SIZE as any,
               iconAllowOverlap: true,
               iconIgnorePlacement: true,
+              ...overModel,
             }}
           />
 
@@ -227,6 +292,7 @@ export default function MapboxMapView({
               iconSize: ICON_SCALE as any,
               iconAllowOverlap: true,
               iconIgnorePlacement: true,
+              ...overModel,
             }}
           />
 
@@ -247,6 +313,7 @@ export default function MapboxMapView({
               textOffset: [1.6, 0] as any,
               textMaxWidth: 9,
               textOptional: true,
+              ...overModel,
             }}
           />
           <Mapbox.SymbolLayer
@@ -265,6 +332,7 @@ export default function MapboxMapView({
               textOffset: [1.6, 0] as any,
               textMaxWidth: 9,
               textOptional: true,
+              ...overModel,
             }}
           />
         </Mapbox.ShapeSource>
