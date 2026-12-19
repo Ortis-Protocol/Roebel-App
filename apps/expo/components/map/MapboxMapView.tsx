@@ -136,26 +136,6 @@ export default function MapboxMapView({
   // front of a pin would hide it completely.
   const overModel = town3d ? { iconOcclusionOpacity: 1, textOcclusionOpacity: 1 } : null;
 
-  // Entering 3D tilts down onto the whole plate; leaving it flattens the map again.
-  const wasTown3d = useRef(false);
-  React.useEffect(() => {
-    const is3d = !!town3d;
-    if (is3d === wasTown3d.current) return;
-    wasTown3d.current = is3d;
-    cameraRef.current?.setCamera(
-      town3d
-        ? {
-            centerCoordinate: town3d.center,
-            zoomLevel: town3d.zoom,
-            pitch: town3d.pitch,
-            heading: town3d.bearing,
-            animationDuration: 1200,
-            animationMode: 'flyTo',
-          }
-        : { pitch: 0, heading: 0, animationDuration: 800, animationMode: 'easeTo' }
-    );
-  }, [town3d]);
-
   React.useEffect(() => {
     if (flyToCoordinate && cameraRef.current) {
       cameraRef.current.setCamera({
@@ -200,7 +180,11 @@ export default function MapboxMapView({
 
   return (
     <View style={styles.container}>
+      {/* Keyed by mode: switching the style under mounted sources left the
+          model layer without its source ("Source … is not in style"), so the
+          map is built fresh for each mode and opens on that mode's camera. */}
       <Mapbox.MapView
+        key={town3d ? 'town-3d' : 'map'}
         style={styles.map}
         styleURL={town3dStyle ? undefined : styleURL}
         styleJSON={town3dStyle}
@@ -212,10 +196,16 @@ export default function MapboxMapView({
       >
         <Mapbox.Camera
           ref={cameraRef}
-          defaultSettings={{
-            centerCoordinate: ROEBEL_CENTER,
-            zoomLevel: DEFAULT_ZOOM,
-          }}
+          defaultSettings={
+            town3d
+              ? {
+                  centerCoordinate: town3d.center,
+                  zoomLevel: town3d.zoom,
+                  pitch: town3d.pitch,
+                  heading: town3d.bearing,
+                }
+              : { centerCoordinate: ROEBEL_CENTER, zoomLevel: DEFAULT_ZOOM }
+          }
           minZoomLevel={MIN_ZOOM}
           maxZoomLevel={MAX_ZOOM}
           animationMode="flyTo"
