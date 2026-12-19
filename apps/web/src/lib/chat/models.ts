@@ -58,8 +58,9 @@ export function resolveModel(routeInput: unknown, { env = process.env, surface }
   }
   const modelId = MODEL_ROUTES[route].anthropic;
   // SAIA_ROUTES may name a model route or the Suche page ("search").
-  const onSearch = surface === "search" && saiaEnabled("search", env);
-  if (onSearch || saiaEnabled(route, env)) {
+  const onSaia = saiaEnabled(route, env) || (surface === "search" && saiaEnabled("search", env));
+  const onSearch = onSaia && surface === "search";
+  if (onSaia) {
     // GWDG SAIA first (open-weight, Göttingen), Anthropic when SAIA fails or stalls.
     const saiaRoute = onSearch ? "search" : route;
     const model = withSaiaFallback(

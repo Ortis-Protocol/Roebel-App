@@ -51,6 +51,12 @@ export function resultNoteFor(result: unknown): string {
   return "Erledigt.";
 }
 
+/** Id of the event a tool created (submit_event, create_org_event). */
+export function eventIdFrom(result: unknown): string | undefined {
+  const id = (result as { eventId?: unknown } | null)?.eventId;
+  return store.isUuid(id) ? id : undefined;
+}
+
 function clipJson(v: unknown, max = 1500): string {
   let s: string;
   try { s = JSON.stringify(v) ?? "null"; } catch { s = String(v); }
@@ -58,14 +64,14 @@ function clipJson(v: unknown, max = 1500): string {
 }
 
 /** Updates the approval card in its stored message; returns the fresh message (or null if not found). */
-async function updateCard(wallet: string, row: ActionRow, status: ApprovalStatus, resultNote?: string): Promise<ChatMessage | null> {
+async function updateCard(wallet: string, row: ActionRow, status: ApprovalStatus, resultNote?: string, eventId?: string): Promise<ChatMessage | null> {
   let msgRow = row.message_id ? await store.getMessageRow(wallet, row.message_id) : null;
   if (!msgRow && row.thread_id) {
     const recent = await store.recentMessageRows(row.thread_id, 60);
     msgRow = [...recent].reverse().find((r) => store.partsOf(r.parts).some((p) => p.type === "approval" && p.actionId === row.id)) ?? null;
   }
   if (!msgRow) return null;
-  const next = applyApprovalUpdate(store.partsOf(msgRow.parts), row.id, { status, resultNote });
+  const next = applyApprovalUpdate(store.partsOf(msgRow.parts), row.id, { status, resultNote, eventId });
   if ("error" in next) return null;
   return store.toMessage(await store.updateMessageParts(msgRow.id, next));
 }
@@ -143,6 +149,7 @@ export async function approveAction(opts: {
   let status: ApprovalStatus;
   let note: string;
   let resultNote: string;
+  let eventId: string | undefined;
   if (!tool) {
     await transitionAction(wallet, row.id, "approved", { status: "failed", error: "Werkzeug nicht mehr verfügbar", executed: true });
     status = "failed";
@@ -159,6 +166,7 @@ export async function approveAction(opts: {
       await transitionAction(wallet, row.id, "approved", { status: "executed", result: out.result, executed: true });
       status = "executed";
       resultNote = resultNoteFor(out.result);
+      eventId = eventIdFrom(out.result);
       note = `Der Mensch hat die Aktion „${row.summary}“ freigegeben und sie wurde ausgeführt. Ergebnis: ${clipJson(out.result)}. ` +
         "Teile das Ergebnis in 1–2 kurzen Sätzen mit.";
     } else {
@@ -169,7 +177,7 @@ export async function approveAction(opts: {
         "Sag das kurz und biete eine Alternative an.";
     }
   }
-  await emitCard(emit, await updateCard(wallet, row, status, resultNote), row.id);
+  await emitCard(emit, await updateCard(wallet, row, status, resultNote, eventId), row.id);
   await continueAfterDecision({ wallet, row, thread, note, emit, initialParts: emitted });
 }
 

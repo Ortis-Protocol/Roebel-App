@@ -13,7 +13,7 @@ test("SAIA_ROUTES=search uses SAIA for the Suche page only", () => {
 });
 
 test("the Suche page gets the fast SAIA model whatever the bot's route", () => {
-  const on = env({ SAIA_API_KEY: "k", SAIA_ROUTES: "search,bot-smart" });
+  const on = env({ SAIA_API_KEY: "k", SAIA_ROUTES: "bot-smart" });
   assert.equal(resolveModel("bot-smart", { env: on, surface: "search" }).modelId, SAIA_MODELS.search);
   assert.equal(resolveModel("bot-smart", { env: on }).modelId, SAIA_MODELS["bot-smart"]);
 });

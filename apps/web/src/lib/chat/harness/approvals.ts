@@ -56,7 +56,7 @@ export function buildApprovalPart(input: {
  * the transition is not allowed. A no-op transition to the same status is ok.
  */
 export function applyApprovalUpdate(
-  parts: ChatPart[], actionId: string, update: { status: ApprovalStatus; resultNote?: string },
+  parts: ChatPart[], actionId: string, update: { status: ApprovalStatus; resultNote?: string; eventId?: string },
 ): ChatPart[] | { error: string } {
   const idx = parts.findIndex((p) => p.type === "approval" && p.actionId === actionId);
   if (idx < 0) return { error: "Die Freigabe-Karte wurde nicht gefunden." };
@@ -67,6 +67,7 @@ export function applyApprovalUpdate(
   const next = parts.slice();
   const updated: ApprovalPart = { ...card, status: update.status };
   if (update.resultNote !== undefined) updated.resultNote = update.resultNote.slice(0, 500);
+  if (update.eventId) updated.eventId = update.eventId;
   next[idx] = updated;
   return next;
 }
