@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { parseBalancingTx, parseHiddenTxs, parseNettedTxs, parseTxLabels } from './treasury-history';
+import { parseTown3d, type Town3d } from './map/town3d';
 
 /**
  * Reads a single global key from the `app_settings` table. Returns null on
@@ -243,4 +244,22 @@ export async function fetchOrgShellEnabled(): Promise<boolean> {
 export async function fetchAnalyticsTrackingEnabled(): Promise<boolean> {
   const value = await fetchAppSetting('analytics_tracking_enabled');
   return value !== 'false';
+}
+
+/**
+ * Placement of the map's 3D town plate (lib/map/town3d), gated in lib/map/town3d-gate.
+ * Fails CLOSED: a missing key, 'false', malformed JSON or any error means the map has
+ * no 2D/3D switch.
+ */
+export async function fetchTown3d(): Promise<Town3d | null> {
+  try {
+    return parseTown3d(await fetchAppSetting('map_3d_town'));
+  } catch {
+    return null;
+  }
+}
+
+/** Production switch for the 3D town plate, on top of `map_3d_town`. Missing key = OFF. */
+export async function fetchTown3dProduction(): Promise<boolean> {
+  return (await fetchAppSetting('map_3d_town_production')) === 'true';
 }

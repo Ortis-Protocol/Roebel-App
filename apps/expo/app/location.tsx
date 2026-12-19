@@ -53,6 +53,8 @@ import {
 } from '@/lib/map/event-window';
 import type { MapMarkerIcons } from '@/lib/map/markers';
 import { fetchMapMarkerIcons } from '@/lib/supabase-map-icons';
+import { loadTown3d } from '@/lib/map/town3d-gate';
+import type { Town3d } from '@/lib/map/town3d';
 import { fetchAllOrgAccounts } from '@/lib/supabase-accounts';
 import { buildOrgIndex, EMPTY_ORG_INDEX } from '@/lib/map/org-lookup';
 import {
@@ -143,6 +145,18 @@ export default function LocationScreen() {
   const filterBeforeCategory = useRef<MapFilterState | null>(null);
   const [showVerloren, setShowVerloren] = useState(false);
   const [showLiveBuses, setShowLiveBuses] = useState(true);
+  // The 3D town plate, when the pilot setting provides one, and whether it is showing.
+  const [town3d, setTown3d] = useState<Town3d | null>(null);
+  const [show3d, setShow3d] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    loadTown3d().then((town) => {
+      if (alive) setTown3d(town);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const [transitLines, setTransitLines] = useState<TransitLine[]>([]);
   const [transitStops, setTransitStops] = useState<TransitStop[]>([]);
   const [transitDepartures, setTransitDepartures] = useState<TransitDeparture[]>([]);
@@ -557,6 +571,7 @@ export default function LocationScreen() {
               onGroupList={handleGroupList}
               flyToCoordinate={flyToCoordinate}
               selectedFeatureId={selectedFeatureId}
+              town3d={show3d ? town3d : null}
               vehiclesGeoJSON={showLiveBuses ? vehiclesGeoJSON : null}
               onVehiclePress={(depId) => {
                 const v = vehicles.find((x) => x.id === depId);
@@ -593,6 +608,23 @@ export default function LocationScreen() {
               <MapIconButton onPress={goBack} accessibilityLabel="Zurück">
                 <ArrowLeftIcon size={20} color={colors.textPrimary} />
               </MapIconButton>
+              {town3d ? (
+                <View style={styles.town3dCorner} pointerEvents="box-none">
+                  <MapIconButton
+                    onPress={() => setShow3d((v) => !v)}
+                    accessibilityLabel={show3d ? 'Zur Karte wechseln' : '3D-Ansicht öffnen'}
+                  >
+                    <Text style={[styles.town3dLabel, { color: colors.textPrimary }]}>
+                      {show3d ? '2D' : '3D'}
+                    </Text>
+                  </MapIconButton>
+                  {show3d && town3d.credit ? (
+                    <Text style={[styles.town3dCredit, { color: colors.textSecondary }]}>
+                      {town3d.credit}
+                    </Text>
+                  ) : null}
+                </View>
+              ) : null}
             </SafeAreaView>
 
             {/* Today's advisories — visible when Tipps layer is on */}
@@ -768,6 +800,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 8,
     zIndex: 200,
+  },
+  town3dCorner: {
+    flex: 1,
+    alignItems: 'flex-end',
+    gap: 6,
+  },
+  town3dLabel: {
+    fontSize: 15,
+    fontFamily: fontFamily.semiBold,
+  },
+  town3dCredit: {
+    fontSize: 10,
+    fontFamily: fontFamily.regular,
+    textAlign: 'right',
   },
   advisoriesRow: {
     position: 'absolute',
