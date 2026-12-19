@@ -240,9 +240,10 @@ export default function MapboxMapView({
       ) : null}
       <Mapbox.MapView
         key={town3d ? 'town-3d' : 'map'}
-        // A texture view can be see-through, a surface view cannot: the
-        // painted sky behind shows through where the 3D style leaves space.
-        surfaceView={town3d ? false : undefined}
+        // See-through map (a texture view on Android): the painted sky behind
+        // shows where the 3D style leaves space. `transparent` is missing from
+        // the older map library's types on the Röbel line, hence the cast.
+        {...(town3d ? ({ transparent: true, surfaceView: false } as any) : null)}
         onPress={town3d ? handleTownTap : undefined}
         style={styles.map}
         styleURL={town3dStyle ? undefined : styleURL}
