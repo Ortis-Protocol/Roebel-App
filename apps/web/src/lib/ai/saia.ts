@@ -16,6 +16,7 @@ export const SAIA_MODELS = {
   "bot-fast": "deepseek-v4.1-flash-1017", // ~0.3 s to first token, tools, image input
   "bot-smart": "mistral-large-4-1t-a52b", // EU vendor, strongest non-reasoning answers (~2.7 s)
   vision: "deepseek-v4.1-flash-1017",
+  search: "deepseek-v4.1-flash-1017", // Suche page: people wait for the answer, so first token counts most
   stt: "whisper-large-v3",
 } as const;
 
@@ -23,10 +24,13 @@ export type SaiaRoute = keyof typeof SAIA_MODELS;
 
 /** How long SAIA may take to produce its first token before we switch provider. */
 export const SAIA_FIRST_TOKEN_MS = 8_000;
+/** The Suche page switches sooner. */
+export const SAIA_SEARCH_FIRST_TOKEN_MS = 4_000;
 /** After a failure, skip SAIA for this long (per server instance). */
 const COOLDOWN_MS = 2 * 60_000;
 
 let downUntil = 0;
+const isDown = () => Date.now() < downUntil;
 
 export function saiaEnabled(route: string, env: NodeJS.ProcessEnv = process.env): boolean {
   if (!env.SAIA_API_KEY) return false;
@@ -87,12 +91,14 @@ const isContent = (p: StreamPart) => p.type !== "stream-start" && p.type !== "re
 
 /**
  * A model that tries SAIA first and switches to `fallback` when SAIA fails or has produced no
- * content within SAIA_FIRST_TOKEN_MS. Once content has streamed, the answer stays on SAIA.
+ * content within `firstTokenMs`. Once content has streamed, the answer stays on SAIA. An agent turn
+ * calls the model once per step: during the cool-down the next steps go straight to the fallback.
  */
 export function withSaiaFallback(primary: ChatModel, fallback: FallbackTarget, firstTokenMs = SAIA_FIRST_TOKEN_MS) {
   const model = Object.create(primary) as ChatModel;
   Object.defineProperty(model, "doGenerate", {
     value: async (options: CallOptions) => {
+      if (isDown()) return fallback.doGenerate(options);
       const controller = new AbortController();
       try {
         return await timeout(primary.doGenerate(withAbort(options, controller)), firstTokenMs * 4, "saia generate");
@@ -106,6 +112,7 @@ export function withSaiaFallback(primary: ChatModel, fallback: FallbackTarget, f
   });
   Object.defineProperty(model, "doStream", {
     value: async (options: CallOptions): Promise<StreamResult> => {
+      if (isDown()) return fallback.doStream(options);
       const controller = new AbortController();
       const started = Date.now();
       try {

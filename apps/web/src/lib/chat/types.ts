@@ -254,6 +254,8 @@ export type ChatStreamEvent =
   | { event: 'bot_start'; data: { botId: string; messageId: string } }
   | { event: 'delta'; data: { messageId: string; text: string } }
   | { event: 'part'; data: { messageId: string; part: ChatPart } }
+  // What the agent is doing right now; only for clients that list 'activity' in partTypes.
+  | { event: 'activity'; data: { label: string } }
   | { event: 'bot_done'; data: { message: ChatMessage } }
   | { event: 'done'; data: { thread: ChatThread } }
   | { event: 'error'; data: { code: string; message: string } };

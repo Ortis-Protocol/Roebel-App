@@ -5,9 +5,14 @@ import { randomUUID } from "node:crypto";
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, hasToolCall, stepCountIs, streamText } from "ai";
 import type { ModelMessage, StopCondition, ToolSet, UserContent } from "ai";
+import { activityLabel } from "./activity";
 import { resolveModelFor, platformCostMicros } from "./models";
+import type { ResolvedModel } from "./models";
+import { tokenCostMicros } from "../ai-usage/pricing";
+import { matchStarter, starterById } from "./starters";
+import type { ChatStarter } from "./starters";
 import { calendarPromptBlock, formatEventWhen } from "./calendar";
-import { buildSystemPrompt, fallbackGreeting, greetingInstruction } from "./prompts";
+import { buildSystemPrompt, fallbackGreeting, greetingInstruction, nowLine } from "./prompts";
 import { quotaState } from "./quota";
 import { tierWithRenewal } from "./subscription";
 import { getProviderKey } from "./provider-keys";
@@ -18,6 +23,7 @@ import { attachMessage } from "./harness/audit";
 import { describeApproval } from "./harness/approvals";
 import { buildHarnessContext, formatActiveAccountBlock, harnessSystemBlock } from "./harness/context";
 import { isAwaitingApproval, toolsFor } from "./harness/registry";
+import { contentAgsOf, ROEBEL_AGS } from "./harness/tenants";
 import { livePartKey, upsertLivePart } from "./harness/parts";
 import type { HarnessProfile } from "./harness/types";
 import * as store from "./store";
@@ -188,20 +194,30 @@ function mergeSources(into: Map<string, string>, url: unknown, title: unknown) {
   into.set(url, typeof title === "string" && title.trim() ? title.trim() : new URL(url).hostname);
 }
 
+/** Anthropic prompt cache breakpoint; other providers ignore it. */
+const CACHE = { anthropic: { cacheControl: { type: "ephemeral" as const } } };
+
+/** Marks the end of the tool list: the same for everyone with this bot, and most of the prompt. */
+function withToolCache(tools: ToolSet): ToolSet {
+  const last = Object.keys(tools).pop();
+  if (!last) return tools;
+  return { ...tools, [last]: { ...tools[last], providerOptions: { ...tools[last].providerOptions, ...CACHE } } as ToolSet[string] };
+}
+
+/**
+ * Claude thinks at length by default, which a messenger chat rarely needs. Also reaches Claude as
+ * SAIA's fallback. Haiku 4.5 (bot-fast) rejects the option.
+ */
+export function effortFor(route: ResolvedModel["route"], surface: ChatSurface | null | undefined): "low" | "medium" | null {
+  if (route === "bot-fast") return null;
+  return surface === "search" ? "low" : "medium";
+}
+
 async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   const { wallet, threadId, bot, emit } = ctx;
   const route = ctx.hasImages && bot.model_route === "bot-fast" ? "vision" : bot.model_route;
-  const resolved = await resolveModelFor(wallet, route, { surface: ctx.surface });
+  const startedAt = Date.now();
   const enabled = new Set(bot.tools ?? []);
-  const canSearch = enabled.has("web_search") && resolved.provider === "anthropic";
-
-  const [rows, files] = await Promise.all([
-    store.recentMessageRows(threadId, CONTEXT_MESSAGES),
-    store.listThreadFiles(threadId),
-  ]);
-  const botNames = new Map(ctx.threadBots.map((b) => [b.id, b.name]));
-  const messages = rowsToModelMessages(rows, bot.id, botNames, ctx.extraUserText, { imageUrls: enabled.has("images") || enabled.has("actions") });
-  const overlay = await agentOverlay(wallet, bot, ctx.channel);
   const hasCalendar = enabled.has("calendar");
 
   // Non-text parts collected during the run; attached to the last bubble.
@@ -224,37 +240,51 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     emit({ event: "part", data: { messageId, part } });
   };
 
-  const harness = await buildHarnessContext({
-    wallet, threadId, botId: bot.id,
-    emitPart: (part) => { extraParts.push(part); },
-    profile: ctx.profile,
-    placeAgs: ctx.placeAgs ?? null,
-    turn: {
-      calendarContext: ctx.calendarContext ?? null,
-      partTypes: ctx.partTypes ?? null,
-      activeAccountId: ctx.activeAccountId ?? null,
-      routineRun: Boolean(ctx.routineRun),
-      recentParts: rows.slice(-10).flatMap((r) => store.partsOf(r.parts)),
-      emitted: extraParts,
-      updatePart,
-    },
-  });
+  const recentParts: ChatPart[] = [];
+  // Independent reads run together; every round trip here is time before the first word.
+  const [resolved, rows, files, overlay, harness] = await Promise.all([
+    resolveModelFor(wallet, route, { surface: ctx.surface }),
+    store.recentMessageRows(threadId, CONTEXT_MESSAGES),
+    store.listThreadFiles(threadId),
+    agentOverlay(wallet, bot, ctx.channel),
+    buildHarnessContext({
+      wallet, threadId, botId: bot.id,
+      emitPart: (part) => { extraParts.push(part); },
+      profile: ctx.profile,
+      placeAgs: ctx.placeAgs ?? null,
+      turn: {
+        calendarContext: ctx.calendarContext ?? null,
+        partTypes: ctx.partTypes ?? null,
+        activeAccountId: ctx.activeAccountId ?? null,
+        routineRun: Boolean(ctx.routineRun),
+        recentParts,
+        emitted: extraParts,
+        updatePart,
+      },
+    }),
+  ]);
+  recentParts.push(...rows.slice(-10).flatMap((r) => store.partsOf(r.parts)));
+  const canSearch = enabled.has("web_search") && resolved.provider === "anthropic";
+  const botNames = new Map(ctx.threadBots.map((b) => [b.id, b.name]));
+  const messages = rowsToModelMessages(rows, bot.id, botNames, ctx.extraUserText, { imageUrls: enabled.has("images") || enabled.has("actions") });
   const place = harness.tenant.id !== "roebel" ? { name: harness.tenant.name } : undefined;
   const baseSystem = buildSystemPrompt({
     botName: overlay.name,
     instructions: overlay.block ? `${bot.instructions.trim()}\n\n${overlay.block}` : bot.instructions,
     otherBots: ctx.threadBots.filter((b) => b.id !== bot.id).map((b) => b.name),
     files,
-    now: new Date(),
     canSearch,
     place,
   });
-  const harnessBlock = await harnessSystemBlock(harness, { withMemory: enabled.has("memory") });
+  const [harnessBlock, tools] = await Promise.all([
+    harnessSystemBlock(harness, { withMemory: enabled.has("memory") }),
+    toolsFor({ bot, ctx: harness }),
+  ]);
   const activeBlock = formatActiveAccountBlock(harness.profile, ctx.activeAccountId);
-  const system = [baseSystem, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, harnessBlock, activeBlock]
+  // The clock comes last: everything before it stays the same between messages and can be cached.
+  const system = [baseSystem, harnessBlock, activeBlock, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, nowLine(new Date())]
     .filter(Boolean).join("\n\n");
 
-  const tools: ToolSet = await toolsFor({ bot, ctx: harness });
   if (canSearch) {
     tools.web_search = anthropic.tools.webSearch_20250305({
       maxUses: 5,
@@ -264,11 +294,14 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     });
   }
 
+  const effort = effortFor(resolved.route, ctx.surface);
+  const modelStartedAt = Date.now();
   const result = streamText({
     model: resolved.model,
-    system,
+    system: { role: "system", content: system, providerOptions: CACHE },
     messages,
-    tools,
+    tools: withToolCache(tools),
+    ...(effort ? { providerOptions: { anthropic: { effort } } } : {}),
     stopWhen: [stepCountIs(MAX_STEPS), hasToolCall("ask_options"), stopOnApproval],
     maxOutputTokens: 4000,
   });
@@ -279,6 +312,11 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   let needsSeparator = false;
   let inputTokens = 0;
   let outputTokens = 0;
+  let costMicros = 0;
+  let cachedTokens = 0;
+  let firstTextMs: number | null = null;
+  const served: string[] = [];
+  const wantsActivity = Boolean(ctx.partTypes?.includes("activity"));
   let streamError: unknown = null;
   const splitter = new SplitStreamer();
 
@@ -340,13 +378,33 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
       switch (part.type) {
         case "text-delta": {
           let t = part.text;
+          firstTextMs ??= Date.now() - startedAt;
           if (needsSeparator && t) { t = `\n\n${t}`; needsSeparator = false; }
           await applySplit(splitter.push(t));
           break;
         }
-        case "finish-step":
-          if (bubbleText.trim()) needsSeparator = true;
+        case "tool-input-start": {
+          const label = wantsActivity ? activityLabel(part.toolName) : null;
+          if (label) emit({ event: "activity", data: { label } });
           break;
+        }
+        case "finish-step": {
+          if (bubbleText.trim()) needsSeparator = true;
+          // SAIA steps are free; a step that fell back to Claude is not.
+          const details = part.usage.inputTokenDetails;
+          const model = part.response.modelId;
+          served.push(model);
+          cachedTokens += details?.cacheReadTokens ?? 0;
+          if (resolved.billedTo === "platform" && resolved.provider !== "gateway" && model.startsWith("claude")) {
+            costMicros += tokenCostMicros("anthropic", model, {
+              inputTokens: details?.noCacheTokens ?? part.usage.inputTokens ?? 0,
+              cacheReadTokens: details?.cacheReadTokens,
+              cacheWriteTokens: details?.cacheWriteTokens,
+              outputTokens: part.usage.outputTokens ?? 0,
+            });
+          }
+          break;
+        }
         case "source":
           if (part.sourceType === "url") mergeSources(sources, part.url, part.title);
           break;
@@ -374,11 +432,15 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   await store.recordRun({
     wallet, threadId, botId: bot.id, route: resolved.route,
     inputTokens, outputTokens,
-    costMicros: platformCostMicros(resolved, inputTokens, outputTokens), billedTo: resolved.billedTo,
+    costMicros, billedTo: resolved.billedTo,
     status: streamError ? "error" : "ok",
     error: streamError ? errorText(streamError) : null,
   });
   if (streamError) console.error("[chat/runtime] model stream failed", streamError);
+  console.info("[chat/timing]", JSON.stringify({
+    surface: ctx.surface ?? null, models: served, prepMs: modelStartedAt - startedAt, firstTextMs, totalMs: Date.now() - startedAt,
+    inputTokens, cachedTokens, outputTokens,
+  }));
   return { messages: done, inputTokens, outputTokens };
 }
 
@@ -414,7 +476,22 @@ export async function runUserTurn(opts: {
   const imageUrls = (Array.isArray(input.imageUrls) ? input.imageUrls : [])
     .filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u)).slice(0, MAX_IMAGES);
 
-  const quota = await checkQuota(wallet);
+  // Standard questions of the Suche page: the answer is fixed, so no model runs and no quota is used.
+  const inRoebel = contentAgsOf(input.placeAgs) === ROEBEL_AGS;
+  const starter = input.surface === "search" && inRoebel && !imageUrls.length && !input.optionAnswer && thread.bots.length === 1
+    ? matchStarter(text, input.partTypes)
+    : null;
+  if (starter) {
+    const [userMsg, botMsg] = await insertStarter(thread.id, thread.bots[0].id, starter);
+    emit({ event: "user", data: { message: userMsg } });
+    emit({ event: "bot_start", data: { botId: thread.bots[0].id, messageId: botMsg.id } });
+    emit({ event: "bot_done", data: { message: botMsg } });
+    const answered = await store.getThread(wallet, thread.id);
+    if (answered) emit({ event: "done", data: { thread: answered } });
+    return;
+  }
+
+  const [quota, threadBots] = await Promise.all([checkQuota(wallet), store.getThreadBotRows(thread.id)]);
   if (quota.exceeded) {
     await store.recordRun({ wallet, threadId: thread.id, botId: null, route: "-", inputTokens: 0, outputTokens: 0, costMicros: 0, status: "quota" });
     emit({ event: "error", data: { code: "quota", message: QUOTA_MESSAGE } });
@@ -454,7 +531,6 @@ export async function runUserTurn(opts: {
   await store.touchThread(thread.id, store.previewOfParts(userParts), userRow.created_at, { read: true });
   emit({ event: "user", data: { message: userMsg } });
 
-  const threadBots = await store.getThreadBotRows(thread.id);
   const responders = pickResponders(threadBots, {
     text: userText, mentionBotIds: input.mentionBotIds, replyToBotId,
   });
@@ -525,9 +601,20 @@ function previewForThread(msg: ChatMessage, bots: BotRow[]): string {
 
 // ---- thread create + greeting ------------------------------------------------------
 
-/** `greet: false`: the person's first message follows right away (Suche), so nobody says hello. */
+/** Stores a standard question and its fixed answer. */
+async function insertStarter(threadId: string, botId: string, starter: ChatStarter): Promise<[ChatMessage, ChatMessage]> {
+  const userRow = await store.insertMessage({ threadId, role: "user", parts: [{ type: "text", text: starter.prompt }] });
+  const botRow = await store.insertMessage({ threadId, role: "bot", botId, parts: starter.reply });
+  await store.touchThread(threadId, store.previewOfParts(starter.reply), botRow.created_at, { read: true });
+  return Promise.all([store.toMessage(userRow), store.toMessage(botRow)]);
+}
+
+/**
+ * `greet: false`: the person's first message follows right away (Suche), so nobody says hello.
+ * `starter`: the thread opens with a standard question and its fixed answer, which the app already shows.
+ */
 export async function createThreadWithGreeting(
-  wallet: string, botIds: string[], opts: { greet?: boolean } = {},
+  wallet: string, botIds: string[], opts: { greet?: boolean; starter?: unknown } = {},
 ): Promise<{ thread: ChatThread; messages: ChatMessage[] }> {
   const unique = [...new Set(botIds.filter(store.isUuid))].slice(0, 8);
   if (!unique.length) throw new ChatInputError("bad_request", "Bitte wähle mindestens einen Bot.");
@@ -535,6 +622,11 @@ export async function createThreadWithGreeting(
   if (rows.length !== unique.length) throw new ChatInputError("not_found", "Mindestens ein Bot wurde nicht gefunden.", 404);
   const ordered = unique.map((id) => rows.find((r) => r.id === id)!);
   const thread = await store.createThread(wallet, ordered);
+  const starter = starterById(opts.starter);
+  if (starter) {
+    const messages = await insertStarter(thread.id, ordered[0].id, starter);
+    return { thread: (await store.getThread(wallet, thread.id)) ?? thread, messages };
+  }
   if (opts.greet === false) return { thread: (await store.getThread(wallet, thread.id)) ?? thread, messages: [] };
 
   const quota = await checkQuota(wallet);

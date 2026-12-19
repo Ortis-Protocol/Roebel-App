@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { saiaChatModel, saiaEnabled, withSaiaFallback, type FallbackTarget } from "./saia";
+import { markSaiaDown, saiaChatModel, saiaEnabled, withSaiaFallback, type FallbackTarget } from "./saia";
 
 const env = (o: Record<string, string>) => o as unknown as NodeJS.ProcessEnv;
 
@@ -31,4 +31,18 @@ test("a failing SAIA call goes to the fallback model", async () => {
   assert.deepEqual(calls, ["generate", "stream"]);
   // After a failure SAIA is skipped for a cool-down.
   assert.equal(saiaEnabled("bot-fast", env({ SAIA_API_KEY: "k", SAIA_ROUTES: "bot-fast" })), false);
+});
+
+test("during the cool-down the next steps do not wait for SAIA again", async () => {
+  let asked = 0;
+  const primary = Object.assign(Object.create(saiaChatModel("search", env({ SAIA_API_KEY: "k" }))), {
+    doStream: () => { asked++; return new Promise(() => {}); },
+  });
+  const fallback = { provider: "fallback", modelId: "fallback", doStream: async () => ({ stream: new ReadableStream() }) } as unknown as FallbackTarget;
+  const model = withSaiaFallback(primary, fallback, 20);
+  const opts = { prompt: [] } as unknown as Parameters<typeof model.doStream>[0];
+  markSaiaDown(new Error("test"));
+  await model.doStream(opts);
+  await model.doStream(opts);
+  assert.equal(asked, 0);
 });

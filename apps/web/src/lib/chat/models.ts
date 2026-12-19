@@ -9,7 +9,7 @@ import type { LanguageModel } from "ai";
 import type { ChatSurface, ModelRoute } from "./types";
 import { tokenCostMicros } from "../ai-usage/pricing";
 import { getProviderKey } from "./provider-keys";
-import { SAIA_MODELS, saiaChatModel, saiaEnabled, withSaiaFallback } from "../ai/saia";
+import { SAIA_FIRST_TOKEN_MS, SAIA_MODELS, SAIA_SEARCH_FIRST_TOKEN_MS, saiaChatModel, saiaEnabled, withSaiaFallback } from "../ai/saia";
 
 export const MODEL_ROUTES: Record<ModelRoute, { anthropic: string }> = {
   "bot-fast": { anthropic: "claude-haiku-4-5-20251001" },
@@ -58,10 +58,14 @@ export function resolveModel(routeInput: unknown, { env = process.env, surface }
   }
   const modelId = MODEL_ROUTES[route].anthropic;
   // SAIA_ROUTES may name a model route or the Suche page ("search").
-  if (saiaEnabled(route, env) || (surface === "search" && saiaEnabled("search", env))) {
+  const onSearch = surface === "search" && saiaEnabled("search", env);
+  if (onSearch || saiaEnabled(route, env)) {
     // GWDG SAIA first (open-weight, Göttingen), Anthropic when SAIA fails or stalls.
-    const model = withSaiaFallback(saiaChatModel(route, env), anthropic(modelId));
-    return { route, provider: "saia", modelId: SAIA_MODELS[route], model, billedTo: "platform" };
+    const saiaRoute = onSearch ? "search" : route;
+    const model = withSaiaFallback(
+      saiaChatModel(saiaRoute, env), anthropic(modelId), onSearch ? SAIA_SEARCH_FIRST_TOKEN_MS : SAIA_FIRST_TOKEN_MS,
+    );
+    return { route, provider: "saia", modelId: SAIA_MODELS[saiaRoute], model, billedTo: "platform" };
   }
   return { route, provider: "anthropic", modelId, model: anthropic(modelId), billedTo: "platform" };
 }

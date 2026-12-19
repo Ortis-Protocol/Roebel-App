@@ -15,7 +15,7 @@ export async function POST(request: Request) {
     return badRequest("Bitte wähle mindestens einen Bot.");
   }
   try {
-    const { thread, messages } = await createThreadWithGreeting(wallet, botIds as string[], { greet: body?.greet !== false });
+    const { thread, messages } = await createThreadWithGreeting(wallet, botIds as string[], { greet: body?.greet !== false, starter: body?.starter });
     return NextResponse.json({ thread, messages });
   } catch (err) {
     return handleError(err, "threads");
