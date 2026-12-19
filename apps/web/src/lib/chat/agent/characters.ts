@@ -14,6 +14,8 @@ export interface AgentCharacter {
   tagline: string;
   personality: string;
   color: string;
+  /** Least height of the avatar crop as a share of the figure (tall ears); default in look-art.ts. */
+  bustShare?: number;
 }
 
 export const AGENT_CHARACTERS: AgentCharacter[] = [
@@ -30,6 +32,17 @@ export const AGENT_CHARACTERS: AgentCharacter[] = [
   { id: "mari", name: "Mari", species: "die Maräne", feminine: true, role: "Tourismus und Ausflüge", tagline: "Kennt jede Ecke am See.", personality: "herzlich", color: "#F6D3A6" },
   { id: "klaas", name: "Klaas", species: "der Klabautermann", feminine: false, role: "Nachtwache und Sicherheit", tagline: "Hält Wache, wenn alle schlafen.", personality: "direkt", color: "#D8C8A8" },
   { id: "einar", name: "Einar", species: "der Angelroboter", feminine: false, role: "Technik, Reparaturen und Geräte", tagline: "Repariert fast alles – und angelt in der Pause.", personality: "locker", color: "#D5DDC3" },
+  // Flat storybook family (2026-12), drawn by scripts/gen-agent-character.mjs --storybook.
+  { id: "bruno", name: "Bruno", species: "der Bär", feminine: false, role: "Kochen und Rezepte", tagline: "Macht aus Resten ein Festessen.", personality: "herzlich", color: "#F3DDB0" },
+  { id: "mia", name: "Mia", species: "die Katze", feminine: true, role: "Einkauf und Haushalt", tagline: "Vergisst nie, was im Kühlschrank fehlt.", personality: "direkt", color: "#F7CFB4" },
+  { id: "fiete", name: "Fiete", species: "der Fuchs", feminine: false, role: "Texte und Ideen", tagline: "Findet immer das passende Wort.", personality: "locker", color: "#C9D9E8" },
+  { id: "hanne", name: "Hanne", species: "die Häsin", feminine: true, role: "Sport und Bewegung", tagline: "Läuft schon mal vor.", personality: "direkt", color: "#CFE6DA", bustShare: 0.62 },
+  { id: "knut", name: "Knut", species: "der Dachs", feminine: false, role: "Garten und Handwerk", tagline: "Weiß, wann gesät und wann gesägt wird.", personality: "gruendlich", color: "#DCE5B8" },
+  { id: "pepe", name: "Pepe", species: "das Wasserschwein", feminine: false, role: "Pausen und Wohlbefinden", tagline: "Hat es nie eilig.", personality: "locker", color: "#DDD3EE" },
+  { id: "rosa", name: "Rosa", species: "das Reh", feminine: true, role: "Familie und Kinder", tagline: "Hat für jeden Regentag eine Idee.", personality: "herzlich", color: "#F3D3D3" },
+  { id: "emil", name: "Emil", species: "der Waschbär", feminine: false, role: "Recherche und knifflige Fragen", tagline: "Findet, was andere übersehen.", personality: "gruendlich", color: "#D3DDCB" },
+  { id: "bela", name: "Bela", species: "der Biber", feminine: false, role: "Projekte und Baustellen", tagline: "Baut Stück für Stück, bis es hält.", personality: "gruendlich", color: "#BFDDE6" },
+  { id: "greta", name: "Greta", species: "die Kranichdame", feminine: true, role: "Reisen und Fahrpläne", tagline: "Kennt den Weg und die Abfahrtszeit.", personality: "standard", color: "#F5E3A8" },
 ];
 
 /** Mirrors PERSONALITIES keys in ./profile (kept here so the store can validate without a cycle). */

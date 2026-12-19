@@ -12,7 +12,10 @@ export type CharacterFigureProps = {
   characterId: string | null | undefined;
   /** Height of the stage; the figure is fitted inside. */
   height: number;
-  /** Avatar for an agent without a character (own picture, Mecky, or initial tile). Defaults to Mecky. */
+  /**
+   * The agent's avatar: shown when there is no character (own picture, Mecky, or initial tile; defaults to
+   * Mecky), and the source of a look made in the chat (figureUrl + color).
+   */
   fallback?: BotAvatarSpec;
   /** Agent name, for Mecky's picture and the letter of the initial tile. */
   name?: string;
@@ -25,32 +28,35 @@ export type CharacterFigureProps = {
 export function CharacterFigure({ characterId, height, fallback, name, stage = true, style }: CharacterFigureProps) {
   const t = useChatTokens();
   const character = characterById(characterId);
-  const [failedId, setFailedId] = useState<string | null>(null);
-  const art = character && failedId !== character.id ? character : null;
+  const [failed, setFailed] = useState<string[]>([]);
+  // A look made in the chat replaces the original figure; if it fails to load, the original is shown.
+  const look = character && fallback?.character === character.id && fallback?.figureUrl ? fallback : null;
+  const candidates = character ? [look?.figureUrl, characterArt(character.id).full] : [];
+  const figureUrl = candidates.find((u) => !!u && !failed.includes(u)) ?? null;
   const spec = fallback ?? MECKY_AVATAR_SPEC;
   // Characters stand on their colour, Mecky on his; own pictures on the neutral chip grey.
-  const color = character?.color ?? (botPictureUrl(spec, name) === MECKY_TILE_URL ? MECKY_COLOR : t.chipBackground);
+  const color = look?.color ?? character?.color ?? (botPictureUrl(spec, name) === MECKY_TILE_URL ? MECKY_COLOR : t.chipBackground);
   return (
     <View
       style={[
         styles.stage,
-        art ? styles.bottom : styles.middle,
+        figureUrl ? styles.bottom : styles.middle,
         { height },
         stage ? { backgroundColor: color, borderRadius: 28 } : null,
         style,
       ]}
     >
-      {art ? (
+      {figureUrl ? (
         <Image
-          source={{ uri: characterArt(art.id).full }}
+          source={{ uri: figureUrl }}
           style={{ width: '100%', height: Math.max(0, height - (stage ? 16 : 0)) }}
           contentFit="contain"
           contentPosition="bottom"
           cachePolicy="memory-disk"
-          recyclingKey={art.id}
+          recyclingKey={figureUrl}
           transition={150}
           accessible={false}
-          onError={() => setFailedId(art.id)}
+          onError={() => setFailed((f) => [...f, figureUrl])}
         />
       ) : (
         <BotAvatar spec={spec} name={name} size={Math.round(Math.min(160, height * 0.6))} />

@@ -25,7 +25,7 @@ const sharp = require('sharp');
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const OUT = path.join(ROOT, 'public', 'agents');
 const ORIGIN = 'https://www.roebel.app';
-const IDS = ['mecky', 'wolke', 'pilzi', 'fritz', 'lumi', 'eiko', 'lilo', 'olli', 'otto', 'ida', 'stine', 'mari', 'klaas', 'einar'];
+const IDS = ['mecky', 'wolke', 'pilzi', 'fritz', 'lumi', 'eiko', 'lilo', 'olli', 'otto', 'ida', 'stine', 'mari', 'klaas', 'einar', 'bruno', 'mia', 'fiete', 'hanne', 'knut', 'pepe', 'rosa', 'emil', 'bela', 'greta'];
 
 const KEEP =
   'Keep the character design, proportions, colours, painterly illustration style and framing exactly as in the image. ' +
@@ -101,7 +101,9 @@ async function generate(id, kind) {
   });
   for (let i = 0; i < 90; i++) {
     await sleep(8000);
-    const d = await kie(`/jobs/recordInfo?taskId=${taskId}`);
+    // The job is already paid: a dropped connection only costs one poll.
+    const d = await kie(`/jobs/recordInfo?taskId=${taskId}`).catch(() => null);
+    if (!d) continue;
     if (d.state === 'success') return JSON.parse(d.resultJson).resultUrls[0];
     if (d.state === 'fail') throw new Error(`${id}/${kind} failed: ${d.failMsg}`);
   }

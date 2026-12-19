@@ -19,6 +19,17 @@ test("avatars keep a known character and personality, drop unknown ones", () => 
   assert.equal(bad.personality, undefined);
 });
 
+test("a character keeps its own artwork unless a complete look (tile + figure) is stored", () => {
+  const imageUrl = "https://www.roebel.app/agents/otto/tile.webp";
+  const figureUrl = "https://www.roebel.app/agents/otto/full.webp";
+  assert.equal(normalizeAvatar({ character: "otto", imageUrl }).imageUrl, undefined);
+  const look = normalizeAvatar({ character: "otto", imageUrl, figureUrl });
+  assert.equal(look.imageUrl, imageUrl);
+  assert.equal(look.figureUrl, figureUrl);
+  assert.equal(normalizeAvatar({ imageUrl, figureUrl }).figureUrl, undefined);
+  assert.equal(normalizeAvatar({ character: "otto", imageUrl, figureUrl: "https://evil.example/x.png" }).imageUrl, undefined);
+});
+
 test("role line and prompt are gendered and named", () => {
   const ida = characterById("ida")!;
   assert.equal(characterRoleLine(ida), "Agentin für Nachbarschaftshilfe und Fürsorge");
