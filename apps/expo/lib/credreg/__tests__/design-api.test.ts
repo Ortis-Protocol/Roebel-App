@@ -91,7 +91,7 @@ describe('card designer api', () => {
   });
 
   it('asset upload signs design_asset_upload over the file sha256 and sends multipart', async () => {
-    // React Native's FormData keeps [name, value] pairs (file values are { uri, name, type }).
+    // React Native's FormData keeps [name, value] pairs (file values come from formFile).
     const RealFormData = global.FormData;
     (global as any).FormData = class { _parts: [string, unknown][] = []; append(k: string, v: unknown) { this._parts.push([k, v]); } };
     const posted: { url: string; form: any }[] = [];
@@ -109,7 +109,7 @@ describe('card designer api', () => {
     const request = JSON.parse(parts.find(([k]) => k === 'request')![1]);
     const sha = require('node:crypto').createHash('sha256').update('PNGDATA').digest('hex');
     expect(request).toMatchObject({ action: 'design_asset_upload', payload: { accountId: 'org1', kind: 'logo', sha256: sha } });
-    expect(parts.find(([k]) => k === 'file')![1]).toMatchObject({ uri: 'file:///x.png', type: 'image/png' });
+    expect(parts.find(([k]) => k === 'file')![1]).toMatchObject({ name: 'bild.png', type: 'image/png', bytes: expect.any(Function) });
     const signed = (acc.signMessage.mock.calls[0] as any)[0].message as string;
     expect(signed.startsWith('roebel-credentials-v1:design_asset_upload:0xabc:')).toBe(true);
   });

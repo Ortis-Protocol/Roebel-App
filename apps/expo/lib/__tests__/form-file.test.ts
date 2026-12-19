@@ -2,11 +2,8 @@ import { convertFormDataAsync } from 'expo/src/winter/fetch/convertFormData';
 import { formFile } from '../form-file';
 
 jest.mock('expo-file-system', () => ({
-  File: class {
-    constructor(private uri: string) {}
-    async bytes() {
-      return new TextEncoder().encode(`inhalt von ${this.uri}`);
-    }
+  File: function (uri: string) {
+    return { bytes: async () => new TextEncoder().encode(`inhalt von ${uri}`) };
   },
 }));
 
