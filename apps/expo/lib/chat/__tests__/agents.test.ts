@@ -14,7 +14,7 @@ import type { ChatBot } from '../types';
 import { MECKY_AVATAR_SPEC } from '../avatar-picture';
 
 const agent = (over: Partial<AgentSummary>): AgentSummary => ({
-  botId: 'b1', name: 'Mecky', characterId: null, imageUrl: null, role: 'Dein Assistent', instructions: null,
+  botId: 'b1', name: 'Mecky', characterId: null, imageUrl: null, figureUrl: null, color: null, role: 'Dein Assistent', instructions: null,
   isMain: false, isPreset: true, personality: 'standard', since: '2026-11-13T10:00:00Z', ...over,
 });
 
@@ -140,5 +140,23 @@ describe('normalizeAgentView roster fields', () => {
     expect(view?.agents[0].imageUrl).toBeNull();
     expect(view?.agents[0].instructions).toBeNull();
     expect(view?.agent.imageUrl).toBeNull();
+  });
+});
+
+describe('a look made in the chat', () => {
+  const look = { characterId: 'mia', imageUrl: 'https://x.example/tile.jpg', figureUrl: 'https://x.example/figure.png', color: '#112233' };
+
+  it('shows the new tile and figure and keeps the character', () => {
+    const spec = agentAvatarSpec(agent({ ...look, isPreset: false }), []);
+    expect(spec).toMatchObject({ character: 'mia', imageUrl: look.imageUrl, figureUrl: look.figureUrl, color: '#112233' });
+    expect(agentLook(agent(look))).toBe('character');
+  });
+
+  it('goes back to the original even when the bootstrap still has the old look', () => {
+    const bots = [{ id: 'b1', name: 'Mia', description: '', isPreset: false, modelRoute: '', avatar: { shape: 'circle', eyes: 'dots', character: 'mia', ...look } }] as unknown as ChatBot[];
+    const spec = agentAvatarSpec(agent({ characterId: 'mia' }), bots);
+    expect(spec.imageUrl).toBeUndefined();
+    expect(spec.figureUrl).toBeUndefined();
+    expect(spec.color).toBe('#F7CFB4');
   });
 });

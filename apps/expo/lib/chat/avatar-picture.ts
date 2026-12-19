@@ -76,10 +76,10 @@ export function botInitial(name: string | null | undefined): string {
   return match ? match[0].toLocaleUpperCase('de-DE') : '';
 }
 
-/** Background of the initial tile: the character's colour, else the spec's colour, else navy. */
-export function botTileColor(spec: Pick<BotAvatarSpec, 'color' | 'character'> | null | undefined): string {
+/** Background of the initial tile: the character's colour (a restyled one has its own), else the spec's colour, else navy. */
+export function botTileColor(spec: Pick<BotAvatarSpec, 'color' | 'character' | 'figureUrl'> | null | undefined): string {
   const character = characterById(spec?.character);
-  if (character) return character.color;
+  if (character && !spec?.figureUrl) return character.color;
   const color = spec?.color;
   return typeof color === 'string' && /^#[0-9a-fA-F]{6}$/.test(color) ? color : FALLBACK_TILE_COLOR;
 }

@@ -90,8 +90,16 @@ export function normalizeAvatar(input: unknown): BotAvatarSpec {
   const out: BotAvatarSpec = { shape, color, eyes };
   if (characterById(a.character)) out.character = a.character as string;
   if (PERSONALITY_KEYS.includes(a.personality as never)) out.personality = a.personality as string;
-  // A character brings its own artwork; an image only counts for agents without one.
-  if (!out.character && isAllowedAvatarUrl(a.imageUrl, process.env.NEXT_PUBLIC_SUPABASE_URL ?? "")) out.imageUrl = a.imageUrl;
+  // A character brings its own artwork: an image only counts without one, or as a complete restyled look
+  // (tile + figure, made in the chat by change_my_look).
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
+  if (isAllowedAvatarUrl(a.imageUrl, supabaseUrl)) {
+    if (!out.character) out.imageUrl = a.imageUrl;
+    else if (isAllowedAvatarUrl(a.figureUrl, supabaseUrl)) {
+      out.imageUrl = a.imageUrl;
+      out.figureUrl = a.figureUrl;
+    }
+  }
   return out;
 }
 

@@ -74,8 +74,11 @@ export async function kieFetch(req: KieRequest): Promise<Response> {
 }
 
 /** Start an image job. Returns the kie.ai taskId. */
-export async function createKieImageTask(input: KieCreateInput): Promise<string> {
-  const payload = buildKieCreatePayload(input, process.env.KIE_IMAGE_MODEL);
+export function createKieImageTask(input: KieCreateInput): Promise<string> {
+  return startKieTask(buildKieCreatePayload(input, process.env.KIE_IMAGE_MODEL));
+}
+
+async function startKieTask(payload: Record<string, unknown>): Promise<string> {
   const res = await kieFetch({ action: "createTask", payload });
   if (!res.ok) {
     const txt = await res.text().catch(() => "");
@@ -111,8 +114,15 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export async function generateKieImage(
   input: KieCreateInput & { budgetMs?: number },
 ): Promise<string> {
-  const taskId = await createKieImageTask(input);
-  const budget = input.budgetMs ?? DEFAULT_BUDGET_MS;
+  return awaitKieImage(await createKieImageTask(input), input.budgetMs ?? DEFAULT_BUDGET_MS);
+}
+
+/** Same, with a ready payload (models whose input differs from Nano Banana's). */
+export async function runKieImageTask(payload: Record<string, unknown>, budgetMs: number = DEFAULT_BUDGET_MS): Promise<string> {
+  return awaitKieImage(await startKieTask(payload), budgetMs);
+}
+
+async function awaitKieImage(taskId: string, budget: number): Promise<string> {
   const started = Date.now();
   while (Date.now() - started < budget) {
     // Poll first, then wait — a fast job shouldn't pay a full interval.

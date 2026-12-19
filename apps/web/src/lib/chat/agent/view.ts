@@ -50,6 +50,8 @@ async function agentList(wallet: string, main: store.BotRow, profile: AgentProfi
     return {
       botId: b.id, name: isMain ? profile.name || b.name : b.name, characterId: character?.id ?? null,
       imageUrl: avatar.imageUrl ?? null,
+      // A look made in the chat: transparent figure and its colour (null = the character's original).
+      figureUrl: avatar.figureUrl ?? null, color: avatar.color,
       role: character ? characterRoleLine(character) : b.description, isMain, isPreset: b.is_preset,
       // Own agents only: what the person told it (presets keep their instructions private).
       instructions: b.is_preset ? null : b.instructions ?? "",

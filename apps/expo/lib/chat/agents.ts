@@ -10,6 +10,10 @@ export interface AgentSummary {
   characterId: string | null;
   /** Own uploaded picture (agents without a character); null otherwise. */
   imageUrl: string | null;
+  /** Transparent figure of a look made in the chat (characters only); null = the original artwork. */
+  figureUrl: string | null;
+  /** Avatar colour; the background of a look made in the chat. */
+  color: string | null;
   /** "Agentin für …" for a character, the bot description otherwise. */
   role: string;
   /** How the agent should work (own bots only; null for presets). */
@@ -68,6 +72,8 @@ function normalizeSummary(a: AgentSummary): AgentSummary {
     name: str(a.name) ?? '',
     characterId: str(a.characterId),
     imageUrl: str(a.imageUrl) || null,
+    figureUrl: str(a.figureUrl) || null,
+    color: str(a.color) || null,
     role: str(a.role) ?? '',
     instructions: str(a.instructions),
     isMain: Boolean(a.isMain),
@@ -133,6 +139,9 @@ export function agentSince(iso: string | null | undefined): string {
   return `seit ${d.toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })}`;
 }
 
+/** First message of "Aussehen ändern": the person finishes the sentence in the chat. */
+export const RESTYLE_PREFILL = 'Ändere dein Aussehen: ';
+
 /** Trims and caps a name the person typed. */
 export function cleanAgentName(raw: string): string {
   return raw.replace(/\s+/g, ' ').trim().slice(0, MAX_AGENT_NAME);
@@ -144,14 +153,17 @@ export function cleanAgentName(raw: string): string {
  * plain initial tile. Render it with the agent's name (BotAvatar `name`) for the letter.
  */
 export function agentAvatarSpec(
-  agent: Pick<AgentSummary, 'botId' | 'characterId'> & Partial<Pick<AgentSummary, 'imageUrl' | 'isPreset'>>,
+  agent: Pick<AgentSummary, 'botId' | 'characterId'> & Partial<Pick<AgentSummary, 'imageUrl' | 'figureUrl' | 'color' | 'isPreset'>>,
   bots: ChatBot[],
 ): BotAvatarSpec {
   const bot = bots.find((b) => b.id === agent.botId);
   const c = characterById(agent.characterId);
   const base: BotAvatarSpec = bot?.avatar ?? { shape: 'circle', eyes: 'dots', color: FALLBACK_TILE_COLOR };
   if (c) {
-    const { imageUrl: _ignored, ...rest } = base;
+    const { imageUrl: _tile, figureUrl: _figure, ...rest } = base;
+    if (agent.figureUrl && agent.imageUrl) {
+      return { ...rest, color: agent.color ?? c.color, character: c.id, imageUrl: agent.imageUrl, figureUrl: agent.figureUrl };
+    }
     return { ...rest, color: c.color, character: c.id };
   }
   if (agent.imageUrl) {
