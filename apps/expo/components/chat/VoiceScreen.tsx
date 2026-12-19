@@ -6,7 +6,8 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { useLiveDictation } from '@/hooks/useLiveDictation';
 import { VoiceGlow } from './VoiceGlow';
-import { chatFont } from './tokens';
+import { useTheme } from '@/context/ThemeContext';
+import { chatFont, useChatTokens } from './tokens';
 
 export type VoiceScreenProps = {
   voice: ReturnType<typeof useLiveDictation>;
@@ -15,11 +16,14 @@ export type VoiceScreenProps = {
 };
 
 /**
- * Voice input over the whole screen, dark in every theme (libraries.dev/voice): only the spoken
+ * Voice input over the whole screen, in the app's theme (libraries.dev/voice): only the spoken
  * words, the controls and the light that follows the voice.
  */
 export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
+  const t = useChatTokens();
+  const { isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  const glass = { backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.6)', borderColor: t.optionBorder };
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const { phase, text } = voice;
   const listening = phase === 'listening';
@@ -33,9 +37,9 @@ export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
       navigationBarTranslucent
       onRequestClose={voice.cancel}
     >
-      <StatusBar style="light" />
-      <View style={styles.page}>
-        <VoiceGlow mode={listening ? 'listening' : 'thinking'} level={voice.level} dark />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
+      <View style={[styles.page, { backgroundColor: t.background }]}>
+        <VoiceGlow mode={listening ? 'listening' : 'thinking'} level={voice.level} dark={isDark} />
 
         <View style={[styles.words, { paddingTop: insets.top + 24 }]}>
           <ScrollView
@@ -45,15 +49,15 @@ export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
             showsVerticalScrollIndicator={false}
             onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
           >
-            <Text accessibilityLiveRegion="polite" style={[styles.text, text ? null : styles.hint]}>
+            <Text accessibilityLiveRegion="polite" style={[styles.text, { color: text ? t.textPrimary : t.textSecondary }]}>
               {text || (listening ? 'Ich höre zu …' : 'Einen Moment …')}
             </Text>
           </ScrollView>
         </View>
 
         <View style={[styles.controls, { paddingBottom: insets.bottom + 56 }]}>
-          <View style={styles.agent}>
-            <Text numberOfLines={1} style={styles.agentText}>
+          <View style={[styles.agent, glass]}>
+            <Text numberOfLines={1} style={[styles.agentText, { color: t.textPrimary }]}>
               {agentName}
             </Text>
           </View>
@@ -69,14 +73,15 @@ export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
               }}
               style={({ pressed }) => [
                 styles.round,
-                listening && text ? styles.send : null,
+                glass,
+                listening && text ? { backgroundColor: t.primaryButton, borderColor: t.primaryButton } : null,
                 { opacity: pressed || !listening ? 0.5 : 1 },
               ]}
             >
               {text ? (
-                <Feather name="arrow-up" size={22} color={listening ? '#1A1A1A' : '#FFFFFF'} />
+                <Feather name="arrow-up" size={22} color={listening ? t.primaryButtonText : t.icon} />
               ) : (
-                <Ionicons name="mic-outline" size={22} color="#FFFFFF" />
+                <Ionicons name="mic-outline" size={22} color={t.icon} />
               )}
             </Pressable>
             <Pressable
@@ -84,9 +89,9 @@ export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
               accessibilityLabel="Abbrechen"
               hitSlop={6}
               onPress={voice.cancel}
-              style={({ pressed }) => [styles.round, { opacity: pressed ? 0.5 : 1 }]}
+              style={({ pressed }) => [styles.round, glass, { opacity: pressed ? 0.5 : 1 }]}
             >
-              <Feather name="x" size={22} color="#FFFFFF" />
+              <Feather name="x" size={22} color={t.icon} />
             </Pressable>
           </View>
         </View>
@@ -95,10 +100,8 @@ export function VoiceScreen({ voice, agentName }: VoiceScreenProps) {
   );
 }
 
-const GLASS = { backgroundColor: 'rgba(255,255,255,0.08)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.1)' };
-
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#212121' },
+  page: { flex: 1 },
   words: { flex: 1, justifyContent: 'flex-end', paddingHorizontal: 32 },
   scroll: { flexGrow: 0 },
   scrollContent: { paddingBottom: 56 },
@@ -107,15 +110,12 @@ const styles = StyleSheet.create({
     fontSize: 22,
     lineHeight: 31,
     textAlign: 'center',
-    color: 'rgba(255,255,255,0.86)',
   },
-  hint: { color: 'rgba(255,255,255,0.45)' },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 32 },
-  agent: { ...GLASS, height: 46, borderRadius: 23, paddingHorizontal: 20, justifyContent: 'center', flexShrink: 1 },
-  agentText: { fontFamily: chatFont.medium, fontSize: 15, color: 'rgba(255,255,255,0.8)' },
+  agent: { borderWidth: 1, height: 46, borderRadius: 23, paddingHorizontal: 20, justifyContent: 'center', flexShrink: 1 },
+  agentText: { fontFamily: chatFont.medium, fontSize: 15 },
   buttons: { flexDirection: 'row', gap: 18 },
-  round: { ...GLASS, width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  send: { backgroundColor: '#FFFFFF', borderColor: '#FFFFFF' },
+  round: { borderWidth: 1, width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
 });
 
 export default VoiceScreen;

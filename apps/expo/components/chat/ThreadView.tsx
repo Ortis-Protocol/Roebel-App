@@ -22,6 +22,7 @@ import { useChatActions, useChatBootstrap, useTaskPolling, useThread } from '@/c
 import { ChatApiError } from '@/lib/chat/api';
 import { isTempId } from '@/lib/chat/reducer';
 import { threadTitle } from '@/lib/chat/format';
+import { approvalToReview } from '@/lib/chat/review';
 import { firstNewMessageId } from '@/lib/chat/unread';
 import { planMuenzenTransfer, transferErrorMessage } from '@/lib/chat/transfer';
 import { useRoebelTaler } from '@/hooks/useRoebelTaler';
@@ -38,6 +39,7 @@ import {
   MessageActionSheet,
   MessageParts,
   NewDivider,
+  ReviewScreen,
   ScrollToBottomButton,
   ShimmerLine,
   ThreadSkeleton,
@@ -62,7 +64,7 @@ type Item =
   | { kind: 'day'; key: string; iso: string }
   | { kind: 'new'; key: string }
   | { kind: 'msg'; key: string; message: ChatMessage; botName: string | null }
-  | { kind: 'typing'; key: string; name?: string }
+  | { kind: 'typing'; key: string; name?: string; bot: ChatBot | null }
   | { kind: 'failed'; key: string };
 
 function dayKey(iso: string): string {
@@ -176,12 +178,30 @@ export function ThreadView({
     if (divider.captured && focused) markRead();
   }, [divider.captured, focused, markRead]);
 
+  // ── Review page of a submission ──
+  const [review, setReview] = useState<{ actionId: string; open: boolean; error: string | null } | null>(null);
+  const reviewPart = useMemo(() => {
+    for (const m of messages) {
+      for (const p of m.parts) if (p.type === 'approval' && p.actionId === review?.actionId) return { part: p, message: m };
+    }
+    return null;
+  }, [messages, review?.actionId]);
+  const onApprovalReview = useCallback(
+    (part: ApprovalPart) => setReview({ actionId: part.actionId, open: true, error: null }),
+    []
+  );
+
   // Replies that arrive while the chat is open are read immediately.
   const wasStreaming = useRef(false);
   useEffect(() => {
-    if (wasStreaming.current && !th.isStreaming && focused) markRead();
+    if (wasStreaming.current && !th.isStreaming && focused) {
+      markRead();
+      // An answer that ends in a submission opens its review page.
+      const actionId = approvalToReview(messages);
+      if (actionId) setReview({ actionId, open: true, error: null });
+    }
     wasStreaming.current = th.isStreaming;
-  }, [th.isStreaming, focused, markRead]);
+  }, [th.isStreaming, focused, markRead, messages]);
 
   // Quota exhausted → paywall (once per error).
   const quotaShownFor = useRef<unknown>(null);
@@ -381,6 +401,14 @@ export function ThreadView({
   const talerAvailable = taler.groupBalanceRaw;
   const talerLoading = taler.loading;
   const signingRef = useRef(false);
+  /** The review page covers the snackbar, so it gets the reason as well. */
+  const approvalFailed = useCallback(
+    (message: string) => {
+      showSnackbar({ message });
+      setReview((r) => (r ? { ...r, error: message } : r));
+    },
+    [showSnackbar]
+  );
   /**
    * Money card: the server resolved the recipient into signRequest.toWallet (never displayed).
    * Approve (server marks it approved) → sign the Röbel Münzen transfer on this device →
@@ -391,7 +419,7 @@ export function ThreadView({
       if (signingRef.current) return;
       const plan = planMuenzenTransfer(part, parseTalerAmount, talerLoading ? undefined : talerAvailable);
       if (!plan.ok) {
-        showSnackbar({ message: plan.error });
+        approvalFailed(plan.error);
         return;
       }
       signingRef.current = true;
@@ -400,7 +428,7 @@ export function ThreadView({
           try {
             await approveAction(part.actionId, { alwaysAllow: false });
           } catch (err) {
-            showSnackbar({ message: err instanceof ChatApiError ? err.message : 'Freigabe fehlgeschlagen.' });
+            approvalFailed(err instanceof ChatApiError ? err.message : 'Freigabe fehlgeschlagen.');
             return;
           }
         }
@@ -423,7 +451,7 @@ export function ThreadView({
         signingRef.current = false;
       }
     },
-    [approveAction, completeAction, talerSend, talerAvailable, talerLoading, showSnackbar, scrollToBottom]
+    [approveAction, completeAction, talerSend, talerAvailable, talerLoading, approvalFailed, showSnackbar, scrollToBottom]
   );
   const onApprovalApprove = useCallback(
     async (part: ApprovalPart, m: ChatMessage, opts: { alwaysAllow: boolean }) => {
@@ -436,10 +464,10 @@ export function ThreadView({
         await approveAction(part.actionId, { alwaysAllow: opts.alwaysAllow });
         setTimeout(scrollToBottom, 50);
       } catch (err) {
-        showSnackbar({ message: err instanceof ChatApiError ? err.message : 'Freigabe fehlgeschlagen.' });
+        approvalFailed(err instanceof ChatApiError ? err.message : 'Freigabe fehlgeschlagen.');
       }
     },
-    [approveAction, approveMoney, showSnackbar, scrollToBottom]
+    [approveAction, approveMoney, approvalFailed, scrollToBottom]
   );
   const onApprovalReject = useCallback(
     async (part: ApprovalPart, m: ChatMessage) => {
@@ -452,6 +480,14 @@ export function ThreadView({
     },
     [rejectAction, showSnackbar]
   );
+
+  const requestChanges = (actionId: string, changes: string) => {
+    setReview(null);
+    setTimeout(scrollToBottom, 50);
+    rejectAction(actionId, changes).catch((err: unknown) => {
+      showSnackbar({ message: err instanceof ChatApiError ? err.message : 'Die Änderung konnte nicht gesendet werden.' });
+    });
+  };
 
   // Background tasks: live task cards poll while this screen is focused.
   const { cancelTask } = useTaskPolling(threadId);
@@ -492,7 +528,7 @@ export function ThreadView({
         const lastBot = [...th.messages].reverse().find((m) => m.role === 'bot');
         const botId = th.streamingBotId ?? lastBot?.botId ?? bots[0]?.id ?? null;
         const typingBot = bots.find((b) => b.id === botId) ?? bots[0];
-        out.push({ kind: 'typing', key: 'typing', name: isGroup ? typingBot?.name : undefined });
+        out.push({ kind: 'typing', key: 'typing', name: isGroup ? typingBot?.name : undefined, bot: typingBot ?? null });
       }
     }
     return out.reverse();
@@ -508,7 +544,7 @@ export function ThreadView({
         case 'new':
           return <NewDivider />;
         case 'typing':
-          return <TypingIndicator name={item.name} style={styles.typing} />;
+          return <TypingIndicator bot={item.bot} name={item.name} style={styles.typing} />;
         case 'failed':
           return (
             <Pressable
@@ -549,6 +585,7 @@ export function ThreadView({
                 onCalendarDismiss={onCalendarDismiss}
                 onApprovalApprove={onApprovalApprove}
                 onApprovalReject={onApprovalReject}
+                onApprovalReview={onApprovalReview}
                 onTaskCancel={onTaskCancel}
                 approvalsDisabled={isStreamingNow}
                 onImagePress={openLink}
@@ -576,6 +613,7 @@ export function ThreadView({
       onCalendarDismiss,
       onApprovalApprove,
       onApprovalReject,
+      onApprovalReview,
       onTaskCancel,
       isStreamingNow,
     ]
@@ -682,7 +720,7 @@ export function ThreadView({
       {/* Bottom fade + composer. */}
       <ComposerFade
         height={overlayHeight + bottomOffset + 24}
-        focused={composerFocused}
+        focused={composerFocused && keyboardHeight > 0}
       />
       {showScrollDown ? (
         <ScrollToBottomButton
@@ -730,6 +768,22 @@ export function ThreadView({
       </View>
 
       <VoiceScreen voice={voice} agentName={bots.length > 1 ? 'Alle Agenten' : (bots[0]?.name ?? 'Mecky')} />
+
+      {review && reviewPart ? (
+        <ReviewScreen
+          key={review.actionId}
+          visible={review.open}
+          part={reviewPart.part}
+          error={review.error}
+          disabled={th.isStreaming}
+          onSubmit={async (opts) => {
+            setReview((r) => (r ? { ...r, error: null } : r));
+            await onApprovalApprove(reviewPart.part, reviewPart.message, opts);
+          }}
+          onChange={(changes) => requestChanges(review.actionId, changes)}
+          onClose={() => setReview((r) => (r ? { ...r, open: false } : r))}
+        />
+      ) : null}
 
       <MessageActionSheet
         visible={!!actionMessage}

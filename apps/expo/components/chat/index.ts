@@ -16,6 +16,7 @@ export * from './FileCard';
 export * from './IntegrationCard';
 export * from './CalendarEventCard';
 export * from './ApprovalCard';
+export * from './ReviewScreen';
 export * from './SubmissionWave';
 export * from './ComposerBeam';
 export * from './ComposerFade';

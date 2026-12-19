@@ -22,11 +22,10 @@ import { useKeyboardHeight } from '@/hooks/useKeyboardHeight';
 import { useLiveDictation } from '@/hooks/useLiveDictation';
 import { usePlaceScope } from '@/lib/place-scope';
 import { ROEBEL_AGS } from '@/lib/place-prefs';
+import { MECKY_AVATAR_SPEC } from '@/lib/chat/avatar-picture';
 import { TEMP_ID_PREFIX } from '@/lib/chat/reducer';
 import type { ChatMessage, ChatPart } from '@/lib/chat/types';
 import { ASSISTANT_SHORTCUTS, exampleQuestions, shortcutTarget, type AssistantShortcut } from '@/lib/assistant/starters';
-
-import { SurveyCard, WasteCard } from './LiveCards';
 
 const SHORTCUT_ART: Record<AssistantShortcut['id'], ImageSourcePropType> = {
   event: require('../../assets/illustration/profile/04.png'),
@@ -37,9 +36,11 @@ const SHORTCUT_ART: Record<AssistantShortcut['id'], ImageSourcePropType> = {
   poll: require('../../assets/illustration/profile/dashboard.png'),
 };
 
+const MECKY = { name: 'Mecky', avatar: MECKY_AVATAR_SPEC };
+
 export type AssistantPrompt = { text: string; images: ComposerImage[] };
 
-/** Empty Suche page: greeting, shortcuts, live cards (Röbel only), example questions and the composer. */
+/** Empty Suche page: greeting, shortcuts, example questions and the composer. */
 export function AssistantHome({
   headerLeft,
   bottomBar,
@@ -115,7 +116,7 @@ export function AssistantHome({
       {starting ? (
         <View style={styles.starting}>
           <MessageParts message={startingMessage(starting)} />
-          <TypingIndicator style={styles.typing} />
+          <TypingIndicator bot={MECKY} style={styles.typing} />
         </View>
       ) : (
         <ScrollView
@@ -147,15 +148,8 @@ export function AssistantHome({
             ))}
           </View>
 
-          {publishesInRoebel ? (
-            <View style={styles.cards}>
-              <WasteCard />
-              <SurveyCard />
-            </View>
-          ) : null}
-
           <View style={styles.questions}>
-            {exampleQuestions(place.label).map((q) => (
+            {exampleQuestions(place.label, { roebel: publishesInRoebel }).map((q) => (
               <Pressable
                 key={q}
                 accessibilityRole="button"
@@ -180,7 +174,7 @@ export function AssistantHome({
       {/* The page scrolls behind the composer. */}
       <ComposerFade
         height={bottomOffset + overlayHeight + 16}
-        focused={composerFocused}
+        focused={composerFocused && keyboardHeight > 0}
         reach={starting ? undefined : 'page'}
       />
 
@@ -244,7 +238,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   shortcutArt: { width: 36, height: 36 },
-  cards: { gap: 8, marginTop: 8 },
   shortcutText: { flex: 1, fontFamily: chatFont.medium, fontSize: 15, lineHeight: 19 },
   questions: { marginTop: 20 },
   question: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 46, paddingVertical: 8 },

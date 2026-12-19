@@ -38,6 +38,8 @@ export type SubmissionWaveProps = {
   play: boolean;
   /** Where the wave leaves from, usually the button that sent the submission. */
   source?: WaveSource | null;
+  /** Size of the wave: 1 for a whole page. */
+  scale?: number;
   /** Carries the size and the corner radius of the wrapped card. */
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
@@ -47,7 +49,7 @@ export type SubmissionWaveProps = {
  * Distortion wave (libraries.dev/waves) over a submission: it leaves from the button and passes
  * over the card as the submission goes through. Reduced motion is handled by the library.
  */
-export function SubmissionWave({ play, source, style, children }: SubmissionWaveProps) {
+export function SubmissionWave({ play, source, scale = CARD_SCALE, style, children }: SubmissionWaveProps) {
   const { isDark } = useTheme();
   const [Wave] = useState(loadWave);
   const ref = useRef<DistortionWaveHandle>(null);
@@ -60,16 +62,16 @@ export function SubmissionWave({ play, source, style, children }: SubmissionWave
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     try {
       ref.current?.play(
-        s ? { source: { x: s.x / CARD_SCALE, y: s.y / CARD_SCALE, w: s.w / CARD_SCALE, h: s.h / CARD_SCALE } } : undefined,
+        s ? { source: { x: s.x / scale, y: s.y / scale, w: s.w / scale, h: s.h / scale } } : undefined,
       );
     } catch (err) {
       console.warn('[SubmissionWave] play failed', err);
     }
-  }, [play, source]);
+  }, [play, source, scale]);
 
   if (!Wave) return <View style={style}>{children}</View>;
   return (
-    <Wave ref={ref} style={style} scale={CARD_SCALE} prewarm={false} appearance={isDark ? 'dark' : 'light'}>
+    <Wave ref={ref} style={style} scale={scale} prewarm={false} appearance={isDark ? 'dark' : 'light'}>
       {children}
     </Wave>
   );

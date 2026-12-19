@@ -394,7 +394,7 @@ export function approveAction(
 export function rejectAction(
   account: SigningAccount,
   actionId: string,
-  body: { reason?: string },
+  body: { reason?: string; changes?: string },
   onEvent: (event: ChatStreamEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {

@@ -6,6 +6,7 @@ import { imageFade } from '@/lib/image-fade';
 import * as Haptics from 'expo-haptics';
 import type { ApprovalPreview, ChatPart } from '@/lib/chat/types';
 import { chatFont, chatSize, chatType, useChatTokens, type ChatTokens } from './tokens';
+import { CHANGES_NOTE, reviewContent, reviewCopy } from '@/lib/chat/review';
 import { ShimmerLine } from './Shimmer';
 import { SubmissionWave, type WaveSource } from './SubmissionWave';
 
@@ -17,6 +18,8 @@ export type ApprovalCardProps = {
   onApprove?: (opts: { alwaysAllow: boolean }) => Promise<unknown> | void;
   /** "Ablehnen". */
   onReject?: () => Promise<unknown> | void;
+  /** Opens the review page: the card then only says what waits, and the page shows and sends it. */
+  onReview?: () => void;
   /** True while another turn streams in this thread (buttons inactive). */
   disabled?: boolean;
   onLongPress?: () => void;
@@ -28,6 +31,11 @@ const ADDRESS = /0x[a-fA-F0-9]{40}/g;
 /** Wallet addresses are never shown: any 0x… address in model-provided text is masked. */
 function clean(value: string): string {
   return value.replace(ADDRESS, 'Wallet');
+}
+
+/** Short name of a submission in the chat: its own title, else what it is. */
+function reviewTitle(part: ApprovalPart): string {
+  return reviewContent(part).title ?? (part.status === 'executed' ? reviewCopy(part).done : reviewCopy(part).headline);
 }
 
 const KIND_ICON: Record<ApprovalPreview['kind'], React.ComponentProps<typeof Feather>['name']> = {
@@ -170,7 +178,7 @@ function Checkbox({ checked, t }: { checked: boolean; t: ChatTokens }) {
  * A card that is still open when it mounts gets the submission wave: it leaves from "Freigeben"
  * as the action goes through. Cards from the history stay plain.
  */
-export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress, style }: ApprovalCardProps) {
+export function ApprovalCard({ part, onApprove, onReject, onReview, disabled, onLongPress, style }: ApprovalCardProps) {
   const t = useChatTokens();
   const [alwaysAllow, setAlwaysAllow] = useState(false);
   const [busy, setBusy] = useState<'approve' | 'reject' | null>(null);
@@ -179,7 +187,7 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
   const faded = status === 'rejected' || status === 'expired';
   const inactive = !!busy || !!disabled;
   // Only a card that can still go through carries the wave (a Skia canvas per card).
-  const [open] = useState(() => status === 'pending' || status === 'approved');
+  const [open] = useState(() => !onReview && (status === 'pending' || status === 'approved'));
   const rowOrigin = useRef({ x: 0, y: 0 });
   const [waveSource, setWaveSource] = useState<WaveSource | null>(null);
   const onActionsLayout = (e: LayoutChangeEvent) => {
@@ -206,11 +214,12 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
     }
   };
 
+  const approveLabel = onReview ? 'Ansehen' : isMoney ? 'Mit Wallet bestätigen' : 'Freigeben';
   let footer: React.ReactNode;
   if (status === 'pending') {
     footer = (
       <>
-        {part.canAlwaysAllow && !isMoney ? (
+        {part.canAlwaysAllow && !isMoney && !onReview ? (
           <Pressable
             accessibilityRole="checkbox"
             accessibilityState={{ checked: alwaysAllow }}
@@ -230,10 +239,10 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
           <Pressable
             onLayout={onApproveLayout}
             accessibilityRole="button"
-            accessibilityLabel={isMoney ? 'Mit Wallet bestätigen' : 'Freigeben'}
+            accessibilityLabel={approveLabel}
             accessibilityState={{ disabled: inactive }}
             disabled={inactive}
-            onPress={() => run('approve')}
+            onPress={onReview ?? (() => run('approve'))}
             style={({ pressed }) => [
               styles.btn,
               { backgroundColor: inactive && !busy ? t.disabledButton : t.primaryButton, opacity: pressed ? 0.85 : 1 },
@@ -248,7 +257,7 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
               />
             ) : (
               <Text style={[styles.btnText, { color: t.primaryButtonText }]}>
-                {isMoney ? 'Mit Wallet bestätigen' : 'Freigeben'}
+                {approveLabel}
               </Text>
             )}
           </Pressable>
@@ -298,7 +307,7 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
     );
   } else {
     footer = (
-      <Text style={[styles.fadedText, { color: t.textTertiary }]}>{status === 'rejected' ? 'abgelehnt' : 'abgelaufen'}</Text>
+      <Text style={[styles.fadedText, { color: t.textTertiary }]}>{part.resultNote === CHANGES_NOTE ? 'wird geändert' : status === 'rejected' ? 'abgelehnt' : 'abgelaufen'}</Text>
     );
   }
 
@@ -312,13 +321,13 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
           <Feather name={KIND_ICON[part.preview?.kind ?? 'generic'] ?? 'shield'} size={14} color="#000000" />
         </View>
         <Text numberOfLines={2} style={[styles.title, { color: t.textPrimary }]}>
-          {clean(part.title)}
+          {onReview ? reviewTitle(part) : clean(part.title)}
         </Text>
       </View>
-      {part.summary ? (
+      {part.summary && !onReview ? (
         <Text style={[chatType.secondary, styles.summary, { color: t.textSecondary }]}>{clean(part.summary)}</Text>
       ) : null}
-      {part.preview ? <PreviewBlock part={part} t={t} /> : null}
+      {part.preview && !onReview ? <PreviewBlock part={part} t={t} /> : null}
       {footer}
     </Pressable>
   );

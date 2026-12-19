@@ -8,7 +8,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { readContract } from 'thirdweb';
-import { chatFont, useChatTokens } from '@/components/chat';
+import { chatFont, useChatTokens } from '@/components/chat/tokens';
 import { governorContract } from '@/constants/thirdweb';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { supabase } from '@/lib/supabase';

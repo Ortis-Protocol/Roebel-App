@@ -50,8 +50,10 @@ export function shortcutTarget(
   return { kind: 'form', href: shortcut.href };
 }
 
-export function exampleQuestions(placeName: string): string[] {
+/** The assistant answers the two Röbel questions with a live card. */
+export function exampleQuestions(placeName: string, opts: { roebel: boolean }): string[] {
   return [
+    ...(opts.roebel ? ['Wann wird der Müll abgeholt?', 'Welche Bürgerumfrage läuft gerade?'] : []),
     `Was ist am Wochenende in ${placeName} los?`,
     `Was wurde zuletzt in der Politik in ${placeName} entschieden?`,
     `Welche Vereine gibt es in ${placeName}?`,

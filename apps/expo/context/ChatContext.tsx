@@ -113,7 +113,7 @@ type StoreAction =
   | { type: 'thread'; threadId: string; action: ThreadAction };
 
 /** Optional part types this build renders (send body partTypes). */
-const CLIENT_PART_TYPES = ['schedule'];
+const CLIENT_PART_TYPES = ['schedule', 'live_card'];
 
 const initialStore: StoreState = { status: 'idle', data: null, error: null, threads: {} };
 
@@ -606,11 +606,11 @@ export function useThread(threadId: string, surface?: SendMessageBody['surface']
     [account, runActionStream],
   );
 
-  /** "Ablehnen": the bot acknowledges briefly. */
+  /** "Ablehnen": the bot acknowledges briefly. With `changes` it asks again with the corrected version. */
   const rejectAction = useCallback(
-    (actionId: string, reason?: string) =>
+    (actionId: string, changes?: string) =>
       runActionStream(actionId, 'rejected', (onEvent, signal) =>
-        apiRejectAction(account as SigningAccount, actionId, reason ? { reason } : {}, onEvent, signal),
+        apiRejectAction(account as SigningAccount, actionId, changes ? { changes } : {}, onEvent, signal),
       ),
     [account, runActionStream],
   );

@@ -69,6 +69,12 @@ export type ChatPart =
       subtitle?: string;
       days: { date: string; items: ScheduleItem[] }[]; // date = YYYY-MM-DD, sorted
       empty?: string; // text when days is empty
+    }
+  | {
+      // Card the app fills with live data itself: next waste collection or the current Bürgerumfrage.
+      // Only sent to clients that list 'live_card' in the send body's partTypes.
+      type: 'live_card';
+      card: 'waste' | 'survey';
     };
 
 export type GeneratedImageStatus = 'generating' | 'done' | 'failed';

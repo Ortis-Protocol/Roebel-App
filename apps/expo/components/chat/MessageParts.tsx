@@ -15,6 +15,7 @@ import { ApprovalCard, type ApprovalPart } from './ApprovalCard';
 import { TaskCard } from './TaskCard';
 import { GeneratedImageCard } from './GeneratedImageCard';
 import { ScheduleCard } from './ScheduleCard';
+import { SurveyCard, WasteCard } from '@/components/assistant/LiveCards';
 import { ReplyQuote } from './ReplyQuote';
 import { chatFont, useChatTokens } from './tokens';
 
@@ -35,6 +36,8 @@ export type MessagePartsProps = {
   /** approval part: "Freigeben" / "Mit Wallet bestätigen" (resolves when the stream ended). */
   onApprovalApprove?: (part: ApprovalPart, message: ChatMessage, opts: { alwaysAllow: boolean }) => Promise<unknown> | void;
   onApprovalReject?: (part: ApprovalPart, message: ChatMessage) => Promise<unknown> | void;
+  /** Opens the review page of a submission; without it the card shows and sends everything itself. */
+  onApprovalReview?: (part: ApprovalPart) => void;
   /** "Abbrechen" on a live task card (background task). */
   onTaskCancel?: (taskId: string) => Promise<unknown> | void;
   /** A turn is streaming in this thread: approval buttons are inactive. */
@@ -109,6 +112,7 @@ export function messagePreview(parts: ChatPart[]): string {
     if (p.type === 'task') return p.title;
     if (p.type === 'generated_image') return 'Bild';
     if (p.type === 'schedule') return p.title;
+    if (p.type === 'live_card') return p.card === 'waste' ? 'Nächste Müllabfuhr' : 'Bürgerumfrage';
   }
   return '';
 }
@@ -128,6 +132,7 @@ export function MessageParts({
   onCalendarDismiss,
   onApprovalApprove,
   onApprovalReject,
+  onApprovalReview,
   onTaskCancel,
   approvalsDisabled,
   onImagePress,
@@ -231,6 +236,7 @@ export function MessageParts({
                 disabled={approvalsDisabled}
                 onApprove={onApprovalApprove ? (opts) => onApprovalApprove(part, message, opts) : undefined}
                 onReject={onApprovalReject ? () => onApprovalReject(part, message) : undefined}
+                onReview={onApprovalReview ? () => onApprovalReview(part) : undefined}
                 onLongPress={lp}
               />
             );
@@ -245,6 +251,8 @@ export function MessageParts({
             );
           case 'schedule':
             return <ScheduleCard key={key} part={part} onItemPress={onLinkPress} onLongPress={lp} />;
+          case 'live_card':
+            return part.card === 'waste' ? <WasteCard key={key} /> : <SurveyCard key={key} />;
           case 'generated_image':
             return <GeneratedImageCard key={`${message.id}-img-${part.imageId}`} part={part} onPress={onImagePress} />;
           case 'sources': {

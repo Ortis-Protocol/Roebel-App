@@ -13,6 +13,10 @@ describe('assistant shortcuts', () => {
     expect(shortcutTarget(byId('org'), { publishesInRoebel: true })).toEqual({ kind: 'form', href: '/create-org' });
   });
   it('asks about the home town', () => {
-    for (const q of exampleQuestions('Waren (Müritz)')) expect(q).toContain('Waren (Müritz)');
+    for (const q of exampleQuestions('Waren (Müritz)', { roebel: false })) expect(q).toContain('Waren (Müritz)');
+  });
+  it('offers waste dates and surveys only in Röbel', () => {
+    expect(exampleQuestions('Röbel', { roebel: true })).toContain('Wann wird der Müll abgeholt?');
+    expect(exampleQuestions('Waren (Müritz)', { roebel: false })).toHaveLength(3);
   });
 });
