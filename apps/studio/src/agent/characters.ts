@@ -30,6 +30,26 @@ import klaasTile from '../assets/agents/klaas-tile.webp';
 import klaasFigure from '../assets/agents/klaas-full.webp';
 import einarTile from '../assets/agents/einar-tile.webp';
 import einarFigure from '../assets/agents/einar-full.webp';
+import brunoTile from '../assets/agents/bruno-tile.webp';
+import brunoFigure from '../assets/agents/bruno-full.webp';
+import miaTile from '../assets/agents/mia-tile.webp';
+import miaFigure from '../assets/agents/mia-full.webp';
+import fieteTile from '../assets/agents/fiete-tile.webp';
+import fieteFigure from '../assets/agents/fiete-full.webp';
+import hanneTile from '../assets/agents/hanne-tile.webp';
+import hanneFigure from '../assets/agents/hanne-full.webp';
+import knutTile from '../assets/agents/knut-tile.webp';
+import knutFigure from '../assets/agents/knut-full.webp';
+import pepeTile from '../assets/agents/pepe-tile.webp';
+import pepeFigure from '../assets/agents/pepe-full.webp';
+import rosaTile from '../assets/agents/rosa-tile.webp';
+import rosaFigure from '../assets/agents/rosa-full.webp';
+import emilTile from '../assets/agents/emil-tile.webp';
+import emilFigure from '../assets/agents/emil-full.webp';
+import belaTile from '../assets/agents/bela-tile.webp';
+import belaFigure from '../assets/agents/bela-full.webp';
+import gretaTile from '../assets/agents/greta-tile.webp';
+import gretaFigure from '../assets/agents/greta-full.webp';
 
 const ART: Record<string, [string, string]> = {
   wolke: [wolkeTile, wolkeFigure],
@@ -45,6 +65,16 @@ const ART: Record<string, [string, string]> = {
   mari: [mariTile, mariFigure],
   klaas: [klaasTile, klaasFigure],
   einar: [einarTile, einarFigure],
+  bruno: [brunoTile, brunoFigure],
+  mia: [miaTile, miaFigure],
+  fiete: [fieteTile, fieteFigure],
+  hanne: [hanneTile, hanneFigure],
+  knut: [knutTile, knutFigure],
+  pepe: [pepeTile, pepeFigure],
+  rosa: [rosaTile, rosaFigure],
+  emil: [emilTile, emilFigure],
+  bela: [belaTile, belaFigure],
+  greta: [gretaTile, gretaFigure],
 };
 
 export interface Character {
@@ -78,6 +108,17 @@ const BASE: Base[] = [
   { id: 'mari', name: 'Mari', species: 'die Maräne', feminine: true, role: 'Tourismus und Ausflüge', tagline: 'Kennt jede Ecke am See.', personality: 'herzlich', color: '#F6D3A6' },
   { id: 'klaas', name: 'Klaas', species: 'der Klabautermann', feminine: false, role: 'Nachtwache und Sicherheit', tagline: 'Hält Wache, wenn alle schlafen.', personality: 'direkt', color: '#D8C8A8' },
   { id: 'einar', name: 'Einar', species: 'der Angelroboter', feminine: false, role: 'Technik, Reparaturen und Geräte', tagline: 'Repariert fast alles – und angelt in der Pause.', personality: 'locker', color: '#D5DDC3' },
+  // Flat storybook family (2026-12).
+  { id: 'bruno', name: 'Bruno', species: 'der Bär', feminine: false, role: 'Kochen und Rezepte', tagline: 'Macht aus Resten ein Festessen.', personality: 'herzlich', color: '#F3DDB0' },
+  { id: 'mia', name: 'Mia', species: 'die Katze', feminine: true, role: 'Einkauf und Haushalt', tagline: 'Vergisst nie, was im Kühlschrank fehlt.', personality: 'direkt', color: '#F7CFB4' },
+  { id: 'fiete', name: 'Fiete', species: 'der Fuchs', feminine: false, role: 'Texte und Ideen', tagline: 'Findet immer das passende Wort.', personality: 'locker', color: '#C9D9E8' },
+  { id: 'hanne', name: 'Hanne', species: 'die Häsin', feminine: true, role: 'Sport und Bewegung', tagline: 'Läuft schon mal vor.', personality: 'direkt', color: '#CFE6DA' },
+  { id: 'knut', name: 'Knut', species: 'der Dachs', feminine: false, role: 'Garten und Handwerk', tagline: 'Weiß, wann gesät und wann gesägt wird.', personality: 'gruendlich', color: '#DCE5B8' },
+  { id: 'pepe', name: 'Pepe', species: 'das Wasserschwein', feminine: false, role: 'Pausen und Wohlbefinden', tagline: 'Hat es nie eilig.', personality: 'locker', color: '#DDD3EE' },
+  { id: 'rosa', name: 'Rosa', species: 'das Reh', feminine: true, role: 'Familie und Kinder', tagline: 'Hat für jeden Regentag eine Idee.', personality: 'herzlich', color: '#F3D3D3' },
+  { id: 'emil', name: 'Emil', species: 'der Waschbär', feminine: false, role: 'Recherche und knifflige Fragen', tagline: 'Findet, was andere übersehen.', personality: 'gruendlich', color: '#D3DDCB' },
+  { id: 'bela', name: 'Bela', species: 'der Biber', feminine: false, role: 'Projekte und Baustellen', tagline: 'Baut Stück für Stück, bis es hält.', personality: 'gruendlich', color: '#BFDDE6' },
+  { id: 'greta', name: 'Greta', species: 'die Kranichdame', feminine: true, role: 'Reisen und Fahrpläne', tagline: 'Kennt den Weg und die Abfahrtszeit.', personality: 'standard', color: '#F5E3A8' },
 ];
 
 export const CHARACTERS: Character[] = BASE.map((c) => ({
