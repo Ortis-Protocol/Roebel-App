@@ -219,7 +219,7 @@ async function runClaimed(row: TaskRow, budgetMs: number): Promise<TickOutcome> 
   for (const name of ["update_task_step", "complete_task"]) {
     const t = getTool(name);
     if (t && !tools[name]) {
-      tools[name] = wrapTool(t, harness, { grants: new Set(), policy: { actionsEnabled: true, paused: false, usedToday: 0 } });
+      tools[name] = wrapTool(t, harness, { policy: { actionsEnabled: true, paused: false, usedToday: 0 } });
     }
   }
   if (canSearch) {

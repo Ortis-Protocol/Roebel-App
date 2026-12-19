@@ -48,7 +48,7 @@ test("buildImagePrompt: text is ignored for photo styles; Röbel vibe only when 
   assert.match(photo, /Röbel on the Müritz/);
   const plain = buildImagePrompt({ prompt: "Eine Katze auf dem Sofa" });
   assert.doesNotMatch(plain, /Röbel on the Müritz/);
-  assert.match(plain, /Photorealistic/);
+  assert.match(plain, /documentary photograph/);
 });
 
 test("buildImagePrompt: a source image turns it into an edit instruction", () => {
@@ -168,7 +168,7 @@ test("generate_image streams generating → done and returns the permanent URL",
   const s = stub();
   try {
     const updates: ChatPart[] = [];
-    const out = (await generateImage.execute({ prompt: "Laternenumzug in Röbel", style: "poster", text: "Laternenfest" }, ctxWith(updates, { live: true }))) as Record<string, unknown>;
+    const out = (await generateImage.execute({ lookChosen: true, prompt: "Laternenumzug in Röbel", style: "poster", text: "Laternenfest" }, ctxWith(updates, { live: true }))) as Record<string, unknown>;
     assert.equal(out.ok, true);
     assert.equal(out.imageUrl, generated(THREAD, "new.png"));
     assert.equal(updates.length, 2);
@@ -187,7 +187,7 @@ test("generate_image without a live channel replaces the emitted part in place",
   const s = stub();
   try {
     const ctx = ctxWith([]);
-    await generateImage.execute({ prompt: "Ein Boot auf dem See" }, ctx);
+    await generateImage.execute({ lookChosen: true, prompt: "Ein Boot auf dem See" }, ctx);
     const emitted = ctx.turn!.emitted!;
     assert.equal(emitted.length, 1);
     assert.equal((emitted[0] as { status: string }).status, "done");
@@ -198,7 +198,7 @@ test("generate_image: failure marks the card failed with a German reason and rec
   const s = stub({ generate: async () => { throw new ImageGenError("Die Bildgenerierung hat zu lange gedauert. Bitte erneut versuchen."); } });
   try {
     const updates: ChatPart[] = [];
-    const out = (await generateImage.execute({ prompt: "Ein Drache" }, ctxWith(updates, { live: true }))) as { error: string };
+    const out = (await generateImage.execute({ lookChosen: true, prompt: "Ein Drache" }, ctxWith(updates, { live: true }))) as { error: string };
     assert.match(out.error, /zu lange gedauert/);
     const last = updates[updates.length - 1] as Extract<ChatPart, { type: "generated_image" }>;
     assert.equal(last.status, "failed");
@@ -212,7 +212,7 @@ test("generate_image: daily cap blocks before any card is shown", async () => {
   const s = stub({ imagesToday: async () => 5 });
   try {
     const updates: ChatPart[] = [];
-    await assert.rejects(generateImage.execute({ prompt: "Noch ein Bild" }, ctxWith(updates, { live: true })), inputError(/Tageslimit/));
+    await assert.rejects(generateImage.execute({ lookChosen: true, prompt: "Noch ein Bild" }, ctxWith(updates, { live: true })), inputError(/Tageslimit/));
     assert.equal(updates.length, 0);
   } finally { s.restore(); }
 });
@@ -222,7 +222,7 @@ test("generate_image: a foreign source URL is rejected before kie.ai is called",
   const s = stub({ generate: async () => { called = true; return { bytes: new Uint8Array(), contentType: "image/png" }; } });
   try {
     await assert.rejects(
-      generateImage.execute({ prompt: "Mach es bunter", sourceImageUrl: "https://example.com/x.png" }, ctxWith([], { live: true })),
+      generateImage.execute({ lookChosen: true, prompt: "Mach es bunter", sourceImageUrl: "https://example.com/x.png" }, ctxWith([], { live: true })),
       inputError(/in diesem Chat/),
     );
     assert.equal(called, false);
@@ -233,7 +233,7 @@ test("generate_image: a thread upload is passed to kie.ai as a fresh signed URL"
   let refs: string[] = [];
   const s = stub({ generate: async (_p: string, urls: string[]) => { refs = urls; return { bytes: new Uint8Array([1]), contentType: "image/png" }; } });
   try {
-    await generateImage.execute({ prompt: "Hintergrund entfernen", style: "food", sourceImageUrl: upload() }, ctxWith([], { live: true }));
+    await generateImage.execute({ lookChosen: true, prompt: "Hintergrund entfernen", style: "food", sourceImageUrl: upload() }, ctxWith([], { live: true }));
     assert.deepEqual(refs, ["https://signed.example/fresh"]);
   } finally { s.restore(); }
 });
@@ -244,4 +244,28 @@ test("publishImagePart prefers the live channel", () => {
   publishImagePart(ctx, { type: "generated_image", imageId: "x", status: "generating", prompt: "p" });
   assert.equal(updates.length, 1);
   assert.equal(ctx.turn!.emitted!.length, 0);
+});
+
+test("generate_image asks for the look before it draws anything", async () => {
+  let called = false;
+  const s = stub({ generate: async () => { called = true; return { bytes: new Uint8Array([1]), contentType: "image/png" }; } });
+  try {
+    const updates: ChatPart[] = [];
+    const ask = { prompt: "Plakat für den Infoabend", style: "poster" as const, lookChosen: false };
+    const out = (await generateImage.execute(ask, ctxWith(updates, { live: true }))) as { status: string; note: string };
+    assert.equal(out.status, "look_missing");
+    assert.match(out.note, /ask_options/);
+    assert.equal(called, false);
+    assert.equal(updates.length, 0);
+    // Changing an existing picture needs no new choice.
+    await generateImage.execute({ ...ask, sourceImageUrl: upload() }, ctxWith([], { live: true }));
+    assert.equal(called, true);
+  } finally { s.restore(); }
+});
+
+test("buildImagePrompt: poster lines become headline and details, full-bleed", () => {
+  const p = buildImagePrompt({ prompt: "Jugendhaus am Abend", style: "poster_photo", text: "Ortis Infoabend\n1. Januar 2027, 15 Uhr\nJugendhaus" });
+  assert.match(p, /headline: "Ortis Infoabend"/);
+  assert.match(p, /"1\. Januar 2027, 15 Uhr", "Jugendhaus"/);
+  assert.match(p, /no mockup/);
 });

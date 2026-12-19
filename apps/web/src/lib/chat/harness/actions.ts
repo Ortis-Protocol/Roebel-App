@@ -10,7 +10,7 @@ import { applyApprovalUpdate } from "./approvals";
 import { APPROVAL_TTL_MS, getAction, transitionAction } from "./audit";
 import type { ActionRow } from "./audit";
 import { buildHarnessContext } from "./context";
-import { BLOCKED_MESSAGES, addGrant, decide, isGated, isGrantable, loadPolicyState } from "./policy";
+import { BLOCKED_MESSAGES, decide, isGated, loadPolicyState } from "./policy";
 import { executeApproved, findTool } from "./registry";
 import { resumeTaskAfterDecision } from "./tasks";
 import { splitActionPlace } from "./tenants";
@@ -107,7 +107,7 @@ async function continueAfterDecision(opts: {
 }
 
 export async function approveAction(opts: {
-  wallet: string; row: ActionRow; thread: ChatThread; alwaysAllow: boolean; emit: Emit;
+  wallet: string; row: ActionRow; thread: ChatThread; emit: Emit;
 }): Promise<void> {
   const { wallet, row, thread, emit } = opts;
   if (isExpired(row)) {
@@ -118,7 +118,7 @@ export async function approveAction(opts: {
   }
   const policy = await loadPolicyState(wallet);
   // Approval = the human's yes; kill switch, pause and the daily cap still apply.
-  const verdict = decide(row.risk, { granted: true, ...policy });
+  const verdict = decide(row.risk, policy);
   if (verdict.kind === "blocked") {
     emit({ event: "error", data: { code: verdict.reason, message: BLOCKED_MESSAGES[verdict.reason] } });
     return;
@@ -127,9 +127,6 @@ export async function approveAction(opts: {
   if (!approved) {
     emit({ event: "error", data: { code: "conflict", message: "Über diese Aktion wurde schon entschieden." } });
     return;
-  }
-  if (opts.alwaysAllow && isGrantable(row.risk) && row.bot_id) {
-    await addGrant(wallet, row.bot_id, row.tool).catch((err) => console.error("[harness/actions] grant", err));
   }
 
   // The card flips to "approved" right away; the result follows.

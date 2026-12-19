@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { decide } from "./policy";
 import { z } from "zod";
 import { allTools, enableKeyFor, isAwaitingApproval, selectTools } from "./registry";
-import { grantableFrom } from "./grants";
 import { ROEBEL_TENANT } from "./tenants";
 import type { HarnessContext, HarnessTool } from "./types";
 
@@ -58,10 +58,11 @@ test("selectTools: gated tools need their key AND the policy offering them", () 
   assert.ok(!names(selectTools(fake, ["actions_test"], ctx(), { gatedOffered: false })).includes("note_to_team"));
 });
 
-test("grantableFrom: only public/external tools the bot has, never money", () => {
-  const withMoney = [...fake, mk("transfer_muenzen", "money", "money")];
-  assert.deepEqual(grantableFrom(withMoney, ["roebel", "money"]), []);
-  assert.deepEqual(grantableFrom(withMoney, ["actions_test", "money"]), [{ tool: "note_to_team", label: "note_to_team.", risk: "public" }]);
+test("real registry: no tool that reaches other people runs without asking", () => {
+  const outward = /^(create_(feed_post|org_event|listing)|comment_|submit_|request_event|send_|set_mittagstisch|transfer_)/;
+  const tools = allTools().filter((t) => outward.test(t.name));
+  assert.ok(tools.length >= 9);
+  for (const t of tools) assert.equal(decide(t.risk, { actionsEnabled: true, paused: false, usedToday: 0 }).kind, "approval", t.name);
 });
 
 test("real registry: built-in tools registered once with unique snake_case names", () => {

@@ -44,7 +44,7 @@ export function buildApprovalPart(input: {
     summary: input.summary,
     preview: input.preview ?? { kind: "generic", fields: [], body: input.summary },
     status: "pending",
-    canAlwaysAllow: input.risk !== "money",
+    canAlwaysAllow: false,
   };
   if (input.risk === "money" && input.signRequest) part.signRequest = input.signRequest;
   return part;
