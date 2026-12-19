@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
@@ -12,8 +12,26 @@ import Animated, {
 import type { BotAvatarSpec } from '@/lib/chat/types';
 import { botAnimationUrl } from '@/lib/chat/avatar-picture';
 import { BotAvatar } from './BotAvatar';
-import { ThinkingOrb } from '@/vendor/thinking-orbs-native';
 import { useTheme } from '@/context/ThemeContext';
+import { skiaAvailable } from '@/lib/card-design/skia-available';
+import type { ThinkingOrbProps } from '@/vendor/thinking-orbs-native';
+
+type OrbComponent = React.ComponentType<ThinkingOrbProps>;
+let cachedOrb: OrbComponent | null | undefined;
+
+/** The orb draws with Skia. A binary without it (store builds before 3.10.0) must never import it. */
+function loadOrb(): OrbComponent | null {
+  if (cachedOrb !== undefined) return cachedOrb;
+  if (!skiaAvailable()) return (cachedOrb = null);
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    cachedOrb = (require('@/vendor/thinking-orbs-native') as { ThinkingOrb: OrbComponent }).ThinkingOrb;
+  } catch (err) {
+    console.warn('[TypingIndicator] orb unavailable', err);
+    cachedOrb = null;
+  }
+  return cachedOrb;
+}
 
 export type TypingIndicatorProps = {
   spec: BotAvatarSpec;
@@ -31,6 +49,7 @@ export type TypingIndicatorProps = {
 export function TypingIndicator({ spec, name, size = 29, style }: TypingIndicatorProps) {
   const pulse = useSharedValue(0);
   const { variant } = useTheme();
+  const [Orb] = useState(loadOrb);
   const animated = !!botAnimationUrl(spec, name, 'writing');
 
   useEffect(() => {
@@ -58,7 +77,7 @@ export function TypingIndicator({ spec, name, size = 29, style }: TypingIndicato
       <Animated.View style={[{ width: size, height: size }, anim]}>
         <BotAvatar spec={spec} name={name} size={size} animate="writing" />
       </Animated.View>
-      <ThinkingOrb state="working" size={20} theme={variant === 'light' ? 'light' : 'dark'} accessibilityLabel="Denkt nach" />
+      {Orb ? <Orb state="working" size={20} theme={variant === 'light' ? 'light' : 'dark'} accessibilityLabel="Denkt nach" /> : null}
     </View>
   );
 }
