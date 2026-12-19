@@ -733,6 +733,8 @@ export function ThreadView({
           onStartRecording={voice.start}
           onStopRecording={voice.stop}
           onCancelRecording={voice.cancel}
+          voiceRecorder={voice.recorder}
+          working={th.isStreaming}
           mentionCandidates={mentionCandidates}
           onMention={(c) => setMentions((prev) => (prev.some((p) => p.id === c.id) ? prev : [...prev, c]))}
           sendDisabled={th.isStreaming || transcribing}

@@ -1,0 +1,14 @@
+# Border beam (vendored)
+
+React Native port of "Border beam" by Jakub Antalik, MIT (see LICENSE).
+
+- Home: https://libraries.dev/beam
+- Source: https://github.com/Jakubantalik/Libraries.dev, `packages/border-beam/ports/react-native/border-beam-native/src`
+- Commit: 9194b0e215390773abbc753da506b35a081ad501
+- Upstream status: beta, verified on iOS only; Android untested.
+
+Local change: `'use no memo';` at the top of the component files, so the React Compiler leaves
+them alone.
+
+Import it only through `components/chat/ComposerBeam.tsx`: the shader files throw on import when
+a shader does not compile, and that wrapper catches it and shows the composer without a beam.

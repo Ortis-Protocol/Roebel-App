@@ -180,6 +180,8 @@ export function AssistantHome({
           onStartRecording={voiceEnabled && !starting ? voice.start : undefined}
           onStopRecording={voice.stop}
           onCancelRecording={voice.cancel}
+          voiceRecorder={voice.recorder}
+          working={!!starting}
           sendDisabled={!!starting || voice.transcribing}
         />
       </View>

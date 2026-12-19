@@ -17,6 +17,8 @@ const VOICE_RECORDING_OPTIONS: RecordingOptions = {
   ...RecordingPresets.HIGH_QUALITY,
   numberOfChannels: 1,
   bitRate: 64000,
+  // Level for the voice glow on the composer (read with useAudioRecorderState).
+  isMeteringEnabled: true,
 };
 
 // The Hören player sets shouldPlayInBackground + doNotMix for the whole app. Recording needs the
@@ -155,6 +157,8 @@ export function useVoiceRecorder({ transcribe, onText, notify, onPermissionDenie
   );
 
   return {
+    /** The recorder itself, for reading the live level (metering) while recording. */
+    recorder,
     recording,
     recordingSeconds,
     transcribing,
