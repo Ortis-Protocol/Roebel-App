@@ -436,7 +436,7 @@ export default function HomeStoryBar() {
             where the connected wallet is a verified citizen). */}
         {!showSkeletons && isCitizen ? (
           <Pressable
-            onPress={() => router.push('/submit-event' as any)}
+            onPress={() => router.push('/chat?submit=event' as any)}
             style={[
               styles.card,
               styles.createCard,

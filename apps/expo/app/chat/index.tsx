@@ -12,7 +12,7 @@ import {
   type GestureResponderEvent,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter, type Href } from 'expo-router';
+import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import PagerView from 'react-native-pager-view';
 import Animated, { FadeIn, FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import BottomSheet, { BottomSheetBackdrop, BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -29,6 +29,7 @@ import ConversationListItem from '@/components/messages/ConversationListItem';
 import { safeDisplayName, type ConversationWithLastMessage } from '@/lib/supabase-messages';
 import { ChatApiError } from '@/lib/chat/api';
 import { threadTitle } from '@/lib/chat/format';
+import { submissionForParam } from '@/lib/chat/submissions';
 import type { BotAvatarSpec, ChatBot, ChatThread } from '@/lib/chat/types';
 import { AGENT_CHARACTERS } from '@/lib/chat/characters';
 import { MECKY_AVATAR_SPEC } from '@/lib/chat/avatar-picture';
@@ -41,7 +42,10 @@ import {
   FloatingMascots,
   GlassCircleButton,
   PagerDots,
+  SubmissionTiles,
   chatFont,
+  useActiveOrgName,
+  useStartSubmission,
   useChatSheets,
   formatListTime,
   useChatTokens,
@@ -67,12 +71,25 @@ export default function ChatIndexScreen() {
   const inTab = !useChatHomeChrome().showBack;
   const hasDirectChats = useMessaging().conversations.length > 0;
 
+  // /chat?submit=event (e.g. from the home screen): once the chat is ready, go straight into that
+  // submission. The thread replaces this screen, so "back" returns to where the person came from.
+  const params = useLocalSearchParams<{ submit?: string }>();
+  const wanted = submissionForParam(params.submit, useActiveOrgName());
+  const { start } = useStartSubmission();
+  const ready = boot.isConnected && !!boot.hasSession && boot.status === 'ready';
+  const startedSubmission = useRef(false);
+  useEffect(() => {
+    if (!wanted || !ready || startedSubmission.current) return;
+    startedSubmission.current = true;
+    start(wanted, { replace: true });
+  }, [wanted, ready, start]);
+
   let body: React.ReactNode;
   if (!boot.isConnected) body = <LoginGate />;
   else if (boot.hasSession === null) body = <CenterLoader />;
   else if (!boot.hasSession) body = <Welcome onStart={boot.startSession} error={boot.error} />;
   else if (boot.status === 'error') body = <ErrorState message={boot.error} onRetry={boot.refresh} />;
-  else if (boot.status !== 'ready') body = <CenterLoader />;
+  else if (boot.status !== 'ready' || wanted) body = <CenterLoader />;
   else if (boot.threads.length === 0 && !skippedOnboarding && !(inTab && hasDirectChats))
     body = <Onboarding presets={boot.presets} onSkip={() => setSkippedOnboarding(true)} />;
   else body = <ChatList threads={boot.threads} presets={boot.presets} bots={boot.bots} />;
@@ -422,6 +439,7 @@ function ChatList({
           query.trim() ? null : (
             <>
               <ChatShortcuts />
+              <SubmissionTiles />
               <ForYouEntry />
             </>
           )

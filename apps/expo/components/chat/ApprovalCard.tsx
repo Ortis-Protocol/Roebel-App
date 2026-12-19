@@ -1,11 +1,12 @@
-import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import type { ApprovalPreview, ChatPart } from '@/lib/chat/types';
 import { chatFont, chatSize, chatType, useChatTokens, type ChatTokens } from './tokens';
 import { ShimmerLine } from './Shimmer';
+import { SubmissionWave, type WaveSource } from './SubmissionWave';
 
 export type ApprovalPart = Extract<ChatPart, { type: 'approval' }>;
 
@@ -165,6 +166,8 @@ function Checkbox({ checked, t }: { checked: boolean; t: ChatTokens }) {
 /**
  * Agent approval request (spec 2026-09-26 §6), styled like the integration card (ref 8): title,
  * summary, a preview block per kind, black "Freigeben", text "Ablehnen", optional "Immer erlauben".
+ * A card that is still open when it mounts gets the submission wave: it leaves from "Freigeben"
+ * as the action goes through. Cards from the history stay plain.
  */
 export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress, style }: ApprovalCardProps) {
   const t = useChatTokens();
@@ -174,6 +177,17 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
   const status = part.status;
   const faded = status === 'rejected' || status === 'expired';
   const inactive = !!busy || !!disabled;
+  // Only a card that can still go through carries the wave (a Skia canvas per card).
+  const [open] = useState(() => status === 'pending' || status === 'approved');
+  const rowOrigin = useRef({ x: 0, y: 0 });
+  const [waveSource, setWaveSource] = useState<WaveSource | null>(null);
+  const onActionsLayout = (e: LayoutChangeEvent) => {
+    rowOrigin.current = { x: e.nativeEvent.layout.x, y: e.nativeEvent.layout.y };
+  };
+  const onApproveLayout = (e: LayoutChangeEvent) => {
+    const { x, y, width, height } = e.nativeEvent.layout;
+    setWaveSource({ x: rowOrigin.current.x + x, y: rowOrigin.current.y + y, w: width, h: height });
+  };
 
   const run = async (which: 'approve' | 'reject') => {
     if (inactive) return;
@@ -211,8 +225,9 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
             <Text style={[styles.checkText, { color: t.textSecondary }]}>Immer erlauben</Text>
           </Pressable>
         ) : null}
-        <View style={styles.actions}>
+        <View style={styles.actions} onLayout={onActionsLayout}>
           <Pressable
+            onLayout={onApproveLayout}
             accessibilityRole="button"
             accessibilityLabel={isMoney ? 'Mit Wallet bestätigen' : 'Freigeben'}
             accessibilityState={{ disabled: inactive }}
@@ -286,8 +301,11 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
     );
   }
 
-  return (
-    <Pressable onLongPress={onLongPress} style={[styles.card, { backgroundColor: t.bubbleBot }, faded && styles.faded, style]}>
+  const card = (
+    <Pressable
+      onLongPress={onLongPress}
+      style={[styles.card, { backgroundColor: t.bubbleBot }, faded && styles.faded, open ? styles.cardInWave : style]}
+    >
       <View style={styles.head}>
         <View style={styles.iconTile}>
           <Feather name={KIND_ICON[part.preview?.kind ?? 'generic'] ?? 'shield'} size={14} color="#000000" />
@@ -303,10 +321,18 @@ export function ApprovalCard({ part, onApprove, onReject, disabled, onLongPress,
       {footer}
     </Pressable>
   );
+  if (!open) return card;
+  return (
+    <SubmissionWave play={status === 'executed'} source={waveSource} style={[styles.wave, style]}>
+      {card}
+    </SubmissionWave>
+  );
 }
 
 const styles = StyleSheet.create({
   card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, padding: 14 },
+  cardInWave: { alignSelf: 'stretch', width: '100%' },
+  wave: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, overflow: 'hidden' },
   faded: { opacity: 0.6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   iconTile: {
