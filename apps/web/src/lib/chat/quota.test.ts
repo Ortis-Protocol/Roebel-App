@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { DAILY_TOKEN_LIMITS, effectiveTier, quotaState, quotaWindowStart, sumTokens } from "./quota";
 
 test("tier limits match the spec", () => {
-  assert.deepEqual(DAILY_TOKEN_LIMITS, { free: 150_000, plus: 1_500_000, ultra: 6_000_000 });
+  assert.deepEqual(DAILY_TOKEN_LIMITS, { free: 150_000, start: 600_000, plus: 1_500_000, ultra: 6_000_000 });
 });
 
 test("sumTokens adds input + output and tolerates nulls", () => {

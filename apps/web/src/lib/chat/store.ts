@@ -570,8 +570,27 @@ export async function usedTokensToday(wallet: string, now: Date = new Date()): P
 }
 
 export async function getTier(wallet: string, now: Date = new Date()): Promise<ChatTier> {
-  const res = await db().from("chat_entitlements").select("tier, expires_at").eq("wallet", wallet).maybeSingle();
-  return effectiveTier(must(res, "entitlement") as { tier: string; expires_at: string | null } | null, now);
+  return (await getEntitlement(wallet, now)).tier;
+}
+
+/** Tier plus the start of the paid month. A lapsed Stripe plan is checked for its renewal first. */
+export async function getEntitlement(wallet: string, now: Date = new Date()): Promise<{ tier: ChatTier; periodStart: string | null }> {
+  const read = async () => {
+    const res = await db().from("chat_entitlements").select("tier, expires_at, source, period_start").eq("wallet", wallet).maybeSingle();
+    return must(res, "entitlement") as { tier: string; expires_at: string | null; source: string | null; period_start: string | null } | null;
+  };
+  let row = await read();
+  if (row?.source === "stripe" && effectiveTier(row, now) === "free") {
+    const { renewIfPaid } = await import("./subscriptions");
+    if (await renewIfPaid(wallet, now)) row = await read();
+  }
+  return { tier: effectiveTier(row, now), periodStart: row?.period_start ?? null };
+}
+
+/** Platform cost (micro-USD) of a person since a date. */
+export async function costSince(wallet: string, since: string): Promise<number> {
+  const res = await db().rpc("chat_cost_since", { p_wallet: wallet, p_since: since });
+  return Number(must(res, "cost") ?? 0);
 }
 
 // ---- utils -----------------------------------------------------------------

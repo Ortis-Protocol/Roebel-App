@@ -9,7 +9,7 @@ export const EXTRA_SIGNALS = {
   profileIncomplete: "org.profile_incomplete",
 } as const;
 
-export type UserTier = "free" | "plus" | "ultra";
+export type UserTier = "free" | "start" | "plus" | "ultra";
 
 /** Grant windows per tenant (research §7: "gepflegt als Datum-Liste pro Mandant"). Dates inclusive, YYYY-MM-DD. */
 export interface GrantWindow {
@@ -190,7 +190,7 @@ export function computeSignals(input: { user: UserFacts; org: OrgFacts | null; w
   ]);
 }
 
-const TIER_RANK: Record<UserTier, number> = { free: 0, plus: 1, ultra: 2 };
+const TIER_RANK: Record<UserTier, number> = { free: 0, start: 0, plus: 1, ultra: 2 };
 /**
  * Rank needed to use a task. "business" (Betrieb, the org subscription) has no entitlement of
  * its own yet; per research §5 it carries the Ultra quota, so Ultra unlocks it until the org

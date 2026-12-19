@@ -388,17 +388,19 @@ function errorText(err: unknown): string {
 // ---- user turn -------------------------------------------------------------------
 
 export async function checkQuota(wallet: string) {
-  const [tier, used, ownKey] = await Promise.all([
-    store.getTier(wallet),
+  const [{ tier, periodStart }, used, ownKey] = await Promise.all([
+    store.getEntitlement(wallet),
     store.usedTokensToday(wallet),
     getProviderKey(wallet, "anthropic").then((k) => !!k).catch(() => false),
   ]);
-  const state = quotaState(used, tier);
+  const monthCost = tier === "free" ? 0
+    : await store.costSince(wallet, periodStart ?? new Date(Date.now() - 30 * 86_400_000).toISOString());
+  const state = planQuota(used, tier, monthCost);
   // The user's own key pays for model calls: the platform quota does not apply.
   return { tier, ...state, exceeded: ownKey ? false : state.exceeded, ownKey };
 }
 
-export const QUOTA_MESSAGE = "Dein Tageskontingent ist aufgebraucht. Mit Ultra geht's sofort weiter – oder morgen wieder kostenlos.";
+export const QUOTA_MESSAGE = "Dein Tageskontingent ist aufgebraucht. Mit einem größeren Plan geht's sofort weiter – oder morgen wieder.";
 
 /**
  * Runs one user turn: persists the user message, then each addressed bot

@@ -178,7 +178,7 @@ export interface ChatMessage {
 export const BOT_SHAPES: readonly BotShape[] = ['circle', 'cloud', 'drop', 'hexagon', 'squircle', 'pill', 'triangle', 'egg', 'blob'];
 export const BOT_EYES: readonly BotEyes[] = ['dots', 'dashes', 'wink', 'happy'];
 
-export type ChatTier = 'free' | 'plus' | 'ultra';
+export type ChatTier = 'free' | 'start' | 'plus' | 'ultra';
 export type ModelRoute = 'bot-fast' | 'bot-smart' | 'vision';
 
 export interface ChatQuota {

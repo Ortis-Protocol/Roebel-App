@@ -29,9 +29,9 @@ import { IMAGE_BUCKET, IMAGE_PREFIX, imagesDeps, validateSourceImage } from "./i
 
 /** Jobs per Berlin day and tier. Video and music cost many times an image, so they are scarcer. */
 export const MEDIA_DAILY_LIMITS: Record<MediaKind, Record<ChatTier, number>> = {
-  speech: { free: 10, plus: 60, ultra: 200 },
-  music: { free: 2, plus: 10, ultra: 40 },
-  video: { free: 1, plus: 10, ultra: 40 },
+  speech: { free: 10, start: 20, plus: 60, ultra: 200 },
+  music: { free: 2, start: 3, plus: 10, ultra: 40 },
+  video: { free: 1, start: 2, plus: 10, ultra: 40 },
 };
 
 /** How long a turn waits for the job before handing back a jobId (chat route budget: 300 s). */

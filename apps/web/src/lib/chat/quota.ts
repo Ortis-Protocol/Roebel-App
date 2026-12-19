@@ -4,6 +4,7 @@ import { startOfZonedDay } from "./time";
 
 export const DAILY_TOKEN_LIMITS: Record<ChatTier, number> = {
   free: 150_000,
+  start: 600_000,
   plus: 1_500_000,
   ultra: 6_000_000,
 };
@@ -26,7 +27,7 @@ export function quotaState(used: number, tier: ChatTier): ChatQuota & { remainin
 export function effectiveTier(
   row: { tier: string | null; expires_at: string | null } | null | undefined, now: Date = new Date(),
 ): ChatTier {
-  if (!row || (row.tier !== "plus" && row.tier !== "ultra")) return "free";
+  if (!row || (row.tier !== "start" && row.tier !== "plus" && row.tier !== "ultra")) return "free";
   if (row.expires_at && new Date(row.expires_at).getTime() <= now.getTime()) return "free";
   return row.tier;
 }

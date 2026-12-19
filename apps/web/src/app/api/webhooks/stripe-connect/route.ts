@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { settlePlan } from "@/lib/chat/subscriptions";
 import { settleAppSupport, expireAppSupport } from "@/lib/app-support";
 import type Stripe from "stripe";
 import { stripeConnect } from "@/lib/stripe-connect";
@@ -46,6 +47,11 @@ export async function POST(request: NextRequest) {
             await admin.from("stripe_events").update({ error: "settlement_mismatch" }).eq("id", event.id);
             return NextResponse.json({ received: true, settled: false });
           }
+          break;
+        }
+        if (s.metadata?.kind === "chat_plan") {
+          // Read back from Stripe for our own row; the metadata only names it.
+          await settlePlan(s.metadata.subscription_row ?? "");
           break;
         }
         if (s.metadata?.kind === "live_support") {
