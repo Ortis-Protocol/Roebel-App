@@ -3,7 +3,7 @@ import { HIDDEN_PROFILE_ACTIONS, PERSONAL_PROFILE_ACTIONS } from '../profile-act
 describe('PERSONAL_PROFILE_ACTIONS', () => {
   it('has the three visible tiles in order; creating things lives on the chat page', () => {
     expect(PERSONAL_PROFILE_ACTIONS.map((a) => a.key)).toEqual(['abfallkalender', 'governance', 'create']);
-    expect(PERSONAL_PROFILE_ACTIONS.find((a) => a.key === 'create')!.href).toBe('/chat');
+    expect(PERSONAL_PROFILE_ACTIONS.find((a) => a.key === 'create')!.href).toBe('/search');
   });
 
   it('keeps the tickets tile defined but out of the grid', () => {

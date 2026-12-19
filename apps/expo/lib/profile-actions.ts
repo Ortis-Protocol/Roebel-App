@@ -1,6 +1,7 @@
 // Quick-action tiles on the profile. Art is attached in ProfileActionGrid.
 // Creating things (event, listing, service, post, organisation) lives on the chat page since
-// 2026-12-19: see lib/chat/submissions.ts. The profile keeps one "Erstellen" tile that leads there.
+// 2026-12-19: see lib/chat/submissions.ts. The profile keeps one "Erstellen" tile that leads to the Suche tab,
+// whose shortcuts start the same guided chats (lib/assistant/starters.ts).
 
 export type ProfileActionKey =
   | 'abfallkalender'
@@ -28,7 +29,7 @@ export type ProfileAction = {
 export const PERSONAL_PROFILE_ACTIONS: ProfileAction[] = [
   { key: 'abfallkalender', label: 'Abfall-\nkalender', href: '/abfallkalender' },
   { key: 'governance', label: 'Bürger-\nbefragung', href: '/governance' },
-  { key: 'create', label: 'Erstellen', href: '/chat' },
+  { key: 'create', label: 'Erstellen', href: '/search' },
 ];
 
 /**

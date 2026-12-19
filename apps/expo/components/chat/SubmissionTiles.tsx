@@ -7,6 +7,8 @@ import { useAccount } from '@/context/AccountContext';
 import { useChatActions, useChatBootstrap } from '@/context/ChatContext';
 import { findDirectThread } from '@/lib/chat/inspiration';
 import { chatSubmissions, type ChatSubmission, type ChatSubmissionKey } from '@/lib/chat/submissions';
+import { usePlaceScope } from '@/lib/place-scope';
+import { ROEBEL_AGS } from '@/lib/place-prefs';
 import { chatFont, useChatTokens } from './tokens';
 
 const ART: Partial<Record<ChatSubmissionKey, ImageSourcePropType>> = {
@@ -34,6 +36,9 @@ export function useStartSubmission() {
   const [busyKey, setBusyKey] = useState<ChatSubmissionKey | null>(null);
   const busy = useRef(false);
   const presetId = boot.presets[0]?.id;
+  // The assistant's publishing tools still save under Röbel (see lib/assistant/starters.ts):
+  // people with another home town get the form, which stores their own town.
+  const publishesInRoebel = usePlaceScope().places[0]?.ags === ROEBEL_AGS;
   const threads = boot.threads;
 
   const start = useCallback(
@@ -41,7 +46,7 @@ export function useStartSubmission() {
       if (busy.current) return;
       const go = (href: Href) => (opts?.replace ? router.replace(href) : router.push(href));
       const form = (item.params ? { pathname: item.href, params: item.params } : item.href) as Href;
-      if (!item.starter || !presetId) {
+      if (!item.starter || !presetId || !publishesInRoebel) {
         go(form);
         return;
       }
@@ -58,7 +63,7 @@ export function useStartSubmission() {
         setBusyKey(null);
       }
     },
-    [router, presetId, threads, createThread],
+    [router, presetId, threads, createThread, publishesInRoebel],
   );
 
   return { start, busyKey };
