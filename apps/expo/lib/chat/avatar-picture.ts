@@ -7,7 +7,7 @@
 //   4. else the bot's initial letter on a rounded tile in avatar.color.
 // The initial tile is also what shows while a picture loads or when it fails.
 import type { BotAvatarSpec } from './types';
-import { AGENT_SITE_ORIGIN, characterArt, characterById } from './characters';
+import { AGENT_ART_VERSION, AGENT_SITE_ORIGIN, characterArt, characterById } from './characters';
 
 /** Mecky's 512 px avatar tile. */
 export const MECKY_TILE_URL = `${AGENT_SITE_ORIGIN}/agents/mecky/tile.webp`;
@@ -31,7 +31,11 @@ export function botPictureUrl(
   spec: Pick<BotAvatarSpec, 'imageUrl' | 'character'> | null | undefined,
   name?: string | null,
 ): string | null {
-  if (spec && isHttpsUrl(spec.imageUrl)) return spec.imageUrl;
+  if (spec && isHttpsUrl(spec.imageUrl)) {
+    // Presets carry a character's tile as a plain url: use the current version of that artwork.
+    const house = characterById(HOUSE_ART.exec(spec.imageUrl)?.[1].toLowerCase());
+    return house ? characterArt(house.id).tile : spec.imageUrl;
+  }
   const character = characterById(spec?.character);
   if (character) return characterArt(character.id).tile;
   if (isMeckyName(name)) return MECKY_TILE_URL;
@@ -61,7 +65,9 @@ export function botAnimationUrl(
   } else {
     id = characterById(spec?.character)?.id ?? (isMeckyName(name) ? 'mecky' : null);
   }
-  return id ? `${AGENT_SITE_ORIGIN}/agents/${id}/${kind}.webp` : null;
+  if (!id) return null;
+  if (id === 'mecky') return meckyAnimationUrl(kind);
+  return `${AGENT_SITE_ORIGIN}/agents/${id}/${kind}.webp?v=${AGENT_ART_VERSION}`;
 }
 
 /** Mecky's animated loops, for screens that show Mecky without a bot spec (comments, tips, posts). */

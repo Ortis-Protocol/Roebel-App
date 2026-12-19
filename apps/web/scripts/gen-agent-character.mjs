@@ -11,7 +11,8 @@
 //     node apps/web/scripts/gen-agent-character.mjs <id> <#colour> <reference.png> "<character description>" [--studio <dir>] [--master <png>]
 //       [--storybook] [--bust <share>]
 //
-// --storybook draws in the flat contour style of Mia, Bela and Emil instead (reference '-').
+// Redrawn a live figure? Raise AGENT_ART_VERSION in apps/expo/lib/chat/characters.ts (phones cache by URL).
+// --storybook (default unless STYLE_REFS is set) draws in the flat contour style of Mia, Bela and Emil instead (reference '-').
 // --master skips generation and rebuilds the derived files from an existing transparent PNG.
 // The master is written to $TMPDIR/agent-<id>-master.png (keep it outside git, like the other masters).
 import fs from 'node:fs';
@@ -170,7 +171,8 @@ async function main() {
   let master = take('--master');
   const bustShare = Number(take('--bust')) || undefined;
   const storybookAt = args.indexOf('--storybook');
-  const storybook = storybookAt >= 0 && !!args.splice(storybookAt, 1);
+  // Every live figure is storybook since 2026-12-19; the gouache recipe needs its own STYLE_REFS.
+  const storybook = (storybookAt >= 0 && !!args.splice(storybookAt, 1)) || !process.env.STYLE_REFS;
   const [id, color, reference, description] = args;
   if (!id || !color) throw new Error('usage: <id> <#colour> <reference.png> "<description>" [--studio dir] [--master png]');
 
