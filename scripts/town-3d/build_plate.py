@@ -11,7 +11,9 @@ a = sys.argv[sys.argv.index("--") + 1:]
 D, LAT, LON, OUT, PNG = a[0], float(a[1]), float(a[2]), a[3], a[4]
 H = float(a[5]) if len(a) > 5 else 1100.0; WIN_R = float(a[6]) if len(a) > 6 else 700.0
 random.seed(11); ZS, FH = 1.25, 3.5
-Z_LAND, Z_WATER, Z_GREEN, Z_WOOD, Z_PATH, Z_ROAD, Z_COBBLE, DEPTH = -1.6, -1.25, -1.1, -0.95, -0.6, -0.4, -0.25, 70.0
+# Ground layers lie well apart and windows stand clear of the walls: surfaces closer
+# than about half a metre flicker in the map (depth precision at town scale).
+Z_LAND, Z_WATER, Z_GREEN, Z_WOOD, Z_PATH, Z_ROAD, Z_COBBLE, DEPTH = -4.0, -3.2, -2.6, -2.0, -1.3, -0.7, -0.2, 70.0
 
 def utm33(lat, lon):
     A, F, k0, lon0 = 6378137.0, 1 / 298.257222101, 0.9996, math.radians(15)
@@ -95,7 +97,7 @@ for f in glob.glob(D + "/lod2/*.gml"):
         allp = [p for r in walls + roofs for p in r]; z0 = min(p[2] for p in allp)
         xs, ys = [p[0] - OX for p in allp], [p[1] - OY for p in allp]; mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
         if not (max(map(abs, xs)) < H - 2 and max(map(abs, ys)) < H - 2): continue
-        Lc = lambda p: (p[0] - OX, p[1] - OY, (p[2] - z0) * ZS); nb += 1
+        Lc = lambda p: (p[0] - OX, p[1] - OY, Z_LAND if p[2] - z0 < 0.2 else (p[2] - z0) * ZS); nb += 1  # walls reach down to the land
         fn = bl.findtext("b:function", "", NS); tall = max(p[2] for p in allp) - z0 > 15 or fn.endswith(("_3041", "_3040", "_3044"))
         wm, rm = ("Church", "Slate") if tall else (f"Wall{random.randrange(len(WALLS))}", f"Roof{random.randrange(len(ROOFS))}")
         W, Rf = [[Lc(p) for p in r] for r in walls], [[Lc(p) for p in r] for r in roofs]
@@ -113,7 +115,7 @@ for f in glob.glob(D + "/lod2/*.gml"):
             ln = math.hypot(nx, ny)
             if ln < 1e-6: continue
             nx /= ln; ny /= ln; dx, dy = -ny, nx
-            us = [x * dx + y * dy for x, y, z in q]; u0 = min(us); w = max(us) - u0; zs = [p[2] for p in q]; zb = min(zs); up = [z for z in zs if z > zb + 1.0]
+            us = [x * dx + y * dy for x, y, z in q]; u0 = min(us); w = max(us) - u0; zs = [p[2] for p in q]; zb = max(min(zs), 0.0); up = [z for z in zs if z > zb + 1.0]
             if not up or w < 2.8: continue
             qx, qy = sum(p[0] for p in q) / len(q), sum(p[1] for p in q) / len(q)
             if any(inside(qx + nx * 0.5, qy + ny * 0.5, r) for r in foot): nx, ny = -nx, -ny
@@ -127,9 +129,9 @@ for f in glob.glob(D + "/lod2/*.gml"):
                 for k in range(nc):
                     cx, cy = bx + dx * (k + 0.5) * w / nc, by + dy * (k + 0.5) * w / nc
                     if c is door and fl == 0 and k == nc // 2 and c[0] > 0:
-                        quad("Door", cx, cy, zb + 1.3, 0.65, 1.3, dx, dy, nx, ny, 0.2); continue
+                        quad("Door", cx, cy, zb + 1.3, 0.65, 1.3, dx, dy, nx, ny, 0.45); continue
                     cz = zb + fl * FH + FH * 0.54; nw += 1
-                    quad("Frame", cx, cy, cz, 0.68, 0.95, dx, dy, nx, ny, 0.12); quad("Glass", cx, cy, cz, 0.50, 0.77, dx, dy, nx, ny, 0.22)
+                    quad("Frame", cx, cy, cz, 0.68, 0.95, dx, dy, nx, ny, 0.35); quad("Glass", cx, cy, cz, 0.50, 0.77, dx, dy, nx, ny, 0.7)
         rz = [p[2] for q in Rf for p in q]
         if Rf and max(rz) - min(rz) > 1.5:
             q = max(Rf, key=len); cx, cy, cz = (sum(p[i] for p in q) / len(q) for i in range(3)); box("Brick", cx, cy, cz - 0.3, min(max(rz) + 1.0, cz + 2.8), 0.45)

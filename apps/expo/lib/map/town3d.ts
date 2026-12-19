@@ -19,6 +19,8 @@ export type Town3d = {
   zoom: number;
   pitch: number;
   bearing: number;
+  /** Half the plate's edge in metres (a tap inside it zooms to that spot). */
+  radius: number;
   /** Source credit the data licences require next to the model. */
   credit: string;
 };
@@ -50,6 +52,7 @@ export function parseTown3d(raw: string | null | undefined): Town3d | null {
     zoom: num(value.zoom, 13),
     pitch: Math.min(Math.max(num(value.pitch, 55), 0), 80),
     bearing: num(value.bearing, 0),
+    radius: Math.max(num(value.radius, 1100), 0),
     credit: typeof value.credit === 'string' ? value.credit : '',
   };
 }
@@ -63,6 +66,28 @@ export const TOWN3D_GLOBE_FROM_ZOOM = 12;
 /** How far the 3D view zooms out (the whole globe with the town on it). */
 export const TOWN3D_MIN_ZOOM = 1.6;
 
+/** One tap from further out than this flies down between the houses. */
+export const TOWN3D_TAP_BELOW_ZOOM = 15;
+export const TOWN3D_NEAR_ZOOM = 16.4;
+export const TOWN3D_NEAR_PITCH = 62;
+
+/**
+ * Where a tap on the 3D view should fly to, or null when the camera is already
+ * close. A tap on the plate goes to that spot; on the globe (where the plate is
+ * drawn larger than life) or beside the plate it goes to the town's middle.
+ */
+export function town3dTapTarget(
+  town: Town3d,
+  zoom: number,
+  tapped: [number, number] | null
+): [number, number] | null {
+  if (zoom >= TOWN3D_TAP_BELOW_ZOOM) return null;
+  if (!tapped || zoom < TOWN3D_GLOBE_FROM_ZOOM) return town.center;
+  const north = (tapped[1] - town.center[1]) * 111_320;
+  const east = (tapped[0] - town.center[0]) * 111_320 * Math.cos((town.center[1] * Math.PI) / 180);
+  return Math.abs(north) <= town.radius && Math.abs(east) <= town.radius ? tapped : town.center;
+}
+
 /** Model scale factor for a camera zoom: 1 when close, doubling per zoom level further out. */
 export function town3dScaleAtZoom(zoom: number): number {
   return Math.pow(2, Math.max(0, TOWN3D_GLOBE_FROM_ZOOM - zoom));
@@ -72,7 +97,8 @@ export function town3dScaleAtZoom(zoom: number): number {
  * Style for the 3D view. Close up there is no base map, only a plain ground
  * colour and a sun, so the plate reads as a model on a table. Zooming out the
  * ground turns into the earth (land colour + oceans) on a globe under a sky.
- * Glyphs stay for the pin labels.
+ * Glyphs stay for the pin labels. Beyond the earth the map is see-through: the
+ * painted sky sits behind it (MapboxMapView).
  */
 export function town3dStyleJSON(isDark: boolean): string {
   const table = isDark ? '#101114' : '#E9F1F7';
@@ -110,7 +136,7 @@ export function town3dStyleJSON(isDark: boolean): string {
       range: [1, 12],
       color: sky,
       'high-color': isDark ? '#16233A' : '#B9DCF7',
-      'space-color': sky,
+      'space-color': 'rgba(0, 0, 0, 0)',
       'horizon-blend': 0.08,
       'star-intensity': 0,
     },
