@@ -7,6 +7,7 @@ import { settleOrder } from "@/lib/tickets/settle";
 import { syncConnectedAccount } from "@/lib/tickets/connect-status";
 import { settleSponsoringSession, expireSponsoringSession, refundSponsoringPayment } from "@/lib/sponsoring-settle";
 import { settleLiveSupport, expireLiveSupport, refundLiveSupport } from "@/lib/live/settle";
+import { syncSubscriptionById } from "@/lib/chat/subscription";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +40,11 @@ export async function POST(request: NextRequest) {
             await admin.from("stripe_events").update({ error: "settlement_mismatch" }).eq("id", event.id);
             return NextResponse.json({ received: true, settled: false });
           }
+          break;
+        }
+        if (s.metadata?.kind === "chat_plan") {
+          // The row id only names our row; the sync re-reads session and subscription from Stripe by the ids stored on it.
+          await syncSubscriptionById(s.metadata.subscription_row_id ?? "");
           break;
         }
         if (s.metadata?.kind === "app_support") {
