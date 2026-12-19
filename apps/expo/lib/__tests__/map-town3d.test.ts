@@ -1,4 +1,4 @@
-import { parseTown3d, town3dStyleJSON } from '../map/town3d';
+import { parseTown3d, town3dScaleAtZoom, town3dStyleJSON } from '../map/town3d';
 import { town3dAllowed } from '../map/town3d-gate';
 
 jest.mock('expo-updates', () => ({ channel: null }));
@@ -30,10 +30,10 @@ describe('parseTown3d', () => {
 });
 
 describe('town3dStyleJSON', () => {
-  it('is a base-map-free style with a ground colour and a shadow-casting sun', () => {
+  it('is a globe with only ground, oceans and a shadow-casting sun', () => {
     const style = JSON.parse(town3dStyleJSON(false));
-    expect(style.layers).toHaveLength(1);
-    expect(style.layers[0].type).toBe('background');
+    expect(style.projection).toEqual({ name: 'globe' });
+    expect(style.layers.map((l: { type: string }) => l.type)).toEqual(['background', 'fill']);
     expect(style.lights.map((l: { type: string }) => l.type)).toEqual(['ambient', 'directional']);
   });
 });
@@ -45,5 +45,14 @@ describe('town3dAllowed', () => {
     expect(town3dAllowed({ dev: false, channel: 'preview', productionFlag: false })).toBe(true);
     expect(town3dAllowed({ dev: false, channel: 'production', productionFlag: false })).toBe(false);
     expect(town3dAllowed({ dev: false, channel: 'production', productionFlag: true })).toBe(true);
+  });
+});
+
+describe('town3dScaleAtZoom', () => {
+  it('keeps the true size close up and doubles per zoom level on the globe', () => {
+    expect(town3dScaleAtZoom(15)).toBe(1);
+    expect(town3dScaleAtZoom(12)).toBe(1);
+    expect(town3dScaleAtZoom(11)).toBe(2);
+    expect(town3dScaleAtZoom(2)).toBe(1024);
   });
 });
