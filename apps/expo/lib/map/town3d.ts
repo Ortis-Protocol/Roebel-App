@@ -55,22 +55,65 @@ export function parseTown3d(raw: string | null | undefined): Town3d | null {
 }
 
 /**
- * Style for the 3D view: no base map, only a plain ground colour and a sun,
- * so the plate reads as a model on a table. Glyphs stay for the pin labels.
+ * Below this zoom the plate stops shrinking with the map: it keeps its size on
+ * screen while the earth under it gets smaller, until the town stands on top of
+ * a small globe.
+ */
+export const TOWN3D_GLOBE_FROM_ZOOM = 12;
+/** How far the 3D view zooms out (the whole globe with the town on it). */
+export const TOWN3D_MIN_ZOOM = 1.6;
+
+/** Model scale factor for a camera zoom: 1 when close, doubling per zoom level further out. */
+export function town3dScaleAtZoom(zoom: number): number {
+  return Math.pow(2, Math.max(0, TOWN3D_GLOBE_FROM_ZOOM - zoom));
+}
+
+/**
+ * Style for the 3D view. Close up there is no base map, only a plain ground
+ * colour and a sun, so the plate reads as a model on a table. Zooming out the
+ * ground turns into the earth (land colour + oceans) on a globe under a sky.
+ * Glyphs stay for the pin labels.
  */
 export function town3dStyleJSON(isDark: boolean): string {
+  const table = isDark ? '#101114' : '#E9F1F7';
+  const land = isDark ? '#2F5D3A' : '#A9D58A';
+  const water = isDark ? '#1E4E79' : '#8CCBF0';
+  const sky = isDark ? '#0B1220' : '#DCEEFB';
   return JSON.stringify({
     version: 8,
     name: 'town-3d',
     glyphs: 'mapbox://fonts/mapbox/{fontstack}/{range}.pbf',
-    sources: {},
+    projection: { name: 'globe' },
+    sources: {
+      'town-3d-earth': { type: 'vector', url: 'mapbox://mapbox.mapbox-streets-v8' },
+    },
     layers: [
       {
         id: 'town-3d-ground',
         type: 'background',
-        paint: { 'background-color': isDark ? '#101114' : '#E9F1F7' },
+        paint: {
+          'background-color': ['interpolate', ['linear'], ['zoom'], 9, land, TOWN3D_GLOBE_FROM_ZOOM, table],
+        },
+      },
+      {
+        id: 'town-3d-water',
+        type: 'fill',
+        source: 'town-3d-earth',
+        'source-layer': 'water',
+        paint: {
+          'fill-color': water,
+          'fill-opacity': ['interpolate', ['linear'], ['zoom'], 9, 1, TOWN3D_GLOBE_FROM_ZOOM, 0],
+        },
       },
     ],
+    fog: {
+      range: [1, 12],
+      color: sky,
+      'high-color': isDark ? '#16233A' : '#B9DCF7',
+      'space-color': sky,
+      'horizon-blend': 0.08,
+      'star-intensity': 0,
+    },
     lights: [
       { id: 'town-3d-ambient', type: 'ambient', properties: { color: '#ffffff', intensity: 0.55 } },
       {

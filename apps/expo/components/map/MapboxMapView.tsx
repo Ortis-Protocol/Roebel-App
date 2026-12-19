@@ -14,7 +14,13 @@ import MapPinGroup from './MapPinGroup';
 import { EMOJI_IMAGE_POINTS, MARKER_IMAGES, emojiImagesFor } from '@/lib/map/markers';
 import type { MapEntityType } from '@/lib/types';
 import { Mapbox } from '@/lib/map/mapbox';
-import { town3dStyleJSON, type Town3d } from '@/lib/map/town3d';
+import {
+  TOWN3D_GLOBE_FROM_ZOOM,
+  TOWN3D_MIN_ZOOM,
+  town3dScaleAtZoom,
+  town3dStyleJSON,
+  type Town3d,
+} from '@/lib/map/town3d';
 
 type Props = {
   geojson: MapGeoJSON;
@@ -39,6 +45,9 @@ type Props = {
 const ZOOM_STEP = 0.5;
 /** Below this ground span a group can't be separated by zooming in. */
 const INSEPARABLE_METERS = 25;
+/** The 3D plate is rescaled in these zoom steps while it stands on the globe. */
+const TOWN3D_SCALE_STEP = 0.125;
+const NO_PINS: MapGeoJSON = { type: 'FeatureCollection', features: [] };
 
 // Marker circle radius / emoji text size / PNG icon scale per size class
 const PIN_RADIUS = ['match', ['get', 'size'], 'sm', 11, 'md', 15, 'lg', 21, 15];
@@ -73,6 +82,9 @@ export default function MapboxMapView({
   const { isDark, colors } = useTheme();
   const cameraRef = useRef<any>(null);
   const [zoomStep, setZoomStep] = useState(DEFAULT_ZOOM);
+  // 3D view only: the camera zoom while it is further out than the plate's
+  // true scale, in fine steps (drives the plate's size on the globe).
+  const [globeZoom, setGlobeZoom] = useState(TOWN3D_GLOBE_FROM_ZOOM);
 
   // Nearby pins become photo-stack groups (lib/map/clusters). The selected
   // pin always stays on its own so its accent ring is visible.
@@ -86,6 +98,9 @@ export default function MapboxMapView({
     if (typeof zoom !== 'number') return;
     const step = Math.floor(zoom / ZOOM_STEP) * ZOOM_STEP;
     setZoomStep((prev) => (prev === step ? prev : step));
+    const globe =
+      Math.round(Math.min(zoom, TOWN3D_GLOBE_FROM_ZOOM) / TOWN3D_SCALE_STEP) * TOWN3D_SCALE_STEP;
+    setGlobeZoom((prev) => (prev === globe ? prev : globe));
   }, []);
 
   const handleGroupPress = useCallback(
@@ -135,6 +150,10 @@ export default function MapboxMapView({
   // Pins sit at ground level between the houses; without this a roof in
   // front of a pin would hide it completely.
   const overModel = town3d ? { iconOcclusionOpacity: 1, textOcclusionOpacity: 1 } : null;
+  // On the globe the plate is drawn many times its real size, so pins at
+  // their true positions would all sit on one spot under it.
+  const onGlobe = !!town3d && globeZoom < TOWN3D_GLOBE_FROM_ZOOM;
+  const town3dScale = town3d ? town3d.scale * town3dScaleAtZoom(globeZoom) : 1;
 
   React.useEffect(() => {
     if (flyToCoordinate && cameraRef.current) {
@@ -188,6 +207,7 @@ export default function MapboxMapView({
         style={styles.map}
         styleURL={town3dStyle ? undefined : styleURL}
         styleJSON={town3dStyle}
+        projection={town3d ? 'globe' : 'mercator'}
         logoEnabled={false}
         attributionEnabled={false}
         compassEnabled={false}
@@ -206,7 +226,7 @@ export default function MapboxMapView({
                 }
               : { centerCoordinate: ROEBEL_CENTER, zoomLevel: DEFAULT_ZOOM }
           }
-          minZoomLevel={MIN_ZOOM}
+          minZoomLevel={town3d ? TOWN3D_MIN_ZOOM : MIN_ZOOM}
           maxZoomLevel={MAX_ZOOM}
           animationMode="flyTo"
           animationDuration={1000}
@@ -218,12 +238,15 @@ export default function MapboxMapView({
         {town3d && town3dShape && Mapbox.Models && Mapbox.ModelLayer ? (
           <>
             <Mapbox.Models models={{ 'town-3d': town3d.url }} />
-            <Mapbox.ShapeSource id="town-3d-source" shape={town3dShape}>
+            {/* One coarse tile level: at finer levels the model vanished as
+                soon as the tile holding its anchor point left the screen. */}
+            <Mapbox.ShapeSource id="town-3d-source" shape={town3dShape} maxZoomLevel={4} buffer={256}>
               <Mapbox.ModelLayer
                 id="town-3d-model"
                 style={{
                   modelId: 'town-3d',
-                  modelScale: [town3d.scale, town3d.scale, town3d.scale],
+                  modelScale: [town3dScale, town3dScale, town3dScale],
+                  modelScaleTransition: { duration: 120, delay: 0 },
                   modelRotation: [0, 0, town3d.rotation],
                   modelTranslation: [0, 0, town3d.elevation],
                   modelType: 'common-3d',
@@ -237,7 +260,11 @@ export default function MapboxMapView({
 
         {/* Single pins — Corner-style emoji/PNG pins. Grouped pins are drawn
             as MapPinGroup marker views below. */}
-        <Mapbox.ShapeSource id="entities-source" shape={singles} onPress={handleEntityPress}>
+        <Mapbox.ShapeSource
+          id="entities-source"
+          shape={onGlobe ? NO_PINS : singles}
+          onPress={handleEntityPress}
+        >
           {/* Selected pin — accent ring under the pin */}
           <Mapbox.CircleLayer
             id="entity-selected-ring"
@@ -331,7 +358,7 @@ export default function MapboxMapView({
             view), so they move in the same frame as the pins while panning.
             MarkerView floated native views that the SDK repositions after
             each camera frame — on Android they trailed the map. */}
-        {groups.map((group) => (
+        {(onGlobe ? [] : groups).map((group) => (
           <PinGroupAnnotation key={group.key} group={group} onPress={handleGroupPress} isDark={isDark} />
         ))}
 
