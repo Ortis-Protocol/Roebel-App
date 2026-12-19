@@ -10,9 +10,9 @@ import {
 } from '../characters';
 
 describe('agent characters', () => {
-  it('has twelve characters with unique ids and hex colours', () => {
-    expect(AGENT_CHARACTERS).toHaveLength(13);
-    expect(new Set(AGENT_CHARACTERS.map((c) => c.id)).size).toBe(13);
+  it('has 23 characters with unique ids and hex colours', () => {
+    expect(AGENT_CHARACTERS).toHaveLength(23);
+    expect(new Set(AGENT_CHARACTERS.map((c) => c.id)).size).toBe(23);
     for (const c of AGENT_CHARACTERS) expect(c.color).toMatch(/^#[0-9A-F]{6}$/i);
   });
 
@@ -20,7 +20,7 @@ describe('agent characters', () => {
     const file = path.resolve(__dirname, '../../../../web/src/lib/chat/agent/characters.ts');
     if (!fs.existsSync(file)) return; // the app can be checked out without the website
     const src = fs.readFileSync(file, 'utf8');
-    const rows = [...src.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", species: "([^"]+)", feminine: (true|false), role: "([^"]+)", tagline: "([^"]+)", personality: "([^"]+)", color: "([^"]+)" \}/g)];
+    const rows = [...src.matchAll(/\{ id: "([^"]+)", name: "([^"]+)", species: "([^"]+)", feminine: (true|false), role: "([^"]+)", tagline: "([^"]+)", personality: "([^"]+)", color: "([^"]+)"(?:, bustShare: [\d.]+)? \}/g)];
     expect(rows).toHaveLength(AGENT_CHARACTERS.length);
     const server = rows.map((m) => ({
       id: m[1], name: m[2], species: m[3], feminine: m[4] === 'true', role: m[5], tagline: m[6], personality: m[7], color: m[8],
@@ -60,7 +60,7 @@ describe('agent characters', () => {
 
   it('shuffles to another character', () => {
     expect(shuffleCharacter('wolke', 0).id).toBe('pilzi');
-    expect(shuffleCharacter('einar', 0.999).id).toBe('klaas');
+    expect(shuffleCharacter('greta', 0.999).id).toBe('bela');
     expect(shuffleCharacter(null, 0).id).toBe('wolke');
     for (let i = 0; i < 20; i++) expect(shuffleCharacter('otto').id).not.toBe('otto');
   });
