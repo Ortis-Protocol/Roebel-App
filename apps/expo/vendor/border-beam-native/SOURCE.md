@@ -12,3 +12,6 @@ them alone.
 
 Import it only through `components/chat/ComposerBeam.tsx`: the shader files throw on import when
 a shader does not compile, and that wrapper catches it and shows the composer without a beam.
+
+Needs React Native Skia, which store builds before 3.10.0 do not contain: import it only by a
+lazy `require` behind `skiaAvailable()` (lib/card-design/skia-available.ts), never statically.

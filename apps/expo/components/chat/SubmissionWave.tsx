@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
+import { skiaAvailable } from '@/lib/card-design/skia-available';
 import type { DistortionWaveHandle, DistortionWaveProps } from '@/vendor/distortion-waves';
 
 /** A rectangle in the wrapped view's own points. */
@@ -20,6 +21,8 @@ let cached: WaveComponent | null | undefined;
  */
 function loadWave(): WaveComponent | null {
   if (cached !== undefined) return cached;
+  // A binary without Skia (store builds before 3.10.0) must never import it.
+  if (!skiaAvailable()) return (cached = null);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     cached = (require('@/vendor/distortion-waves') as { DistortionWave: WaveComponent }).DistortionWave;

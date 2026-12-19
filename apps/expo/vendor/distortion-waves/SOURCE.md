@@ -12,3 +12,6 @@ Compiler leaves them alone (they write refs during render).
 
 Import it only through `components/chat/SubmissionWave.tsx`. `shader.ts` throws on import when
 the shader does not compile; the wrapper catches that and shows the view without a wave.
+
+Needs React Native Skia, which store builds before 3.10.0 do not contain: import it only by a
+lazy `require` behind `skiaAvailable()` (lib/card-design/skia-available.ts), never statically.

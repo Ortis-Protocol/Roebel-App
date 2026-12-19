@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useAudioRecorderState, type AudioRecorder } from 'expo-audio';
 import { useTheme } from '@/context/ThemeContext';
+import { skiaAvailable } from '@/lib/card-design/skia-available';
 import type { BorderBeamProps } from '@/vendor/border-beam-native';
 
 type BeamComponent = React.ComponentType<BorderBeamProps>;
@@ -14,6 +15,8 @@ let cached: BeamComponent | null | undefined;
  */
 function loadBeam(): BeamComponent | null {
   if (cached !== undefined) return cached;
+  // A binary without Skia (store builds before 3.10.0) must never import it.
+  if (!skiaAvailable()) return (cached = null);
   try {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     cached = (require('@/vendor/border-beam-native') as { BorderBeam: BeamComponent }).BorderBeam;
