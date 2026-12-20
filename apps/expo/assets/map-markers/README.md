@@ -1,9 +1,8 @@
-# Custom map marker PNGs
+# Map icons
 
-Drop marker images here (recommended: 128×128 px PNG with transparency).
-Register each file in `lib/map/markers.ts` → `MARKER_IMAGES`, then reference
-the registry key from a feature's `markerImage` property (per-place wiring
-lands with the org-map-presence slice; slug-based wiring works today via
-`SLUG_MARKER_IMAGE_OVERRIDES` in the same file).
+Illustrated pin icons in the miniature-model style, transparent, 36 pt (`@3x` = 108 px).
+`lib/map/marker-art.ts` maps each emoji to its file; an emoji without a file falls back to Twemoji.
 
-Planned: `muehle.png` (windmill, size lg), Döner/Burger for An der Waage.
+New icon: run `apps/expo/scripts/gen-map-icons.mjs`, then add its line to `MARKER_ART`.
+
+A picture for one single place (instead of its category) goes through the web admin, Karten-Icons.

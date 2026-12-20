@@ -7,6 +7,7 @@ import {
   twemojiCodepoints,
   emojiImagesFor,
 } from '@/lib/map/markers';
+import { markerArt } from '@/lib/map/marker-art';
 
 describe('map marker emoji resolution', () => {
   it('maps event categories and falls back to 📍', () => {
@@ -69,14 +70,22 @@ describe('emoji pin images', () => {
     expect(twemojiCodepoints('🏳️‍🌈')).toBe('1f3f3-fe0f-200d-1f308');
   });
 
-  it('registers each distinct emoji once, keyed by the emoji itself', () => {
+  it('uses our own art where there is one, with or without FE0F', () => {
+    expect(markerArt('🍕')).toBeDefined();
+    expect(markerArt('🍽️')).toBeDefined();
+    expect(markerArt('🍽')).toBe(markerArt('🍽️'));
+    expect(markerArt('🦄')).toBeUndefined();
+    expect(emojiImagesFor([{ properties: { emoji: '🍕' } }])['🍕']).toBe(markerArt('🍕'));
+  });
+
+  it('falls back to Twemoji, one entry per distinct emoji', () => {
     const images = emojiImagesFor([
-      { properties: { emoji: '🍕' } },
-      { properties: { emoji: '🍕' } },
+      { properties: { emoji: '🦄' } },
+      { properties: { emoji: '🦄' } },
       { properties: { emoji: '' } },
       { properties: null },
     ]);
-    expect(Object.keys(images)).toEqual(['🍕']);
-    expect(images['🍕'].uri).toMatch(/\/72x72\/1f355\.png$/);
+    expect(Object.keys(images)).toEqual(['🦄']);
+    expect(images['🦄']).toEqual({ uri: expect.stringMatching(/\/72x72\/1f984\.png$/), scale: 2 });
   });
 });
