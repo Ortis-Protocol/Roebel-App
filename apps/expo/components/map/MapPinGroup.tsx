@@ -3,7 +3,7 @@
  * as a small fanned stack, the most important member's name underneath and
  * "+N weitere" — instead of a bubble with a bare number in it.
  *
- * Members without a photo show their pin emoji on a tile, so a stack of
+ * Members without a photo show their pin icon on a tile, so a stack of
  * Vereine still reads as "what is here", not as an empty frame.
  */
 import React, { memo } from 'react';
@@ -13,6 +13,7 @@ import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import type { MapFeatureProperties } from '@/lib/map/geojson';
+import { markerArt } from '@/lib/map/marker-art';
 import type { PinGroup } from '@/lib/map/clusters';
 
 type Props = {
@@ -48,11 +49,12 @@ function Tile({
 }) {
   const { colors, isDark } = useTheme();
   const frame = isDark ? '#2d2e31' : '#ffffff';
+  const art = markerArt(member.emoji);
   return (
     <View
       style={[
         styles.tile,
-        { width: size, height: size, borderColor: frame, backgroundColor: colors.card },
+        { width: size, height: size, borderColor: frame, backgroundColor: member.image_url ? colors.card : frame },
         style,
       ]}
     >
@@ -64,6 +66,14 @@ function Tile({
           cachePolicy="memory-disk"
           recyclingKey={member.fid}
           // No fade: the view is rasterized into the map; a mid-fade snapshot would stick.
+          transition={0}
+          onLoad={onLoad}
+        />
+      ) : art ? (
+        <Image
+          source={art}
+          style={{ width: size * 0.74, height: size * 0.74 }}
+          contentFit="contain"
           transition={0}
           onLoad={onLoad}
         />

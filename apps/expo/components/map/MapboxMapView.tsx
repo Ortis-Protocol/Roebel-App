@@ -58,14 +58,14 @@ const NO_PINS: MapGeoJSON = { type: 'FeatureCollection', features: [] };
 
 // Marker circle radius / emoji text size / PNG icon scale per size class
 const PIN_RADIUS = ['match', ['get', 'size'], 'sm', 11, 'md', 15, 'lg', 21, 15];
-// Emoji are drawn as images (see emojiImagesFor), sized in points / 24 pt.
+// Pin icons are images (see emojiImagesFor), sized in points / EMOJI_IMAGE_POINTS.
 const EMOJI_ICON_SIZE = [
   'match',
   ['get', 'size'],
-  'sm', 12 / EMOJI_IMAGE_POINTS,
-  'md', 17 / EMOJI_IMAGE_POINTS,
-  'lg', 24 / EMOJI_IMAGE_POINTS,
-  17 / EMOJI_IMAGE_POINTS,
+  'sm', 15 / EMOJI_IMAGE_POINTS,
+  'md', 21 / EMOJI_IMAGE_POINTS,
+  'lg', 30 / EMOJI_IMAGE_POINTS,
+  21 / EMOJI_IMAGE_POINTS,
 ];
 const ICON_SCALE = ['match', ['get', 'size'], 'sm', 0.25, 'md', 0.35, 'lg', 0.5, 0.35];
 const LABEL_FONT = ['DIN Pro Medium', 'Arial Unicode MS Regular'];
@@ -457,9 +457,10 @@ export default function MapboxMapView({
               id="live-vehicles-bg"
               style={{
                 circleRadius: 18,
-                circleColor: ['get', 'color'] as any,
+                // The line colour is the ring: the vehicle art needs a plain ground.
+                circleColor: pinBg,
                 circleStrokeWidth: 3,
-                circleStrokeColor: '#ffffff',
+                circleStrokeColor: ['get', 'color'] as any,
                 circleSortKey: 10,
               }}
             />
@@ -467,7 +468,7 @@ export default function MapboxMapView({
               id="live-vehicles-emoji"
               style={{
                 iconImage: ['get', 'emoji'] as any,
-                iconSize: 18 / EMOJI_IMAGE_POINTS,
+                iconSize: 26 / EMOJI_IMAGE_POINTS,
                 iconAllowOverlap: true,
                 iconIgnorePlacement: true,
               }}

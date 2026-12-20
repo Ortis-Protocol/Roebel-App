@@ -221,9 +221,9 @@ export default function EmbeddedMap({
                 'lg', 16,
                 12,
               ] as any,
-              circleColor: ['get', 'color'] as any,
+              circleColor: '#ffffff',
               circleStrokeWidth: 3,
-              circleStrokeColor: '#ffffff',
+              circleStrokeColor: ['get', 'color'] as any,
             }}
           />
           <Mapbox.SymbolLayer
