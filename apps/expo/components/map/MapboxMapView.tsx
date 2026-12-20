@@ -253,7 +253,9 @@ export default function MapboxMapView({
       {town3d ? (
         <Image
           source={isDark ? TOWN3D_SKY_DARK : TOWN3D_SKY_LIGHT}
-          style={StyleSheet.absoluteFill}
+          // Explicit size: with the edges alone the picture kept its own
+          // pixel size and showed only its top-left corner, far too large.
+          style={styles.sky}
           resizeMode="cover"
           accessible={false}
         />
@@ -504,6 +506,7 @@ export default function MapboxMapView({
 const styles = StyleSheet.create({
   container: { flex: 1 },
   map: { flex: 1 },
+  sky: { position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' },
 });
 
 /** One photo-stack group as a map annotation; re-rasterized when its photos load or the theme flips. */
