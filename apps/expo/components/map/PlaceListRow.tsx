@@ -19,6 +19,7 @@ import {
   getTitle,
   type PlaceItem,
 } from '@/lib/map/place-item';
+import PlaceIcon from './PlaceIcon';
 import PlaceStatusBadge from './PlaceStatusBadge';
 
 type Props = {
@@ -51,7 +52,7 @@ export default function PlaceListRow({ item, onPress, trailing }: Props) {
         />
       ) : (
         <View style={[styles.image, styles.placeholder, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={styles.placeholderEmoji}>{getEmoji(item)}</Text>
+          <PlaceIcon emoji={getEmoji(item)} size={46} />
         </View>
       )}
 
@@ -60,9 +61,12 @@ export default function PlaceListRow({ item, onPress, trailing }: Props) {
           {getTitle(item)}
         </Text>
         <View style={styles.meta}>
-          <Text style={[styles.category, { color: colors.textSecondary }]} numberOfLines={1}>
-            {getEmoji(item)} {getCategoryLabel(item)}
-          </Text>
+          <View style={styles.categoryRow}>
+            <PlaceIcon emoji={getEmoji(item)} size={16} />
+            <Text style={[styles.category, { color: colors.textSecondary }]} numberOfLines={1}>
+              {getCategoryLabel(item)}
+            </Text>
+          </View>
           <PlaceStatusBadge item={item} />
         </View>
         {subtitle ? (
@@ -86,10 +90,10 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   image: { width: 64, height: 64, borderRadius: 14 },
   placeholder: { alignItems: 'center', justifyContent: 'center' },
-  placeholderEmoji: { fontSize: 26 },
   body: { flex: 1, gap: 4 },
   title: { fontSize: 16, fontFamily: fontFamily.heading },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  categoryRow: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 },
   category: { fontSize: 12, fontFamily: fontFamily.medium, flexShrink: 1 },
   subtitle: { fontSize: 12, fontFamily: fontFamily.regular, flex: 1 },
   trailing: { fontSize: 13, fontFamily: fontFamily.semiBold },

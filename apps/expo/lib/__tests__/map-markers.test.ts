@@ -7,7 +7,7 @@ import {
   twemojiCodepoints,
   emojiImagesFor,
 } from '@/lib/map/markers';
-import { markerArt } from '@/lib/map/marker-art';
+import { MARKER_ART, markerArt, markerArtLarge } from '@/lib/map/marker-art';
 
 describe('map marker emoji resolution', () => {
   it('maps event categories and falls back to 📍', () => {
@@ -75,6 +75,7 @@ describe('emoji pin images', () => {
     expect(markerArt('🍽️')).toBeDefined();
     expect(markerArt('🍽')).toBe(markerArt('🍽️'));
     expect(markerArt('🦄')).toBeUndefined();
+    for (const emoji of Object.keys(MARKER_ART)) expect(markerArtLarge(emoji)).toBeDefined();
     expect(emojiImagesFor([{ properties: { emoji: '🍕' } }])['🍕']).toBe(markerArt('🍕'));
   });
 

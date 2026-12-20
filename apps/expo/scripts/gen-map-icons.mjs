@@ -4,13 +4,14 @@
 //   1. Nano Banana Pro draws one object on white, with an existing icon sheet as style reference
 //   2. recraft removes the background
 //   3. the object is checked for clipping, trimmed, centred and written as assets/map-markers/<id>{,@2x,@3x}.png
+//      plus large/<id>.webp for lists and sheets
 //
 // Usage (from the repo root):
 //   KIE_API_KEY=… NODE_PATH=node_modules/.pnpm/sharp@0.34.5/node_modules \
 //     node apps/expo/scripts/gen-map-icons.mjs <id> "<object description>"
 //   … node apps/expo/scripts/gen-map-icons.mjs <id> --master <transparent.png>   (skip generation)
 //
-// Then add the emoji → file line to MARKER_ART.
+// Then add the emoji → file line to MARKER_ART and MARKER_ART_LARGE.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -109,6 +110,8 @@ async function write(id, master) {
   for (const [suffix, px] of [['', 36], ['@2x', 72], ['@3x', 108]]) {
     await sharp(square).resize(px, px).png({ compressionLevel: 9 }).toFile(path.join(OUT, `${id}${suffix}.png`));
   }
+  // Lists and sheets draw the icon up to 72 pt.
+  await sharp(square).resize(216, 216).webp({ quality: 86, alphaQuality: 95 }).toFile(path.join(OUT, 'large', `${id}.webp`));
 }
 
 const [id, arg, file] = process.argv.slice(2);

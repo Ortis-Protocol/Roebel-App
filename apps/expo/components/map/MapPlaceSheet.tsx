@@ -35,6 +35,7 @@ import {
 import type { OpeningHours } from '@/lib/types';
 import OrgSheetDetail from './OrgSheetDetail';
 import OrgPhotoCarousel from './OrgPhotoCarousel';
+import PlaceIcon from './PlaceIcon';
 import PlaceStatusBadge from './PlaceStatusBadge';
 
 export type { PlaceItem } from '@/lib/map/place-item';
@@ -148,7 +149,7 @@ function PlaceHeader({ item, onNavigate }: { item: PlaceItem; onNavigate: () => 
         />
       ) : (
         <View style={[styles.headerImage, styles.headerPlaceholder, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={styles.headerPlaceholderEmoji}>{getEmoji(item)}</Text>
+          <PlaceIcon emoji={getEmoji(item)} size={72} />
         </View>
       )}
       <View style={styles.headerBody}>
@@ -158,8 +159,9 @@ function PlaceHeader({ item, onNavigate }: { item: PlaceItem; onNavigate: () => 
           </Text>
           <View style={styles.metaRow}>
             <View style={[styles.categoryChip, { backgroundColor: colors.surface }]}>
+              <PlaceIcon emoji={getEmoji(item)} size={16} />
               <Text style={[styles.categoryChipText, { color: colors.textSecondary }]}>
-                {getEmoji(item)} {getCategoryLabel(item)}
+                {getCategoryLabel(item)}
               </Text>
             </View>
             <PlaceStatusBadge item={item} />
@@ -315,13 +317,12 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', gap: 14, alignItems: 'flex-start', paddingHorizontal: 16, paddingBottom: 16 },
   headerImage: { width: 96, height: 124, borderRadius: 16 },
   headerPlaceholder: { justifyContent: 'center', alignItems: 'center' },
-  headerPlaceholderEmoji: { fontSize: 36 },
   headerBody: { flex: 1, gap: 10, minHeight: 124, justifyContent: 'space-between' },
   headerText: { gap: 6 },
   title: { fontSize: 20, fontFamily: fontFamily.heading },
   subtitle: { fontSize: 12, fontFamily: fontFamily.regular, flex: 1 },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
-  categoryChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
+  categoryChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   categoryChipText: { fontSize: 11, fontFamily: fontFamily.medium },
   actionRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   detailsButton: { paddingVertical: 9, paddingHorizontal: 16, borderRadius: 20 },
