@@ -125,6 +125,9 @@ export default function MapboxMapView({
   // Places with a pin of ours lose their base map label (lib/map/base-labels).
   const placeLabelFilter = useMemo(() => baseLabelFilter(geojson, isDark), [geojson, isDark]);
 
+  // Places with a pin of ours lose their base map label (lib/map/base-labels).
+  const placeLabelFilter = useMemo(() => baseLabelFilter(geojson, isDark), [geojson, isDark]);
+
   const handleCameraChanged = useCallback((state: any) => {
     const zoom = state?.properties?.zoom;
     if (typeof zoom !== 'number') return;
