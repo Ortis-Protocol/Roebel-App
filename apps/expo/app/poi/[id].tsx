@@ -14,7 +14,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeftIcon } from '@/components/Icons';
 import { useTheme } from '@/context/ThemeContext';
 import EmbeddedMap from '@/components/map/EmbeddedMap';
+import PlaceIcon from '@/components/map/PlaceIcon';
 import MeckyNotFound from '@/components/MeckyNotFound';
+import { poiEmoji } from '@/lib/map/markers';
 
 import {
   fetchPoiById,
@@ -24,19 +26,6 @@ import {
   SWIM_STATUS_LABELS_DE,
   type PoiRecord,
 } from '@/lib/supabase-pois';
-
-const POI_EMOJIS: Record<string, string> = {
-  toilet: '🚻',
-  drinking_water: '🚰',
-  bike_repair: '🔧',
-  bike_rental: '🚲',
-  swim_spot: '🏊',
-  indoor_alternative: '🏛️',
-  tourist_info: 'ℹ️',
-  pharmacy: '💊',
-  observation_stand: '🦅',
-  viewpoint: '🌄',
-};
 
 export default function PoiDetailScreen() {
   const router = useRouter();
@@ -74,7 +63,7 @@ export default function PoiDetailScreen() {
 
   const typeColor = POI_TYPE_COLORS[poi.type];
   const typeLabel = POI_TYPE_LABELS_DE[poi.type];
-  const emoji = POI_EMOJIS[poi.type] || '📍';
+  const emoji = poiEmoji(poi.type);
   const isSwim = poi.type === 'swim_spot' && poi.status?.startsWith('swim_');
   const swimColor = isSwim ? SWIM_STATUS_COLORS[poi.status as string] : null;
   const swimLabel = isSwim ? SWIM_STATUS_LABELS_DE[poi.status as string] : null;
@@ -111,9 +100,10 @@ export default function PoiDetailScreen() {
 
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <View style={[styles.typePill, { backgroundColor: typeColor + '22' }]}>
+            <View style={[styles.typePill, styles.iconPill, { backgroundColor: typeColor + '22' }]}>
+              <PlaceIcon emoji={emoji} size={18} />
               <Text style={[styles.typePillText, { color: typeColor }]}>
-                {emoji} {typeLabel}
+                {typeLabel}
               </Text>
             </View>
             {poi.is_24h ? (
@@ -247,6 +237,7 @@ const styles = StyleSheet.create({
   body: { padding: 16 },
   titleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
   typePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  iconPill: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   typePillText: { fontSize: 12, fontFamily: 'MonaSans-Medium' },
   title: { fontSize: 24, fontFamily: 'MonaSans-SemiBold', marginBottom: 12 },
   swimBox: {
