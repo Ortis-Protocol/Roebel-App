@@ -3,21 +3,11 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, Linking } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import PlaceIcon from '@/components/map/PlaceIcon';
 import { useTheme } from '@/context/ThemeContext';
+import type { EmojiFor } from '@/lib/map/icon-rules';
+import { useMarkerArt } from '@/lib/map/marker-art';
 import type { RichCardData } from '@/lib/types/mecky';
-
-const POI_EMOJIS: Record<string, string> = {
-  toilet: '🚻',
-  drinking_water: '🚰',
-  bike_repair: '🔧',
-  bike_rental: '🚲',
-  swim_spot: '🏊',
-  indoor_alternative: '🏛️',
-  tourist_info: 'ℹ️',
-  pharmacy: '💊',
-  observation_stand: '🦅',
-  viewpoint: '🌄',
-};
 
 const POI_COLORS: Record<string, string> = {
   toilet: '#5E6BFF',
@@ -30,15 +20,6 @@ const POI_COLORS: Record<string, string> = {
   pharmacy: '#D62828',
   observation_stand: '#2B9348',
   viewpoint: '#FFB703',
-};
-
-const TRANSIT_MODE_EMOJIS: Record<string, string> = {
-  bus_regio: '🚌',
-  bus_city: '🚐',
-  bus_park: '🌲',
-  buergerbus: '💛',
-  ferry: '⛴️',
-  train: '🚆',
 };
 
 const TRANSIT_MODE_COLORS: Record<string, string> = {
@@ -120,12 +101,12 @@ function getImageUrl(type: RichCardData['type'], item: any): string | null {
   }
 }
 
-function getEmoji(type: RichCardData['type'], item: any): string | null {
+function getEmoji(type: RichCardData['type'], item: any, emojiFor: EmojiFor): string | null {
   switch (type) {
     case 'pois':
-      return POI_EMOJIS[item.type] || '📍';
+      return emojiFor({ entityType: 'poi', category: item.type });
     case 'transit':
-      return TRANSIT_MODE_EMOJIS[item.mode] || '🚌';
+      return emojiFor({ entityType: 'vehicle', category: item.mode });
     case 'tours':
       if (item.categories?.includes('wildlife')) return '🦅';
       if (item.categories?.includes('faehre_kombi')) return '⛴️';
@@ -265,7 +246,8 @@ export default function MeckyResultCard({ type, item }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const imageUrl = getImageUrl(type, item);
-  const emoji = getEmoji(type, item);
+  const { emojiFor } = useMarkerArt();
+  const emoji = getEmoji(type, item, emojiFor);
   const emojiColor = getEmojiColor(type, item);
   const target = getRouteForItem(type, item);
 
@@ -297,7 +279,7 @@ export default function MeckyResultCard({ type, item }: Props) {
         <Image source={{ uri: imageUrl }} style={styles.image} contentFit="cover" />
       ) : emoji ? (
         <View style={[styles.emojiBox, { backgroundColor: emojiColor + '22' }]}>
-          <Text style={styles.emojiBig}>{emoji}</Text>
+          <PlaceIcon emoji={emoji} size={56} />
         </View>
       ) : null}
       <View style={styles.info}>
@@ -329,7 +311,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  emojiBig: { fontSize: 40 },
   info: {
     padding: 8,
     gap: 2,
