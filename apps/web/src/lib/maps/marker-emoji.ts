@@ -99,6 +99,17 @@ export function defaultMarkerEmoji(input: {
   }
 }
 
+/**
+ * True when a business belongs to the org by name.
+ * SOURCE OF TRUTH: belongsToOrg in apps/expo/lib/map/org-lookup.ts.
+ */
+export function belongsToOrg(orgName: string, businessName: string): boolean {
+  const normalize = (name: string) => name.trim().toLowerCase().replace(/\s+/g, " ");
+  const org = normalize(orgName);
+  const biz = normalize(businessName);
+  return org === biz || org.startsWith(`${biz} `);
+}
+
 /** One pinned thing on the Expo map, with what the pin currently shows.
  *  Lives here (not in the "use server" actions file) because server-action
  *  modules may only export async functions. */
@@ -113,6 +124,8 @@ export type MapMarkerEntity = {
   emoji: string | null;
   /** Custom circular pin image, null = emoji pin. */
   imageUrl: string | null;
+  /** Logo the app puts on the pin when nothing is set here (own logo, else the org's avatar). */
+  logoUrl: string | null;
   /** The entity's own picture (logo/avatar/cover) — a handy source to crop from. */
   sourceImageUrl: string | null;
 };

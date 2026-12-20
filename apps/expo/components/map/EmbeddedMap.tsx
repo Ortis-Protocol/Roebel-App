@@ -4,6 +4,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { ROEBEL_CENTER } from '@/lib/map/constants';
 import { Mapbox, mapboxToken } from '@/lib/map/mapbox';
 import { EMOJI_IMAGE_POINTS, emojiImagesFor } from '@/lib/map/markers';
+import { useMarkerArt } from '@/lib/map/marker-art';
 
 export type EmbeddedMapPoint = {
   id: string;
@@ -114,9 +115,10 @@ export default function EmbeddedMap({
 
   const bounds = useMemo(() => computeBounds(points), [points]);
   const pointsGeoJSON = useMemo(() => pointsToGeoJSON(points), [points]);
+  const art = useMarkerArt();
   const emojiImages = useMemo(
-    () => emojiImagesFor(pointsGeoJSON.features as any),
-    [pointsGeoJSON]
+    () => emojiImagesFor(pointsGeoJSON.features as any, art),
+    [pointsGeoJSON, art]
   );
 
   const arcGeoJSON = useMemo<GeoJSON.FeatureCollection<GeoJSON.LineString>>(() => {

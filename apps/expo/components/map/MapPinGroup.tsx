@@ -13,7 +13,7 @@ import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import type { MapFeatureProperties } from '@/lib/map/geojson';
-import { markerArt } from '@/lib/map/marker-art';
+import { useMarkerArt } from '@/lib/map/marker-art';
 import type { PinGroup } from '@/lib/map/clusters';
 
 type Props = {
@@ -49,7 +49,7 @@ function Tile({
 }) {
   const { colors, isDark } = useTheme();
   const frame = isDark ? '#2d2e31' : '#ffffff';
-  const art = markerArt(member.emoji);
+  const art = useMarkerArt().large(member.emoji);
   return (
     <View
       style={[
@@ -81,7 +81,8 @@ function Tile({
         />
       ) : art ? (
         <Image
-          source={art}
+          source={{ uri: art }}
+          cachePolicy="memory-disk"
           style={{ width: size * 0.74, height: size * 0.74 }}
           contentFit="contain"
           transition={0}

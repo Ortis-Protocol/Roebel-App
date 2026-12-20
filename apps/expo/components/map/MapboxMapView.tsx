@@ -12,6 +12,7 @@ import type { MapFeatureProperties, MapGeoJSON } from '@/lib/map/geojson';
 import { boundsSpanMeters, groupPins, type PinGroup } from '@/lib/map/clusters';
 import MapPinGroup from './MapPinGroup';
 import { EMOJI_IMAGE_POINTS, MARKER_IMAGES, emojiImagesFor } from '@/lib/map/markers';
+import { useMarkerArt } from '@/lib/map/marker-art';
 import type { MapEntityType } from '@/lib/types';
 import { Mapbox } from '@/lib/map/mapbox';
 import {
@@ -166,12 +167,13 @@ export default function MapboxMapView({
     [onGroupList, zoomStep]
   );
 
+  const art = useMarkerArt();
   const emojiImages = useMemo(
     () => ({
-      ...emojiImagesFor(geojson.features),
-      ...emojiImagesFor((vehiclesGeoJSON?.features ?? []) as any),
+      ...emojiImagesFor(geojson.features, art),
+      ...emojiImagesFor((vehiclesGeoJSON?.features ?? []) as any, art),
     }),
-    [geojson, vehiclesGeoJSON]
+    [geojson, vehiclesGeoJSON, art]
   );
 
   // Outdoors style is more vibrant for the Müritz Nationalpark setting
