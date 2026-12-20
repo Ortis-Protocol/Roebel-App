@@ -118,7 +118,7 @@ export function town3dStyleJSON(isDark: boolean): string {
   const noGround = isDark ? 'rgba(47, 93, 58, 0)' : 'rgba(169, 213, 138, 0)';
   const land = isDark ? '#2F5D3A' : '#A9D58A';
   const water = isDark ? '#1E4E79' : '#8CCBF0';
-  const sky = isDark ? '#0B1220' : '#DCEEFB';
+  const clear = 'rgba(0, 0, 0, 0)';
   return JSON.stringify({
     version: 8,
     name: 'town-3d',
@@ -148,10 +148,12 @@ export function town3dStyleJSON(isDark: boolean): string {
     ],
     fog: {
       range: [1, 12],
-      color: sky,
-      'high-color': isDark ? '#16233A' : '#B9DCF7',
-      'space-color': 'rgba(0, 0, 0, 0)',
-      'horizon-blend': 0.08,
+      // All see-through: any haze colour is painted across the whole view
+      // close up and hid the painted sky behind a flat tint.
+      color: clear,
+      'high-color': clear,
+      'space-color': clear,
+      'horizon-blend': 0,
       'star-intensity': 0,
     },
     lights: [
