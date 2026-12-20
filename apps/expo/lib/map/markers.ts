@@ -6,7 +6,7 @@
  * migration (per-entity DB columns arrive with the org-map-presence slice).
  */
 
-import { markerArt } from './marker-art';
+import type { MarkerArt } from './marker-art';
 
 export type MarkerSize = 'sm' | 'md' | 'lg';
 
@@ -150,11 +150,12 @@ export function markerImageForSlug(slug: string | null): string | undefined {
 // emoji `textField` renders as nothing. Pins therefore draw each emoji as an
 // image registered under the emoji string itself — the layers use
 // `iconImage: ['get', 'emoji']`. The image is our own illustration
-// (marker-art.ts) or, for an emoji without one, the 72 px Twemoji PNG.
+// (Supabase `map_icons`, see marker-art.ts) or, for an emoji without one, the 72 px Twemoji PNG.
 const TWEMOJI_BASE = 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@15.1.0/assets/72x72/';
 
-/** 72 px Twemoji at scale 2 = 36 pt at iconSize 1, the same as the 108 px @3x art. */
+/** 72 px Twemoji at scale 2 = 36 pt at iconSize 1, the same as our 108 px art at scale 3. */
 export const EMOJI_IMAGE_SCALE = 2;
+export const MARKER_ART_SCALE = 3;
 export const EMOJI_IMAGE_POINTS = 36;
 
 /** Twemoji file name: hex code points joined by '-'; U+FE0F is dropped
@@ -171,13 +172,19 @@ export function emojiImageUrl(emoji: string): string {
 
 /** Map image registry for every distinct emoji in the given features. */
 export function emojiImagesFor(
-  features: { properties: { emoji?: string | null } | null }[]
-): Record<string, number | { uri: string; scale: number }> {
-  const images: Record<string, number | { uri: string; scale: number }> = {};
+  features: { properties: { emoji?: string | null } | null }[],
+  art: MarkerArt
+): Record<string, { uri: string; scale: number }> {
+  const images: Record<string, { uri: string; scale: number }> = {};
+  // Registering Twemoji first would leave them on the map: a name is drawn once.
+  if (!art.ready) return images;
   for (const f of features) {
     const emoji = f.properties?.emoji;
     if (emoji && !images[emoji]) {
-      images[emoji] = markerArt(emoji) ?? { uri: emojiImageUrl(emoji), scale: EMOJI_IMAGE_SCALE };
+      const own = art.pin(emoji);
+      images[emoji] = own
+        ? { uri: own, scale: MARKER_ART_SCALE }
+        : { uri: emojiImageUrl(emoji), scale: EMOJI_IMAGE_SCALE };
     }
   }
   return images;

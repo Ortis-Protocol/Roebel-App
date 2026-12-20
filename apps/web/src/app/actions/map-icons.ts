@@ -4,15 +4,25 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
+  belongsToOrg,
   defaultMarkerEmoji,
   type MapMarkerEntity,
   type MapMarkerEntityType,
 } from "@/lib/maps/marker-emoji";
+import type { MapIcon } from "@/lib/maps/marker-art";
 
 // "use server" modules may only export async functions — keep this local.
 const MAP_ICONS_PATH = "/admin/dashboard/karten-icons";
 
 type IconRow = { entity_type: string; entity_id: string; emoji: string | null; image_url: string | null };
+
+/** The icon library the app and this admin share. */
+export async function listMapIcons(): Promise<MapIcon[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("map_icons").select("id, emoji, label, image_url").order("sort");
+  if (error) console.error("listMapIcons error", error);
+  return (data ?? []).map((row) => ({ id: row.id, emoji: row.emoji, label: row.label, imageUrl: row.image_url }));
+}
 
 /**
  * Everything the Expo map draws a pin for, in the same selection the app
@@ -34,7 +44,7 @@ export async function listMapMarkerEntities(): Promise<MapMarkerEntity[]> {
       .order("date", { ascending: true }),
     supabase
       .from("restaurants")
-      .select("id, name, slug, logo_url, cover_image_url, latitude, longitude")
+      .select("id, name, slug, account_id, logo_url, cover_image_url, latitude, longitude")
       .eq("status", "published")
       .not("latitude", "is", null)
       .order("name"),
@@ -53,7 +63,6 @@ export async function listMapMarkerEntities(): Promise<MapMarkerEntity[]> {
       .from("accounts")
       .select("id, name, sub_type, avatar_url, latitude, longitude")
       .eq("account_type", "organisation")
-      .not("latitude", "is", null)
       .order("name"),
     supabase.from("map_marker_icons").select("entity_type, entity_id, emoji, image_url"),
   ]);
@@ -70,6 +79,7 @@ export async function listMapMarkerEntities(): Promise<MapMarkerEntity[]> {
     category: string | null,
     slug: string | null,
     sourceImageUrl: string | null,
+    logoUrl: string | null,
   ): MapMarkerEntity => {
     const override = overrides.get(`${entityType}-${entityId}`);
     return {
@@ -80,28 +90,37 @@ export async function listMapMarkerEntities(): Promise<MapMarkerEntity[]> {
       defaultEmoji: defaultMarkerEmoji({ entityType, category, slug, name }),
       emoji: override?.emoji ?? null,
       imageUrl: override?.image_url ?? null,
+      logoUrl,
       sourceImageUrl,
     };
   };
 
+  // Orgs without coordinates get no pin, but lend their avatar to their restaurant or business.
+  const allOrgs = orgs.data ?? [];
+  const avatarById = new Map(allOrgs.map((o) => [String(o.id), o.avatar_url as string | null]));
+  const orgsByNameLength = [...allOrgs].sort((a, b) => b.name.length - a.name.length);
+
   const out: MapMarkerEntity[] = [];
   for (const e of events.data ?? []) {
-    out.push(build("event", String(e.id), e.title, e.category, null, e.image_url));
+    out.push(build("event", String(e.id), e.title, e.category, null, e.image_url, null));
   }
   for (const r of restaurants.data ?? []) {
-    out.push(build("restaurant", String(r.id), r.name, null, r.slug, r.logo_url || r.cover_image_url));
+    const logo = r.logo_url || (r.account_id ? avatarById.get(String(r.account_id)) : null) || null;
+    out.push(build("restaurant", String(r.id), r.name, null, r.slug, r.logo_url || r.cover_image_url, logo));
   }
   // A place that is both a restaurant and a business only gets the restaurant pin.
   const restaurantNames = new Set((restaurants.data ?? []).map((r) => r.name.trim().toLowerCase()));
   for (const b of businesses.data ?? []) {
     if (restaurantNames.has(b.name.trim().toLowerCase())) continue;
-    out.push(build("business", String(b.id), b.name, b.category, b.slug, b.logo_url || b.cover_image_url));
+    const logo = b.logo_url || orgsByNameLength.find((o) => belongsToOrg(o.name, b.name))?.avatar_url || null;
+    out.push(build("business", String(b.id), b.name, b.category, b.slug, b.logo_url || b.cover_image_url, logo));
   }
   for (const p of pois.data ?? []) {
-    out.push(build("poi", String(p.id), p.name_de, p.type, null, null));
+    out.push(build("poi", String(p.id), p.name_de, p.type, null, null, null));
   }
-  for (const o of orgs.data ?? []) {
-    out.push(build("org", String(o.id), o.name, o.sub_type, null, o.avatar_url));
+  for (const o of allOrgs) {
+    if (o.latitude == null || o.longitude == null) continue;
+    out.push(build("org", String(o.id), o.name, o.sub_type, null, o.avatar_url, o.avatar_url));
   }
   return out;
 }

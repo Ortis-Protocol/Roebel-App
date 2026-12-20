@@ -1,18 +1,27 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { createContext, useContext, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ImagePlus, Trash2, Undo2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { setMapMarkerIcon } from "@/app/actions/map-icons";
 import {
   ENTITY_TYPE_LABELS,
   type MapMarkerEntity,
   type MapMarkerEntityType,
 } from "@/lib/maps/marker-emoji";
+import { findMapIcon, logoPinUrl, type MapIcon } from "@/lib/maps/marker-art";
 
 const TYPE_ORDER: MapMarkerEntityType[] = ["restaurant", "business", "org", "event", "poi"];
 
@@ -47,13 +56,18 @@ async function toCircularMarkerPng(file: File): Promise<Blob> {
   ctx.restore();
   bitmap.close();
   return new Promise((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))), "image/png"),
+    canvas.toBlob(
+      (blob) => (blob ? resolve(blob) : reject(new Error("toBlob failed"))),
+      "image/png"
+    )
   );
 }
 
-type Props = { entities: MapMarkerEntity[] };
+type Props = { entities: MapMarkerEntity[]; icons: MapIcon[] };
 
-export function MapIconsTable({ entities }: Props) {
+const IconsContext = createContext<MapIcon[]>([]);
+
+export function MapIconsTable({ entities, icons }: Props) {
   const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<MapMarkerEntityType | "all">("all");
 
@@ -65,7 +79,7 @@ export function MapIconsTable({ entities }: Props) {
       .sort(
         (a, b) =>
           TYPE_ORDER.indexOf(a.entityType) - TYPE_ORDER.indexOf(b.entityType) ||
-          a.name.localeCompare(b.name, "de"),
+          a.name.localeCompare(b.name, "de")
       );
   }, [entities, query, typeFilter]);
 
@@ -78,69 +92,178 @@ export function MapIconsTable({ entities }: Props) {
   const customCount = entities.filter((e) => e.imageUrl).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Suchen…"
-          className="max-w-xs"
-        />
-        <div className="flex flex-wrap gap-1">
-          {(["all", ...TYPE_ORDER] as const).map((t) => (
-            <Button
-              key={t}
-              size="sm"
-              variant={typeFilter === t ? "default" : "outline"}
-              onClick={() => setTypeFilter(t)}
+    <IconsContext.Provider value={icons}>
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Suchen…"
+            className="max-w-xs"
+          />
+          <div className="flex flex-wrap gap-1">
+            {(["all", ...TYPE_ORDER] as const).map((t) => (
+              <Button
+                key={t}
+                size="sm"
+                variant={typeFilter === t ? "default" : "outline"}
+                onClick={() => setTypeFilter(t)}
+              >
+                {t === "all" ? "Alle" : ENTITY_TYPE_LABELS[t]}
+                <span className="ml-1 text-xs opacity-70">{counts[t] ?? 0}</span>
+              </Button>
+            ))}
+          </div>
+          <span className="ml-auto text-sm text-muted-foreground">
+            {customCount} mit eigenem Bild
+          </span>
+        </div>
+
+        <div className="overflow-x-auto rounded-lg border">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
+              <tr>
+                <th className="px-3 py-2">Pin</th>
+                <th className="px-3 py-2">Name</th>
+                <th className="px-3 py-2">Typ</th>
+                <th className="px-3 py-2">Standard</th>
+                <th className="px-3 py-2">Icon</th>
+                <th className="px-3 py-2">Eigenes Bild</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((e) => (
+                <MapIconRow key={`${e.entityType}-${e.entityId}`} entity={e} />
+              ))}
+              {filtered.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
+                    Nichts gefunden.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </IconsContext.Provider>
+  );
+}
+
+/** The illustration for an emoji, or the emoji itself when there is none. */
+function MarkerIcon({ emoji, className }: { emoji: string; className: string }) {
+  const icon = findMapIcon(useContext(IconsContext), emoji);
+  if (!icon) return <span>{emoji}</span>;
+  // eslint-disable-next-line @next/next/no-img-element
+  return (
+    <img
+      src={icon.imageUrl}
+      alt={icon.label}
+      loading="lazy"
+      className={`${className} object-contain`}
+    />
+  );
+}
+
+/** What the app draws when nothing is set here: the logo, else the category icon. */
+function DefaultPin({ entity }: { entity: MapMarkerEntity }) {
+  const [logoFailed, setLogoFailed] = useState(false);
+  if (entity.logoUrl && !logoFailed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={logoPinUrl(entity.logoUrl)}
+        alt="Logo"
+        loading="lazy"
+        className="h-full w-full object-contain"
+        onError={() => setLogoFailed(true)}
+      />
+    );
+  }
+  return <MarkerIcon emoji={entity.defaultEmoji} className="h-7 w-7" />;
+}
+
+function IconPicker({
+  entity,
+  disabled,
+  onPick,
+}: {
+  entity: MapMarkerEntity;
+  disabled: boolean;
+  onPick: (emoji: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState("");
+  const icons = useContext(IconsContext);
+
+  const pick = (emoji: string) => {
+    setOpen(false);
+    setDraft("");
+    if (emoji !== entity.emoji) onPick(emoji);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={disabled}
+          aria-label={`Icon für ${entity.name} wählen`}
+        >
+          {entity.emoji ? <MarkerIcon emoji={entity.emoji} className="h-6 w-6" /> : "Wählen"}
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Icon für {entity.name}</DialogTitle>
+          <DialogDescription>
+            Das gewählte Icon ersetzt auf dem Pin auch das Logo.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="grid max-h-80 grid-cols-5 gap-1 overflow-y-auto sm:grid-cols-7">
+          {icons.map((icon) => (
+            <button
+              key={icon.id}
+              type="button"
+              onClick={() => pick(icon.emoji)}
+              title={icon.label}
+              aria-label={icon.label}
+              aria-pressed={findMapIcon([icon], entity.emoji) !== undefined}
+              className="flex h-12 w-full items-center justify-center rounded-md hover:bg-muted aria-pressed:bg-muted aria-pressed:ring-1 aria-pressed:ring-foreground"
             >
-              {t === "all" ? "Alle" : ENTITY_TYPE_LABELS[t]}
-              <span className="ml-1 text-xs opacity-70">{counts[t] ?? 0}</span>
-            </Button>
+              <MarkerIcon emoji={icon.emoji} className="h-9 w-9" />
+            </button>
           ))}
         </div>
-        <span className="ml-auto text-sm text-muted-foreground">
-          {customCount} mit eigenem Bild
-        </span>
-      </div>
-
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted/50 text-left text-xs uppercase text-muted-foreground">
-            <tr>
-              <th className="px-3 py-2">Pin</th>
-              <th className="px-3 py-2">Name</th>
-              <th className="px-3 py-2">Typ</th>
-              <th className="px-3 py-2">Standard</th>
-              <th className="px-3 py-2">Emoji</th>
-              <th className="px-3 py-2">Eigenes Bild</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filtered.map((e) => (
-              <MapIconRow key={`${e.entityType}-${e.entityId}`} entity={e} />
-            ))}
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-muted-foreground">
-                  Nichts gefunden.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </div>
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (draft.trim()) pick(draft.trim());
+          }}
+        >
+          <Input
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder="Anderes Emoji"
+            maxLength={16}
+            aria-label={`Anderes Emoji für ${entity.name}`}
+          />
+          <Button type="submit" size="sm" disabled={!draft.trim()}>
+            Setzen
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function MapIconRow({ entity }: { entity: MapMarkerEntity }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [emojiDraft, setEmojiDraft] = useState(entity.emoji ?? "");
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const shownEmoji = entity.emoji || entity.defaultEmoji;
 
   const save = (patch: { emoji?: string | null; imageUrl?: string | null }) => {
     startTransition(async () => {
@@ -155,12 +278,6 @@ function MapIconRow({ entity }: { entity: MapMarkerEntity }) {
         toast.error(result.error);
       }
     });
-  };
-
-  const commitEmoji = () => {
-    const next = emojiDraft.trim();
-    if (next === (entity.emoji ?? "")) return;
-    save({ emoji: next || null });
   };
 
   const uploadImage = async (file: File) => {
@@ -199,8 +316,10 @@ function MapIconRow({ entity }: { entity: MapMarkerEntity }) {
           {entity.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={entity.imageUrl} alt="" className="h-full w-full object-cover" />
+          ) : entity.emoji ? (
+            <MarkerIcon emoji={entity.emoji} className="h-7 w-7" />
           ) : (
-            <span aria-label="Emoji-Pin">{shownEmoji}</span>
+            <DefaultPin entity={entity} />
           )}
         </div>
       </td>
@@ -209,32 +328,21 @@ function MapIconRow({ entity }: { entity: MapMarkerEntity }) {
         {ENTITY_TYPE_LABELS[entity.entityType]}
         {entity.category ? <span className="ml-1 text-xs">· {entity.category}</span> : null}
       </td>
-      <td className="px-3 py-2 text-xl">{entity.defaultEmoji}</td>
+      <td className="px-3 py-2 text-xl">
+        <div className="flex h-9 w-9 items-center justify-center">
+          <DefaultPin entity={entity} />
+        </div>
+      </td>
       <td className="px-3 py-2">
         <div className="flex items-center gap-1">
-          <Input
-            value={emojiDraft}
-            onChange={(e) => setEmojiDraft(e.target.value)}
-            onBlur={commitEmoji}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-            }}
-            placeholder={entity.defaultEmoji}
-            maxLength={16}
-            disabled={busy}
-            className="w-20 text-center text-lg"
-            aria-label={`Emoji für ${entity.name}`}
-          />
+          <IconPicker entity={entity} disabled={busy} onPick={(emoji) => save({ emoji })} />
           {entity.emoji && (
             <Button
               size="icon"
               variant="ghost"
               title="Zurück zum Standard"
               disabled={busy}
-              onClick={() => {
-                setEmojiDraft("");
-                save({ emoji: null });
-              }}
+              onClick={() => save({ emoji: null })}
             >
               <Undo2 className="h-4 w-4" />
             </Button>
@@ -266,7 +374,7 @@ function MapIconRow({ entity }: { entity: MapMarkerEntity }) {
             <Button
               size="sm"
               variant="ghost"
-              title="Bild entfernen, zurück zum Emoji"
+              title="Bild entfernen"
               disabled={busy}
               onClick={() => save({ imageUrl: null })}
             >

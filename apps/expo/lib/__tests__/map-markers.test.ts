@@ -7,7 +7,11 @@ import {
   twemojiCodepoints,
   emojiImagesFor,
 } from '@/lib/map/markers';
-import { MARKER_ART, markerArt, markerArtLarge } from '@/lib/map/marker-art';
+import { buildMarkerArt } from '@/lib/map/marker-art';
+
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
 
 describe('map marker emoji resolution', () => {
   it('maps event categories and falls back to 📍', () => {
@@ -70,13 +74,19 @@ describe('emoji pin images', () => {
     expect(twemojiCodepoints('🏳️‍🌈')).toBe('1f3f3-fe0f-200d-1f308');
   });
 
+  const art = buildMarkerArt([{ emoji: '🍽', pin_url: 'https://x/pin.png', image_url: 'https://x/large.png' }]);
+
   it('uses our own art where there is one, with or without FE0F', () => {
-    expect(markerArt('🍕')).toBeDefined();
-    expect(markerArt('🍽️')).toBeDefined();
-    expect(markerArt('🍽')).toBe(markerArt('🍽️'));
-    expect(markerArt('🦄')).toBeUndefined();
-    for (const emoji of Object.keys(MARKER_ART)) expect(markerArtLarge(emoji)).toBeDefined();
-    expect(emojiImagesFor([{ properties: { emoji: '🍕' } }])['🍕']).toBe(markerArt('🍕'));
+    expect(art.pin('🍽️')).toBe('https://x/pin.png');
+    expect(art.large('🍽')).toBe('https://x/large.png');
+    expect(art.pin('🦄')).toBeUndefined();
+    expect(emojiImagesFor([{ properties: { emoji: '🍽️' } }], art)).toEqual({
+      '🍽️': { uri: 'https://x/pin.png', scale: 3 },
+    });
+  });
+
+  it('registers nothing until the icon list is known', () => {
+    expect(emojiImagesFor([{ properties: { emoji: '🍽️' } }], buildMarkerArt([], false))).toEqual({});
   });
 
   it('falls back to Twemoji, one entry per distinct emoji', () => {
@@ -85,7 +95,7 @@ describe('emoji pin images', () => {
       { properties: { emoji: '🦄' } },
       { properties: { emoji: '' } },
       { properties: null },
-    ]);
+    ], art);
     expect(Object.keys(images)).toEqual(['🦄']);
     expect(images['🦄']).toEqual({ uri: expect.stringMatching(/\/72x72\/1f984\.png$/), scale: 2 });
   });
