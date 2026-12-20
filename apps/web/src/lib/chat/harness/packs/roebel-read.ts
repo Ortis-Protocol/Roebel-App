@@ -433,6 +433,20 @@ export const TOOLS: HarnessTool[] = [
   getTreasuryTool,
 ];
 
+// Lists whose entries the app can show as its own cards: remind the model to do that.
+export const CARD_HINT =
+  "Nenn die passenden Einträge nicht als Textliste: zeig sie mit show_cards (url-Werte übergeben) und schreib höchstens zwei kurze Sätze dazu.";
+const WITH_CARDS = new Set(["search_roebel", "list_events", "get_event", "list_news", "list_orgs", "get_org", "list_deals", "list_marketplace"]);
+for (const t of TOOLS) {
+  if (!WITH_CARDS.has(t.name)) continue;
+  const run = t.execute;
+  t.execute = async (input, ctx) => {
+    const out = await run(input, ctx);
+    if (!ctx.turn?.partTypes?.includes("cards") || !out || typeof out !== "object" || "error" in out) return out;
+    return { ...out, hinweis: CARD_HINT };
+  };
+}
+
 // Röbel community data only (tenantSite resolves every tenant to Röbel): never offer these
 // to another place's tenant, or a Neubrandenburg question gets Röbel's events or Abfallkalender.
 const roebelOnly = (ctx: HarnessContext) => ctx.tenant.id === "roebel";

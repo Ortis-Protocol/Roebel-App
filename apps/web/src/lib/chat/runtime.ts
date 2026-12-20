@@ -29,6 +29,7 @@ import type { HarnessProfile } from "./harness/types";
 import * as store from "./store";
 import type { BotRow, MessageRow } from "./store";
 import type { CalendarContextEvent, ChatMessage, ChatPart, ChatStreamEvent, ChatSurface, ChatThread, SendMessageInput } from "./types";
+import { CARD_KIND_LABEL } from "./types";
 
 import { agentOverlay } from "./agent/profile";
 import type { Channel } from "./agent/profile";
@@ -69,6 +70,7 @@ function describePartForModel(p: ChatPart): string | null {
     case "task": return `(Aufgabe: ${p.title} — ${p.status})`;
     case "generated_image": return describeGeneratedImage(p);
     case "schedule": return `(Plan-Karte: ${p.title})`;
+    case "cards": return `(Karten: ${p.ids.length} × ${CARD_KIND_LABEL[p.kind] ?? p.kind})`;
     case "live_card": return p.card === "waste" ? "(Karte: nächste Müllabfuhr)" : "(Karte: Bürgerumfrage)";
   }
 }
