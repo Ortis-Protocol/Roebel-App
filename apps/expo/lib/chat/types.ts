@@ -76,7 +76,24 @@ export type ChatPart =
       // Only sent to clients that list 'live_card' in the send body's partTypes.
       type: 'live_card';
       card: 'waste' | 'survey';
+    }
+  | {
+      // Slider of the app's own cards for content the answer talks about. Carries ids only: the app
+      // loads the current records itself. Only sent to clients that list 'cards' in partTypes.
+      type: 'cards';
+      kind: ContentCardKind;
+      ids: string[]; // in the order to show
     };
+
+export type ContentCardKind = 'events' | 'news' | 'deals' | 'listings' | 'orgs';
+
+export const CARD_KIND_LABEL: Record<ContentCardKind, string> = {
+  events: 'Veranstaltungen',
+  news: 'Nachrichten',
+  deals: 'Angebote',
+  listings: 'Anzeigen',
+  orgs: 'Organisationen',
+};
 
 export type GeneratedImageStatus = 'generating' | 'done' | 'failed';
 

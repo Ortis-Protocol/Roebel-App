@@ -18,6 +18,8 @@ type Props = {
   account: OrgAccountCardRecord;
   upCount: number | null;
   ratingSummary?: AccountRatingSummary | null;
+  /** Category line; the Erkunden rail only lists Unternehmen. */
+  kindLabel?: string;
 };
 
 /**
@@ -25,7 +27,7 @@ type Props = {
  * wide cover (logo centred when there is none) with a "Verifiziert" pill,
  * then name + star rating, address and a category · recommendations line.
  */
-function OrgAccountCard({ account, upCount, ratingSummary }: Props) {
+function OrgAccountCard({ account, upCount, ratingSummary, kindLabel = 'Unternehmen' }: Props) {
   const router = useRouter();
   const { colors } = useTheme();
 
@@ -33,7 +35,7 @@ function OrgAccountCard({ account, upCount, ratingSummary }: Props) {
   const ratingText = ratingSummary ? formatRating(ratingSummary.avg_stars) : '';
   const ups = upCount ?? 0;
   const metaParts = [
-    'Unternehmen',
+    kindLabel,
     ups > 0 ? `${ups} ${ups === 1 ? 'Empfehlung' : 'Empfehlungen'}` : null,
   ].filter(Boolean);
 

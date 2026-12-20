@@ -2,7 +2,7 @@ import React from 'react';
 import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
-import type { ChatMessage, ChatPart } from '@/lib/chat/types';
+import { CARD_KIND_LABEL, type ChatMessage, type ChatPart } from '@/lib/chat/types';
 import { MessageBubble, BubbleText } from './MessageBubble';
 import { OptionsCard } from './OptionsCard';
 import { FileCard } from './FileCard';
@@ -16,6 +16,7 @@ import { TaskCard } from './TaskCard';
 import { GeneratedImageCard } from './GeneratedImageCard';
 import { ScheduleCard } from './ScheduleCard';
 import { SurveyCard, WasteCard } from '@/components/assistant/LiveCards';
+import { ContentCards } from './ContentCards';
 import { ReplyQuote } from './ReplyQuote';
 import { chatFont, useChatTokens } from './tokens';
 
@@ -112,6 +113,7 @@ export function messagePreview(parts: ChatPart[]): string {
     if (p.type === 'task') return p.title;
     if (p.type === 'generated_image') return 'Bild';
     if (p.type === 'schedule') return p.title;
+    if (p.type === 'cards') return CARD_KIND_LABEL[p.kind] ?? '';
     if (p.type === 'live_card') return p.card === 'waste' ? 'Nächste Müllabfuhr' : 'Bürgerumfrage';
   }
   return '';
@@ -253,6 +255,8 @@ export function MessageParts({
             return <ScheduleCard key={key} part={part} onItemPress={onLinkPress} onLongPress={lp} />;
           case 'live_card':
             return part.card === 'waste' ? <WasteCard key={key} /> : <SurveyCard key={key} />;
+          case 'cards':
+            return <ContentCards key={key} kind={part.kind} ids={part.ids} />;
           case 'generated_image':
             return <GeneratedImageCard key={`${message.id}-img-${part.imageId}`} part={part} onPress={onImagePress} />;
           case 'sources': {

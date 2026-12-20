@@ -110,7 +110,7 @@ type StoreAction =
   | { type: 'thread'; threadId: string; action: ThreadAction };
 
 /** Optional part types this build renders (send body partTypes). */
-const CLIENT_PART_TYPES = ['schedule', 'live_card', 'activity'];
+const CLIENT_PART_TYPES = ['schedule', 'live_card', 'cards', 'activity'];
 
 const initialStore: StoreState = { status: 'idle', data: null, error: null, threads: {} };
 

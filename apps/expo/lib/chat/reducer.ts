@@ -3,7 +3,7 @@
 // option-card state. No React, no I/O — the ChatContext dispatches, tests drive it directly.
 import type { SendMessageBody } from './api';
 import type { ChatStreamEvent } from './stream';
-import type { ApprovalStatus, ChatMessage, ChatPart } from './types';
+import { CARD_KIND_LABEL, type ApprovalStatus, type ChatMessage, type ChatPart } from './types';
 
 export interface ThreadError {
   code: string;
@@ -143,6 +143,7 @@ export function messagePreview(message: ChatMessage, max = 80): string {
     else if (part.type === 'task') text = part.title;
     else if (part.type === 'generated_image') text = 'Bild';
     else if (part.type === 'schedule') text = part.title;
+    else if (part.type === 'cards') text = CARD_KIND_LABEL[part.kind] ?? '';
     if (text.trim()) {
       const flat = text.replace(/\s+/g, ' ').trim();
       return flat.length > max ? `${flat.slice(0, max - 1)}…` : flat;
