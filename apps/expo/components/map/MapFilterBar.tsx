@@ -5,6 +5,8 @@ import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import PlaceIcon from './PlaceIcon';
 import type { MapFilterState } from '@/lib/map/filters';
+import type { IconEntityType } from '@/lib/map/icon-rules';
+import { useMarkerArt } from '@/lib/map/marker-art';
 
 type Props = {
   filter: MapFilterState;
@@ -26,15 +28,15 @@ type Props = {
 type LayerChip = {
   key: 'orgs' | 'pois';
   label: string;
-  emoji: string;
+  entityType: IconEntityType;
 };
 
 // Only the opt-in extras. Events, food and shops are browsed through the
 // category row at the bottom — two rows narrowing the same layers made the
 // map harder to read, not easier.
 const CHIPS: LayerChip[] = [
-  { key: 'orgs', label: 'Vereine', emoji: '🎗️' },
-  { key: 'pois', label: 'Tipps', emoji: '⭐' },
+  { key: 'orgs', label: 'Vereine', entityType: 'org' },
+  { key: 'pois', label: 'Tipps', entityType: 'poi' },
 ];
 
 export default function MapFilterBar({
@@ -48,6 +50,7 @@ export default function MapFilterBar({
   opacity,
 }: Props) {
   const { colors } = useTheme();
+  const { emojiFor } = useMarkerArt();
 
   const toggle = (key: LayerChip['key'] | 'openNow') => {
     onFilterChange({ ...filter, [key]: !filter[key] });
@@ -90,7 +93,7 @@ export default function MapFilterBar({
           const active = filter[c.key];
           return (
             <Pressable key={c.key} style={chipStyle(active)} onPress={() => toggle(c.key)}>
-              <PlaceIcon emoji={c.emoji} size={18} />
+              <PlaceIcon emoji={emojiFor({ entityType: c.entityType })} size={18} />
               <Text style={chipTextStyle(active)}>{c.label}</Text>
             </Pressable>
           );
@@ -101,7 +104,7 @@ export default function MapFilterBar({
             {liveBuses ? (
               <View style={[styles.liveDot, { backgroundColor: '#2BD46B' }]} />
             ) : (
-              <PlaceIcon emoji="🚌" size={18} />
+              <PlaceIcon emoji={emojiFor({ entityType: 'vehicle' })} size={18} />
             )}
             <Text style={chipTextStyle(!!liveBuses)}>
               ÖPNV{liveBuses && liveBusCount > 0 ? ` · ${liveBusCount}` : ''}

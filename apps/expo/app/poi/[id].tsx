@@ -16,7 +16,7 @@ import { useTheme } from '@/context/ThemeContext';
 import EmbeddedMap from '@/components/map/EmbeddedMap';
 import PlaceIcon from '@/components/map/PlaceIcon';
 import MeckyNotFound from '@/components/MeckyNotFound';
-import { poiEmoji } from '@/lib/map/markers';
+import { useMarkerArt } from '@/lib/map/marker-art';
 
 import {
   fetchPoiById,
@@ -31,6 +31,7 @@ export default function PoiDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
+  const { emojiFor } = useMarkerArt();
 
   const [poi, setPoi] = useState<PoiRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,7 +64,7 @@ export default function PoiDetailScreen() {
 
   const typeColor = POI_TYPE_COLORS[poi.type];
   const typeLabel = POI_TYPE_LABELS_DE[poi.type];
-  const emoji = poiEmoji(poi.type);
+  const emoji = emojiFor({ entityType: 'poi', category: poi.type });
   const isSwim = poi.type === 'swim_spot' && poi.status?.startsWith('swim_');
   const swimColor = isSwim ? SWIM_STATUS_COLORS[poi.status as string] : null;
   const swimLabel = isSwim ? SWIM_STATUS_LABELS_DE[poi.status as string] : null;

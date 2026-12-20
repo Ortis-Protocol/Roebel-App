@@ -12,6 +12,8 @@ import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import { MAP_CATEGORIES, type MapCategoryKey } from '@/lib/map/categories';
+import { useMarkerArt } from '@/lib/map/marker-art';
+import PlaceIcon from './PlaceIcon';
 
 const PAD_TOP = 10;
 const PAD_BOTTOM = 8;
@@ -41,6 +43,7 @@ export default function MapCategoryRow({
   hidden = false,
 }: Props) {
   const { colors } = useTheme();
+  const { emojiFor } = useMarkerArt();
 
   return (
     <Animated.View
@@ -67,7 +70,10 @@ export default function MapCategoryRow({
               <View
                 style={[styles.iconWrap, active && { backgroundColor: colors.primaryLight }]}
               >
-                <Text style={styles.icon}>{category.icon}</Text>
+                <PlaceIcon
+                  emoji={emojiFor({ entityType: 'browse', category: category.key })}
+                  size={36}
+                />
               </View>
               <Text
                 numberOfLines={1}
@@ -98,7 +104,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: { fontSize: 24 },
   label: {
     fontFamily: fontFamily.medium,
     fontSize: 12,

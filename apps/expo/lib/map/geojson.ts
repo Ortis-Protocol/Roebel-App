@@ -6,14 +6,10 @@ import type {
   MapEntityType,
 } from '@/lib/types';
 import type { PoiRecord } from '@/lib/supabase-pois';
+import type { EmojiFor } from './icon-rules';
 import {
-  businessEmoji,
-  eventEmoji,
   markerImageForSlug,
   MARKER_IMAGE_SCALE,
-  orgEmoji,
-  poiEmoji,
-  restaurantEmoji,
   type MapMarkerIcons,
   type MarkerSize,
 } from './markers';
@@ -147,6 +143,7 @@ export function markerImagesFromIcons(
  * FeatureCollection for the clustered map source. [lng, lat] order.
  */
 export function entitiesToGeoJSON(
+  emojiFor: EmojiFor,
   events: EventWithCoordinates[],
   restaurants: RestaurantRecord[],
   businesses: BusinessRecord[],
@@ -178,7 +175,7 @@ export function entitiesToGeoJSON(
         slug: null,
         poi_type: null,
         poi_status: null,
-        emoji: eventEmoji(e.category),
+        emoji: emojiFor({ entityType: 'event', category: e.category }),
         size: featured ? 'lg' : 'md',
         featured,
         rank: featured ? PIN_RANK.featured : soon ? PIN_RANK.eventSoon : PIN_RANK.event,
@@ -200,7 +197,7 @@ export function entitiesToGeoJSON(
         slug: r.slug,
         poi_type: null,
         poi_status: null,
-        emoji: restaurantEmoji(r.slug, r.name),
+        emoji: emojiFor({ entityType: 'restaurant', slug: r.slug, name: r.name }),
         size: featured ? 'lg' : 'md',
         featured,
         rank: featured ? PIN_RANK.featured : PIN_RANK.restaurant,
@@ -224,7 +221,7 @@ export function entitiesToGeoJSON(
         slug: b.slug,
         poi_type: null,
         poi_status: null,
-        emoji: businessEmoji(b.slug, b.category),
+        emoji: emojiFor({ entityType: 'business', category: b.category }),
         size: featured ? 'lg' : 'md',
         featured,
         rank: featured ? PIN_RANK.featured : PIN_RANK.business,
@@ -246,7 +243,7 @@ export function entitiesToGeoJSON(
         slug: null,
         poi_type: p.type,
         poi_status: p.status,
-        emoji: poiEmoji(p.type),
+        emoji: emojiFor({ entityType: 'poi', category: p.type }),
         size: 'sm',
         featured: false,
         rank: PIN_RANK.poi,
@@ -267,7 +264,7 @@ export function entitiesToGeoJSON(
         slug: o.slug,
         poi_type: null,
         poi_status: null,
-        emoji: orgEmoji(o.sub_type),
+        emoji: emojiFor({ entityType: 'org', category: o.sub_type }),
         size: 'md',
         featured: false,
         rank: PIN_RANK.org,

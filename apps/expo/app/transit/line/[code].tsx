@@ -15,14 +15,15 @@ import { ArrowLeftIcon } from '@/components/Icons';
 import { useTheme } from '@/context/ThemeContext';
 import EmbeddedMap, { type EmbeddedMapPoint } from '@/components/map/EmbeddedMap';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import PlaceIcon from '@/components/map/PlaceIcon';
 import MeckyNotFound from '@/components/MeckyNotFound';
+import { useMarkerArt } from '@/lib/map/marker-art';
 
 import {
   fetchTransitLineByCode,
   fetchTransitStops,
   fetchTransitDepartures,
   TRANSIT_MODE_COLORS,
-  TRANSIT_MODE_EMOJIS,
   TRANSIT_MODE_LABELS_DE,
   isInSeason,
   isServiceToday,
@@ -62,6 +63,7 @@ export default function TransitLineDetail() {
     setLoading(false);
   }
 
+  const { emojiFor } = useMarkerArt();
   const mapPoints = useMemo<EmbeddedMapPoint[]>(() => {
     if (!line) return [];
     return stops
@@ -70,11 +72,11 @@ export default function TransitLineDetail() {
         id: s.id,
         lat: s.lat!,
         lon: s.lon!,
-        emoji: i === 0 ? '🚩' : i === stops.length - 1 ? '🏁' : TRANSIT_MODE_EMOJIS[line.mode],
+        emoji: i === 0 ? '🚩' : i === stops.length - 1 ? '🏁' : emojiFor({ entityType: 'vehicle', category: line.mode }),
         color: TRANSIT_MODE_COLORS[line.mode],
         size: i === 0 || i === stops.length - 1 ? 'lg' : 'sm',
       }));
-  }, [stops, line]);
+  }, [stops, line, emojiFor]);
 
   const upcomingToday = useMemo(() => {
     const now = new Date();
@@ -106,7 +108,7 @@ export default function TransitLineDetail() {
   }
 
   const lineColor = TRANSIT_MODE_COLORS[line.mode];
-  const lineEmoji = TRANSIT_MODE_EMOJIS[line.mode];
+  const lineEmoji = emojiFor({ entityType: 'vehicle', category: line.mode });
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={['top']}>
@@ -150,7 +152,7 @@ export default function TransitLineDetail() {
 
         <View style={styles.body}>
           <View style={styles.titleRow}>
-            <Text style={styles.titleEmoji}>{lineEmoji}</Text>
+            <PlaceIcon emoji={lineEmoji} size={36} />
             <View style={[styles.codeBadge, { backgroundColor: lineColor }]}>
               <Text style={styles.codeText}>{line.code}</Text>
             </View>
@@ -323,7 +325,6 @@ const styles = StyleSheet.create({
   mapPlaceholder: { height: 120, justifyContent: 'center', alignItems: 'center', padding: 20 },
   body: { padding: 16 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  titleEmoji: { fontSize: 28 },
   codeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
   codeText: { color: '#fff', fontSize: 14, fontFamily: 'MonaSans-SemiBold' },
   modeBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },

@@ -10,12 +10,13 @@ import PressableScale from '@/components/PressableScale';
 import { LocationIcon } from '@/components/Icons';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
+import { useMarkerArt } from '@/lib/map/marker-art';
 import {
   getCategoryLabel,
-  getEmoji,
   getImageUrl,
   getSubtitle,
   getTitle,
+  iconQuery,
   type PlaceItem,
 } from '@/lib/map/place-item';
 import PlaceIcon from './PlaceIcon';
@@ -32,6 +33,7 @@ export default function PlaceListRow({ item, onPress, trailing }: Props) {
   const { colors } = useTheme();
   const imageUrl = getImageUrl(item);
   const subtitle = getSubtitle(item);
+  const emoji = useMarkerArt().emojiFor(iconQuery(item));
 
   return (
     <PressableScale
@@ -51,7 +53,7 @@ export default function PlaceListRow({ item, onPress, trailing }: Props) {
         />
       ) : (
         <View style={[styles.image, styles.placeholder, { backgroundColor: colors.surfaceSecondary }]}>
-          <PlaceIcon emoji={getEmoji(item)} size={46} />
+          <PlaceIcon emoji={emoji} size={46} />
         </View>
       )}
 
@@ -61,7 +63,7 @@ export default function PlaceListRow({ item, onPress, trailing }: Props) {
         </Text>
         <View style={styles.meta}>
           <View style={styles.categoryRow}>
-            <PlaceIcon emoji={getEmoji(item)} size={16} />
+            <PlaceIcon emoji={emoji} size={16} />
             <Text style={[styles.category, { color: colors.textSecondary }]} numberOfLines={1}>
               {getCategoryLabel(item)}
             </Text>

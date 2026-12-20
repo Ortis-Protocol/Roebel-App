@@ -15,6 +15,7 @@ import {
   type TransitStop,
 } from './supabase-transit';
 import { distanceKm } from './supabase-pois';
+import type { EmojiFor } from './map/icon-rules';
 
 export interface LiveVehicle {
   id: string; // departure_id
@@ -266,16 +267,9 @@ export function computeLiveVehicles(opts: {
 }
 
 export function vehiclesToGeoJSON(
-  vehicles: LiveVehicle[]
+  vehicles: LiveVehicle[],
+  emojiFor: EmojiFor
 ): GeoJSON.FeatureCollection<GeoJSON.Point> {
-  const TRANSIT_EMOJIS: Record<string, string> = {
-    bus_regio: '🚌',
-    bus_city: '🚐',
-    bus_park: '🌲',
-    buergerbus: '💛',
-    ferry: '⛴️',
-    train: '🚆',
-  };
   const TRANSIT_COLORS: Record<string, string> = {
     bus_regio: '#00498B',
     bus_city: '#0077B6',
@@ -294,7 +288,7 @@ export function vehiclesToGeoJSON(
         line_code: v.line_code,
         line_name_de: v.line_name_de,
         mode: v.mode,
-        emoji: TRANSIT_EMOJIS[v.mode] || '🚌',
+        emoji: emojiFor({ entityType: 'vehicle', category: v.mode }),
         color: TRANSIT_COLORS[v.mode] || '#00498B',
         next_stop_name: v.next_stop_name ?? '',
         arrives_in_minutes: v.arrives_in_minutes ?? -1,

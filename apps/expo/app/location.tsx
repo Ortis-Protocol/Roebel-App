@@ -52,6 +52,7 @@ import {
   withNextOccurrence,
   type EventOccurrence,
 } from '@/lib/map/event-window';
+import { useMarkerArt } from '@/lib/map/marker-art';
 import type { MapMarkerIcons } from '@/lib/map/markers';
 import { fetchMapMarkerIcons } from '@/lib/supabase-map-icons';
 import { loadTown3d } from '@/lib/map/town3d-gate';
@@ -242,9 +243,11 @@ export default function LocationScreen() {
     [markerIcons, logoPins, loadedLogoPins]
   );
 
+  const { emojiFor } = useMarkerArt();
   const geojson = useMemo(
     () =>
       entitiesToGeoJSON(
+        emojiFor,
         mapFilter.events ? mapEvents : [],
         mapFilter.restaurants ? visibleRestaurants : [],
         mapFilter.businesses ? visibleBusinesses : [],
@@ -262,6 +265,7 @@ export default function LocationScreen() {
       mapFilter,
       pinIcons,
       soonUntil,
+      emojiFor,
     ]
   );
   const markerImages = useMemo(() => markerImagesFromIcons(pinIcons), [pinIcons]);
@@ -369,7 +373,10 @@ export default function LocationScreen() {
     );
   }, [showLiveBuses, transitLines, transitStops, transitDepartures, tickNow]);
 
-  const vehiclesGeoJSON = useMemo(() => vehiclesToGeoJSON(vehicles), [vehicles]);
+  const vehiclesGeoJSON = useMemo(
+    () => vehiclesToGeoJSON(vehicles, emojiFor),
+    [vehicles, emojiFor]
+  );
 
   // Deep-link
   useEffect(() => {

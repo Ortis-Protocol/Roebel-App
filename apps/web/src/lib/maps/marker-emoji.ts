@@ -1,101 +1,40 @@
 // apps/web/src/lib/maps/marker-emoji.ts
-// Default pin emoji per map entity, mirrored from the Expo app so the admin
-// list shows exactly what the map draws when no override is set.
-// SOURCE OF TRUTH: apps/expo/lib/map/markers.ts — keep both in sync.
+// Default icon per map entity for the Karten-Icons admin. Which icon belongs to
+// which category is stored in Supabase (map_icon_rules), not here.
 
 export type MapMarkerEntityType = "event" | "restaurant" | "business" | "poi" | "org";
 
-const EVENT_CATEGORY_EMOJI: Record<string, string> = {
-  Musik: "🎵",
-  Kultur: "🎭",
-  Sport: "⚽",
-  Fest: "🎉",
-  Natur: "🌳",
-  Mittelalter: "🏰",
-  Lesung: "📖",
-  Kirchliches: "⛪",
-  Ausstellungen: "🖼️",
-  Stadt: "🏛️",
-  "Essen & Trinken": "🍴",
-};
+/** One row of `map_icon_rules`, the assignment the app and this admin share. */
+export type MapIconRule = { entityType: string; match: string; value: string; emoji: string };
 
-const BUSINESS_CATEGORY_EMOJI: Record<string, string> = {
-  gastronomie: "🍽️",
-  einzelhandel: "🛍️",
-  handwerk: "🔨",
-  dienstleistung: "🤝",
-  gesundheit: "💊",
-  bildung: "📚",
-  kultur: "🎭",
-  sport: "⚽",
-  tourismus: "⛵",
-  immobilien: "🏠",
-  sonstiges: "🏪",
-};
-
-const ORG_SUB_TYPE_EMOJI: Record<string, string> = {
-  verein: "🎗️",
-  stadt: "🏛️",
-  fraktion: "🗳️",
-  unternehmen: "🏪",
-  restaurant: "🍽️",
-};
-
-const POI_TYPE_EMOJI: Record<string, string> = {
-  toilet: "🚻",
-  drinking_water: "🚰",
-  bike_repair: "🔧",
-  bike_rental: "🚲",
-  swim_spot: "🏊",
-  indoor_alternative: "🏛️",
-  tourist_info: "ℹ️",
-  pharmacy: "💊",
-  observation_stand: "🦅",
-  viewpoint: "🔭",
-};
-
-const RESTAURANT_KEYWORD_EMOJI: [RegExp, string][] = [
-  [/pizz/, "🍕"],
-  [/d(ö|oe)ner|kebap|kebab|gyros/, "🥙"],
-  [/burger/, "🍔"],
-  [/sushi|asia|wok|china|thai|viet/, "🍣"],
-  [/ind(isch|ia)|curry/, "🍛"],
-  [/eis(cafe|café|diele|-)|gelat/, "🍦"],
-  [/b(ä|ae)cker|backhaus|backstube|b(ä|ae)ckerei|brot|konditor/, "🥐"],
-  [/caf(e|é)|kaffee|r(ö|oe)sterei/, "☕"],
-  [/fisch|fish|r(ä|ae)ucher/, "🐟"],
-  [/steak|grill|bbq/, "🥩"],
-  [/bar\b|pub\b|kneipe|brau|bier/, "🍺"],
-  [/wein|vinothek/, "🍷"],
-  [/imbiss|pommes|currywurst/, "🍟"],
-  [/hotel|pension|gasthof|gasthaus/, "🏨"],
-];
-
-export function restaurantEmoji(slug: string | null, name?: string | null): string {
-  const haystack = `${slug ?? ""} ${name ?? ""}`.toLowerCase();
-  for (const [pattern, emoji] of RESTAURANT_KEYWORD_EMOJI) {
-    if (pattern.test(haystack)) return emoji;
-  }
-  return "🍽️";
+/**
+ * The icon a pin gets without an override. Same matching as buildEmojiFor in
+ * apps/expo/lib/map/icon-rules.ts: exact category, then the first keyword found
+ * in slug or name, then the default of the entity type.
+ */
+export function defaultMarkerEmoji(
+  rules: MapIconRule[],
+  input: {
+    entityType: MapMarkerEntityType;
+    category?: string | null;
+    slug?: string | null;
+    name?: string | null;
+  },
+): string {
+  const own = rules.filter((rule) => rule.entityType === input.entityType);
+  const haystack = `${input.slug ?? ""} ${input.name ?? ""}`.toLowerCase();
+  const found =
+    own.find((rule) => rule.match === "category" && rule.value === input.category) ??
+    own.find((rule) => rule.match === "keyword" && matches(rule.value, haystack)) ??
+    own.find((rule) => rule.match === "default");
+  return found?.emoji ?? "📍";
 }
 
-export function defaultMarkerEmoji(input: {
-  entityType: MapMarkerEntityType;
-  category?: string | null;
-  slug?: string | null;
-  name?: string | null;
-}): string {
-  switch (input.entityType) {
-    case "event":
-      return (input.category && EVENT_CATEGORY_EMOJI[input.category]) || "📍";
-    case "restaurant":
-      return restaurantEmoji(input.slug ?? null, input.name);
-    case "business":
-      return (input.category && BUSINESS_CATEGORY_EMOJI[input.category]) || "🏪";
-    case "org":
-      return (input.category && ORG_SUB_TYPE_EMOJI[input.category]) || "🎗️";
-    case "poi":
-      return (input.category && POI_TYPE_EMOJI[input.category]) || "⭐";
+function matches(source: string, text: string): boolean {
+  try {
+    return new RegExp(source).test(text);
+  } catch {
+    return false;
   }
 }
 

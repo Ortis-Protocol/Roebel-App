@@ -17,11 +17,11 @@ import { useLocation } from '@/context/LocationContext';
 import { LocationIcon, CallIcon } from '@/components/Icons';
 import { fontFamily } from '@/constants/theme';
 import { orgForPin, EMPTY_ORG_INDEX, type OrgIndex } from '@/lib/map/org-lookup';
+import { useMarkerArt } from '@/lib/map/marker-art';
 import {
   getButtonLabel,
   getCategoryLabel,
   getDescription,
-  getEmoji,
   getGalleryUrls,
   getImageUrl,
   getOpeningHours,
@@ -29,6 +29,7 @@ import {
   getSubtitle,
   getTitle,
   getWebsite,
+  iconQuery,
   type PlaceItem,
 } from '@/lib/map/place-item';
 import type { OpeningHours } from '@/lib/types';
@@ -118,6 +119,7 @@ function PlaceHeader({ item, onNavigate }: { item: PlaceItem; onNavigate: () => 
   const { location, hasLocationPermission, requestLocation } = useLocation();
   const imageUrl = getImageUrl(item);
   const subtitle = getSubtitle(item);
+  const emoji = useMarkerArt().emojiFor(iconQuery(item));
 
   const handleRoutePress = async () => {
     let coords = location?.coords;
@@ -148,7 +150,7 @@ function PlaceHeader({ item, onNavigate }: { item: PlaceItem; onNavigate: () => 
         />
       ) : (
         <View style={[styles.headerImage, styles.headerPlaceholder, { backgroundColor: colors.surfaceSecondary }]}>
-          <PlaceIcon emoji={getEmoji(item)} size={72} />
+          <PlaceIcon emoji={emoji} size={72} />
         </View>
       )}
       <View style={styles.headerBody}>
@@ -158,7 +160,7 @@ function PlaceHeader({ item, onNavigate }: { item: PlaceItem; onNavigate: () => 
           </Text>
           <View style={styles.metaRow}>
             <View style={[styles.categoryChip, { backgroundColor: colors.surface }]}>
-              <PlaceIcon emoji={getEmoji(item)} size={16} />
+              <PlaceIcon emoji={emoji} size={16} />
               <Text style={[styles.categoryChipText, { color: colors.textSecondary }]}>
                 {getCategoryLabel(item)}
               </Text>

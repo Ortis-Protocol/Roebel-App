@@ -66,15 +66,6 @@ export const TRANSIT_MODE_LABELS_DE: Record<TransitMode, string> = {
   train: 'Bahn',
 };
 
-export const TRANSIT_MODE_EMOJIS: Record<TransitMode, string> = {
-  bus_regio: '🚌',
-  bus_city: '🚐',
-  bus_park: '🌲',
-  buergerbus: '💛',
-  ferry: '⛴️',
-  train: '🚆',
-};
-
 export const TRANSIT_MODE_COLORS: Record<TransitMode, string> = {
   bus_regio: '#00498B',
   bus_city: '#0077B6',

@@ -6,10 +6,9 @@ describe('MAP_CATEGORIES', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('gives every category a label and an icon', () => {
+  it('gives every category a label', () => {
     for (const category of MAP_CATEGORIES) {
       expect(category.label.trim()).not.toBe('');
-      expect(category.icon.trim()).not.toBe('');
     }
   });
 

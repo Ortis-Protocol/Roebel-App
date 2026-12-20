@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import {
   belongsToOrg,
   defaultMarkerEmoji,
+  type MapIconRule,
   type MapMarkerEntity,
   type MapMarkerEntityType,
 } from "@/lib/maps/marker-emoji";
@@ -15,6 +16,8 @@ import type { MapIcon } from "@/lib/maps/marker-art";
 const MAP_ICONS_PATH = "/admin/dashboard/karten-icons";
 
 type IconRow = { entity_type: string; entity_id: string; emoji: string | null; image_url: string | null };
+
+type IconRuleRow = { entity_type: string; match: string; value: string; map_icons: { emoji: string } };
 
 /** The icon library the app and this admin share. */
 export async function listMapIcons(): Promise<MapIcon[]> {
@@ -34,7 +37,7 @@ export async function listMapMarkerEntities(): Promise<MapMarkerEntity[]> {
   const supabase = await createClient();
   const today = new Date().toISOString().slice(0, 10);
 
-  const [events, restaurants, businesses, pois, orgs, icons] = await Promise.all([
+  const [events, restaurants, businesses, pois, orgs, icons, iconRules] = await Promise.all([
     supabase
       .from("events")
       .select("id, title, category, image_url, latitude, longitude")
@@ -65,7 +68,13 @@ export async function listMapMarkerEntities(): Promise<MapMarkerEntity[]> {
       .eq("account_type", "organisation")
       .order("name"),
     supabase.from("map_marker_icons").select("entity_type, entity_id, emoji, image_url"),
+    supabase.from("map_icon_rules").select("entity_type, match, value, map_icons(emoji)").order("sort"),
   ]);
+
+  if (iconRules.error) console.error("map_icon_rules error", iconRules.error);
+  const rules = ((iconRules.data ?? []) as unknown as IconRuleRow[]).map(
+    (row): MapIconRule => ({ entityType: row.entity_type, match: row.match, value: row.value, emoji: row.map_icons.emoji }),
+  );
 
   const overrides = new Map<string, IconRow>();
   for (const row of (icons.data ?? []) as IconRow[]) {
@@ -87,7 +96,7 @@ export async function listMapMarkerEntities(): Promise<MapMarkerEntity[]> {
       entityId,
       name,
       category,
-      defaultEmoji: defaultMarkerEmoji({ entityType, category, slug, name }),
+      defaultEmoji: defaultMarkerEmoji(rules, { entityType, category, slug, name }),
       emoji: override?.emoji ?? null,
       imageUrl: override?.image_url ?? null,
       logoUrl,
