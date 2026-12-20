@@ -51,6 +51,8 @@ export type MapFeatureProperties = {
   // Key into MARKER_IMAGES (lib/map/markers.ts). Omitted (not null) when no
   // PNG pin is registered, so Mapbox `['has','markerImage']` filters work.
   markerImage?: string;
+  // The round picture behind `markerImage` (logo or admin image), for pin groups.
+  pin_url?: string;
 };
 
 export type MapGeoJSON = GeoJSON.FeatureCollection<GeoJSON.Point, MapFeatureProperties>;
@@ -121,6 +123,7 @@ function feature(
       emoji: icon?.emoji || rest.emoji,
       fid,
       ...(markerImage ? { markerImage } : {}),
+      ...(icon?.image_url ? { pin_url: icon.image_url } : {}),
     },
   };
 }
