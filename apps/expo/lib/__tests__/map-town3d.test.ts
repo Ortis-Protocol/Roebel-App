@@ -25,6 +25,8 @@ describe('parseTown3d', () => {
       pitch: 80,
       bearing: 0,
       radius: 1100,
+      detailUrl: null,
+      detailFromZoom: 14.8,
       credit: '',
     });
   });
