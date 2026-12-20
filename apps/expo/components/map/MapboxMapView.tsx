@@ -9,6 +9,7 @@ import {
   PIN_GROUP_RADIUS,
 } from '@/lib/map/constants';
 import type { MapFeatureProperties, MapGeoJSON } from '@/lib/map/geojson';
+import { BASE_LABEL_LAYER_ID, baseLabelFilter } from '@/lib/map/base-labels';
 import { boundsSpanMeters, groupPins, type PinGroup } from '@/lib/map/clusters';
 import MapPinGroup from './MapPinGroup';
 import { EMOJI_IMAGE_POINTS, MARKER_IMAGES, emojiImagesFor } from '@/lib/map/markers';
@@ -121,6 +122,9 @@ export default function MapboxMapView({
   );
 
   const zoomRef = useRef(DEFAULT_ZOOM);
+  // Places with a pin of ours lose their base map label (lib/map/base-labels).
+  const placeLabelFilter = useMemo(() => baseLabelFilter(geojson, isDark), [geojson, isDark]);
+
   const handleCameraChanged = useCallback((state: any) => {
     const zoom = state?.properties?.zoom;
     if (typeof zoom !== 'number') return;
@@ -298,6 +302,17 @@ export default function MapboxMapView({
         />
 
         <Mapbox.Images images={{ ...emojiImages, ...MARKER_IMAGES, ...(markerImages ?? {}) }} />
+
+        {/* Mapbox's own place labels, minus the places we draw as pins. The 3D
+            view has no base map and so no such layer. */}
+        {town3d ? null : (
+          <Mapbox.SymbolLayer
+            id={BASE_LABEL_LAYER_ID}
+            existing
+            filter={placeLabelFilter as any}
+            style={{}}
+          />
+        )}
 
         {/* The town plate. Declared before the pins so they draw over it. */}
         {town3d && town3dShape && Mapbox.Models && Mapbox.ModelLayer ? (
