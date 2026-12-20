@@ -60,11 +60,74 @@ export const MARKER_ART: Record<string, number> = {
   '🚆': require('@/assets/map-markers/zug.png'),
 };
 
-/** U+FE0F is optional in stored emoji, so look both spellings up. */
-const ART_BY_BASE = new Map(
-  Object.entries(MARKER_ART).map(([emoji, art]) => [emoji.replace(/\uFE0F/g, ''), art])
-);
+export const MARKER_ART_LARGE: Record<string, number> = {
+  '🎵': require('@/assets/map-markers/large/musik.webp'),
+  '🎭': require('@/assets/map-markers/large/kultur.webp'),
+  '⚽': require('@/assets/map-markers/large/sport.webp'),
+  '🎉': require('@/assets/map-markers/large/fest.webp'),
+  '🌳': require('@/assets/map-markers/large/natur.webp'),
+  '🏰': require('@/assets/map-markers/large/burg.webp'),
+  '📖': require('@/assets/map-markers/large/lesung.webp'),
+  '⛪': require('@/assets/map-markers/large/kirche.webp'),
+  '🖼️': require('@/assets/map-markers/large/ausstellung.webp'),
+  '🏛️': require('@/assets/map-markers/large/rathaus.webp'),
+  '🍴': require('@/assets/map-markers/large/besteck.webp'),
+  '📍': require('@/assets/map-markers/large/pin.webp'),
+  '🍽️': require('@/assets/map-markers/large/restaurant.webp'),
+  '🛍️': require('@/assets/map-markers/large/einkaufen.webp'),
+  '🔨': require('@/assets/map-markers/large/handwerk.webp'),
+  '🤝': require('@/assets/map-markers/large/dienstleistung.webp'),
+  '💊': require('@/assets/map-markers/large/gesundheit.webp'),
+  '📚': require('@/assets/map-markers/large/bildung.webp'),
+  '⛵': require('@/assets/map-markers/large/segeln.webp'),
+  '🏠': require('@/assets/map-markers/large/haus.webp'),
+  '🏪': require('@/assets/map-markers/large/laden.webp'),
+  '🎗️': require('@/assets/map-markers/large/verein.webp'),
+  '🗳️': require('@/assets/map-markers/large/wahl.webp'),
+  '🚻': require('@/assets/map-markers/large/wc.webp'),
+  '🚰': require('@/assets/map-markers/large/trinkwasser.webp'),
+  '🔧': require('@/assets/map-markers/large/werkzeug.webp'),
+  '🚲': require('@/assets/map-markers/large/fahrrad.webp'),
+  '🏊': require('@/assets/map-markers/large/badestelle.webp'),
+  'ℹ️': require('@/assets/map-markers/large/info.webp'),
+  '🦅': require('@/assets/map-markers/large/adler.webp'),
+  '🔭': require('@/assets/map-markers/large/aussicht.webp'),
+  '⭐': require('@/assets/map-markers/large/stern.webp'),
+  '🍕': require('@/assets/map-markers/large/pizza.webp'),
+  '🥙': require('@/assets/map-markers/large/doener.webp'),
+  '🍔': require('@/assets/map-markers/large/burger.webp'),
+  '🍣': require('@/assets/map-markers/large/sushi.webp'),
+  '🍛': require('@/assets/map-markers/large/curry.webp'),
+  '🍦': require('@/assets/map-markers/large/eis.webp'),
+  '🥐': require('@/assets/map-markers/large/baecker.webp'),
+  '☕': require('@/assets/map-markers/large/cafe.webp'),
+  '🐟': require('@/assets/map-markers/large/fisch.webp'),
+  '🥩': require('@/assets/map-markers/large/steak.webp'),
+  '🍺': require('@/assets/map-markers/large/bier.webp'),
+  '🍷': require('@/assets/map-markers/large/wein.webp'),
+  '🍟': require('@/assets/map-markers/large/pommes.webp'),
+  '🏨': require('@/assets/map-markers/large/hotel.webp'),
+  '🚌': require('@/assets/map-markers/large/bus.webp'),
+  '🚐': require('@/assets/map-markers/large/stadtbus.webp'),
+  '🌲': require('@/assets/map-markers/large/nationalparkbus.webp'),
+  '💛': require('@/assets/map-markers/large/buergerbus.webp'),
+  '⛴️': require('@/assets/map-markers/large/faehre.webp'),
+  '🚆': require('@/assets/map-markers/large/zug.webp'),
+};
 
+/** U+FE0F is optional in stored emoji, so look both spellings up. */
+const bare = (emoji: string) => emoji.replace(/\uFE0F/g, '');
+const byBase = (art: Record<string, number>) =>
+  new Map(Object.entries(art).map(([emoji, file]) => [bare(emoji), file]));
+const ART_BY_BASE = byBase(MARKER_ART);
+const LARGE_ART_BY_BASE = byBase(MARKER_ART_LARGE);
+
+/** Pin-sized art (36 pt). */
 export function markerArt(emoji: string | null | undefined): number | undefined {
-  return emoji ? ART_BY_BASE.get(emoji.replace(/\uFE0F/g, '')) : undefined;
+  return emoji ? ART_BY_BASE.get(bare(emoji)) : undefined;
+}
+
+/** The same picture at 216 px, for anything drawn larger than a pin. */
+export function markerArtLarge(emoji: string | null | undefined): number | undefined {
+  return emoji ? LARGE_ART_BY_BASE.get(bare(emoji)) : undefined;
 }
