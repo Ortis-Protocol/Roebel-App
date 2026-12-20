@@ -114,3 +114,8 @@ on conflict (entity_type, match, value) do nothing;
 
 update public.map_icons set sort = 54 where id = 'cocktail';
 update public.map_icons set sort = 55 where id = 'bett';
+
+-- "Kathi's Tortenbar" is a café, not a bar.
+insert into public.map_icon_rules (entity_type, match, value, icon_id, sort) values
+  ('restaurant', 'keyword', 'torte|kuchen', 'cafe', 5)
+on conflict (entity_type, match, value) do nothing;
