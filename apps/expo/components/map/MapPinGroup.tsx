@@ -3,7 +3,7 @@
  * as a small fanned stack, the most important member's name underneath and
  * "+N weitere" — instead of a bubble with a bare number in it.
  *
- * Members without a photo show their pin icon on a tile, so a stack of
+ * A logo beats the photo. Members without either show their pin icon on a tile, so a stack of
  * Vereine still reads as "what is here", not as an empty frame.
  */
 import React, { memo } from 'react';
@@ -31,8 +31,8 @@ export const PIN_GROUP_WIDTH = 150;
 /** The front tile is the group's anchor; the two behind prefer members with photos. */
 function stackMembers(members: MapFeatureProperties[]): MapFeatureProperties[] {
   const [anchor, ...rest] = members;
-  const withPhoto = rest.filter((m) => m.image_url);
-  const without = rest.filter((m) => !m.image_url);
+  const withPhoto = rest.filter((m) => m.pin_url || m.image_url);
+  const without = rest.filter((m) => !m.pin_url && !m.image_url);
   return [anchor, ...withPhoto, ...without].slice(0, 3);
 }
 
@@ -54,11 +54,21 @@ function Tile({
     <View
       style={[
         styles.tile,
-        { width: size, height: size, borderColor: frame, backgroundColor: member.image_url ? colors.card : frame },
+        { width: size, height: size, borderColor: frame, backgroundColor: member.image_url && !member.pin_url ? colors.card : frame },
         style,
       ]}
     >
-      {member.image_url ? (
+      {member.pin_url ? (
+        <Image
+          source={{ uri: member.pin_url }}
+          style={styles.fill}
+          contentFit="contain"
+          cachePolicy="memory-disk"
+          recyclingKey={member.fid}
+          transition={0}
+          onLoad={onLoad}
+        />
+      ) : member.image_url ? (
         <Image
           source={{ uri: member.image_url }}
           style={styles.fill}

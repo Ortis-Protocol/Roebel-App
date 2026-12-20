@@ -57,6 +57,8 @@ import { fetchMapMarkerIcons } from '@/lib/supabase-map-icons';
 import { loadTown3d } from '@/lib/map/town3d-gate';
 import type { Town3d } from '@/lib/map/town3d';
 import { fetchAllOrgAccounts } from '@/lib/supabase-accounts';
+import { collectLogoPins, withLogoPins } from '@/lib/map/logo-pins';
+import { useLoadedLogoPins } from '@/hooks/useLogoPins';
 import { buildOrgIndex, EMPTY_ORG_INDEX } from '@/lib/map/org-lookup';
 import {
   DEFAULT_MAP_FILTER,
@@ -223,6 +225,23 @@ export default function LocationScreen() {
     [orgs, mapFilter.openNow]
   );
 
+  const orgIndex = useMemo(
+    () =>
+      allOrgs.length ? buildOrgIndex(allOrgs, restaurants, businesses) : EMPTY_ORG_INDEX,
+    [allOrgs, restaurants, businesses]
+  );
+
+  // A place with a logo shows it on its pin; the illustration is the fallback.
+  const logoPins = useMemo(
+    () => collectLogoPins(restaurants, businesses, orgs, orgIndex),
+    [restaurants, businesses, orgs, orgIndex]
+  );
+  const loadedLogoPins = useLoadedLogoPins(logoPins);
+  const pinIcons = useMemo(
+    () => withLogoPins(markerIcons, logoPins, loadedLogoPins),
+    [markerIcons, logoPins, loadedLogoPins]
+  );
+
   const geojson = useMemo(
     () =>
       entitiesToGeoJSON(
@@ -231,7 +250,7 @@ export default function LocationScreen() {
         mapFilter.businesses ? visibleBusinesses : [],
         mapFilter.pois ? pois : [],
         mapFilter.orgs ? visibleOrgs : [],
-        markerIcons,
+        pinIcons,
         soonUntil
       ),
     [
@@ -241,17 +260,11 @@ export default function LocationScreen() {
       pois,
       visibleOrgs,
       mapFilter,
-      markerIcons,
+      pinIcons,
       soonUntil,
     ]
   );
-  const markerImages = useMemo(() => markerImagesFromIcons(markerIcons), [markerIcons]);
-
-  const orgIndex = useMemo(
-    () =>
-      allOrgs.length ? buildOrgIndex(allOrgs, restaurants, businesses) : EMPTY_ORG_INDEX,
-    [allOrgs, restaurants, businesses]
-  );
+  const markerImages = useMemo(() => markerImagesFromIcons(pinIcons), [pinIcons]);
 
   // Every org that stands behind a pin — the accounts whose votes and saves
   // rank the Empfehlungen sheet. Fetched only while that sheet is open.
