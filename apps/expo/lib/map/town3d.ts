@@ -91,9 +91,14 @@ export function town3dTapTarget(
 ): [number, number] | null {
   if (zoom >= TOWN3D_TAP_BELOW_ZOOM) return null;
   if (!tapped || zoom < TOWN3D_GLOBE_FROM_ZOOM) return town.center;
-  const north = (tapped[1] - town.center[1]) * 111_320;
-  const east = (tapped[0] - town.center[0]) * 111_320 * Math.cos((town.center[1] * Math.PI) / 180);
-  return Math.abs(north) <= town.radius && Math.abs(east) <= town.radius ? tapped : town.center;
+  return town3dOnPlate(town, tapped) ? tapped : town.center;
+}
+
+/** Whether a [lng, lat] lies on the plate. Pins beside it would hang in the sky. */
+export function town3dOnPlate(town: Town3d, coordinate: readonly number[]): boolean {
+  const north = (coordinate[1] - town.center[1]) * 111_320;
+  const east = (coordinate[0] - town.center[0]) * 111_320 * Math.cos((town.center[1] * Math.PI) / 180);
+  return Math.abs(north) <= town.radius && Math.abs(east) <= town.radius;
 }
 
 /** Model scale factor for a camera zoom: 1 when close, doubling per zoom level further out. */

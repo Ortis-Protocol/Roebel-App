@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
+  Pressable,
   Animated,
   Easing,
   StyleSheet,
@@ -618,10 +619,21 @@ export default function LocationScreen() {
                       {show3d ? '2D' : '3D'}
                     </Text>
                   </MapIconButton>
+                  {/* The data licences require the source credit to be reachable
+                      from the picture; it sits behind a small info mark instead
+                      of lying over the scene. */}
                   {show3d && town3d.credit ? (
-                    <Text style={[styles.town3dCredit, { color: colors.textSecondary }]}>
-                      {town3d.credit}
-                    </Text>
+                    <Pressable
+                      onPress={() =>
+                        Alert.alert('Quellen der 3D-Ansicht', town3d.credit.split(' · ').join('\n'))
+                      }
+                      hitSlop={12}
+                      accessibilityRole="button"
+                      accessibilityLabel="Quellen der 3D-Ansicht"
+                      style={[styles.town3dInfo, { borderColor: colors.textSecondary }]}
+                    >
+                      <Text style={[styles.town3dInfoText, { color: colors.textSecondary }]}>i</Text>
+                    </Pressable>
                   ) : null}
                 </View>
               ) : null}
@@ -810,10 +822,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: fontFamily.semiBold,
   },
-  town3dCredit: {
-    fontSize: 10,
-    fontFamily: fontFamily.regular,
-    textAlign: 'right',
+  town3dInfo: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: StyleSheet.hairlineWidth * 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 13,
+  },
+  town3dInfoText: {
+    fontSize: 12,
+    fontFamily: fontFamily.semiBold,
   },
   advisoriesRow: {
     position: 'absolute',

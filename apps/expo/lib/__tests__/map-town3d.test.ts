@@ -1,4 +1,4 @@
-import { parseTown3d, town3dScaleAtZoom, town3dStyleJSON, town3dTapTarget } from '../map/town3d';
+import { parseTown3d, town3dScaleAtZoom, town3dStyleJSON, town3dOnPlate, town3dTapTarget } from '../map/town3d';
 import { town3dAllowed } from '../map/town3d-gate';
 
 jest.mock('expo-updates', () => ({ channel: null }));
@@ -75,5 +75,15 @@ describe('town3dTapTarget', () => {
 
   it('does nothing when already close', () => {
     expect(town3dTapTarget(town, 15.5, [12.61, 53.378])).toBeNull();
+  });
+});
+
+describe('town3dOnPlate', () => {
+  const town = parseTown3d('{"url":"https://x/y.glb","center":[12.6075,53.3765]}')!;
+
+  it('keeps what stands on the plate and drops what lies beside it', () => {
+    expect(town3dOnPlate(town, [12.61, 53.378])).toBe(true);
+    expect(town3dOnPlate(town, [12.7, 53.378])).toBe(false);
+    expect(town3dOnPlate(town, [12.61, 53.39])).toBe(false);
   });
 });
