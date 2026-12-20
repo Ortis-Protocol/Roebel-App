@@ -1,5 +1,6 @@
 """Blender: whole town as a square diorama plate, flat colours, exported as GLB for the app.
 blender -b -P build_plate.py -- <datadir> <lat> <lon> <out.glb> <preview.png|-> [half_size window_radius]
+Writes <out.glb> (town) and <out>-detail.glb (windows and doors, which the app shows only close up).
 Model origin = (lat, lon) at ground level; x east, y north (Blender), metres.
 Input: the folder fetch_town.py wrote. Röbel: lat 53.3765, lon 12.6075.
 The app loads the result through the `map_3d_town` app setting (apps/expo/lib/map/town3d.ts)."""
@@ -11,9 +12,12 @@ a = sys.argv[sys.argv.index("--") + 1:]
 D, LAT, LON, OUT, PNG = a[0], float(a[1]), float(a[2]), a[3], a[4]
 H = float(a[5]) if len(a) > 5 else 1100.0; WIN_R = float(a[6]) if len(a) > 6 else 700.0
 random.seed(11); ZS, FH = 1.25, 3.5
-# Ground layers lie well apart and windows stand clear of the walls: surfaces closer
-# than about half a metre flicker in the map (depth precision at town scale).
+# The map's depth buffer cannot tell surfaces apart that lie less than about a metre from
+# each other at overview distance, they flicker. So the ground (land, water, green, roads)
+# is painted into ONE picture on one flat face, and windows and doors go into a second
+# model that is only shown close up. The Z_ values below only order the ground painting.
 Z_LAND, Z_WATER, Z_GREEN, Z_WOOD, Z_PATH, Z_ROAD, Z_COBBLE, DEPTH = -4.0, -3.2, -2.6, -2.0, -1.3, -0.7, -0.2, 70.0
+GROUND = ("Land", "Water", "Green", "Wood", "Path", "Asphalt", "Cobble"); DETAIL = ("Frame", "Pane", "Door"); TEX = 4096
 
 def utm33(lat, lon):
     A, F, k0, lon0 = 6378137.0, 1 / 298.257222101, 0.9996, math.radians(15)
@@ -61,7 +65,7 @@ MATS, BUCKET = {}, {}
 def mat(name, rgb, rough=0.9, metal=0.0):
     if name not in MATS:
         m = bpy.data.materials.new(name); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]
-        b.inputs["Base Color"].default_value = (*rgb, 1); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal; MATS[name] = m
+        b.inputs["Base Color"].default_value = (*rgb, 1); b.inputs["Roughness"].default_value = rough; b.inputs["Metallic"].default_value = metal; m.diffuse_color = (*rgb, 1); MATS[name] = m
     return name
 def face(name, pts):
     v, f = BUCKET.setdefault(name, ([], [])); n = len(v); v.extend(pts); f.append(list(range(n, n + len(pts))))
@@ -77,7 +81,7 @@ WALLS = [(0.93, 0.87, 0.74), (0.96, 0.80, 0.50), (0.93, 0.70, 0.60), (0.74, 0.84
 ROOFS = [(0.74, 0.28, 0.17), (0.66, 0.24, 0.16), (0.80, 0.35, 0.20), (0.58, 0.22, 0.16), (0.27, 0.29, 0.34), (0.72, 0.30, 0.20)]
 for i, c in enumerate(WALLS): mat(f"Wall{i}", c)
 for i, c in enumerate(ROOFS): mat(f"Roof{i}", c, 0.75)
-mat("Frame", (0.95, 0.95, 0.92), 0.6); mat("Glass", (0.10, 0.16, 0.22), 0.15, 0.4); mat("Door", (0.30, 0.17, 0.10), 0.7); mat("Brick", (0.50, 0.22, 0.15))
+mat("Frame", (0.95, 0.95, 0.92), 0.6); mat("Glass", (0.10, 0.16, 0.22), 0.15, 0.4); mat("Pane", (0.10, 0.16, 0.22), 0.15, 0.4); mat("Door", (0.30, 0.17, 0.10), 0.7); mat("Brick", (0.50, 0.22, 0.15))
 mat("Church", (0.86, 0.82, 0.76)); mat("Slate", (0.25, 0.27, 0.31), 0.7)
 
 # ---- buildings + facades ----------------------------------------------------------
@@ -97,7 +101,7 @@ for f in glob.glob(D + "/lod2/*.gml"):
         allp = [p for r in walls + roofs for p in r]; z0 = min(p[2] for p in allp)
         xs, ys = [p[0] - OX for p in allp], [p[1] - OY for p in allp]; mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
         if not (max(map(abs, xs)) < H - 2 and max(map(abs, ys)) < H - 2): continue
-        Lc = lambda p: (p[0] - OX, p[1] - OY, Z_LAND if p[2] - z0 < 0.2 else (p[2] - z0) * ZS); nb += 1  # walls reach down to the land
+        Lc = lambda p: (p[0] - OX, p[1] - OY, (p[2] - z0) * ZS); nb += 1
         fn = bl.findtext("b:function", "", NS); tall = max(p[2] for p in allp) - z0 > 15 or fn.endswith(("_3041", "_3040", "_3044"))
         wm, rm = ("Church", "Slate") if tall else (f"Wall{random.randrange(len(WALLS))}", f"Roof{random.randrange(len(ROOFS))}")
         W, Rf = [[Lc(p) for p in r] for r in walls], [[Lc(p) for p in r] for r in roofs]
@@ -131,7 +135,7 @@ for f in glob.glob(D + "/lod2/*.gml"):
                     if c is door and fl == 0 and k == nc // 2 and c[0] > 0:
                         quad("Door", cx, cy, zb + 1.3, 0.65, 1.3, dx, dy, nx, ny, 0.45); continue
                     cz = zb + fl * FH + FH * 0.54; nw += 1
-                    quad("Frame", cx, cy, cz, 0.68, 0.95, dx, dy, nx, ny, 0.35); quad("Glass", cx, cy, cz, 0.50, 0.77, dx, dy, nx, ny, 0.7)
+                    quad("Frame", cx, cy, cz, 0.68, 0.95, dx, dy, nx, ny, 0.35); quad("Pane", cx, cy, cz, 0.50, 0.77, dx, dy, nx, ny, 0.7)
         rz = [p[2] for q in Rf for p in q]
         if Rf and max(rz) - min(rz) > 1.5:
             q = max(Rf, key=len); cx, cy, cz = (sum(p[i] for p in q) / len(q) for i in range(3)); box("Brick", cx, cy, cz - 0.3, min(max(rz) + 1.0, cz + 2.8), 0.45)
@@ -170,9 +174,9 @@ for name, polys, rgb, z, rough in (("Water", water, (0.20, 0.55, 0.78), Z_WATER,
     mat(name, rgb, rough)
     for p in polys: face(name, [(x, y, z) for x, y in p])
 mat("Land", (0.62, 0.80, 0.42), 0.95); face("Land", [(-H, -H, Z_LAND), (H, -H, Z_LAND), (H, H, Z_LAND), (-H, H, Z_LAND)])
-mat("Plate", (0.45, 0.33, 0.24), 0.9); box("Plate", 0, 0, Z_LAND - DEPTH, Z_LAND - 0.02, H, top=False)
+mat("Plate", (0.45, 0.33, 0.24), 0.9); box("Plate", 0, 0, -DEPTH, 0, H, top=False)
 mat("Rim", (0.93, 0.90, 0.84), 0.8)
-for sx, sy, hx, hy in ((0, 1, H + 12, 6), (0, -1, H + 12, 6), (1, 0, 6, H), (-1, 0, 6, H)): box("Rim", sx * (H + 6), sy * (H + 6), Z_LAND - DEPTH, Z_LAND + 2.5, hx, hy)
+for sx, sy, hx, hy in ((0, 1, H + 12, 6), (0, -1, H + 12, 6), (1, 0, 6, H), (-1, 0, 6, H)): box("Rim", sx * (H + 6), sy * (H + 6), -DEPTH, 2.5, hx, hy)
 WIDTH = {"primary": 8, "secondary": 7.5, "tertiary": 7, "residential": 6, "unclassified": 6, "living_street": 5.5, "service": 3.5, "pedestrian": 6, "footway": 2.2, "path": 2.0, "cycleway": 2.4, "track": 3.0}
 mat("Asphalt", (0.80, 0.78, 0.74), 0.9); mat("Path", (0.90, 0.83, 0.66), 0.95); mat("Cobble", (0.72, 0.68, 0.62), 0.9)
 carspots = []
@@ -201,9 +205,36 @@ mat("Tyre", (0.06, 0.06, 0.07))
 random.shuffle(carspots)
 for x, y, ang in [c for c in carspots if on(c[0], c[1], 8)][:120]:
     p = f"Paint{random.randrange(len(PAINT))}"; c, s = math.cos(ang), math.sin(ang)
-    box("Tyre", x, y, Z_ROAD, Z_ROAD + 0.45, 1.9, 0.9, ang, top=False); box(p, x, y, Z_ROAD + 0.4, Z_ROAD + 1.1, 2.2, 0.9, ang); box("Glass", x - 0.2 * c, y - 0.2 * s, Z_ROAD + 1.1, Z_ROAD + 1.7, 1.15, 0.8, ang)
-for name, (v, f) in BUCKET.items():
-    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); me.materials.append(MATS[name]); me.update(); SC.collection.objects.link(bpy.data.objects.new(name, me))
+    box("Tyre", x, y, 0, 0.45, 1.9, 0.9, ang, top=False); box(p, x, y, 0.4, 1.1, 2.2, 0.9, ang); box("Glass", x - 0.2 * c, y - 0.2 * s, 1.1, 1.7, 1.15, 0.8, ang)
+MAXV = 60000  # Mapbox loads 16-bit indices only: no mesh part may exceed 65,535 vertices
+def build(names):
+  for name, (v, f) in ((n, BUCKET[n]) for n in names if n in BUCKET):
+      parts, cur, n = [], [], 0
+      for fc in f:
+          if n + len(fc) > MAXV and cur: parts.append(cur); cur, n = [], 0
+          cur.append(fc); n += len(fc)
+      parts.append(cur)
+      for k, fs in enumerate(parts):
+          base = fs[0][0]; vv = v[base:fs[-1][-1] + 1]; pn = name if len(parts) == 1 else f"{name}.{k}"
+          me = bpy.data.meshes.new(pn); me.from_pydata(vv, [], [[i - base for i in fc] for fc in fs]); me.materials.append(MATS[name]); me.update(); SC.collection.objects.link(bpy.data.objects.new(pn, me))
+
+# Ground: paint the flat layers from straight above into one picture, then replace them by one face.
+build(GROUND)
+import os, tempfile
+cam = bpy.data.objects.new("Bake", bpy.data.cameras.new("Bake")); cam.data.type = "ORTHO"; cam.data.ortho_scale = 2 * H; cam.data.clip_end = 500; cam.location = (0, 0, 200); SC.collection.objects.link(cam); SC.camera = cam
+SC.render.engine = "BLENDER_WORKBENCH"; SC.display.shading.light = "FLAT"; SC.display.shading.color_type = "MATERIAL"; SC.display.render_aa = "16"
+SC.view_settings.view_transform = "Standard"; SC.render.resolution_x = SC.render.resolution_y = TEX; SC.render.resolution_percentage = 100
+SC.render.image_settings.file_format = "JPEG"; SC.render.image_settings.quality = 88; SC.render.filepath = os.path.join(tempfile.mkdtemp(), "ground.jpg")
+bpy.ops.render.render(write_still=True)
+for o in list(SC.objects): bpy.data.objects.remove(o, do_unlink=True)
+img = bpy.data.images.load(SC.render.filepath); img.pack()
+gm = bpy.data.materials.new("Ground"); gm.use_nodes = True; gb = gm.node_tree.nodes["Principled BSDF"]; gb.inputs["Roughness"].default_value = 0.95
+tx = gm.node_tree.nodes.new("ShaderNodeTexImage"); tx.image = img; gm.node_tree.links.new(tx.outputs["Color"], gb.inputs["Base Color"])
+me = bpy.data.meshes.new("Ground"); me.from_pydata([(-H, -H, 0), (H, -H, 0), (H, H, 0), (-H, H, 0)], [], [[0, 1, 2, 3]]); uv = me.uv_layers.new(name="UVMap")
+for k, c in enumerate(((0, 0), (1, 0), (1, 1), (0, 1))): uv.data[k].uv = c
+me.materials.append(gm); me.update(); SC.collection.objects.link(bpy.data.objects.new("Ground", me))
+build([n for n in BUCKET if n not in GROUND])
+
 
 # ---- plants: a few low-poly models stamped many times ---------------------------------
 def free(x, y): return on(x, y, 6) and (int(x // 2), int(y // 2)) not in OCC and not any(inside(x, y, p) for p in water)
@@ -246,18 +277,28 @@ def stamp(kind, x, y, s):
     co, tri, mi = random.choice(TPL[kind]); an = random.uniform(0, 6.28); c, sn = math.cos(an), math.sin(an)
     q = np.empty_like(co); q[:, 0] = (co[:, 0] * c - co[:, 1] * sn) * s + x; q[:, 1] = (co[:, 0] * sn + co[:, 1] * c) * s + y; q[:, 2] = co[:, 2] * s + Z_LAND
     CO.append(q); TRI.append(tri + off); MATI.append(mi); off += len(co)
-for x, y in trees: stamp("conifer" if random.random() < 0.28 else "broadleaf", x, y, random.uniform(9, 16))
-for x, y in bushes: stamp("bush", x, y, random.uniform(1.4, 2.8))
-co, tri, mi = np.concatenate(CO), np.concatenate(TRI), np.concatenate(MATI)
-me = bpy.data.meshes.new("Plants"); me.vertices.add(len(co)); me.vertices.foreach_set("co", co.ravel())
-me.loops.add(tri.size); me.loops.foreach_set("vertex_index", tri.ravel()); me.polygons.add(len(tri)); me.polygons.foreach_set("loop_start", np.arange(0, tri.size, 3, dtype=np.int32))
-me.polygons.foreach_set("material_index", mi); me.polygons.foreach_set("use_smooth", np.ones(len(tri), dtype=bool)); me.update(); me.validate()
-for n in (mat("Leaf", (0.30, 0.62, 0.26)), mat("Needle", (0.14, 0.40, 0.22)), mat("Bark", (0.42, 0.29, 0.20))): me.materials.append(MATS[n])
-SC.collection.objects.link(bpy.data.objects.new("Plants", me))
+PLANT_MATS = (mat("Leaf", (0.30, 0.62, 0.26)), mat("Needle", (0.14, 0.40, 0.22)), mat("Bark", (0.42, 0.29, 0.20))); nplants = 0
+def flush():
+    global CO, TRI, MATI, off, nplants
+    if not CO: return
+    co, tri, mi = np.concatenate(CO), np.concatenate(TRI), np.concatenate(MATI)
+    me = bpy.data.meshes.new(f"Plants.{nplants}"); me.vertices.add(len(co)); me.vertices.foreach_set("co", co.ravel())
+    me.loops.add(tri.size); me.loops.foreach_set("vertex_index", tri.ravel()); me.polygons.add(len(tri)); me.polygons.foreach_set("loop_start", np.arange(0, tri.size, 3, dtype=np.int32))
+    me.polygons.foreach_set("material_index", mi); me.polygons.foreach_set("use_smooth", np.ones(len(tri), dtype=bool)); me.update(); me.validate()
+    for n in PLANT_MATS: me.materials.append(MATS[n])
+    SC.collection.objects.link(bpy.data.objects.new(me.name, me)); CO, TRI, MATI, off = [], [], [], 0; nplants += 1
+for kind, x, y, s in [("conifer" if random.random() < 0.28 else "broadleaf", x, y, random.uniform(9, 16)) for x, y in trees] + [("bush", x, y, random.uniform(1.4, 2.8)) for x, y in bushes]:
+    stamp(kind, x, y, s)
+    if off > 20000: flush()  # smooth plants gain vertices at material seams on export
+flush()
 tris = sum(len(p.vertices) - 2 for o in SC.objects for p in o.data.polygons)
 print("trees", len(trees), "bushes", len(bushes), "objects", len(SC.objects), "triangles", tris, flush=True)
 
-bpy.ops.export_scene.gltf(filepath=OUT, export_cameras=False, export_lights=False, export_texcoords=False, export_yup=True)
+def export(path, pick):
+    for o in SC.objects: o.select_set(pick(o))
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_cameras=False, export_lights=False, export_texcoords=True, export_image_format="JPEG", export_yup=True)
+is_detail = lambda o: o.name.split(".")[0] in DETAIL
+export(OUT, lambda o: not is_detail(o)); export(OUT[:-4] + "-detail.glb", is_detail)
 if PNG != "-":
     w = bpy.data.worlds.new("W"); SC.world = w; w.use_nodes = True
     w.node_tree.nodes["Background"].inputs[0].default_value = (0.92, 0.95, 0.98, 1); w.node_tree.nodes["Background"].inputs[1].default_value = 0.55
@@ -270,6 +311,6 @@ if PNG != "-":
         for d in pr.devices: d.use = True
         SC.cycles.device = "GPU"
     except Exception as ex: print("gpu off", ex)
-    SC.render.resolution_x, SC.render.resolution_y = 1600, 1200; SC.view_settings.view_transform = "Standard"; SC.render.filepath = PNG
+    SC.render.image_settings.file_format = "PNG"; SC.render.resolution_x, SC.render.resolution_y = 1600, 1200; SC.view_settings.view_transform = "Standard"; SC.render.filepath = PNG
     bpy.ops.render.render(write_still=True)
 print("done")

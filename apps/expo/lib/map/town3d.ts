@@ -8,6 +8,12 @@
 export type Town3d = {
   /** Public URL of the .glb (no query string: the native loader drops it). */
   url: string;
+  /**
+   * Optional second model with the small parts (windows, doors), shown from
+   * `detailFromZoom` on: seen from far away they flicker against the walls.
+   */
+  detailUrl: string | null;
+  detailFromZoom: number;
   /** [lng, lat] of the model's origin. */
   center: [number, number];
   /** Degrees around the vertical axis, if the model's north is not the map's. */
@@ -45,6 +51,8 @@ export function parseTown3d(raw: string | null | undefined): Town3d | null {
   }
   return {
     url,
+    detailUrl: typeof value.detailUrl === 'string' && /^https:\/\//.test(value.detailUrl) ? value.detailUrl : null,
+    detailFromZoom: num(value.detailFromZoom, 14.8),
     center: [center[0], center[1]],
     rotation: num(value.rotation, 0),
     scale: num(value.scale, 1),
@@ -94,14 +102,15 @@ export function town3dScaleAtZoom(zoom: number): number {
 }
 
 /**
- * Style for the 3D view. Close up there is no base map, only a plain ground
- * colour and a sun, so the plate reads as a model on a table. Zooming out the
- * ground turns into the earth (land colour + oceans) on a globe under a sky.
+ * Style for the 3D view. Close up there is no base map and no ground at all:
+ * the plate floats in the painted sky behind the map. Zooming out the earth
+ * fades in under it (land colour + oceans) and becomes a globe.
  * Glyphs stay for the pin labels. Beyond the earth the map is see-through: the
  * painted sky sits behind it (MapboxMapView).
  */
 export function town3dStyleJSON(isDark: boolean): string {
-  const table = isDark ? '#101114' : '#E9F1F7';
+  // The land colour at zero opacity, so the fade does not pass through grey.
+  const noGround = isDark ? 'rgba(47, 93, 58, 0)' : 'rgba(169, 213, 138, 0)';
   const land = isDark ? '#2F5D3A' : '#A9D58A';
   const water = isDark ? '#1E4E79' : '#8CCBF0';
   const sky = isDark ? '#0B1220' : '#DCEEFB';
@@ -118,7 +127,7 @@ export function town3dStyleJSON(isDark: boolean): string {
         id: 'town-3d-ground',
         type: 'background',
         paint: {
-          'background-color': ['interpolate', ['linear'], ['zoom'], 9, land, TOWN3D_GLOBE_FROM_ZOOM, table],
+          'background-color': ['interpolate', ['linear'], ['zoom'], 9, land, TOWN3D_GLOBE_FROM_ZOOM, noGround],
         },
       },
       {

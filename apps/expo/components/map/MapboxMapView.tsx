@@ -278,7 +278,13 @@ export default function MapboxMapView({
         {/* The town plate. Declared before the pins so they draw over it. */}
         {town3d && town3dShape && Mapbox.Models && Mapbox.ModelLayer ? (
           <>
-            <Mapbox.Models models={{ 'town-3d': town3d.url }} />
+            <Mapbox.Models
+              models={
+                town3d.detailUrl
+                  ? { 'town-3d': town3d.url, 'town-3d-detail': town3d.detailUrl }
+                  : { 'town-3d': town3d.url }
+              }
+            />
             {/* One coarse tile level: at finer levels the model vanished as
                 soon as the tile holding its anchor point left the screen. */}
             <Mapbox.ShapeSource id="town-3d-source" shape={town3dShape} maxZoomLevel={4} buffer={256}>
@@ -295,6 +301,23 @@ export default function MapboxMapView({
                   modelReceiveShadows: true,
                 }}
               />
+              {/* Windows and doors, close up only (see Town3d.detailUrl). */}
+              {town3d.detailUrl ? (
+                <Mapbox.ModelLayer
+                  id="town-3d-detail"
+                  minZoomLevel={town3d.detailFromZoom}
+                  style={{
+                    modelId: 'town-3d-detail',
+                    modelScale: [town3dScale, town3dScale, town3dScale],
+                    modelScaleTransition: { duration: 120, delay: 0 },
+                    modelRotation: [0, 0, town3d.rotation],
+                    modelTranslation: [0, 0, town3d.elevation],
+                    modelType: 'common-3d',
+                    modelCastShadows: false,
+                    modelReceiveShadows: true,
+                  }}
+                />
+              ) : null}
             </Mapbox.ShapeSource>
           </>
         ) : null}
