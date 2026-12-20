@@ -17,6 +17,7 @@ import { Mapbox } from '@/lib/map/mapbox';
 import {
   TOWN3D_GLOBE_FROM_ZOOM,
   TOWN3D_MIN_ZOOM,
+  town3dOnPlate,
   town3dScaleAtZoom,
   town3dTapTarget,
   TOWN3D_NEAR_PITCH,
@@ -94,9 +95,28 @@ export default function MapboxMapView({
 
   // Nearby pins become photo-stack groups (lib/map/clusters). The selected
   // pin always stays on its own so its accent ring is visible.
+  // 3D view: only what stands on the plate. Around it there is no map, so a
+  // pin or vehicle outside would hang in the sky.
+  const pins = useMemo<MapGeoJSON>(
+    () =>
+      town3d
+        ? { ...geojson, features: geojson.features.filter((f) => town3dOnPlate(town3d, f.geometry.coordinates)) }
+        : geojson,
+    [geojson, town3d]
+  );
+  const vehicles = useMemo(
+    () =>
+      town3d && vehiclesGeoJSON
+        ? {
+            ...vehiclesGeoJSON,
+            features: vehiclesGeoJSON.features.filter((f) => town3dOnPlate(town3d, f.geometry.coordinates)),
+          }
+        : vehiclesGeoJSON,
+    [vehiclesGeoJSON, town3d]
+  );
   const { singles, groups } = useMemo(
-    () => groupPins(geojson, zoomStep, PIN_GROUP_RADIUS, selectedFeatureId),
-    [geojson, zoomStep, selectedFeatureId]
+    () => groupPins(pins, zoomStep, PIN_GROUP_RADIUS, selectedFeatureId),
+    [pins, zoomStep, selectedFeatureId]
   );
 
   const zoomRef = useRef(DEFAULT_ZOOM);
@@ -427,10 +447,10 @@ export default function MapboxMapView({
         ))}
 
         {/* Live vehicles — simulated bus / ferry positions */}
-        {vehiclesGeoJSON && vehiclesGeoJSON.features.length > 0 ? (
+        {vehicles && vehicles.features.length > 0 ? (
           <Mapbox.ShapeSource
             id="live-vehicles-source"
-            shape={vehiclesGeoJSON}
+            shape={vehicles}
             onPress={handleVehiclePress}
           >
             <Mapbox.CircleLayer
