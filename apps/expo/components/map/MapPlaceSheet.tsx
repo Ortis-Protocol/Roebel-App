@@ -224,7 +224,7 @@ function PlaceDetail({ item }: { item: PlaceItem }) {
 
       {item.entityType === 'poi' && item.data.opening_hours_de ? (
         <View style={styles.detailRow}>
-          <Text style={styles.detailRowEmoji}>🕐</Text>
+          <PlaceIcon emoji="🕐" size={18} />
           <Text style={[styles.detailRowText, { color: colors.textPrimary }]}>
             {item.data.opening_hours_de}
           </Text>
@@ -333,7 +333,6 @@ const styles = StyleSheet.create({
   detail: { paddingTop: 4, gap: 14 },
   detailDescription: { fontSize: 14, fontFamily: fontFamily.regular, lineHeight: 21, paddingHorizontal: 16 },
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16 },
-  detailRowEmoji: { fontSize: 14 },
   detailRowText: { fontSize: 14, fontFamily: fontFamily.medium, flex: 1 },
   detailSectionTitle: { fontSize: 15, fontFamily: fontFamily.heading, marginBottom: 6 },
   hoursBlock: { gap: 2, paddingHorizontal: 16 },

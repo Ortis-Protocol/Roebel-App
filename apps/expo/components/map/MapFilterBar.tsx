@@ -3,6 +3,7 @@ import { Animated, Pressable, ScrollView, StyleSheet, Text, View } from 'react-n
 
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
+import PlaceIcon from './PlaceIcon';
 import type { MapFilterState } from '@/lib/map/filters';
 
 type Props = {
@@ -81,7 +82,7 @@ export default function MapFilterBar({
       >
         {/* Jetzt geöffnet — leading toggle, Corner's "open now" */}
         <Pressable style={chipStyle(filter.openNow)} onPress={() => toggle('openNow')}>
-          <Text style={styles.chipEmoji}>🕐</Text>
+          <PlaceIcon emoji="🕐" size={18} />
           <Text style={chipTextStyle(filter.openNow)}>Jetzt geöffnet</Text>
         </Pressable>
 
@@ -89,7 +90,7 @@ export default function MapFilterBar({
           const active = filter[c.key];
           return (
             <Pressable key={c.key} style={chipStyle(active)} onPress={() => toggle(c.key)}>
-              <Text style={styles.chipEmoji}>{c.emoji}</Text>
+              <PlaceIcon emoji={c.emoji} size={18} />
               <Text style={chipTextStyle(active)}>{c.label}</Text>
             </Pressable>
           );
@@ -100,7 +101,7 @@ export default function MapFilterBar({
             {liveBuses ? (
               <View style={[styles.liveDot, { backgroundColor: '#2BD46B' }]} />
             ) : (
-              <Text style={styles.chipEmoji}>🚌</Text>
+              <PlaceIcon emoji="🚌" size={18} />
             )}
             <Text style={chipTextStyle(!!liveBuses)}>
               ÖPNV{liveBuses && liveBusCount > 0 ? ` · ${liveBusCount}` : ''}
@@ -138,7 +139,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 4,
   },
-  chipEmoji: { fontSize: 14 },
   chipText: { fontSize: 13, fontFamily: fontFamily.medium },
   liveDot: { width: 8, height: 8, borderRadius: 4 },
 });
