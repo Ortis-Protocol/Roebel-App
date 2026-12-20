@@ -14,8 +14,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import { categoryByKey, type MapCategoryKey } from '@/lib/map/categories';
+import { useMarkerArt } from '@/lib/map/marker-art';
 import { accountIdForPin, EMPTY_ORG_INDEX, type OrgIndex } from '@/lib/map/org-lookup';
 import { placeKey, type PlaceItem } from '@/lib/map/place-item';
+import PlaceIcon from './PlaceIcon';
 import PlaceListRow from './PlaceListRow';
 
 type Props = {
@@ -62,7 +64,13 @@ export default function MapCategorySheet({
   const sheetRef = useRef<BottomSheet>(null);
   const snapPoints = useMemo(() => ['55%', '92%'], []);
   const categoryDef = categoryKey ? categoryByKey(categoryKey) : undefined;
-  const category = heading ?? (categoryDef && { icon: categoryDef.icon, title: categoryDef.label });
+  const { emojiFor } = useMarkerArt();
+  const category =
+    heading ??
+    (categoryDef && {
+      icon: emojiFor({ entityType: 'browse', category: categoryDef.key }),
+      title: categoryDef.label,
+    });
 
   const renderBackdrop = useCallback(
     (props: React.ComponentProps<typeof BottomSheetBackdrop>) => (
@@ -116,7 +124,7 @@ export default function MapCategorySheet({
         ListHeaderComponent={
           <View style={styles.header}>
             <View style={styles.titleRow}>
-              <Text style={styles.icon}>{category.icon}</Text>
+              <PlaceIcon emoji={category.icon} size={34} />
               <Text style={[styles.title, { color: colors.textPrimary }]}>{category.title}</Text>
             </View>
             <Text style={[styles.count, { color: colors.textSecondary }]}>
@@ -143,7 +151,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 16, paddingTop: 4 },
   header: { paddingBottom: 6, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  icon: { fontSize: 26 },
   title: { fontFamily: fontFamily.heading, fontSize: 26 },
   count: { fontFamily: fontFamily.medium, fontSize: 13 },
   separator: { height: StyleSheet.hairlineWidth, marginLeft: 76 },

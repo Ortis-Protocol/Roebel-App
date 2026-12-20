@@ -6,7 +6,7 @@
  * tests can all read a place the same way.
  */
 import { BUSINESS_CATEGORY_LABELS } from '@/lib/map/constants';
-import { businessEmoji, eventEmoji, orgEmoji, poiEmoji, restaurantEmoji } from '@/lib/map/markers';
+import type { IconQuery } from '@/lib/map/icon-rules';
 import { POI_TYPE_LABELS_DE, type PoiRecord } from '@/lib/supabase-pois';
 import {
   SUB_TYPE_LABELS,
@@ -51,18 +51,19 @@ export function getSubtitle(item: PlaceItem): string {
   }
 }
 
-export function getEmoji(item: PlaceItem): string {
-  switch (item.entityType) {
+/** What the icon of a place is looked up by (see icon-rules.ts). */
+export function iconQuery(item: PlaceItem): IconQuery {
+  const { entityType } = item;
+  switch (entityType) {
     case 'event':
-      return eventEmoji(item.data.category);
-    case 'restaurant':
-      return restaurantEmoji(item.data.slug, item.data.name);
     case 'business':
-      return businessEmoji(item.data.slug, item.data.category);
+      return { entityType, category: item.data.category };
+    case 'restaurant':
+      return { entityType, slug: item.data.slug, name: item.data.name };
     case 'poi':
-      return poiEmoji(item.data.type);
+      return { entityType, category: item.data.type };
     case 'org':
-      return orgEmoji(item.data.sub_type);
+      return { entityType, category: item.data.sub_type };
   }
 }
 

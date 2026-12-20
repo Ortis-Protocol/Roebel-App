@@ -3,8 +3,18 @@ import {
   processEventsWithCoordinates,
   processOrgsWithCoordinates,
 } from '@/lib/map/geojson';
+import { buildEmojiFor } from '@/lib/map/icon-rules';
 import type { Account, EventRecord, RestaurantRecord, BusinessRecord } from '@/lib/types';
 import type { PoiRecord } from '@/lib/supabase-pois';
+
+const emojiFor = buildEmojiFor([
+  { entity_type: 'event', match: 'category', value: 'Fest', emoji: '🎉' },
+  { entity_type: 'restaurant', match: 'default', value: '', emoji: '🍽️' },
+  { entity_type: 'business', match: 'category', value: 'gastronomie', emoji: '🍽️' },
+  { entity_type: 'poi', match: 'category', value: 'swim_spot', emoji: '🏊' },
+  { entity_type: 'org', match: 'category', value: 'verein', emoji: '🎗️' },
+  { entity_type: 'org', match: 'category', value: 'stadt', emoji: '🏛️' },
+]);
 
 const event = (over: Partial<EventRecord> = {}): EventRecord =>
   ({
@@ -83,6 +93,7 @@ const org = (over: Partial<Account> = {}): Account =>
 describe('entitiesToGeoJSON marker properties', () => {
   it('sets fid, emoji, size and featured', () => {
     const fc = entitiesToGeoJSON(
+      emojiFor,
       [event() as any],
       [restaurant()],
       [business()],
@@ -100,12 +111,12 @@ describe('entitiesToGeoJSON marker properties', () => {
   });
 
   it('omits the markerImage key when no PNG is registered', () => {
-    const fc = entitiesToGeoJSON([], [restaurant()], [], []);
+    const fc = entitiesToGeoJSON(emojiFor, [], [restaurant()], [], []);
     expect('markerImage' in fc.features[0].properties).toBe(false);
   });
 
   it('emits org pins with the sub-type emoji and the address as subtitle', () => {
-    const fc = entitiesToGeoJSON([], [], [], [], [
+    const fc = entitiesToGeoJSON(emojiFor, [], [], [], [], [
       org() as any,
       org({ id: 'o2', name: 'Stadt Röbel', sub_type: 'stadt' }) as any,
     ]);
@@ -120,6 +131,7 @@ describe('entitiesToGeoJSON marker properties', () => {
     // Seglerheim exists as both a restaurants row and a businesses row — one
     // place must not get two pins stacked on top of each other.
     const fc = entitiesToGeoJSON(
+      emojiFor,
       [],
       [restaurant({ id: 'r9', name: 'Seglerheim', slug: 'seglerheim' })],
       [business({ id: 'b9', name: 'Seglerheim', slug: 'seglerheim-biz' })],
@@ -130,6 +142,7 @@ describe('entitiesToGeoJSON marker properties', () => {
 
   it('keeps a business whose name differs from every restaurant', () => {
     const fc = entitiesToGeoJSON(
+      emojiFor,
       [],
       [restaurant({ id: 'r9', name: 'Delizia' })],
       [business({ id: 'b9', name: 'Antalya Barber' })],
@@ -143,6 +156,7 @@ describe('entitiesToGeoJSON marker properties', () => {
 
   it('drops restaurants/businesses without coordinates instead of faking them', () => {
     const fc = entitiesToGeoJSON(
+      emojiFor,
       [],
       [restaurant({ latitude: null as any, longitude: null as any })],
       [business({ latitude: null as any })],
@@ -177,7 +191,7 @@ describe('per-pin icon overrides (map_marker_icons)', () => {
 
   it('an emoji override replaces the computed emoji', () => {
     const icons = new Map([['restaurant-r1', { emoji: '🦀', image_url: null }]]);
-    const geo = entitiesToGeoJSON([], [restaurant()], [], [], [], icons);
+    const geo = entitiesToGeoJSON(emojiFor, [], [restaurant()], [], [], [], icons);
     expect(geo.features[0].properties.emoji).toBe('🦀');
     expect(geo.features[0].properties.markerImage).toBeUndefined();
   });
@@ -187,7 +201,7 @@ describe('per-pin icon overrides (map_marker_icons)', () => {
       ['restaurant-r1', { emoji: null, image_url: 'https://x/map-markers/r1.png' }],
       ['event-e1', { emoji: null, image_url: null }],
     ]);
-    const geo = entitiesToGeoJSON([event()], [restaurant()], [], [], [], icons);
+    const geo = entitiesToGeoJSON(emojiFor, [event()], [restaurant()], [], [], [], icons);
     const r = geo.features.find((f) => f.properties.fid === 'restaurant-r1')!;
     const e = geo.features.find((f) => f.properties.fid === 'event-e1')!;
     expect(r.properties.markerImage).toBe('restaurant-r1');

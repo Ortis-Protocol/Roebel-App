@@ -15,14 +15,15 @@ import { useRouter } from 'expo-router';
 import BottomNavigation from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import { ArrowLeftIcon } from '@/components/Icons';
+import PlaceIcon from '@/components/map/PlaceIcon';
 import { useTheme } from '@/context/ThemeContext';
 import { useLocation } from '@/context/LocationContext';
+import { useMarkerArt } from '@/lib/map/marker-art';
 
 import {
   fetchNextDepartures,
   fetchTransitLines,
   TRANSIT_MODE_COLORS,
-  TRANSIT_MODE_EMOJIS,
   TRANSIT_MODE_LABELS_DE,
   type NextDeparture,
   type TransitLine,
@@ -225,7 +226,7 @@ export default function TransitScreen() {
 function DepartureRow({ item, colors }: { item: NextDeparture; colors: any }) {
   const { line, stop, departure, distance_km } = item;
   const color = TRANSIT_MODE_COLORS[line.mode];
-  const emoji = TRANSIT_MODE_EMOJIS[line.mode];
+  const emoji = useMarkerArt().emojiFor({ entityType: 'vehicle', category: line.mode });
   const time = departure.departure_time.slice(0, 5);
   const router = useRouter();
 
@@ -239,7 +240,7 @@ function DepartureRow({ item, colors }: { item: NextDeparture; colors: any }) {
       <View style={[styles.depColorBar, { backgroundColor: color }]} />
       <View style={{ flex: 1, padding: 12 }}>
         <View style={styles.depHeader}>
-          <Text style={styles.depEmoji}>{emoji}</Text>
+          <PlaceIcon emoji={emoji} size={22} />
           <View style={[styles.depBadge, { backgroundColor: color + '22' }]}>
             <Text style={[styles.depBadgeText, { color }]}>{line.code}</Text>
           </View>
@@ -366,7 +367,6 @@ const styles = StyleSheet.create({
     marginBottom: 6,
     flexWrap: 'wrap',
   },
-  depEmoji: { fontSize: 16 },
   depBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
