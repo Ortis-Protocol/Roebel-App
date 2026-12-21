@@ -166,6 +166,11 @@ Specs live in their own repo, [`Ortis-Protocol/osps`](https://github.com/Ortis-P
 have full text, the rest are stubs). The matching files under `docs/superpowers/specs/` are frozen design records:
 change a spec in `osps`, not here.
 
+The packages also live in [`Ortis-Protocol/protocol`](https://github.com/Ortis-Protocol/protocol) (created 2026-12-21: the 13 non-mini-app
+packages from here merged with netizen_labs' `cli`/`protocol` changes plus `accounts`, `signer`, `router`,
+`connect-react`). Until this repo consumes them from npm, `packages/*` here is a second copy: a change to a
+shared package must be made in both, and `cli` + `protocol` there are ahead of the copies here.
+
 Exceptions that keep the old name on purpose:
 - `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
   0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
