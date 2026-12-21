@@ -41,6 +41,7 @@ interface UserContextValue {
     cover_image_url?: string;
     neighborhood?: string;
     interests?: string[];
+    privacy_settings?: Record<string, string>;
   }) => Promise<void>;
 }
 
@@ -273,6 +274,7 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
     cover_image_url?: string;
     neighborhood?: string;
     interests?: string[];
+    privacy_settings?: Record<string, string>;
   }) => {
     if (!user?.wallet_address) throw new Error('No user logged in');
     const updated = await updateUserProfile(user.wallet_address, updates);

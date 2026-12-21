@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
@@ -9,6 +10,8 @@ import FollowList from './FollowList';
 import { fetchFollowSuggestions, type FollowSuggestion } from '@/lib/supabase-follows';
 import { submitFollowSelection } from '@/lib/follow-selection';
 
+const ILLUSTRATION = require('@/assets/illustration/profile-edit/follow-intro.webp');
+
 const FOLLOW_INTRO_SEEN_PREFIX = '@roebel/follow-intro-seen';
 
 /** Seen flag per wallet: another account on the same device still gets its own intro. */
@@ -16,7 +19,7 @@ export function followIntroSeenKey(wallet: string): string {
   return `${FOLLOW_INTRO_SEEN_PREFIX}/${wallet.toLowerCase()}`;
 }
 
-/** One-time "Neu: Folgen & Stummschalten" sheet for existing users who follow nobody yet. */
+/** One-time "Neu" follow sheet (two-neighbours illustration) for existing users who follow nobody yet. */
 export default function FollowIntroSheet() {
   const { colors } = useTheme();
   const { user } = useUser();
@@ -91,9 +94,19 @@ export default function FollowIntroSheet() {
   if (!suggestions) return null;
 
   return (
-    <BottomDrawer visible={visible} onClose={close} snapPoint={0.7} contentPaddingHorizontal={16}>
+    <BottomDrawer visible={visible} onClose={close} snapPoint={0.88} contentPaddingHorizontal={16}>
       <View style={styles.content}>
-        <Text style={[styles.title, { color: colors.textPrimary }]}>Neu: Folgen & Stummschalten</Text>
+        <Image
+          source={ILLUSTRATION}
+          style={styles.illustration}
+          contentFit="contain"
+          accessible={false}
+          accessibilityIgnoresInvertColors
+        />
+        <View style={[styles.badge, { backgroundColor: colors.textPrimary }]}>
+          <Text style={[styles.badgeText, { color: colors.background }]}>Neu</Text>
+        </View>
+        <Text style={[styles.title, { color: colors.textPrimary }]}>Folge Nachbarn und Vereinen</Text>
         <Text style={[styles.body, { color: colors.textSecondary }]}>
           Wähle, wessen Beiträge du sehen möchtest. Stummgeschaltete Konten siehst du nirgends mehr – sie erfahren davon nichts.
         </Text>
@@ -126,6 +139,9 @@ export default function FollowIntroSheet() {
 
 const styles = StyleSheet.create({
   content: { flex: 1, paddingBottom: 16 },
+  illustration: { width: '100%', height: 150, marginBottom: 12 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 10, height: 24, borderRadius: 12, justifyContent: 'center', marginBottom: 8 },
+  badgeText: { fontSize: 13, fontFamily: 'MonaSans-SemiBold' },
   title: { fontSize: 20, lineHeight: 26, fontFamily: 'MonaSans-Bold', marginBottom: 2 },
   body: { fontSize: 14, fontFamily: 'MonaSans-Regular', lineHeight: 20, marginBottom: 12 },
   list: { flex: 1 },
