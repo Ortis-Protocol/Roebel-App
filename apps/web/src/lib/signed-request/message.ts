@@ -31,7 +31,8 @@ export type OrganiserAction = "claim_info" | "claim_start";
  *  apps/expo/lib/signed-request.ts. */
 export const ORG_MEMBERS_SCOPE = "roebel-orgmembers-v1" as const;
 export type OrgMembersAction =
-  | "member_status" | "member_join" | "member_leave" | "admin_list" | "admin_decide" | "admin_settings_save";
+  | "member_status" | "member_join" | "member_leave" | "member_dues_start" | "member_dues_cancel"
+  | "admin_list" | "admin_decide" | "admin_settings_save";
 
 /** Kasse (group fund) of an organisation; own scope like the others. Mirrored in apps/expo/lib/signed-request.ts. */
 export const ORG_FUND_SCOPE = "roebel-orgfund-v1" as const;

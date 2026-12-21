@@ -19,7 +19,7 @@ import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
 const EMPTY_ILLUSTRATION = require('@/assets/illustration/fund-empty.webp');
 // Same palette as the illustrations: navy, gold, lavender.
-const SOURCE_COLOR: Record<FundSource, string> = { tickets: '#00498B', shop: '#E8A93A', manual: '#9C9CF0' };
+const SOURCE_COLOR: Record<FundSource, string> = { tickets: '#00498B', shop: '#E8A93A', dues: '#2E9C8F', manual: '#9C9CF0' };
 const CHART_HEIGHT = 140;
 
 const todayGerman = () => new Date().toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
