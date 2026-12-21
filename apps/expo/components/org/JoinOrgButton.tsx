@@ -13,7 +13,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import BottomDrawer from '@/components/BottomDrawer';
 import { canSignSilently } from '@/lib/signed-request';
-import { isOrgMembershipEnabled } from '@/lib/supabase-app-settings';
+import { isOrgMembershipEnabled, isOrgSpaceEnabled } from '@/lib/supabase-app-settings';
 import {
   fetchMembershipInfo, formatDuesAmount, joinOrg, leaveMembership, membershipStatus,
   type MembershipInfo, type MembershipStatus,
@@ -35,6 +35,13 @@ export default function JoinOrgButton({ orgId, orgName, hidden }: Props) {
   const [sheet, setSheet] = useState<'join' | 'menu' | null>(null);
   const [answers, setAnswers] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [spaceOn, setSpaceOn] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void isOrgSpaceEnabled({ walletAddress: wallet }).then((on) => { if (!cancelled) setSpaceOn(on); });
+    return () => { cancelled = true; };
+  }, [wallet]);
 
   const remember = useCallback((next: MembershipStatus | null) => {
     setStatus(next);
@@ -175,6 +182,15 @@ export default function JoinOrgButton({ orgId, orgName, hidden }: Props) {
       </BottomDrawer>
 
       <BottomDrawer visible={sheet === 'menu'} onClose={() => setSheet(null)}>
+        {isMember && spaceOn ? (
+          <Pressable
+            onPress={() => { setSheet(null); router.push({ pathname: '/mitgliederbereich/[id]', params: { id: orgId } } as never); }}
+            accessibilityRole="button"
+            style={styles.menuRow}
+          >
+            <Text style={[styles.menuText, { color: colors.textPrimary }]}>🔒 Mitgliederbereich</Text>
+          </Pressable>
+        ) : null}
         {isMember ? (
           <Pressable
             onPress={() => { setSheet(null); router.push({ pathname: '/mitglied/[id]', params: { id: orgId } } as never); }}

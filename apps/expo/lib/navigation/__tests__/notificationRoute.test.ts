@@ -21,6 +21,7 @@ describe('routeForNotification', () => {
     expect(routeForNotification({ type: 'org_member_request', orgId: 'o1' })).toBe('/org/memberships?org=o1');
     expect(routeForNotification({ type: 'org_member_welcome', orgId: 'o1' })).toBe('/mitglied/o1');
     expect(routeForNotification({ type: 'org_campaign_support', campaignId: 'c1' })).toBe('/aktion/c1');
+    expect(routeForNotification({ type: 'org_space', orgId: 'o1' })).toBe('/mitgliederbereich/o1');
     expect(routeForNotification({ type: 'reward' })).toBe('/rewards');
     expect(routeForNotification({ type: 'org', accountId: 'a1' })).toBe('/account/a1');
   });

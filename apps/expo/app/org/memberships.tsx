@@ -14,6 +14,7 @@ import {
   type MembershipAdminList, type MembershipPerson, type MembershipSettings,
 } from '@/lib/org-members';
 import { parseEuroInput } from '@/lib/org-fund';
+import { isOrgSpaceEnabled } from '@/lib/supabase-app-settings';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
 const EMPTY_ILLUSTRATION = require('@/assets/illustration/membership-requests.webp');
@@ -39,6 +40,10 @@ export default function OrgMembershipsScreen() {
   const [saving, setSaving] = useState(false);
   const [deciding, setDeciding] = useState<string | null>(null);
   const [duesText, setDuesText] = useState('');
+  const [spaceOn, setSpaceOn] = useState(false);
+  useEffect(() => {
+    if (signer?.address) void isOrgSpaceEnabled({ walletAddress: signer.address }).then(setSpaceOn);
+  }, [signer?.address]);
 
   const load = useCallback(async () => {
     if (!signer || !orgId) return;
@@ -287,7 +292,12 @@ export default function OrgMembershipsScreen() {
           <ChevronLeftIcon width={24} height={24} color={colors.textPrimary} />
         </Pressable>
         <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Mitgliedschaften</Text>
-        <View style={styles.back} />
+        {spaceOn && orgId ? (
+          <Pressable onPress={() => router.push({ pathname: '/mitgliederbereich/[id]', params: { id: orgId } } as never)}
+            hitSlop={8} accessibilityRole="button" accessibilityLabel="Mitgliederbereich öffnen" style={styles.headerLinkWrap}>
+            <Text style={[styles.headerLink, { color: colors.textPrimary }]}>Bereich</Text>
+          </Pressable>
+        ) : <View style={styles.back} />}
       </View>
       <View style={styles.tabs}>
         {tabs.map((t) => (
@@ -312,6 +322,8 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   back: { width: 40 },
+  headerLink: { fontSize: 15, textAlign: 'right', fontFamily: 'MonaSans-SemiBold' },
+  headerLinkWrap: { minWidth: 40 },
   headerTitle: { fontSize: 18, fontFamily: 'MonaSansSemiCondensed-Bold' },
   tabs: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingVertical: 12 },
   tab: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
