@@ -55,7 +55,10 @@ export type OrgSpaceAction = 'space_list' | 'space_post' | 'space_remove' | 'spa
 /** Sponsoren, admin side (apps/web /api/org-sponsors); signed under ORG_SPONSORS_SCOPE. */
 export const ORG_SPONSORS_SCOPE = 'roebel-orgsponsors-v1';
 export type OrgSponsorsAction = 'admin_list' | 'admin_save' | 'admin_remove' | 'admin_reorder';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction;
+/** Inhaberschaft übergeben (apps/web /api/org-handover); signed under ORG_HANDOVER_SCOPE. */
+export const ORG_HANDOVER_SCOPE = 'roebel-orghandover-v1';
+export type OrgHandoverAction = 'handover_status' | 'handover_start' | 'handover_cancel' | 'handover_view' | 'handover_accept' | 'handover_decline';
+export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction | OrgHandoverAction;
 
 export interface SigningAccount {
   address: string;
@@ -118,7 +121,7 @@ export function signQueued(account: SigningAccount, message: string): Promise<st
 export const REQUEST_TIMEOUT_MS = 20000;
 /** Payout recordings verify the tx on-chain (receipt + block reads) before answering: they get longer. */
 export const PAYOUT_RECORD_TIMEOUT_MS = 45000;
-const LONG_ACTIONS: readonly SignedAction[] = ['payout_record_manual', 'payout_record_card'];
+const LONG_ACTIONS: readonly SignedAction[] = ['payout_record_manual', 'payout_record_card', 'handover_start', 'handover_accept'];
 export const requestTimeoutFor = (action: SignedAction): number =>
   (LONG_ACTIONS.includes(action) ? PAYOUT_RECORD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
@@ -169,7 +172,8 @@ async function postWithSignature<T>(
  * One signed request. thirdweb session: a fresh wallet signature, as always. Passkey session:
  * the passkey API session token (one fingerprint per device session, lib/passkey/api-session.ts);
  * without a token (server off, refused) it falls back to the per-request signature.
- * `refund_order`, `task_approve` and the payout_record_* actions always sign (the server requires a fresh signature).
+ * `refund_order`, `task_approve` and the payout_record_* actions always sign (the server requires a fresh signature);
+ * handing over or taking over an organisation (handover_start / handover_accept) asks for one too.
  */
 const ALWAYS_SIGN: readonly SignedAction[] = ['refund_order', 'task_approve', 'payout_record_manual', 'payout_record_card'];
 

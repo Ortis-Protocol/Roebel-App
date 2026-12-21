@@ -54,6 +54,9 @@ export function routeForNotification(data: NotificationData): string | null {
     case 'org_campaign_support':
       // Someone supported an Aktion of an organisation the person runs.
       return str(data.campaignId) && `/aktion/${data.campaignId}`;
+    case 'org_handover':
+      // Someone asks the person to take over an organisation (or answered the person's request).
+      return str(data.handoverId) && `/uebergabe/${data.handoverId}`;
     case 'org_invite':
       return '/notifications';
     case 'sponsoring':
