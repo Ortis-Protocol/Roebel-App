@@ -13,6 +13,7 @@ import {
   decideMembership, listMemberships, personName, saveMembershipSettings,
   type MembershipAdminList, type MembershipPerson, type MembershipSettings,
 } from '@/lib/org-members';
+import { parseEuroInput } from '@/lib/org-fund';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
 const EMPTY_ILLUSTRATION = require('@/assets/illustration/membership-requests.webp');
@@ -37,6 +38,7 @@ export default function OrgMembershipsScreen() {
   const [draft, setDraft] = useState<MembershipSettings | null>(null);
   const [saving, setSaving] = useState(false);
   const [deciding, setDeciding] = useState<string | null>(null);
+  const [duesText, setDuesText] = useState('');
 
   const load = useCallback(async () => {
     if (!signer || !orgId) return;
@@ -45,6 +47,7 @@ export default function OrgMembershipsScreen() {
     setError(null);
     setData(r.data);
     setDraft((prev) => prev ?? r.data.settings);
+    setDuesText((prev) => prev || (r.data.settings.dues_amount_cents ? String(r.data.settings.dues_amount_cents / 100).replace('.', ',') : ''));
     // A fresh org that does not take members yet starts on the settings.
     setTab((prev) => (prev === 'requests' && !r.data.settings.enabled && !r.data.requests.length ? 'settings' : prev));
   }, [signer, orgId]);
@@ -70,8 +73,10 @@ export default function OrgMembershipsScreen() {
 
   const save = async () => {
     if (!signer || !orgId || !draft) return;
+    const duesCents = duesText.trim() ? parseEuroInput(duesText) : null;
+    if (draft.dues_enabled && !duesCents) { Alert.alert('Beitrag fehlt', 'Bitte gib die Höhe des Beitrags an, z. B. 24 oder 2,50.'); return; }
     setSaving(true);
-    const r = await saveMembershipSettings(signer, orgId, draft);
+    const r = await saveMembershipSettings(signer, orgId, { ...draft, dues_amount_cents: duesCents });
     setSaving(false);
     if (!r.ok) { Alert.alert('Nicht gespeichert', r.message); return; }
     setDraft(r.data.settings);
@@ -96,6 +101,13 @@ export default function OrgMembershipsScreen() {
           <Text style={[styles.personMeta, { color: colors.textSecondary }]}>
             {p.status === 'pending' ? `Angefragt am ${formatDate(p.created_at)}` : `Mitglied seit ${formatDate(p.decided_at ?? p.created_at)}`}
           </Text>
+          {p.dues ? (
+            <Text style={[styles.personMeta, { color: p.dues.standing === 'past_due' ? colors.error : colors.textSecondary }]}>
+              {p.dues.standing === 'paid'
+                ? `Beitrag bezahlt bis ${formatDate(p.dues.paid_until)}${p.dues.cancel_at_period_end ? ' (gekündigt)' : ''}`
+                : p.dues.standing === 'past_due' ? 'Beitrag: Abbuchung fehlgeschlagen' : 'Beitrag nicht über die App'}
+            </Text>
+          ) : null}
         </View>
         {deciding === p.wallet ? <ActivityIndicator color={colors.primary} /> : null}
       </View>
@@ -152,6 +164,11 @@ export default function OrgMembershipsScreen() {
           <Text style={[styles.hint, { color: colors.textTertiary }]}>
             Nur Inhaber und Admins sehen diese Liste. Öffentlich ist nur die Zahl der Mitglieder.
           </Text>
+          {data.settings.dues_enabled ? (
+            <Text style={[styles.hint, { color: colors.textSecondary }]}>
+              {`${data.members.filter((m) => m.dues?.standing === 'paid').length} von ${data.members.length} zahlen ihren Beitrag über die App. Barzahlungen tragt ihr in der Kasse ein.`}
+            </Text>
+          ) : null}
           {data.members.map((p) =>
             personRow(p, (
               <Pressable onPress={() => confirmRemove(p)} accessibilityRole="button" style={styles.removeLink}>
@@ -208,6 +225,52 @@ export default function OrgMembershipsScreen() {
           multiline
           style={[styles.input, styles.multiline, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]}
         />
+
+        {data.dues_available ? (
+          <>
+            <View style={[styles.switchRow, { borderBottomColor: colors.border, marginTop: 12 }]}>
+              <View style={styles.switchText}>
+                <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>Mitgliedsbeitrag</Text>
+                <Text style={[styles.switchSub, { color: colors.textSecondary }]}>
+                  {data.payments_ready
+                    ? 'Mitglieder zahlen per Karte oder Lastschrift, das Geld geht direkt auf euer Konto. Gebühr: 2 % + 0,10 € pro Zahlung, dazu die Stripe-Gebühr.'
+                    : 'Richtet zuerst Zahlungen für eure Organisation ein (Einstellungen → Zahlungen), dann könnt ihr Beiträge annehmen.'}
+                </Text>
+              </View>
+              <Switch value={draft.dues_enabled} disabled={!data.payments_ready && !draft.dues_enabled}
+                onValueChange={(v) => setDraft({ ...draft, dues_enabled: v })} trackColor={{ true: colors.primary, false: colors.switchTrackOff }} />
+            </View>
+            {draft.dues_enabled ? (
+              <>
+                <View style={styles.duesRow}>
+                  <TextInput
+                    value={duesText}
+                    onChangeText={setDuesText}
+                    placeholder="24"
+                    placeholderTextColor={colors.textTertiary}
+                    keyboardType="decimal-pad"
+                    maxLength={8}
+                    accessibilityLabel="Beitrag in Euro"
+                    style={[styles.input, styles.duesInput, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]}
+                  />
+                  <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>€</Text>
+                  {(['month', 'year'] as const).map((iv) => (
+                    <Pressable key={iv} onPress={() => setDraft({ ...draft, dues_interval: iv })} accessibilityRole="radio"
+                      accessibilityState={{ selected: draft.dues_interval === iv }}
+                      style={[styles.tab, { backgroundColor: draft.dues_interval === iv ? colors.textPrimary : colors.surface }]}>
+                      <Text style={[styles.tabText, { color: draft.dues_interval === iv ? colors.background : colors.textPrimary }]}>
+                        {iv === 'month' ? 'Monatlich' : 'Jährlich'}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={[styles.switchSub, { color: colors.textSecondary }]}>
+                  Gilt für neue Zahlungen. Wer schon zahlt, behält seinen Betrag. Der Beitrag steht öffentlich bei „Mitglied werden“.
+                </Text>
+              </>
+            ) : null}
+          </>
+        ) : null}
 
         <Pressable onPress={() => void save()} disabled={saving} accessibilityRole="button"
           style={[styles.saveBtn, { backgroundColor: colors.primary, opacity: saving ? 0.6 : 1 }]}>
@@ -283,6 +346,8 @@ const styles = StyleSheet.create({
   switchSub: { fontSize: 13, lineHeight: 18, fontFamily: 'MonaSans-Regular' },
   fieldTitle: { fontSize: 16, marginTop: 12, fontFamily: 'MonaSans-SemiBold' },
   input: { borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, fontFamily: 'MonaSans-Regular' },
+  duesRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
+  duesInput: { width: 90 },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
   saveBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
 });

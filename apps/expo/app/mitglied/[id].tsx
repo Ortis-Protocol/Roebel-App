@@ -1,7 +1,8 @@
 // "Willkommen" after joining an organisation (or after the org accepted the request; the push opens
-// this screen). Shows the org's welcome message and its next events, then leads back to the org.
-import React, { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+// this screen). Shows the org's welcome message, the member's dues and the next events, then leads
+// back to the org. Stripe Checkout for the dues returns here (?beitrag=danke|offen|abgebrochen).
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -11,11 +12,17 @@ import { fetchAccountById } from '@/lib/supabase-accounts';
 import { fetchEventsByAccount } from '@/lib/supabase-posts';
 import { openEvent } from '@/lib/navigation/openDetail';
 import { canSignSilently } from '@/lib/signed-request';
-import { membershipStatus } from '@/lib/org-members';
+import {
+  cancelDues, formatDuesAmount, membershipStatus, openDuesCheckout, startDues, type OwnDues,
+} from '@/lib/org-members';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
 const ILLUSTRATION = require('@/assets/illustration/membership-welcome.webp');
 type EventRow = { id: string; title: string; date: string; time: string | null };
+
+function formatDate(iso: string | null | undefined): string {
+  return iso ? new Date(iso).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+}
 
 function formatWhen(e: EventRow): string {
   const d = new Date(`${e.date}T00:00:00`);
@@ -31,6 +38,15 @@ export default function MembershipWelcomeScreen() {
   const [name, setName] = useState<string | null>(null);
   const [welcome, setWelcome] = useState<string | null>(null);
   const [events, setEvents] = useState<EventRow[]>([]);
+  const [dues, setDues] = useState<OwnDues | null>(null);
+  const [paying, setPaying] = useState(false);
+
+  // Silent reads only: a screen that opens should never ask for Face ID.
+  const loadStatus = useCallback(async () => {
+    if (!id || !signer || !(await canSignSilently(signer))) return;
+    const r = await membershipStatus(signer, id);
+    if (r.ok) { setWelcome(r.data.welcome_message); setDues(r.data.dues); }
+  }, [id, signer]);
 
   useEffect(() => {
     if (!id) return;
@@ -40,13 +56,40 @@ export default function MembershipWelcomeScreen() {
     void fetchEventsByAccount(id, 3).then((rows) => {
       if (!cancelled) setEvents((rows as EventRow[]).filter((e) => e.date >= today).slice(0, 3));
     });
-    void (async () => {
-      if (!signer || !(await canSignSilently(signer))) return;
-      const r = await membershipStatus(signer, id);
-      if (!cancelled && r.ok) setWelcome(r.data.welcome_message);
-    })();
+    void loadStatus();
     return () => { cancelled = true; };
-  }, [id, signer]);
+  }, [id, loadStatus]);
+
+  const pay = async () => {
+    if (!signer || !id) return;
+    setPaying(true);
+    const r = await startDues(signer, id);
+    if (!r.ok) { setPaying(false); Alert.alert('Nicht möglich', r.message); return; }
+    const result = await openDuesCheckout(r.data.url);
+    await loadStatus();
+    setPaying(false);
+    if (result === 'paid') Alert.alert('Danke!', 'Dein Mitgliedsbeitrag ist eingerichtet.');
+    else if (result === 'pending') Alert.alert('Zahlung wird geprüft', 'Bei Lastschrift kann das ein paar Tage dauern. Wir zeigen es hier, sobald es durch ist.');
+  };
+
+  const confirmCancel = () => {
+    if (!signer || !id || !dues) return;
+    const until = dues.paid_until ? formatDate(dues.paid_until) : null;
+    Alert.alert('Beitrag kündigen?', until
+      ? `Bezahlt ist bis ${until}. Danach wird nichts mehr abgebucht. Mitglied bleibst du, bis du austrittst.`
+      : 'Danach wird nichts mehr abgebucht. Mitglied bleibst du, bis du austrittst.', [
+      { text: 'Abbrechen', style: 'cancel' },
+      {
+        text: 'Kündigen', style: 'destructive', onPress: async () => {
+          const r = await cancelDues(signer, id);
+          if (!r.ok) { Alert.alert('Nicht möglich', r.message); return; }
+          await loadStatus();
+        },
+      },
+    ]);
+  };
+
+  const duesOpen = !!dues && (dues.standing ?? 'open') === 'open';
 
   const goToOrg = () => router.replace({ pathname: '/account/[id]', params: { id } } as never);
 
@@ -71,6 +114,37 @@ export default function MembershipWelcomeScreen() {
           </View>
         ) : null}
 
+        {dues ? (
+          <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.cardLabel, { color: colors.textTertiary }]}>Mitgliedsbeitrag</Text>
+            <Text style={[styles.duesAmount, { color: colors.textPrimary }]}>
+              {formatDuesAmount(dues.amount_cents ?? null, dues.interval)}
+            </Text>
+            {dues.standing === 'paid' ? (
+              <>
+                <Text style={[styles.cardBody, { color: colors.textSecondary }]}>
+                  {dues.cancel_at_period_end
+                    ? `Bezahlt bis ${formatDate(dues.paid_until)}. Danach endet die Zahlung.`
+                    : `Bezahlt bis ${formatDate(dues.paid_until)}. Verlängert sich automatisch.`}
+                </Text>
+                {!dues.cancel_at_period_end ? (
+                  <Pressable onPress={confirmCancel} accessibilityRole="button" hitSlop={6}>
+                    <Text style={[styles.link, { color: colors.textSecondary }]}>Beitrag kündigen</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : dues.standing === 'past_due' ? (
+              <Text style={[styles.cardBody, { color: colors.error }]}>
+                Die letzte Abbuchung hat nicht geklappt. Stripe versucht es erneut. Prüfe deine Zahlungsart in der E-Mail von Stripe.
+              </Text>
+            ) : (
+              <Text style={[styles.cardBody, { color: colors.textSecondary }]}>
+                Zahle bequem per Karte oder Lastschrift. Kündbar jederzeit zum Ende des Zeitraums. Schon bar bezahlt? Dann musst du hier nichts tun.
+              </Text>
+            )}
+          </View>
+        ) : null}
+
         {events.length ? (
           <View style={styles.events}>
             <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Nächste Termine</Text>
@@ -89,9 +163,21 @@ export default function MembershipWelcomeScreen() {
         ) : null}
       </ScrollView>
       <View style={styles.footer}>
-        <Pressable onPress={goToOrg} accessibilityRole="button" style={[styles.cta, { backgroundColor: colors.primary }]}>
-          <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Zur Organisation</Text>
-        </Pressable>
+        {duesOpen ? (
+          <>
+            <Pressable onPress={() => void pay()} disabled={paying} accessibilityRole="button"
+              style={[styles.cta, { backgroundColor: colors.primary, opacity: paying ? 0.6 : 1 }]}>
+              {paying ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Beitrag zahlen</Text>}
+            </Pressable>
+            <Pressable onPress={goToOrg} accessibilityRole="button" style={styles.secondaryCta}>
+              <Text style={[styles.ctaText, { color: colors.textPrimary }]}>Zur Organisation</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable onPress={goToOrg} accessibilityRole="button" style={[styles.cta, { backgroundColor: colors.primary }]}>
+            <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Zur Organisation</Text>
+          </Pressable>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -114,5 +200,8 @@ const styles = StyleSheet.create({
   eventWhen: { fontSize: 13, fontFamily: 'MonaSans-Regular' },
   footer: { paddingHorizontal: 24, paddingBottom: 16 },
   cta: { borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
+  secondaryCta: { borderRadius: 999, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
+  duesAmount: { fontSize: 20, fontFamily: 'MonaSansSemiCondensed-Bold' },
+  link: { fontSize: 14, marginTop: 4, textDecorationLine: 'underline', fontFamily: 'MonaSans-Medium' },
   ctaText: { fontSize: 16, fontFamily: 'MonaSans-SemiBold' },
 });

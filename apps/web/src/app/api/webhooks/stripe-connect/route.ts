@@ -9,6 +9,7 @@ import { settleSponsoringSession, expireSponsoringSession, refundSponsoringPayme
 import { settleLiveSupport, expireLiveSupport, refundLiveSupport } from "@/lib/live/settle";
 import { syncSubscriptionById } from "@/lib/chat/subscription";
 import { settleShopSession } from "@/lib/shop/settle";
+import { syncDuesById, syncDuesBySubscriptionId } from "@/lib/org-dues-stripe";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,11 @@ export async function POST(request: NextRequest) {
             await admin.from("stripe_events").update({ error: "settlement_mismatch" }).eq("id", event.id);
             return NextResponse.json({ received: true, settled: false });
           }
+          break;
+        }
+        if (s.metadata?.kind === "org_dues") {
+          // Like chat plans: the row id only names our row; the sync re-reads everything from Stripe.
+          await syncDuesById(s.metadata.dues_row_id ?? "", admin);
           break;
         }
         if (s.metadata?.kind === "chat_plan") {
@@ -147,6 +153,24 @@ export async function POST(request: NextRequest) {
             await admin.from("tickets").update({ status: "refunded" }).eq("order_id", order.id).in("status", ["issued", "checked_in"]);
           }
         }
+        break;
+      }
+      case "customer.subscription.updated":
+      case "customer.subscription.deleted": {
+        const sub = event.data.object as Stripe.Subscription;
+        if (sub.metadata?.kind === "org_dues") await syncDuesBySubscriptionId(sub.id, admin);
+        break;
+      }
+      case "invoice.paid":
+      case "invoice.payment_failed": {
+        // Renewals of Mitgliedsbeiträge. Older API versions carry `subscription`, newer ones `parent.subscription_details`.
+        const inv = event.data.object as unknown as {
+          subscription?: string | { id: string } | null;
+          parent?: { subscription_details?: { subscription?: string | { id: string } | null } | null } | null;
+        };
+        const ref = inv.parent?.subscription_details?.subscription ?? inv.subscription ?? null;
+        const subId = typeof ref === "string" ? ref : ref?.id;
+        if (subId) await syncDuesBySubscriptionId(subId, admin);
         break;
       }
       case "account.updated": {

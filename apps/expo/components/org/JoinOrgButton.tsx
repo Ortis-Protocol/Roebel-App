@@ -15,7 +15,7 @@ import BottomDrawer from '@/components/BottomDrawer';
 import { canSignSilently } from '@/lib/signed-request';
 import { isOrgMembershipEnabled } from '@/lib/supabase-app-settings';
 import {
-  fetchMembershipInfo, joinOrg, leaveMembership, membershipStatus,
+  fetchMembershipInfo, formatDuesAmount, joinOrg, leaveMembership, membershipStatus,
   type MembershipInfo, type MembershipStatus,
 } from '@/lib/org-members';
 
@@ -102,7 +102,7 @@ export default function JoinOrgButton({ orgId, orgName, hidden }: Props) {
     setSheet(null);
     Alert.alert(
       isPending ? 'Anfrage zurückziehen?' : 'Mitgliedschaft beenden?',
-      isPending ? undefined : `Du bist dann kein Mitglied von ${orgName} mehr.`,
+      isPending ? undefined : `Du bist dann kein Mitglied von ${orgName} mehr.${info.dues?.amount_cents ? ' Ein Beitrag, den du über die App zahlst, endet mit dem bezahlten Zeitraum.' : ''}`,
       [
         { text: 'Abbrechen', style: 'cancel' },
         {
@@ -139,6 +139,11 @@ export default function JoinOrgButton({ orgId, orgName, hidden }: Props) {
               ? 'Die Organisation schaut sich deine Anfrage an und entscheidet dann.'
               : 'Du bist sofort Mitglied.'}
           </Text>
+          {info.dues?.amount_cents ? (
+            <Text style={[styles.body, { color: colors.textPrimary }]}>
+              {`Mitgliedsbeitrag: ${formatDuesAmount(info.dues.amount_cents, info.dues.interval)}. Zahlen kannst du nach dem Beitritt, in der App oder direkt beim Verein.`}
+            </Text>
+          ) : null}
           {info.questions.map((q, i) => (
             <View key={i} style={styles.question}>
               <Text style={[styles.questionText, { color: colors.textPrimary }]}>{q}</Text>
@@ -176,7 +181,7 @@ export default function JoinOrgButton({ orgId, orgName, hidden }: Props) {
             accessibilityRole="button"
             style={styles.menuRow}
           >
-            <Text style={[styles.menuText, { color: colors.textPrimary }]}>Willkommensseite ansehen</Text>
+            <Text style={[styles.menuText, { color: colors.textPrimary }]}>{info.dues?.amount_cents ? 'Mitgliedschaft & Beitrag' : 'Willkommensseite ansehen'}</Text>
           </Pressable>
         ) : null}
         <Pressable onPress={leave} accessibilityRole="button" style={styles.menuRow}>

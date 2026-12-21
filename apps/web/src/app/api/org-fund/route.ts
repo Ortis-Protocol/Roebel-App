@@ -21,18 +21,21 @@ function yearsOf(dates: string[], current: number): number[] {
 
 /** All entries of one org: paid live ticket and shop sales plus the hand-made entries. */
 async function loadEntries(admin: Admin, orgId: string): Promise<FundEntry[]> {
-  const [tickets, shop, manual] = await Promise.all([
+  const [tickets, shop, dues, manual] = await Promise.all([
     admin.from("ticket_orders")
       .select("id, quantity, amount_cents, application_fee_cents, paid_at, events(title)")
       .eq("account_id", orgId).eq("status", "paid").eq("livemode", true).not("paid_at", "is", null).limit(5000),
     admin.from("shop_orders")
       .select("id, title, quantity, amount_cents, fee_cents, paid_at")
       .eq("account_id", orgId).in("status", ["paid", "shipped"]).eq("livemode", true).not("paid_at", "is", null).limit(5000),
+    admin.from("org_dues_payments")
+      .select("stripe_invoice_id, wallet_address, amount_cents, fee_cents, paid_at")
+      .eq("account_id", orgId).eq("livemode", true).limit(5000),
     admin.from("org_ledger_entries")
       .select("id, kind, amount_cents, category, title, occurred_on, note")
       .eq("account_id", orgId).is("deleted_at", null).limit(5000),
   ]);
-  if (tickets.error || shop.error || manual.error) throw new Error("load failed");
+  if (tickets.error || shop.error || dues.error || manual.error) throw new Error("load failed");
 
   const out: FundEntry[] = [];
   for (const t of tickets.data ?? []) {
@@ -52,6 +55,23 @@ async function loadEntries(admin: Admin, orgId: string): Promise<FundEntry[]> {
       amount_cents: Number(s.amount_cents) - fee, gross_cents: Number(s.amount_cents), fee_cents: fee,
       category: "Shop", title: `${s.quantity}× ${s.title}`,
       date: berlinDate(String(s.paid_at)), note: null, editable: false,
+    });
+  }
+  // Member names are personal data: the Kasse shows the payer only to owners/admins (route already checks).
+  const payers = [...new Set((dues.data ?? []).map((d) => String(d.wallet_address)))];
+  const { data: users } = payers.length
+    ? await admin.from("users").select("wallet_address, display_name, username").in("wallet_address", payers)
+    : { data: [] };
+  const nameOf = new Map((users ?? []).map((u) => [String(u.wallet_address).toLowerCase(),
+    (u.display_name as string | null)?.trim() || (u.username ? `@${u.username}` : null)]));
+  for (const d of dues.data ?? []) {
+    const fee = Number(d.fee_cents ?? 0);
+    const who = nameOf.get(String(d.wallet_address));
+    out.push({
+      id: `dues:${d.stripe_invoice_id}`, source: "dues", kind: "income",
+      amount_cents: Number(d.amount_cents) - fee, gross_cents: Number(d.amount_cents), fee_cents: fee,
+      category: "Mitgliedsbeiträge", title: `Mitgliedsbeitrag${who ? ` · ${who}` : ""}`,
+      date: berlinDate(String(d.paid_at)), note: null, editable: false,
     });
   }
   for (const m of manual.data ?? []) {

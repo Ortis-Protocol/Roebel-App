@@ -9,12 +9,16 @@ import {
   decisionOutcome, joinOutcome, parseAnswers, parseSettings, settingsFromRow,
   type Decision, type MembershipStatus,
 } from "@/lib/org-members";
+import { duesFromRow, parseDues } from "@/lib/org-dues";
+import { DuesError, cancelDues, duesForMembers, endDuesQuietly, ownDues, startDuesCheckout } from "@/lib/org-dues-stripe";
+import { connectedAccountRow } from "@/lib/tickets/connect-status";
 
 export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WALLET_RE = /^0x[a-f0-9]{40}$/;
 const ACTIONS: readonly OrgMembersAction[] = [
-  "member_status", "member_join", "member_leave", "admin_list", "admin_decide", "admin_settings_save",
+  "member_status", "member_join", "member_leave", "member_dues_start", "member_dues_cancel",
+  "admin_list", "admin_decide", "admin_settings_save",
 ];
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -25,8 +29,9 @@ async function loadOrg(admin: Admin, orgId: string) {
 
 async function loadSettings(admin: Admin, orgId: string) {
   const { data } = await admin.from("org_membership_settings")
-    .select("enabled, require_approval, questions, welcome_message").eq("account_id", orgId).maybeSingle();
-  return settingsFromRow(data);
+    .select("enabled, require_approval, questions, welcome_message, dues_enabled, dues_amount_cents, dues_interval")
+    .eq("account_id", orgId).maybeSingle();
+  return { ...settingsFromRow(data), ...duesFromRow(data) };
 }
 
 async function activeCount(admin: Admin, orgId: string): Promise<number> {
@@ -61,6 +66,8 @@ export async function GET(request: NextRequest) {
     require_approval: s.require_approval,
     questions: s.enabled ? s.questions : [],
     member_count: s.enabled ? await activeCount(admin, orgId) : 0,
+    // Dues are public like on any club page: the amount is part of the offer.
+    dues: s.enabled && s.dues_enabled ? { amount_cents: s.dues_amount_cents, interval: s.dues_interval } : null,
   });
 }
 
@@ -68,6 +75,8 @@ export async function GET(request: NextRequest) {
 //   member_status                                  → { status, welcome_message? }
 //   member_join     { answers: string[] }          → { status, welcome_message? }
 //   member_leave                                   → { status }
+//   member_dues_start                              → { url, id } (Stripe Checkout, subscription)
+//   member_dues_cancel                             → { dues } (runs to the end of the paid period)
 //   admin_list      (owner/admin)                  → { settings, requests, members }
 //   admin_decide    (owner/admin) { wallet, decision: approve|decline|remove } → { status }
 //   admin_settings_save (owner/admin) { enabled, require_approval, questions, welcome_message } → { settings }
@@ -97,7 +106,26 @@ export async function POST(request: NextRequest) {
   if (v.action === "member_status") {
     const row = await rowOf(wallet);
     const settings = row?.status === "active" ? await loadSettings(admin, orgId) : null;
-    return jsonOk({ status: row?.status ?? null, welcome_message: settings?.welcome_message ?? null });
+    const dues = settings?.dues_enabled
+      ? {
+        amount_cents: settings.dues_amount_cents, interval: settings.dues_interval,
+        ...(await ownDues(admin, orgId, wallet).catch(() => null)),
+      }
+      : null;
+    return jsonOk({ status: row?.status ?? null, welcome_message: settings?.welcome_message ?? null, dues });
+  }
+
+  if (v.action === "member_dues_start" || v.action === "member_dues_cancel") {
+    const row = await rowOf(wallet);
+    if (row?.status !== "active") return jsonFail(409, "NOT_MEMBER", "Du bist kein Mitglied.");
+    try {
+      if (v.action === "member_dues_cancel") return jsonOk({ dues: await cancelDues(admin, orgId, wallet) });
+      return jsonOk(await startDuesCheckout(admin, org, wallet, await loadSettings(admin, orgId)));
+    } catch (err) {
+      if (err instanceof DuesError) return jsonFail(err.status, err.code, err.message);
+      console.error("[org-members] dues", err);
+      return jsonFail(502, "STRIPE_ERROR", "Das hat nicht geklappt. Bitte versuche es erneut.");
+    }
   }
 
   if (v.action === "member_join") {
@@ -135,6 +163,8 @@ export async function POST(request: NextRequest) {
       ? await admin.from("org_memberships").delete().eq("id", row.id)
       : await admin.from("org_memberships").update({ status: "left", decided_at: new Date().toISOString(), decided_by: wallet }).eq("id", row.id);
     if (error) return jsonFail(500, "DB_ERROR", "Das hat nicht geklappt. Bitte versuche es erneut.");
+    // Leaving ends the dues with the paid period (no refund, no further charge).
+    if (row.status === "active") await endDuesQuietly(admin, orgId, wallet);
     return jsonOk({ status: null });
   }
 
@@ -154,15 +184,20 @@ export async function POST(request: NextRequest) {
       ? await admin.from("users").select("wallet_address, username, display_name, profile_picture_url").in("wallet_address", wallets)
       : { data: [] };
     const byWallet = new Map((users ?? []).map((u) => [String(u.wallet_address).toLowerCase(), u]));
+    const activeWallets = (rows ?? []).filter((r) => r.status === "active").map((r) => r.wallet_address as string);
+    const dues = settings.dues_enabled ? await duesForMembers(admin, orgId, activeWallets).catch(() => null) : null;
     const people = (rows ?? []).map((r) => {
       const u = byWallet.get(r.wallet_address as string);
       return {
         wallet: r.wallet_address, status: r.status, answers: r.answers, created_at: r.created_at, decided_at: r.decided_at,
         username: u?.username ?? null, display_name: u?.display_name ?? null, avatar_url: u?.profile_picture_url ?? null,
+        dues: dues?.get(r.wallet_address as string) ?? null,
       };
     });
     return jsonOk({
       settings,
+      dues_available: await assertTicketsEnabled(admin, "org_dues_enabled", v.wallet),
+      payments_ready: !!(await connectedAccountRow(admin, orgId))?.charges_enabled,
       requests: people.filter((p) => p.status === "pending"),
       members: people.filter((p) => p.status === "active"),
     });
@@ -180,6 +215,7 @@ export async function POST(request: NextRequest) {
     const { error } = await admin.from("org_memberships")
       .update({ status: next, decided_at: new Date().toISOString(), decided_by: wallet }).eq("id", row.id).eq("status", row.status);
     if (error) return jsonFail(500, "DB_ERROR", "Das hat nicht geklappt. Bitte versuche es erneut.");
+    if (next === "removed") await endDuesQuietly(admin, orgId, target);
     if (next === "active") {
       await notify(admin, [target], `Willkommen bei ${org.name}!`, "Deine Mitgliedsanfrage wurde angenommen.",
         { type: "org_member_welcome", orgId });
@@ -190,9 +226,19 @@ export async function POST(request: NextRequest) {
   // admin_settings_save
   const parsed = parseSettings(v.payload);
   if (!parsed.ok) return jsonFail(400, "BAD_SETTINGS", parsed.message);
+  // Dues are a pilot of their own (app_settings.org_dues_enabled); without it the stored dues stay as they are.
+  let duesFields = {};
+  if (await assertTicketsEnabled(admin, "org_dues_enabled", v.wallet)) {
+    const dues = parseDues(v.payload);
+    if (!dues.ok) return jsonFail(400, "BAD_SETTINGS", dues.message);
+    if (dues.value.dues_enabled && !(await connectedAccountRow(admin, orgId))?.charges_enabled) {
+      return jsonFail(409, "PAYMENTS_UNAVAILABLE", "Richte zuerst Zahlungen für eure Organisation ein, dann könnt ihr Beiträge annehmen.");
+    }
+    duesFields = dues.value;
+  }
   const { error } = await admin.from("org_membership_settings").upsert({
-    account_id: orgId, ...parsed.value, updated_at: new Date().toISOString(), updated_by: wallet,
+    account_id: orgId, ...parsed.value, ...duesFields, updated_at: new Date().toISOString(), updated_by: wallet,
   }, { onConflict: "account_id" });
   if (error) return jsonFail(500, "DB_ERROR", "Einstellungen konnten nicht gespeichert werden.");
-  return jsonOk({ settings: parsed.value });
+  return jsonOk({ settings: await loadSettings(admin, orgId), dues_available: Object.keys(duesFields).length > 0 });
 }
