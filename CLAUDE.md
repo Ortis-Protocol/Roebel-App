@@ -162,6 +162,10 @@ Key implications when working on coordinator code:
 
 The protocol layer is the **Ortis Protocol**; the Expo app is one interface for it. Specs are
 **OSP-n** (formerly NSP-n), packages are `@ortis-protocol/*` (formerly `@netizen-labs/*`).
+Specs live in their own repo, [`Ortis-Protocol/osps`](https://github.com/Ortis-Protocol/osps) (one numbered file each; OSP-0, 9, 12, 13, 14, 15
+have full text, the rest are stubs). The matching files under `docs/superpowers/specs/` are frozen design records:
+change a spec in `osps`, not here.
+
 Exceptions that keep the old name on purpose:
 - `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
   0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside

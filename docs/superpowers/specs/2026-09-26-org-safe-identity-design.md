@@ -1,3 +1,5 @@
+> **Moved.** The living text of this spec is [OSP-14](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0014-organisation-identity.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
 # OSP-14 — Organisations as Safes (Org Identity)
 
 **2026-09-26.** Status: **slice 1 built on `feat/org-safe-protocol`, audited and hardened. R1 LIVE on the onchain test environment. Nothing in production.**

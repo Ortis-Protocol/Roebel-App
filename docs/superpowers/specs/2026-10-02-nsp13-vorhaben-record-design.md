@@ -1,3 +1,5 @@
+> **Moved.** The living text of this spec is [OSP-13](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0013-vorhaben-record.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
 # OSP-13 Vorhaben record on Nostr — design
 
 Date: 2026-10-02 · Status: DRAFT, awaiting Max's review

@@ -1,3 +1,5 @@
+> **Moved.** The living text of this spec is [OSP-0](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0000-node-manifest.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
 # Netizen Node Manifest — OSP-0 v2 (Design)
 
 **Date:** 2026-07-26

@@ -1,3 +1,5 @@
+> **Moved.** The living text of this spec is [OSP-15](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0015-follow-graph.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
 # Folgen & Stummschalten — follow graph design
 
 Date: 2026-10-10 · Status: DRAFT, awaiting Max's review · App: `apps/expo`

@@ -1,3 +1,5 @@
+> **Moved.** The living text of this spec is [OSP-9](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0009-federation.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
 # OSP-9 Federation — slice 1: two nodes, mirrored public record
 
 **Date:** 2026-07-27

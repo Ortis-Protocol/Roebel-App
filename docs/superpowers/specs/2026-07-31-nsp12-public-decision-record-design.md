@@ -1,3 +1,5 @@
+> **Moved.** The living text of this spec is [OSP-12](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0012-public-decision-record.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
 # OSP-12 Public Decision Record — the EIP pipeline as a civic event grammar
 
 **Date:** 2026-07-31
