@@ -231,7 +231,7 @@ function charsetOf(contentType: string): string {
   }
 }
 
-function requestOnce(u: URL, lookup: ReturnType<typeof guardedLookup>, signal: AbortSignal): Promise<{
+function requestOnce(u: URL, lookup: ReturnType<typeof guardedLookup>, signal: AbortSignal, maxBytes = FETCH_MAX_BYTES, accept?: string): Promise<{
   status: number;
   location: string | null;
   contentType: string;
@@ -245,10 +245,13 @@ function requestOnce(u: URL, lookup: ReturnType<typeof guardedLookup>, signal: A
         method: "GET",
         lookup: lookup as never,
         signal,
+        // Announce HTTP/1.1 in the TLS handshake like browsers and fetch() do; without ALPN
+        // some shop platforms (Shopify) answer every request with 429.
+        ALPNProtocols: ["http/1.1"],
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; MeckyBot/1.0; +https://roebel.app) AppleWebKit/537.36 (KHTML, like Gecko)",
           "Accept-Language": "de-DE,de;q=0.9,en;q=0.5",
-          Accept: "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.8,*/*;q=0.3",
+          Accept: accept ?? "text/html,application/xhtml+xml,text/plain;q=0.9,application/json;q=0.8,*/*;q=0.3",
           "Accept-Encoding": "gzip, deflate, br",
         },
       },
@@ -271,10 +274,10 @@ function requestOnce(u: URL, lookup: ReturnType<typeof guardedLookup>, signal: A
         const finish = () => resolve({ status, location: null, contentType, body: Buffer.concat(chunks), capped });
         stream.on("data", (c: Buffer) => {
           if (capped) return;
-          const room = FETCH_MAX_BYTES - size;
+          const room = maxBytes - size;
           if (c.length >= room) {
             chunks.push(c.subarray(0, room));
-            size = FETCH_MAX_BYTES;
+            size = maxBytes;
             capped = true;
             res.destroy();
             finish();
@@ -292,15 +295,18 @@ function requestOnce(u: URL, lookup: ReturnType<typeof guardedLookup>, signal: A
   });
 }
 
-/** Guarded GET following ≤ 5 redirects, each hop re-validated. */
-export async function guardedFetch(raw: string, opts: { resolve?: typeof dnsLookup } = {}): Promise<FetchedPage> {
+/** Raw guarded GET following ≤ 5 redirects, each hop re-validated (bytes, not decoded). */
+export async function guardedFetchRaw(
+  raw: string,
+  opts: { resolve?: typeof dnsLookup; maxBytes?: number; accept?: string } = {},
+): Promise<{ url: string; status: number; contentType: string; body: Buffer; capped: boolean }> {
   const lookup = guardedLookup(opts.resolve);
   const signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
   let u = assertFetchableUrl(raw);
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     let r;
     try {
-      r = await requestOnce(u, lookup, signal);
+      r = await requestOnce(u, lookup, signal, opts.maxBytes, opts.accept);
     } catch (e) {
       if (e instanceof FetchUrlError) throw e;
       if ((e as NodeJS.ErrnoException)?.code === "EBLOCKED") throw new FetchUrlError("Interne Adressen sind nicht erlaubt.");
@@ -313,15 +319,21 @@ export async function guardedFetch(raw: string, opts: { resolve?: typeof dnsLook
       u = assertFetchableUrl(new URL(r.location, u).toString());
       continue;
     }
-    return {
-      url: u.toString(),
-      status: r.status,
-      contentType: r.contentType,
-      body: new TextDecoder(charsetOf(r.contentType)).decode(r.body),
-      bytesCapped: r.capped,
-    };
+    return { url: u.toString(), status: r.status, contentType: r.contentType, body: r.body, capped: r.capped };
   }
   throw new FetchUrlError("Zu viele Weiterleitungen.");
+}
+
+/** Guarded GET following ≤ 5 redirects, each hop re-validated. */
+export async function guardedFetch(raw: string, opts: { resolve?: typeof dnsLookup } = {}): Promise<FetchedPage> {
+  const r = await guardedFetchRaw(raw, opts);
+  return {
+    url: r.url,
+    status: r.status,
+    contentType: r.contentType,
+    body: new TextDecoder(charsetOf(r.contentType)).decode(r.body),
+    bytesCapped: r.capped,
+  };
 }
 
 // ---- tool -------------------------------------------------------------------------

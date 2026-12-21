@@ -4,7 +4,7 @@
 import type { ChatPart } from "./types";
 
 export interface ChatStarter {
-  id: "event" | "sell" | "service" | "post" | "waste" | "survey";
+  id: "event" | "sell" | "service" | "shop" | "post" | "waste" | "survey";
   prompt: string;
   reply: ChatPart[];
 }
@@ -34,6 +34,16 @@ export const CHAT_STARTERS: readonly ChatStarter[] = [
     reply: [text(
       "Gern! Schreib mir alles in eine Nachricht:\n\n• **Was** bietest du an?\n• **Für wen** und in welchem Umkreis?\n• Was **kostet** es, oder ist der Preis Verhandlungssache?\n\n" +
       "Ist es für einen Betrieb? Dann nenn mir den Namen.",
+    )],
+  },
+  {
+    id: "shop",
+    prompt: "Ich möchte mein Geschäft mit seinen Produkten oder Leistungen hier eintragen und online verkaufen.",
+    reply: [text(
+      "Gern! Schick mir den Link zu deiner **Website** oder deinem **Online-Shop** (z. B. Shopify oder WooCommerce). " +
+      "Ich lese die Angebote aus und zeige dir alles, bevor etwas online geht.\n\n" +
+      "Noch keine Website? Dann schreib mir einfach, **was** du verkaufst, zu welchem **Preis**, und schick Fotos mit.\n\n" +
+      "Verkaufen kostet keine Monatsgebühr: pro Verkauf fallen 2 % + 0,10 € an, dazu die Kartengebühr von Stripe.",
     )],
   },
   {

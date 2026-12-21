@@ -21,10 +21,11 @@ import * as media from "./media";
 import * as eventRequests from "./event-requests";
 import * as reports from "./reports";
 import * as place from "./place";
+import * as shop from "./shop";
 import * as persona from "../../persona/runtime";
 
 const PACKS: { register: (registry: ToolRegistry) => void }[] = [
-  chat, memory, roebelRead, userPrivate, schedule, liveCard, contentCards, web, actionsTest, tasks, connectors, actions, mittagstisch, money, images, look, media, eventRequests, reports, place, persona,
+  chat, memory, roebelRead, userPrivate, schedule, liveCard, contentCards, web, actionsTest, tasks, connectors, actions, mittagstisch, money, images, look, media, eventRequests, reports, place, shop, persona,
 ];
 
 export function registerAllPacks(registry: ToolRegistry): void {
