@@ -112,6 +112,28 @@ describe('PasskeySignInOption on the first-launch welcome screen', () => {
     expect(mockPush).toHaveBeenCalledWith('/passkey/words-signin');
   });
 
+  it('words surface open: "Neues Konto mit 12 Wörtern erstellen" sits under the passkey sign-up and opens the words sign-up', async () => {
+    mockGate.mockImplementation(async () => true);
+    const onNavigate = jest.fn();
+    const r = await renderOption({ initiallyOpen: true, onNavigate });
+    const t = texts(r);
+    const label = 'Neues Konto mit 12 Wörtern erstellen';
+    expect(t.indexOf(label)).toBeGreaterThan(t.indexOf('Neues unabhängiges Konto erstellen'));
+    const { Text } = require('react-native');
+    let node: TestRenderer.ReactTestInstance | null = r.root.findAllByType(Text).find((x) => x.props.children === label)!;
+    while (node && typeof node.props.onPress !== 'function') node = node.parent;
+    await act(async () => node!.props.onPress());
+    expect(onNavigate).toHaveBeenCalledTimes(1);
+    expect(mockPush).toHaveBeenCalledWith('/passkey/words-signup');
+  });
+
+  it('showWordsSignUp false: no words sign-up entry (the welcome screen has its own link)', async () => {
+    mockGate.mockImplementation(async () => true);
+    const t = texts(await renderOption({ initiallyOpen: true, showWordsSignUp: false }));
+    expect(t).not.toContain('Neues Konto mit 12 Wörtern erstellen');
+    expect(t).toContain('Mit 12 Wörtern anmelden');
+  });
+
   it('words surface closed: no words entry, the two passkey buttons are unchanged', async () => {
     mockGate.mockImplementation(async (surface?: string) => surface !== 'words');
     const t = texts(await renderOption({ initiallyOpen: true }));

@@ -5,7 +5,8 @@
  * Renders NOTHING unless the passkey preview gate is open (production returns before any network
  * read), so the Anmelden sheet on production looks exactly as before. The thirdweb options below
  * it are untouched. With the 'words' surface open, a text button under "Mit Passkey anmelden"
- * opens the 12-word sign-in (expert path).
+ * opens the 12-word sign-in (expert path), and one under "Neues unabhängiges Konto erstellen"
+ * creates a new self-custody account whose key is 12 words (unless `showWordsSignUp` is false).
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -31,9 +32,11 @@ type Props = {
   onAvailability?: (allowed: boolean) => void;
   /** Called right before this option navigates away (the login drawer closes itself). */
   onNavigate?: () => void;
+  /** Offer "Neues Konto mit 12 Wörtern erstellen" (the welcome screen has its own link). */
+  showWordsSignUp?: boolean;
 };
 
-export default function PasskeySignInOption({ onSignedIn, beforeActivate, initiallyOpen = false, onAvailability, onNavigate }: Props) {
+export default function PasskeySignInOption({ onSignedIn, beforeActivate, initiallyOpen = false, onAvailability, onNavigate, showWordsSignUp = true }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const setActiveWallet = useSetActiveWallet();
@@ -144,6 +147,19 @@ export default function PasskeySignInOption({ onSignedIn, beforeActivate, initia
               <Text style={[styles.buttonText, { color: colors.primary }]}>Neues unabhängiges Konto erstellen</Text>
             )}
           </Pressable>
+          {wordsAllowed && showWordsSignUp && (
+            <Pressable
+              onPress={() => {
+                onNavigate?.();
+                router.push('/passkey/words-signup' as any);
+              }}
+              disabled={!!busy}
+              accessibilityRole="button"
+              style={styles.textButton}
+            >
+              <Text style={[styles.textButtonLabel, { color: colors.primary }]}>Neues Konto mit 12 Wörtern erstellen</Text>
+            </Pressable>
+          )}
           {error && <Text style={[styles.error, { color: colors.error }]}>{error}</Text>}
         </View>
       )}

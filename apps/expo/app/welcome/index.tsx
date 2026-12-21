@@ -95,6 +95,7 @@ export default function WelcomeIntroScreen() {
               {/* Renders nothing unless the passkey gate is open. */}
               <PasskeySignInOption
                 initiallyOpen
+                showWordsSignUp={false}
                 beforeActivate={(kind, session) => {
                   if (kind === 'signUp') deferWelcomeWizard(session.identity);
                 }}
