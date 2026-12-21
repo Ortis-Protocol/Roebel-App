@@ -175,6 +175,10 @@ The contracts are also in [`Ortis-Protocol/contracts`](https://github.com/Ortis-
 `passkey-accounts`, plus netizen_labs' `paymaster`). `contracts/` here is still the working copy the app's scripts
 and deployment records use; a contract change must be made in both until one is retired.
 
+The mini-app packages are also in [`Ortis-Protocol/miniapps`](https://github.com/Ortis-Protocol/miniapps) (created 2026-12-21: `miniapp-sdk`, `miniapp-verify`,
+the template). `packages/miniapp-sdk` here stays the working copy because its `sync-web` and `release:check` scripts
+feed the website's self-hosted bundle; those two scripts do not exist in the new repo.
+
 Exceptions that keep the old name on purpose:
 - `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
   0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
