@@ -43,7 +43,7 @@ type Props = {
 export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Props) {
   const { colors } = useTheme();
   const layouts = useRef<Record<string, { x: number; width: number }>>({});
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
   const indicatorX = useSharedValue(0);
   const indicatorW = useSharedValue(0);
 
