@@ -1,7 +1,6 @@
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
@@ -28,51 +27,30 @@ const TABS: CategoryTab[] = [
   { key: 'marketplace', label: 'Marktplatz', mode: 'marketplace', image: require('@/assets/illustration/collections/marktplatz.png') },
 ];
 
-const SLIDE = { duration: 260, easing: Easing.out(Easing.cubic) };
-
 type Props = {
   mode?: ExploreMode;
   onModeChange?: (mode: ExploreMode) => void;
 };
 
 /**
- * Erkunden categories as a tab row: illustration over label, a dark underline
- * under the active tab that slides to the next one, a hairline under the row.
+ * Erkunden categories as a tab row: illustration over label, the active one in
+ * semibold, no underline or border (Max 12-22). Scrolls with the page.
  * Every tab changes the content below in place (one page, other components).
  */
 export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Props) {
   const { colors } = useTheme();
   const layouts = useRef<Record<string, { x: number; width: number }>>({});
   const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
-  const indicatorX = useSharedValue(0);
-  const indicatorW = useSharedValue(0);
-
-  const moveIndicator = useCallback(
-    (key: string, animate: boolean) => {
-      const l = layouts.current[key];
-      if (!l) return;
-      indicatorX.value = animate ? withTiming(l.x, SLIDE) : l.x;
-      indicatorW.value = animate ? withTiming(l.width, SLIDE) : l.width;
-    },
-    [indicatorX, indicatorW]
-  );
-
+  // Keep the active tab in view when it is chosen near the row's edge.
   useEffect(() => {
-    moveIndicator(mode, true);
     const l = layouts.current[mode];
     if (l) scrollRef.current?.scrollTo({ x: Math.max(0, l.x - 32), animated: true });
-  }, [mode, moveIndicator]);
+  }, [mode]);
 
   const onTabLayout = (key: string) => (e: LayoutChangeEvent) => {
     const { x, width } = e.nativeEvent.layout;
     layouts.current[key] = { x, width };
-    if (key === mode) moveIndicator(key, false);
   };
-
-  const indicatorStyle = useAnimatedStyle(() => ({
-    width: indicatorW.value,
-    transform: [{ translateX: indicatorX.value }],
-  }));
 
   const onPress = (tab: CategoryTab) => {
     if (tab.mode !== mode) Haptics.selectionAsync().catch(() => {});
@@ -80,7 +58,7 @@ export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Pr
   };
 
   return (
-    <View style={[styles.container, { borderBottomColor: colors.border }]}>
+    <View style={styles.container}>
       <ScrollView
         ref={scrollRef}
         horizontal
@@ -114,7 +92,6 @@ export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Pr
             </Pressable>
           );
         })}
-        <Animated.View style={[styles.indicator, { backgroundColor: colors.textPrimary }, indicatorStyle]} />
       </ScrollView>
     </View>
   );
@@ -122,7 +99,6 @@ export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Pr
 
 const styles = StyleSheet.create({
   container: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
     // The hero carousel's ambient wash bleeds upward past its own box; the
     // tabs must stay on top of it (Max 2026-09-22). zIndex only: elevation
     // would draw an Android drop shadow (Ortis rule: no shadows).
@@ -130,7 +106,7 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingHorizontal: 10,
-    gap: 6,
+    gap: 16,
   },
   tab: {
     alignItems: 'center',
@@ -151,12 +127,5 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     lineHeight: 14,
     fontFamily: fontFamily.medium,
-  },
-  indicator: {
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    height: 2.5,
-    borderRadius: 2,
   },
 });
