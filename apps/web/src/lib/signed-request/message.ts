@@ -34,6 +34,10 @@ export type OrgMembersAction =
   | "member_status" | "member_join" | "member_leave" | "member_dues_start" | "member_dues_cancel"
   | "admin_list" | "admin_decide" | "admin_settings_save";
 
+/** Unterstützen-Aktionen of an organisation (admin side; supporting is public). Mirrored in apps/expo/lib/signed-request.ts. */
+export const ORG_CAMPAIGNS_SCOPE = "roebel-orgcampaigns-v1" as const;
+export type OrgCampaignsAction = "admin_list" | "admin_save" | "admin_close";
+
 /** Kasse (group fund) of an organisation; own scope like the others. Mirrored in apps/expo/lib/signed-request.ts. */
 export const ORG_FUND_SCOPE = "roebel-orgfund-v1" as const;
 export type OrgFundAction = "fund_overview" | "fund_add" | "fund_remove";

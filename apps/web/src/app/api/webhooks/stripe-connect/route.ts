@@ -9,6 +9,7 @@ import { settleSponsoringSession, expireSponsoringSession, refundSponsoringPayme
 import { settleLiveSupport, expireLiveSupport, refundLiveSupport } from "@/lib/live/settle";
 import { syncSubscriptionById } from "@/lib/chat/subscription";
 import { syncDuesById, syncDuesBySubscriptionId } from "@/lib/org-dues-stripe";
+import { settleCampaignSession } from "@/lib/org-campaigns-server";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,13 @@ export async function POST(request: NextRequest) {
         const s = event.data.object as Stripe.Checkout.Session;
         if (s.metadata?.kind === "sponsoring") {
           if (!(await settleSponsoringSession(admin, s, event.account))) {
+            await admin.from("stripe_events").update({ error: "settlement_mismatch" }).eq("id", event.id);
+            return NextResponse.json({ received: true, settled: false });
+          }
+          break;
+        }
+        if (s.metadata?.kind === "campaign_support") {
+          if (!(await settleCampaignSession(admin, s, event.account))) {
             await admin.from("stripe_events").update({ error: "settlement_mismatch" }).eq("id", event.id);
             return NextResponse.json({ received: true, settled: false });
           }
@@ -113,6 +121,11 @@ export async function POST(request: NextRequest) {
           await expireSponsoringSession(admin, s, event.type === "checkout.session.async_payment_failed");
           break;
         }
+        if (s.metadata?.kind === "campaign_support" && s.metadata.support_id) {
+          await admin.from("org_campaign_supports").update({ status: "expired" })
+            .eq("id", s.metadata.support_id).eq("stripe_checkout_session_id", s.id).eq("status", "pending");
+          break;
+        }
         if (s.metadata?.kind === "live_support") {
           await expireLiveSupport(admin, s);
           break;
@@ -133,6 +146,7 @@ export async function POST(request: NextRequest) {
         if (pi && c.refunded) {
           await refundSponsoringPayment(admin, pi);
           await refundLiveSupport(admin, pi);
+          await admin.from("org_campaign_supports").update({ status: "refunded" }).eq("stripe_payment_intent_id", pi).eq("status", "paid");
           const { data: order } = await admin.from("ticket_orders").select("id").eq("stripe_payment_intent_id", pi).maybeSingle();
           if (order) {
             await admin.from("ticket_orders").update({ status: "refunded", refunded_at: new Date().toISOString() }).eq("id", order.id);

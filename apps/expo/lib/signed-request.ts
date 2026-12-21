@@ -49,7 +49,10 @@ export type OrgMembersAction =
 /** Kasse / group fund (apps/web /api/org-fund); signed under ORG_FUND_SCOPE. */
 export const ORG_FUND_SCOPE = 'roebel-orgfund-v1';
 export type OrgFundAction = 'fund_overview' | 'fund_add' | 'fund_remove';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction | OrgMembersAction | OrgFundAction;
+/** Unterstützen-Aktionen, admin side (apps/web /api/org-campaigns); signed under ORG_CAMPAIGNS_SCOPE. */
+export const ORG_CAMPAIGNS_SCOPE = 'roebel-orgcampaigns-v1';
+export type OrgCampaignsAction = 'admin_list' | 'admin_save' | 'admin_close';
+export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction;
 
 export interface SigningAccount {
   address: string;

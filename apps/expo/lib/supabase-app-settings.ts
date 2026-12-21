@@ -113,6 +113,13 @@ export async function isOrgFundEnabled(opts?: { walletAddress?: string | null })
   if (!opts?.walletAddress) return false;
   return value.toLowerCase().split(',').map((e) => e.trim()).includes(opts.walletAddress.toLowerCase());
 }
+export async function isOrgCampaignsEnabled(opts?: { walletAddress?: string | null }): Promise<boolean> {
+  const value = await fetchAppSetting('org_campaigns_enabled');
+  if (!value || value === 'false') return false;
+  if (value === 'true') return true;
+  if (!opts?.walletAddress) return false;
+  return value.toLowerCase().split(',').map((e) => e.trim()).includes(opts.walletAddress.toLowerCase());
+}
 /** Org-side gate for Mollie (default payment rail). Same semantics as stripe_connect_enabled. */
 export async function isMollieEnabled(opts?: { walletAddress?: string | null }): Promise<boolean> {
   if (__DEV__) return true;

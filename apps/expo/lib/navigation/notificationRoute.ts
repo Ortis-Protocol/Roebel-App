@@ -50,6 +50,9 @@ export function routeForNotification(data: NotificationData): string | null {
       return str(data.orgId) && `/org/memberships?org=${data.orgId}`;
     case 'org_member_welcome':
       return str(data.orgId) && `/mitglied/${data.orgId}`;
+    case 'org_campaign_support':
+      // Someone supported an Aktion of an organisation the person runs.
+      return str(data.campaignId) && `/aktion/${data.campaignId}`;
     case 'org_invite':
       return '/notifications';
     case 'sponsoring':
