@@ -38,6 +38,7 @@ set search_path = public
 as $$
 declare
   h public.org_handovers%rowtype;
+  to_stored text;
 begin
   select * into h from public.org_handovers where id = p_id for update;
   if not found then return 'not_found'; end if;
@@ -60,8 +61,11 @@ begin
   update public.account_owners set role = 'owner'
     where account_id = h.account_id and lower(wallet_address) = h.to_wallet;
   if not found then
+    -- account_owners.wallet_address references users.wallet_address as stored (a few are mixed case).
+    select wallet_address into to_stored from public.users where lower(wallet_address) = h.to_wallet limit 1;
+    if to_stored is null then return 'not_found'; end if;
     insert into public.account_owners (account_id, wallet_address, role, invited_by, joined_at)
-    values (h.account_id, h.to_wallet, 'owner', h.from_wallet, now());
+    values (h.account_id, to_stored, 'owner', h.from_wallet, now());
   end if;
 
   if h.from_after = 'leave' then
