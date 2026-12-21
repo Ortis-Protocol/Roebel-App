@@ -28,7 +28,7 @@ import AvatarStack from '@/components/AvatarStack';
 import ProfileTabs from '@/components/profile/ProfileTabs';
 import ProfileOfferRows from '@/components/profile/ProfileOfferRows';
 import AccountPostsList from '@/components/profile/AccountPostsList';
-import MenuImage, { prefetchMenuImages } from '@/components/MenuImage';
+import MenuImage, { prefetchDishPhoto, prefetchMenuImages } from '@/components/MenuImage';
 import InlineErrorBoundary from '@/components/InlineErrorBoundary';
 import RatingModal from '@/components/RatingModal';
 import MenuSearchModal from '@/components/MenuSearchModal';
@@ -37,6 +37,9 @@ import MenuItemThumbs from '@/components/MenuItemThumbs';
 import ThumbsVote from '@/components/ThumbsVote';
 import OrgProfileHero, { HERO_HEIGHT, OrgHeroImages, OrgIdentitySheet, orgHeroImageUrl, type HeroAction } from '@/components/org/OrgProfileHero';
 import CollapsingHeroScreen, { type DetailAction } from '@/components/detail/CollapsingHeroScreen';
+import RestaurantHero, { RESTAURANT_HERO_HEIGHT } from '@/components/org/RestaurantHero';
+import MenuItemSheet from '@/components/menu/MenuItemSheet';
+import type { MenuItemPreview } from '@/components/menu/MenuItemDetailBody';
 import { DETAIL_HEADER_BAR } from '@/components/detail/collapseRanges';
 import { Bone } from '@/components/skeleton/Skeleton';
 import BusinessProfileView from '@/components/org/BusinessProfileView';
@@ -167,6 +170,8 @@ function PublicAccountScreenInner() {
   const [tabSelection, setTabSelection] = useState<TabKey | null>(null);
   const [ratingModalOpen, setRatingModalOpen] = useState(false);
   const [searchModalOpen, setSearchModalOpen] = useState(false);
+  // Dish shown in the bottom sheet over the menu (null = closed).
+  const [sheetItem, setSheetItem] = useState<MenuItemPreview | null>(null);
   const [categoriesSheetOpen, setCategoriesSheetOpen] = useState(false);
   const [activeCategoryIdx, setActiveCategoryIdx] = useState(0);
   const [isBarStuck, setIsBarStuck] = useState(false);
@@ -1008,34 +1013,61 @@ function PublicAccountScreenInner() {
     if (idx !== activeCategoryIdx) setActiveCategoryIdx(idx);
   };
 
+  const openDish = (item: MenuItemPreview) => {
+    prefetchDishPhoto(item);
+    setSheetItem(item);
+  };
+  const closeDish = () => setSheetItem(null);
+
   const showStickyBar = activeTab === 'menu' && isRestaurant && gastroData.categories.length > 0;
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]} edges={[]}>
       <CollapsingHeroScreen
         scrollRef={scrollRef}
-        heroHeight={HERO_HEIGHT}
+        heroHeight={isRestaurant ? RESTAURANT_HERO_HEIGHT : HERO_HEIGHT}
         imageUri={heroImages.length ? orgHeroImageUrl(heroImages[Math.min(heroPage, heroImages.length - 1)]) : null}
-        renderHero={() => (
-          <OrgHeroImages images={heroImages} counterBottom={24 + 14} onPageChange={setHeroPage} />
-        )}
+        renderHero={() =>
+          isRestaurant ? (
+            <RestaurantHero
+              images={heroImages}
+              colorSource={heroImages.length ? orgHeroImageUrl(heroImages[0]) : null}
+              logoUrl={account.avatar_url ?? orgLocation?.restaurant?.logo_url ?? null}
+              name={account.name}
+              verified={account.is_verified}
+              category={orgCategoryLabel(account, orgLocation?.business)}
+              ratingSummary={heroRating}
+              openState={describeOpenState(openingHours)}
+              address={address}
+              overlap={24}
+              onPageChange={setHeroPage}
+              onRatingPress={() => setRatingModalOpen(true)}
+              onHoursPress={() => setTabSelection('info')}
+              onOpenLocation={hasValidCoords ? openMap : undefined}
+            />
+          ) : (
+            <OrgHeroImages images={heroImages} counterBottom={24 + 14} onPageChange={setHeroPage} />
+          )
+        }
         title={account.name}
         onBack={goBack}
         actions={detailActions}
         contentContainerStyle={styles.scrollContent}
         onScrollJS={(y) => handleScroll({ nativeEvent: { contentOffset: { y } } })}
       >
-        <OrgIdentitySheet
-          logoUrl={account.avatar_url ?? orgLocation?.restaurant?.logo_url ?? null}
-          name={account.name}
-          verified={account.is_verified}
-          category={orgCategoryLabel(account, orgLocation?.business)}
-          ratingSummary={heroRating}
-          openState={describeOpenState(openingHours)}
-          address={address}
-          onOpenLocation={hasValidCoords ? openMap : undefined}
-          onRatingPress={() => setRatingModalOpen(true)}
-        />
+        {!isRestaurant ? (
+          <OrgIdentitySheet
+            logoUrl={account.avatar_url ?? orgLocation?.restaurant?.logo_url ?? null}
+            name={account.name}
+            verified={account.is_verified}
+            category={orgCategoryLabel(account, orgLocation?.business)}
+            ratingSummary={heroRating}
+            openState={describeOpenState(openingHours)}
+            address={address}
+            onOpenLocation={hasValidCoords ? openMap : undefined}
+            onRatingPress={() => setRatingModalOpen(true)}
+          />
+        ) : null}
 
         {/* Extern status, bio and thumbs vote under the identity header */}
         <View style={styles.identityBlock}>
@@ -1106,6 +1138,7 @@ function PublicAccountScreenInner() {
             accountId={account.id}
             items={gastroData.categories.flatMap((c) => c.items)}
             voteSummaries={gastroData.voteSummaries}
+            onOpenItem={openDish}
           />
         ) : (
           <View />
@@ -1155,7 +1188,8 @@ function PublicAccountScreenInner() {
                     cat.items.map((item, idx) => (
                       <Pressable
                         key={item.id}
-                        onPress={() => router.push(`/account/${account.id}/menu/${item.id}` as any)}
+                        onPressIn={() => prefetchDishPhoto(item)}
+                        onPress={() => openDish(item)}
                         style={[
                           styles.gastroItemRow,
                           idx > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
@@ -1249,7 +1283,12 @@ function PublicAccountScreenInner() {
           visible={searchModalOpen}
           accountId={account.id}
           onClose={() => setSearchModalOpen(false)}
+          // The search is its own page-sheet modal: let it finish closing before the dish sheet opens.
+          onOpenItem={(item) => setTimeout(() => openDish(item), 420)}
         />
+      )}
+      {isRestaurant && (
+        <MenuItemSheet item={sheetItem} onClose={closeDish} onOpenItem={openDish} />
       )}
     </SafeAreaView>
   );

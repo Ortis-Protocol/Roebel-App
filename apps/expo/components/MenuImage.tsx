@@ -57,3 +57,11 @@ export function prefetchMenuImages(items: { image_url?: string | null; image_thu
   const urls = items.map((i) => i.image_thumb_url || i.image_url).filter((u): u is string => !!u);
   if (urls.length) Image.prefetch(urls, 'memory-disk').catch(() => {});
 }
+
+/**
+ * Start loading a dish's full photo the moment a finger touches its row, so the detail sheet
+ * usually has it by the time it has slid up (the cached thumbnail shows until then).
+ */
+export function prefetchDishPhoto(item: { image_url?: string | null }) {
+  if (item.image_url) Image.prefetch(item.image_url, 'memory-disk').catch(() => {});
+}

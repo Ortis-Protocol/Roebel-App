@@ -14,9 +14,11 @@ type Props = {
   visible: boolean;
   accountId: string;
   onClose: () => void;
+  /** Open the dish in place (restaurant page sheet) instead of pushing its page. */
+  onOpenItem?: (item: MenuItemRecord) => void;
 };
 
-export default function MenuSearchModal({ visible, accountId, onClose }: Props) {
+export default function MenuSearchModal({ visible, accountId, onClose, onOpenItem }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -42,7 +44,8 @@ export default function MenuSearchModal({ visible, accountId, onClose }: Props) 
 
   function onItem(item: MenuItemRecord) {
     onClose();
-    router.push(`/account/${accountId}/menu/${item.id}`);
+    if (onOpenItem) onOpenItem(item);
+    else router.push(`/account/${accountId}/menu/${item.id}`);
   }
 
   const empty = useMemo(() => {
