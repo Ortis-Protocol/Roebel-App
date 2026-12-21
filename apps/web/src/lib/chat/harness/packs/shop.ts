@@ -399,7 +399,10 @@ export const createShopListings: HarnessTool<CreateInput> = {
       : !p.paymentsReady
         ? " Damit gekauft werden kann, muss die Organisation noch Zahlungen einrichten (Organisation → Zahlungen, ca. 5 Minuten mit Stripe). Bis dahin zeigt die Kaufseite „bald kaufbar“."
         : " Die Kauf-Links kann der Mensch überall teilen; Käufer brauchen keine App.";
-    return { ok: true, angebote: created, info: `${created.length} Angebote für ${p.org.name} veröffentlicht.${next}` };
+    return {
+      ok: true, angebote: created,
+      info: `${created.length} Angebote für ${p.org.name} veröffentlicht.${next} Ruf danach check_business_profile auf und biete an, was im Profil noch fehlt (z. B. Profil- und Titelbild).`,
+    };
   },
 };
 
@@ -693,8 +696,131 @@ export const confirmBusinessWebsite: HarnessTool<z.infer<typeof confirmInput>> =
   },
 };
 
+// ---- business profile check + pictures ---------------------------------------------------------
+
+const profileInput = z.object({
+  org: z.string().max(120).optional().describe("Organisation (nur nötig, wenn der Mensch mehrere verwaltet)"),
+});
+
+export const IMAGE_GUIDE =
+  "Fehlen Profilbild (Logo, 1:1, rund angezeigt) oder Titelbild (Banner, 16:9): biete zwei Wege an (ask_options): " +
+  "„Eigenes Bild hochladen“ oder „Von mir erstellen lassen“. Beim Erstellen zuerst nach dem Look fragen (ask_options), z. B. " +
+  "Logo: „Schlichtes Bildzeichen“, „Illustriert“, „Monogramm/Initialen“; Titelbild: „Produkt im Raum (Foto)“, „Produkt freigestellt, ruhiger Hintergrund“, „Illustration“. " +
+  "Dann generate_image mit lookChosen=true, Logo style=illustration aspect=1:1 (ein klares Motiv aus dem Produkt, keine Schrift, wirkt auch klein), " +
+  "Titelbild style=photo aspect=16:9 (Produkt in passender Umgebung, Platz links/rechts, keine Schrift). " +
+  "Nutze als sourceImageUrl ein Produktfoto aus produktbilder, damit das Bild zum echten Produkt passt; erfinde keine Produktdetails. " +
+  "Zeig das Ergebnis und biete Varianten an. Erst wenn der Mensch zufrieden ist: set_business_images.";
+
+export const checkBusinessProfile: HarnessTool<z.infer<typeof profileInput>> = {
+  name: "check_business_profile",
+  pack: "actions",
+  risk: "private",
+  description:
+    "Prüft, ob das Geschäftsprofil einer Organisation des Menschen vollständig ist (Profilbild, Titelbild, Beschreibung, Adresse, " +
+    "Kontakt, bestätigte Website, Zahlungen, Angebote mit Fotos) und liefert Produktfotos als Vorlagen. " +
+    "Nach dem Eintragen von Angeboten oder wenn der Mensch sein Geschäft einrichtet, aufrufen und Fehlendes Schritt für Schritt anbieten.",
+  inputSchema: profileInput,
+  available: (ctx) => managedOrgs(ctx).length > 0,
+  summarize: () => "Geschäftsprofil prüfen",
+  execute: async ({ org }, ctx) => {
+    const pick = pickManagedOrg(managedOrgs(ctx), org);
+    if (!(await actionsDeps.orgForManager(ctx.wallet, pick.id))) throw new ToolInputError("Keine Berechtigung für diese Organisation.");
+    const db = await adminDb();
+    const [acc, listings, domains, paymentsReady, sellingAllowed] = await Promise.all([
+      db.from("accounts").select("name, description, address, contact_email, avatar_url, cover_url").eq("id", pick.id).maybeSingle(),
+      db.from("marketplace_listings").select("title, media_urls, sale_enabled").eq("account_id", pick.id).eq("status", "active")
+        .order("created_at", { ascending: false }).limit(50),
+      shopDeps.verifiedDomains(pick.id).catch(() => [] as string[]),
+      shopDeps.paymentsReady(pick.id).catch(() => false),
+      shopDeps.sellingAllowed(ctx.wallet).catch(() => false),
+    ]);
+    if (acc.error) throw new Error(`[shop] profile: ${acc.error.message}`);
+    const a = (acc.data ?? {}) as { name?: string; description?: string | null; address?: string | null; contact_email?: string | null; avatar_url?: string | null; cover_url?: string | null };
+    const rows = (listings.data ?? []) as { title: string; media_urls: string[] | null; sale_enabled: boolean }[];
+    const productImages = [...new Set(rows.flatMap((r) => r.media_urls ?? []).filter((u) => allowedImageHost(u)))].slice(0, 6);
+    const missing: string[] = [];
+    if (!a.avatar_url) missing.push("Profilbild (Logo)");
+    if (!a.cover_url) missing.push("Titelbild (Banner)");
+    if (!a.description || a.description.trim().length < 40) missing.push("Beschreibung (2–3 Sätze, was das Geschäft besonders macht)");
+    if (!a.address) missing.push("Adresse (steht als Verkäufer auf der Kaufseite)");
+    if (!a.contact_email) missing.push("Kontakt-E-Mail (für Bestellungen und Fragen von Käufern)");
+    if (!rows.length) missing.push("Angebote");
+    const withoutPhotos = rows.filter((r) => !(r.media_urls ?? []).length).map((r) => r.title);
+    if (rows.some((r) => r.sale_enabled) && !paymentsReady) missing.push("Zahlungen einrichten (Organisation → Zahlungen), sonst kann niemand kaufen");
+
+    return {
+      organisation: a.name ?? pick.name,
+      profilbild: a.avatar_url ?? null,
+      titelbild: a.cover_url ?? null,
+      beschreibung: a.description ?? null,
+      adresseVorhanden: Boolean(a.address),
+      kontaktEmailVorhanden: Boolean(a.contact_email),
+      bestaetigteWebsites: domains,
+      zahlungenBereit: paymentsReady,
+      onlineKaufFreigeschaltet: sellingAllowed,
+      angebote: rows.length,
+      angeboteOhneFotos: withoutPhotos.length ? withoutPhotos.slice(0, 10) : undefined,
+      produktbilder: productImages,
+      fehlt: missing,
+      hinweis: missing.length
+        ? `Biete das Fehlende nacheinander an, das Wichtigste zuerst (Bilder, dann Texte). ${!a.avatar_url || !a.cover_url ? IMAGE_GUIDE : ""} ` +
+          "Beschreibung, Adresse und Kontakt ändert der Mensch in der App unter Organisation → Bearbeiten; du kannst ihm einen Text für die Beschreibung vorschlagen."
+        : "Das Profil ist vollständig.",
+    };
+  },
+};
+
+const imagesInput = z.object({
+  org: z.string().max(120).optional().describe("Organisation (nur nötig, wenn der Mensch mehrere verwaltet)"),
+  logoUrl: z.string().url().max(2000).optional().describe("Profilbild: ein in diesem Chat hochgeladenes oder erzeugtes Bild (quadratisch)"),
+  bannerUrl: z.string().url().max(2000).optional().describe("Titelbild: ein in diesem Chat hochgeladenes oder erzeugtes Bild (16:9)"),
+});
+type ImagesInput = z.infer<typeof imagesInput>;
+
+async function prepareImages(input: ImagesInput, ctx: HarnessContext) {
+  if (!input.logoUrl && !input.bannerUrl) throw new ToolInputError("Bitte ein Profilbild oder ein Titelbild angeben.");
+  for (const u of [input.logoUrl, input.bannerUrl]) {
+    if (u && !allowedImageHost(u)) throw new ToolInputError("Bilder nur als Foto aus diesem Chat oder als hier erstelltes Bild.");
+  }
+  const pick = pickManagedOrg(managedOrgs(ctx), input.org);
+  if (!(await actionsDeps.orgForManager(ctx.wallet, pick.id))) throw new ToolInputError("Keine Berechtigung für diese Organisation.");
+  return pick;
+}
+
+export const setBusinessImages: HarnessTool<ImagesInput> = {
+  name: "set_business_images",
+  pack: "actions",
+  risk: "public",
+  description: "Setzt Profilbild (Logo) und/oder Titelbild (Banner) einer Organisation des Menschen, aus einem Foto in diesem Chat oder einem hier erstellten Bild.",
+  inputSchema: imagesInput,
+  available: (ctx) => managedOrgs(ctx).length > 0,
+  summarize: ({ logoUrl, bannerUrl }) => logoUrl && bannerUrl ? "Profil- und Titelbild setzen" : logoUrl ? "Profilbild setzen" : "Titelbild setzen",
+  preview: async (input, ctx) => {
+    const org = await prepareImages(input, ctx);
+    return {
+      kind: "generic",
+      fields: [
+        { label: "Organisation", value: org.name },
+        ...(input.logoUrl ? [{ label: "Profilbild", value: "neues Bild (oben)" }] : []),
+        ...(input.bannerUrl ? [{ label: "Titelbild", value: input.logoUrl ? "neues Bild (wird mit gesetzt)" : "neues Bild (oben)" }] : []),
+      ],
+      imageUrl: input.logoUrl ?? input.bannerUrl,
+    };
+  },
+  execute: async (input, ctx) => {
+    const org = await prepareImages(input, ctx);
+    const patch: Record<string, string> = {};
+    if (input.logoUrl) patch.avatar_url = (await durableImageUrl(input.logoUrl, ctx))!;
+    if (input.bannerUrl) patch.cover_url = (await durableImageUrl(input.bannerUrl, ctx))!;
+    const res = await (await adminDb()).from("accounts").update(patch).eq("id", org.id);
+    if (res.error) throw new Error(`[shop] org images: ${res.error.message}`);
+    return { ok: true, info: `${input.logoUrl && input.bannerUrl ? "Profil- und Titelbild" : input.logoUrl ? "Profilbild" : "Titelbild"} von ${org.name} gesetzt.` };
+  },
+};
+
 export const SHOP_TOOLS: HarnessTool[] = [
   readBusinessSource, createShopListings, listShopOrders, markOrderShipped, verifyBusinessWebsite, confirmBusinessWebsite,
+  checkBusinessProfile, setBusinessImages,
 ] as HarnessTool[];
 
 export function register(registry: ToolRegistry): void {

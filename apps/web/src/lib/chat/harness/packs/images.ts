@@ -248,6 +248,27 @@ export const imagesDeps = {
     const rows = await store.recentMessageRows(threadId, 100);
     return threadImageUrls(rows.flatMap((r) => store.partsOf(r.parts)));
   },
+  /**
+   * A public picture of an organisation the person manages: a photo of one of its active
+   * listings, or its logo/banner. Lets generate_image build a logo or banner from product photos.
+   */
+  async isManagedOrgImage(url: string, ctx: HarnessContext): Promise<boolean> {
+    const orgIds = (ctx.profile?.orgs ?? []).filter((o) => o.role === "owner" || o.role === "admin").map((o) => o.id);
+    if (!orgIds.length) return false;
+    const db = await adminDb();
+    const own = await db.from("account_owners").select("account_id").eq("wallet_address", ctx.wallet.toLowerCase())
+      .in("account_id", orgIds).in("role", ["owner", "admin"]);
+    const ids = (own.data ?? []).map((r) => (r as { account_id: string }).account_id);
+    if (!ids.length) return false;
+    const listing = await db.from("marketplace_listings").select("id").in("account_id", ids)
+      .eq("status", "active").contains("media_urls", [url]).limit(1);
+    if (listing.data?.length) return true;
+    const [a, c] = await Promise.all([
+      db.from("accounts").select("id").in("id", ids).eq("avatar_url", url).limit(1),
+      db.from("accounts").select("id").in("id", ids).eq("cover_url", url).limit(1),
+    ]);
+    return Boolean(a.data?.length || c.data?.length);
+  },
   /** URL kie.ai may fetch for a validated source (fresh signed URL for private chat uploads). */
   async fetchableUrl(ref: StorageRef, original: string): Promise<string> {
     if (ref.access === "public") return original;
@@ -313,7 +334,7 @@ const imageInput = z.object({
   aspect: z.enum(IMAGE_ASPECTS).optional()
     .describe("Seitenverhältnis: 1:1 (quadratisch), 4:5 (Hochformat, Feed), 16:9 (Querformat), 9:16 (Story). Standard je nach Stil."),
   sourceImageUrl: z.string().url().max(2000).optional()
-    .describe("Optional: Bild-URL eines Bildes, das der Mensch in DIESEM Chat geschickt hat oder das du hier erzeugt hast (Bild bearbeiten)."),
+    .describe("Optional: Vorlage – ein Bild, das der Mensch in DIESEM Chat geschickt hat, das du hier erzeugt hast, oder ein Produktfoto/Logo einer Organisation, die er verwaltet (z. B. aus check_business_profile)."),
   style: z.enum(IMAGE_STYLES).optional()
     .describe("poster = Plakat mit Text, illustriert; poster_photo = Plakat mit Text auf einem Foto; photo = Foto ohne Text; food = Speisenfoto (freigestellt, Uber-Eats-Stil); illustration = Illustration ohne Text; social = Social-Media-Grafik"),
   text: z.string().max(200).optional()
@@ -369,10 +390,18 @@ export const generateImage: HarnessTool<ImageInput> = {
     // Gates before any card exists: source image, daily cap.
     let sourceUrl: string | null = null;
     if (input.sourceImageUrl) {
-      const ref = validateSourceImage(input.sourceImageUrl, {
-        supabaseUrl: imagesDeps.supabaseUrl(), wallet: ctx.wallet, threadId: ctx.threadId,
-        threadUrls: await imagesDeps.threadUrls(ctx.threadId),
-      });
+      let ref: StorageRef;
+      try {
+        ref = validateSourceImage(input.sourceImageUrl, {
+          supabaseUrl: imagesDeps.supabaseUrl(), wallet: ctx.wallet, threadId: ctx.threadId,
+          threadUrls: await imagesDeps.threadUrls(ctx.threadId),
+        });
+      } catch (deny) {
+        // Product photos, logo or banner of an organisation the person manages may be a template too.
+        const orgRef = parseStorageUrl(input.sourceImageUrl, imagesDeps.supabaseUrl());
+        if (!orgRef || orgRef.access !== "public" || !(await imagesDeps.isManagedOrgImage(input.sourceImageUrl, ctx))) throw deny;
+        ref = orgRef;
+      }
       sourceUrl = await imagesDeps.fetchableUrl(ref, input.sourceImageUrl);
     }
     const [tier, used] = await Promise.all([imagesDeps.tier(ctx.wallet), imagesDeps.imagesToday(ctx.wallet)]);
