@@ -11,6 +11,8 @@ type Props = {
   accountId: string;
   items: MenuItemRecord[];
   voteSummaries: Record<string, MenuItemVoteSummary>;
+  /** Open the dish in place (restaurant page sheet) instead of pushing its page. */
+  onOpenItem?: (item: MenuItemRecord) => void;
 };
 
 function rankItems(items: MenuItemRecord[], votes: Record<string, MenuItemVoteSummary>): MenuItemRecord[] {
@@ -26,7 +28,7 @@ function rankItems(items: MenuItemRecord[], votes: Record<string, MenuItemVoteSu
   return withScore.slice(0, 6).map((w) => w.it);
 }
 
-export default function FeaturedMenuItemsGrid({ accountId, items, voteSummaries }: Props) {
+export default function FeaturedMenuItemsGrid({ accountId, items, voteSummaries, onOpenItem }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const ranked = rankItems(items, voteSummaries);
@@ -45,7 +47,7 @@ export default function FeaturedMenuItemsGrid({ accountId, items, voteSummaries 
           const v = voteSummaries[item.id];
           return (
             <Pressable
-              onPress={() => router.push(`/account/${accountId}/menu/${item.id}`)}
+              onPress={() => (onOpenItem ? onOpenItem(item) : router.push(`/account/${accountId}/menu/${item.id}`))}
               style={styles.card}
             >
               <View style={[styles.imgWrap, { backgroundColor: colors.surfaceSecondary }]}>
