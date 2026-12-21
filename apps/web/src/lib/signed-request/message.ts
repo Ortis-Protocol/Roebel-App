@@ -38,6 +38,10 @@ export type OrgMembersAction =
 export const ORG_SPONSORS_SCOPE = "roebel-orgsponsors-v1" as const;
 export type OrgSponsorsAction = "admin_list" | "admin_save" | "admin_remove" | "admin_reorder";
 
+/** Inhaberschaft übergeben (owner hands an organisation to a successor). Mirrored in apps/expo/lib/signed-request.ts. */
+export const ORG_HANDOVER_SCOPE = "roebel-orghandover-v1" as const;
+export type OrgHandoverAction = "handover_status" | "handover_start" | "handover_cancel" | "handover_view" | "handover_accept" | "handover_decline";
+
 /** Mitgliederbereich (members-only area) of an organisation. Mirrored in apps/expo/lib/signed-request.ts. */
 export const ORG_SPACE_SCOPE = "roebel-orgspace-v1" as const;
 export type OrgSpaceAction = "space_list" | "space_post" | "space_remove" | "space_rsvp";

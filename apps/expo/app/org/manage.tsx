@@ -18,7 +18,7 @@ import useOrgMembers from '@/hooks/useOrgMembers';
 import { useOrgCredentialsVisible } from '@/lib/credreg/org-visibility';
 import { useDesignerOpen } from '@/lib/card-design/designer-status';
 import { useUser } from '@/context/UserContext';
-import { isOrgMembershipEnabled, isOrgFundEnabled, isOrgCampaignsEnabled, isOrgSponsorsEnabled } from '@/lib/supabase-app-settings';
+import { isOrgMembershipEnabled, isOrgFundEnabled, isOrgCampaignsEnabled, isOrgSponsorsEnabled, isOrgHandoverEnabled } from '@/lib/supabase-app-settings';
 import OrgRoleBadge from '@/components/OrgRoleBadge';
 import ConfirmationDrawer from '@/components/ConfirmationDrawer';
 import InviteDrawer from '@/components/InviteDrawer';
@@ -55,12 +55,14 @@ export default function OrgManageScreen() {
   const [fundOpen, setFundOpen] = useState(false);
   const [campaignsOpen, setCampaignsOpen] = useState(false);
   const [sponsorsOpen, setSponsorsOpen] = useState(false);
+  const [handoverOpen, setHandoverOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void isOrgMembershipEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setMembershipOpen(on); });
     void isOrgFundEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setFundOpen(on); });
     void isOrgCampaignsEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setCampaignsOpen(on); });
     void isOrgSponsorsEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setSponsorsOpen(on); });
+    void isOrgHandoverEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setHandoverOpen(on); });
     return () => { cancelled = true; };
   }, [user?.wallet_address]);
 
@@ -382,6 +384,17 @@ export default function OrgManageScreen() {
             >
               <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Sponsoren</Text>
               <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Wer euch unterstützt, auf eurem Profil zeigen</Text>
+            </Pressable>
+          ) : null}
+          {currentUserRole === 'owner' && handoverOpen ? (
+            <Pressable
+              onPress={() => router.push('/org/handover' as any)}
+              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Inhaberschaft übergeben"
+            >
+              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Inhaberschaft übergeben</Text>
+              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Kürzertreten: jemand anderes übernimmt eure Organisation</Text>
             </Pressable>
           ) : null}
           {canManage && credentialsVisible ? (
