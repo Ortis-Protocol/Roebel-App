@@ -124,7 +124,7 @@ export function signQueued(account: SigningAccount, message: string): Promise<st
 export const REQUEST_TIMEOUT_MS = 20000;
 /** Payout recordings verify the tx on-chain (receipt + block reads) before answering: they get longer. */
 export const PAYOUT_RECORD_TIMEOUT_MS = 45000;
-const LONG_ACTIONS: readonly SignedAction[] = ['payout_record_manual', 'payout_record_card', 'handover_start', 'handover_accept'];
+const LONG_ACTIONS: readonly SignedAction[] = ['payout_record_manual', 'payout_record_card'];
 export const requestTimeoutFor = (action: SignedAction): number =>
   (LONG_ACTIONS.includes(action) ? PAYOUT_RECORD_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
@@ -178,7 +178,7 @@ async function postWithSignature<T>(
  * `refund_order`, `task_approve` and the payout_record_* actions always sign (the server requires a fresh signature);
  * handing over or taking over an organisation (handover_start / handover_accept) asks for one too.
  */
-const ALWAYS_SIGN: readonly SignedAction[] = ['refund_order', 'task_approve', 'payout_record_manual', 'payout_record_card'];
+const ALWAYS_SIGN: readonly SignedAction[] = ['refund_order', 'task_approve', 'payout_record_manual', 'payout_record_card', 'handover_start', 'handover_accept'];
 
 export async function postSigned<T>(
   path: string, account: SigningAccount, action: SignedAction, payload: Record<string, unknown>, scope: string = SIGNED_SCOPE,
