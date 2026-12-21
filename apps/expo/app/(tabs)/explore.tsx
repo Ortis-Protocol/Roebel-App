@@ -544,7 +544,7 @@ export default function ExploreScreen() {
                 come from the user's layout, falling back to the default.
                 Long-press anywhere on them enters edit mode for the whole screen. */}
             <GestureDetector gesture={editLongPress}>
-              <Animated.View collapsable={false} entering={FadeIn.duration(220)}>
+              <Animated.View collapsable={false} entering={FadeIn.duration(220)} style={styles.allesBody}>
                 {aboveFold.slice(0, 1).map(renderBlock)}
                 {/* At most one fitting mini app, below the first block (suggest only). */}
                 <MiniAppSuggestion />
@@ -626,6 +626,10 @@ const styles = StyleSheet.create({
   },
   glassBody: {
     flex: 1,
+  },
+  // Air between the category row and the first block.
+  allesBody: {
+    paddingTop: 16,
   },
   hero: {
     paddingTop: 4,

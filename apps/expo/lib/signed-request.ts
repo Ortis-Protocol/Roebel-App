@@ -41,7 +41,14 @@ export type CredentialAction =
 /** Ortis organiser profiles (apps/web/src/lib/signed-request/message.ts); signed under ORGANISER_SCOPE. */
 export const ORGANISER_SCOPE = 'roebel-organiser-v1';
 export type OrganiserAction = 'claim_info' | 'claim_start';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction;
+/** "Mitglied werden" (apps/web /api/org-members); signed under ORG_MEMBERS_SCOPE. */
+export const ORG_MEMBERS_SCOPE = 'roebel-orgmembers-v1';
+export type OrgMembersAction =
+  | 'member_status' | 'member_join' | 'member_leave' | 'admin_list' | 'admin_decide' | 'admin_settings_save';
+/** Kasse / group fund (apps/web /api/org-fund); signed under ORG_FUND_SCOPE. */
+export const ORG_FUND_SCOPE = 'roebel-orgfund-v1';
+export type OrgFundAction = 'fund_overview' | 'fund_add' | 'fund_remove';
+export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction | OrgMembersAction | OrgFundAction;
 
 export interface SigningAccount {
   address: string;

@@ -19,6 +19,7 @@ import AttesterTaskNotificationCard from '@/components/AttesterTaskNotificationC
 import AttesterTasksCard from '@/components/profile/AttesterTasksCard';
 import { useVerificationContext } from '@/context/VerificationContext';
 import ActivityRow from '@/components/ActivityRow';
+import NotificationsEmptyState from '@/components/NotificationsEmptyState';
 import { NotificationCardSkeleton } from '@/components/SkeletonLoader';
 import { BookIcon, CalendarIcon } from '@/components/Icons';
 import {
@@ -53,7 +54,7 @@ const FILTERS: { key: ActivityFilter; label: string }[] = [
 
 const EMPTY_COPY: Record<ActivityFilter, { title: string; subtitle: string }> = {
   all: {
-    title: 'Keine Aktivität',
+    title: 'Gerade ist es ruhig hier',
     subtitle: 'Likes, Kommentare und Einladungen erscheinen hier',
   },
   likes: {
@@ -393,12 +394,7 @@ export default function NotificationsInboxScreen() {
           ListHeaderComponent={hasAttesterNFT ? <AttesterTasksCard /> : null}
           onEndReachedThreshold={0.3}
           ListEmptyComponent={
-            <View style={styles.emptyContainer}>
-              <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>{emptyCopy.title}</Text>
-              <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
-                {emptyCopy.subtitle}
-              </Text>
-            </View>
+            <NotificationsEmptyState title={emptyCopy.title} subtitle={emptyCopy.subtitle} />
           }
           ListFooterComponent={
             pushInbox.isLoadingMore || userNotifs.isLoadingMore ? (
@@ -452,9 +448,6 @@ const styles = StyleSheet.create({
   chipLabelActive: {
     fontFamily: fontFamily.semiBold,
   },
-  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 32, paddingTop: 80 },
-  emptyTitle: { fontSize: 16, fontFamily: fontFamily.medium, marginBottom: 8 },
-  emptySubtitle: { fontSize: 14, fontFamily: fontFamily.regular, textAlign: 'center' },
   loader: { padding: 20 },
   footerSpacer: { height: 100 },
 });

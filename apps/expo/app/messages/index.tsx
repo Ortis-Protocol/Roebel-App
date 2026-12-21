@@ -26,6 +26,7 @@ import EventChatListItem from '@/components/event-chat/EventChatListItem';
 import { useEventChatInbox } from '@/lib/event-chat/inbox-store';
 import type { EventChatInboxRow } from '@/lib/event-chat/types';
 import MessagingContactsRow from '@/components/messages/MessagingContactsRow';
+import MessagesEmptyState from '@/components/messages/MessagesEmptyState';
 import { BlackPillButton } from '@/components/chat/BlackPillButton';
 import { GlassCircleButton } from '@/components/chat/GlassCircleButton';
 import { chatFont, haloShadow, useChatTokens } from '@/components/chat/tokens';
@@ -305,6 +306,8 @@ function MessagesInbox() {
   }, [visibleConversations, eventChats, filter, prefs.pinned]);
 
   const focusNow = activeSchedules(prefs, now);
+  // No chats at all: the empty state carries the activation CTA, so the banner stays away.
+  const inboxEmpty = !isLoading && conversations.length === 0 && eventChats.length === 0;
 
   const openRowMenu = (item: ConversationWithLastMessage) => {
     const name = safeDisplayName(item.peerName, item.peerUsername);
@@ -432,7 +435,7 @@ function MessagesInbox() {
           ListHeaderComponent={
             <>
               {showBack ? <Text style={[styles.largeTitle, { color: t.textPrimary }]}>{title}</Text> : null}
-              {activationAvailable && (
+              {activationAvailable && !inboxEmpty && (
                 <InboxBanner
                   text="Ende-zu-Ende-verschlüsselte Nachrichten"
                   action="Aktivieren"
@@ -517,12 +520,12 @@ function MessagesInbox() {
                 </Text>
               </View>
             ) : (
-              <View style={styles.emptyState}>
-                <Text style={[styles.emptyTitle, { color: t.textPrimary }]}>Keine Nachrichten</Text>
-                <Text style={[styles.emptySubtext, { color: t.textSecondary }]}>
-                  Tippe oben rechts auf den Stift, um zu starten.
-                </Text>
-              </View>
+              <MessagesEmptyState
+                canActivate={activationAvailable}
+                activating={activating}
+                onActivate={handleActivate}
+                onCompose={() => router.push('/messages/new' as any)}
+              />
             )
           }
           contentContainerStyle={{

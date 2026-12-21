@@ -97,6 +97,22 @@ export async function isStripeConnectEnabled(opts?: { walletAddress?: string | n
   if (!opts?.walletAddress) return false;
   return value.toLowerCase().split(',').map((e) => e.trim()).includes(opts.walletAddress.toLowerCase());
 }
+/** "Mitglied werden" pilot. New surface: missing key = OFF; 'true' = all; else wallet allowlist. */
+export async function isOrgMembershipEnabled(opts?: { walletAddress?: string | null }): Promise<boolean> {
+  const value = await fetchAppSetting('org_membership_enabled');
+  if (!value || value === 'false') return false;
+  if (value === 'true') return true;
+  if (!opts?.walletAddress) return false;
+  return value.toLowerCase().split(',').map((e) => e.trim()).includes(opts.walletAddress.toLowerCase());
+}
+/** Kasse (group fund) pilot. New surface: missing key = OFF; 'true' = all; else wallet allowlist. */
+export async function isOrgFundEnabled(opts?: { walletAddress?: string | null }): Promise<boolean> {
+  const value = await fetchAppSetting('org_fund_enabled');
+  if (!value || value === 'false') return false;
+  if (value === 'true') return true;
+  if (!opts?.walletAddress) return false;
+  return value.toLowerCase().split(',').map((e) => e.trim()).includes(opts.walletAddress.toLowerCase());
+}
 /** Org-side gate for Mollie (default payment rail). Same semantics as stripe_connect_enabled. */
 export async function isMollieEnabled(opts?: { walletAddress?: string | null }): Promise<boolean> {
   if (__DEV__) return true;
