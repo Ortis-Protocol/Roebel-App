@@ -1,9 +1,10 @@
 import React from 'react';
-import { StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleSheet, View, ViewStyle } from 'react-native';
 import { Image as ExpoImage } from 'expo-image';
 import { useEquippedRewards } from '@/hooks/useEquippedRewards';
 import { useTheme } from '@/context/ThemeContext';
 import { transformedImageUrl } from '@/lib/image-url';
+import { AvatarFallback } from '@/components/profile/AvatarFallback';
 
 /**
  * Frame PNGs are designed to overflow the avatar's circle so they read as a
@@ -89,15 +90,7 @@ export default function UserAvatarWithFrame({
             accessibilityIgnoresInvertColors
           />
         ) : fallbackInitial ? (
-          <Text
-            style={{
-              fontSize: size * 0.42,
-              fontFamily: 'MonaSans-SemiBold',
-              color: colors.textSecondary,
-            }}
-          >
-            {fallbackInitial}
-          </Text>
+          <AvatarFallback size={size} initial={fallbackInitial} />
         ) : null}
       </View>
       {showFrame && (

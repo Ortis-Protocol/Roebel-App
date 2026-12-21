@@ -100,7 +100,7 @@ export async function upsertUser(
  */
 export async function updateUserProfile(
   walletAddress: string,
-  updates: Partial<Pick<UserRecord, 'username' | 'display_name' | 'bio' | 'profile_picture_url' | 'cover_image_url' | 'neighborhood' | 'interests'>>
+  updates: Partial<Pick<UserRecord, 'username' | 'display_name' | 'bio' | 'profile_picture_url' | 'cover_image_url' | 'neighborhood' | 'interests' | 'privacy_settings'>>
 ): Promise<UserRecord | null> {
   const { data, error } = await supabase
     .from('users')
