@@ -18,7 +18,7 @@ import useOrgMembers from '@/hooks/useOrgMembers';
 import { useOrgCredentialsVisible } from '@/lib/credreg/org-visibility';
 import { useDesignerOpen } from '@/lib/card-design/designer-status';
 import { useUser } from '@/context/UserContext';
-import { isOrgMembershipEnabled } from '@/lib/supabase-app-settings';
+import { isOrgMembershipEnabled, isOrgFundEnabled } from '@/lib/supabase-app-settings';
 import OrgRoleBadge from '@/components/OrgRoleBadge';
 import ConfirmationDrawer from '@/components/ConfirmationDrawer';
 import InviteDrawer from '@/components/InviteDrawer';
@@ -52,9 +52,11 @@ export default function OrgManageScreen() {
 
   const { user } = useUser();
   const [membershipOpen, setMembershipOpen] = useState(false);
+  const [fundOpen, setFundOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void isOrgMembershipEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setMembershipOpen(on); });
+    void isOrgFundEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setFundOpen(on); });
     return () => { cancelled = true; };
   }, [user?.wallet_address]);
 
@@ -343,6 +345,17 @@ export default function OrgManageScreen() {
             >
               <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Mitgliedschaften</Text>
               <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Wer Mitglied werden kann, Anfragen und Mitgliederliste</Text>
+            </Pressable>
+          ) : null}
+          {canManage && fundOpen ? (
+            <Pressable
+              onPress={() => router.push('/org/fund' as any)}
+              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Kasse"
+            >
+              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Kasse</Text>
+              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Einnahmen, Ausgaben und Kassenstand eurer Organisation</Text>
             </Pressable>
           ) : null}
           {canManage && credentialsVisible ? (
