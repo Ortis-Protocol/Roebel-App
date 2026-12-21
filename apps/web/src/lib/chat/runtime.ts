@@ -181,6 +181,31 @@ interface BotTurnContext {
   channel?: Channel | null;
 }
 
+/**
+ * Ends the turn once cards are on screen and the short text was written in the same step:
+ * the model would otherwise make one more call only to say that it is done.
+ * Without text yet, the loop goes on so the answer still gets its sentence.
+ */
+export const stopOnCards: StopCondition<ToolSet> = ({ steps }) => {
+  const last = steps[steps.length - 1];
+  if (!last?.text?.trim()) return false;
+  return (last.toolResults ?? []).some((r) => {
+    const res = r as { toolName?: string; output?: unknown };
+    return res.toolName === "show_cards" && Boolean(res.output) && typeof res.output === "object" && !("error" in (res.output as object));
+  });
+};
+
+/**
+ * The Suche page answers questions about the place: it only needs the reading tools.
+ * Fewer tools = a much shorter prompt on every step and no connector lookups before the first word.
+ */
+export const SEARCH_TOOL_KEYS: ReadonlySet<string> = new Set(["roebel", "ask_options", "web", "web_search", "user", "memory"]);
+
+export function toolKeysFor(botTools: readonly string[] | null | undefined, surface: ChatSurface | null | undefined): string[] {
+  const keys = [...(botTools ?? [])];
+  return surface === "search" ? keys.filter((k) => SEARCH_TOOL_KEYS.has(k)) : keys;
+}
+
 /** Stops the loop once a gated tool asked for approval: the human decides next. */
 const stopOnApproval: StopCondition<ToolSet> = ({ steps }) =>
   (steps[steps.length - 1]?.toolResults ?? []).some((r) => isAwaitingApproval((r as { output?: unknown }).output));
@@ -219,7 +244,8 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   const { wallet, threadId, bot, emit } = ctx;
   const route = ctx.hasImages && bot.model_route === "bot-fast" ? "vision" : bot.model_route;
   const startedAt = Date.now();
-  const enabled = new Set(bot.tools ?? []);
+  const toolKeys = toolKeysFor(bot.tools, ctx.surface);
+  const enabled = new Set(toolKeys);
   const hasCalendar = enabled.has("calendar");
 
   // Non-text parts collected during the run; attached to the last bubble.
@@ -244,26 +270,33 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
 
   const recentParts: ChatPart[] = [];
   // Independent reads run together; every round trip here is time before the first word.
-  const [resolved, rows, files, overlay, harness] = await Promise.all([
+  const harnessReady = buildHarnessContext({
+    wallet, threadId, botId: bot.id,
+    emitPart: (part) => { extraParts.push(part); },
+    profile: ctx.profile,
+    placeAgs: ctx.placeAgs ?? null,
+    turn: {
+      calendarContext: ctx.calendarContext ?? null,
+      partTypes: ctx.partTypes ?? null,
+      activeAccountId: ctx.activeAccountId ?? null,
+      routineRun: Boolean(ctx.routineRun),
+      recentParts,
+      emitted: extraParts,
+      updatePart,
+    },
+  });
+  // Tools and memory only need the harness context: load them while the other reads still run.
+  const harnessExtras = harnessReady.then((h) => Promise.all([
+    harnessSystemBlock(h, { withMemory: enabled.has("memory") }),
+    toolsFor({ bot: { ...bot, tools: toolKeys }, ctx: h }),
+  ]));
+  const [resolved, rows, files, overlay, harness, [harnessBlock, tools]] = await Promise.all([
     resolveModelFor(wallet, route, { surface: ctx.surface }),
     store.recentMessageRows(threadId, CONTEXT_MESSAGES),
     store.listThreadFiles(threadId),
     agentOverlay(wallet, bot, ctx.channel),
-    buildHarnessContext({
-      wallet, threadId, botId: bot.id,
-      emitPart: (part) => { extraParts.push(part); },
-      profile: ctx.profile,
-      placeAgs: ctx.placeAgs ?? null,
-      turn: {
-        calendarContext: ctx.calendarContext ?? null,
-        partTypes: ctx.partTypes ?? null,
-        activeAccountId: ctx.activeAccountId ?? null,
-        routineRun: Boolean(ctx.routineRun),
-        recentParts,
-        emitted: extraParts,
-        updatePart,
-      },
-    }),
+    harnessReady,
+    harnessExtras,
   ]);
   recentParts.push(...rows.slice(-10).flatMap((r) => store.partsOf(r.parts)));
   const canSearch = enabled.has("web_search") && resolved.provider === "anthropic";
@@ -278,10 +311,6 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     canSearch,
     place,
   });
-  const [harnessBlock, tools] = await Promise.all([
-    harnessSystemBlock(harness, { withMemory: enabled.has("memory") }),
-    toolsFor({ bot, ctx: harness }),
-  ]);
   const activeBlock = formatActiveAccountBlock(harness.profile, ctx.activeAccountId);
   // The clock comes last: everything before it stays the same between messages and can be cached.
   const system = [baseSystem, harnessBlock, activeBlock, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, nowLine(new Date())]
@@ -304,7 +333,7 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     messages,
     tools: withToolCache(tools),
     ...(effort ? { providerOptions: { anthropic: { effort } } } : {}),
-    stopWhen: [stepCountIs(MAX_STEPS), hasToolCall("ask_options"), stopOnApproval],
+    stopWhen: [stepCountIs(MAX_STEPS), hasToolCall("ask_options"), stopOnApproval, stopOnCards],
     maxOutputTokens: 4000,
   });
 

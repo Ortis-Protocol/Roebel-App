@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describeGeneratedImage, pickResponders, rowsToModelMessages } from "./runtime";
+import { describeGeneratedImage, pickResponders, rowsToModelMessages, stopOnCards, toolKeysFor } from "./runtime";
 
 const A = { id: "a", name: "Mecky" };
 const B = { id: "b", name: "Recherche" };
@@ -51,4 +51,19 @@ test("describeGeneratedImage keeps the URL addressable for later turns", () => {
   assert.match(describeGeneratedImage({ ...base, status: "done", url: "https://x.test/g.png" }), /Bild-URL: https:\/\/x\.test\/g\.png/);
   assert.match(describeGeneratedImage({ ...base, status: "failed", error: "Zu lange." }), /nicht erzeugt werden: Zu lange\./);
   assert.match(describeGeneratedImage({ ...base, status: "generating" }), /wird erzeugt/);
+});
+
+test("Suche keeps only the reading tool groups", () => {
+  const all = ["actions", "ask_options", "calendar", "connectors", "memory", "money", "roebel", "tasks", "user", "web", "web_search"];
+  assert.deepEqual(toolKeysFor(all, "search"), ["ask_options", "memory", "roebel", "user", "web", "web_search"]);
+  assert.deepEqual(toolKeysFor(all, null), all);
+});
+
+test("the turn stops once cards are shown and the text was already written", () => {
+  const step = (text: string, output: unknown) => ({ text, toolResults: [{ toolName: "show_cards", output }] });
+  const run = (s: unknown) => stopOnCards({ steps: [s] } as never);
+  assert.equal(run(step("Am Samstag ist einiges los.", { angezeigt: 2 })), true);
+  assert.equal(run(step("", { angezeigt: 2 })), false);
+  assert.equal(run(step("Hm.", { error: "keine Karten" })), false);
+  assert.equal(run({ text: "Hallo", toolResults: [{ toolName: "list_events", output: {} }] }), false);
 });

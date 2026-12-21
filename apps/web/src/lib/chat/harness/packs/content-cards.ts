@@ -89,7 +89,8 @@ export const showCards: HarnessTool<CardsInput> = {
   description:
     "Zeigt Veranstaltungen, Nachrichten, Angebote, Marktplatz-Anzeigen oder Organisationen aus der Röbel-App als Karten mit Bild zum Wischen und Antippen. " +
     "Nutze das IMMER, wenn deine Antwort solche Einträge nennt, auch bei nur einem, statt sie als Textliste aufzuzählen. " +
-    "Hol die Einträge zuerst mit list_events, search_roebel usw. und übergib nur die, die zur Frage passen.",
+    "Hol die Einträge zuerst mit list_events, search_roebel usw. und übergib nur die, die zur Frage passen. " +
+    "Schreib deine ein, zwei Sätze VOR diesem Aufruf im selben Schritt: danach ist die Antwort fertig, ohne weiteren Text.",
   inputSchema: cardsInput,
   summarize: () => "Passende Karten zeigen",
   available: (ctx) => ctx.tenant.id === "roebel" && Boolean(ctx.turn?.partTypes?.includes("cards")),

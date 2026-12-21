@@ -435,7 +435,7 @@ export const TOOLS: HarnessTool[] = [
 
 // Lists whose entries the app can show as its own cards: remind the model to do that.
 export const CARD_HINT =
-  "Nenn die passenden Einträge nicht als Textliste: zeig sie mit show_cards (url-Werte übergeben) und schreib höchstens zwei kurze Sätze dazu.";
+  "Nenn die passenden Einträge nicht als Textliste. Schreib zuerst höchstens zwei kurze Sätze und ruf im selben Schritt show_cards mit den passenden url-Werten auf; damit ist deine Antwort fertig.";
 const WITH_CARDS = new Set(["search_roebel", "list_events", "get_event", "list_news", "list_orgs", "get_org", "list_deals", "list_marketplace"]);
 for (const t of TOOLS) {
   if (!WITH_CARDS.has(t.name)) continue;
