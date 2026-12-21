@@ -70,7 +70,7 @@ See [Smart Contracts & Governance](#smart-contracts--governance) below for the f
 
 ```bash
 # Clone the repo
-git clone https://github.com/Roebel-Labs/Roebel-App.git
+git clone https://github.com/Ortis-Protocol/Roebel-App.git
 cd Roebel-App
 
 # Install the complete workspace (web, mobile, mini-apps, and contracts)

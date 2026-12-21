@@ -34,7 +34,7 @@ HTTP index instead of PostgREST, so every public page renders with real data eve
 when `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are absent.
 
 ```bash
-git clone https://github.com/Roebel-Labs/Roebel-App.git
+git clone https://github.com/Ortis-Protocol/Roebel-App.git
 cd Roebel-App
 pnpm install
 cd apps/web
@@ -91,7 +91,7 @@ cd apps/web
 - For mobile: the [Expo Go](https://expo.dev/go) app on your phone, or an iOS/Android simulator
 
 ```bash
-git clone https://github.com/Roebel-Labs/Roebel-App.git
+git clone https://github.com/Ortis-Protocol/Roebel-App.git
 cd Roebel-App
 pnpm install
 ```
@@ -214,7 +214,7 @@ reused verbatim; just swap in your project names and domain.
 
 ## Trouble?
 
-- Open a [GitHub issue](https://github.com/Roebel-Labs/Roebel-App/issues) with
+- Open a [GitHub issue](https://github.com/Ortis-Protocol/Roebel-App/issues) with
   reproduction steps.
 - Web build runs out of memory? Heavy server-only deps must go in
   `serverExternalPackages` — see the notes in [apps/web](../apps/web/).

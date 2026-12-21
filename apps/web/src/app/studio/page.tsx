@@ -108,7 +108,7 @@ export default async function StudioPage() {
 
         <p className="mt-10 text-xs text-muted-foreground">
           Version {release.version} · Quelloffen ·{" "}
-          <a href="https://github.com/Roebel-Labs/Roebel-App/tree/main/apps/studio" className="underline">
+          <a href="https://github.com/Ortis-Protocol/Roebel-App/tree/main/apps/studio" className="underline">
             Quellcode
           </a>
           {release.downloads.filter((d) => d.sha256).map((d) => (

@@ -238,7 +238,7 @@ export function CoordinatorHealthCard() {
             Fly Logs <ExternalLink className="h-3 w-3" />
           </a>
           <a
-            href="https://github.com/Roebel-Labs/Roebel-App/actions/workflows/coordinator-cron.yml"
+            href="https://github.com/Ortis-Protocol/Roebel-App/actions/workflows/coordinator-cron.yml"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"

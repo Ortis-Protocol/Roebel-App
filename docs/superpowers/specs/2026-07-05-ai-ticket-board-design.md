@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-05
 **Status:** Approved by Max (design review 2026-07-05)
-**Repo:** `Roebel-Labs/Roebel-App` (git remote `origin`)
+**Repo:** `Ortis-Protocol/Roebel-App` (git remote `origin`)
 
 ## Goal
 
@@ -208,10 +208,10 @@ and stays tool-less.
 - **Merge**: `POST /api/dev-tickets/[id]/merge` → GitHub REST
   `PUT /pulls/{n}/merge` with `merge_method: squash`. Only callable when the
   latest poll shows mergeable + CI green (server re-checks before merging).
-- **Auth**: fine-grained PAT for `Roebel-Labs/Roebel-App` in Vercel env
+- **Auth**: fine-grained PAT for `Ortis-Protocol/Roebel-App` in Vercel env
   `GITHUB_TICKETS_TOKEN`; permissions: Actions RW (dispatch), Contents RW
   (merge), Pull requests RW. Repo slug in env `GITHUB_TICKETS_REPO`
-  (default `Roebel-Labs/Roebel-App`). Plain `fetch` to `api.github.com` —
+  (default `Ortis-Protocol/Roebel-App`). Plain `fetch` to `api.github.com` —
   no octokit dependency.
 - **Timeout**: if no PR exists 30 minutes after dispatch, the poll marks
   `fix_status='failed'` with a system activity entry and re-enables the
@@ -244,7 +244,7 @@ and stays tool-less.
 
 ## Manual setup required (Max)
 
-1. Create a fine-grained PAT on `Roebel-Labs/Roebel-App` (Actions RW,
+1. Create a fine-grained PAT on `Ortis-Protocol/Roebel-App` (Actions RW,
    Contents RW, Pull requests RW).
 2. Add `GITHUB_TICKETS_TOKEN` (+ optional `GITHUB_TICKETS_REPO`) to Vercel
    env for `apps/web`.

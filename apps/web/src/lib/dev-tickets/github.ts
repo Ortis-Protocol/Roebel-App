@@ -5,7 +5,7 @@ import "server-only";
 const GH = "https://api.github.com";
 
 export function repoSlug(): string {
-  return process.env.GITHUB_TICKETS_REPO || "Roebel-Labs/Roebel-App";
+  return process.env.GITHUB_TICKETS_REPO || "Ortis-Protocol/Roebel-App";
 }
 
 function ghHeaders(): Record<string, string> {

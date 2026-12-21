@@ -5,7 +5,7 @@ or provisioning anything. This is the short version; deep links at the bottom.
 
 ## What you already have
 
-- **Write access** to `Roebel-Labs/Roebel-App`.
+- **Write access** to `Ortis-Protocol/Roebel-App`.
 - A **shared staging environment** = an exact schema clone of prod, with **fabricated dummy
   data** (feed, events, restaurant/menu, map POIs) and **no real PII**.
 - **`stage.roebel.app`** — the hosted staging site (tracks the `staging` branch).
@@ -15,7 +15,7 @@ or provisioning anything. This is the short version; deep links at the bottom.
 ## Get running (~5 min)
 
 ```bash
-git clone https://github.com/Roebel-Labs/Roebel-App.git
+git clone https://github.com/Ortis-Protocol/Roebel-App.git
 cd Roebel-App && pnpm install          # pnpm only, not npm/yarn
 cp apps/web/.env.staging.example  apps/web/.env.local
 cp apps/expo/.env.staging.example apps/expo/.env    # fill staging Supabase URL + anon key + thirdweb client id

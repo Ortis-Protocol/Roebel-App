@@ -498,7 +498,7 @@ export function renderComposeYml(m: NetizenManifest): string {
   ];
   if (hostsIdp) {
     svc.push(`  roebel-id:
-    image: \${ROEBEL_ID_IMAGE:-ghcr.io/roebel-labs/roebel-id:latest}
+    image: \${ROEBEL_ID_IMAGE:-ghcr.io/ortis-protocol/roebel-id:latest}
     restart: unless-stopped
     env_file: ["./roebel-id.env"]
     expose: ["3010"]`);

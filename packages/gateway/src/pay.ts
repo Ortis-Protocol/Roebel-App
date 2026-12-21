@@ -79,6 +79,6 @@ without the ledger to back it.</p>
 events never appear in a paid response, and never accrue anything, while
 staying fully available on the free tier.</p>
 
-<p>Built on the <a href="https://github.com/Roebel-Labs/Roebel-App">Röbel App</a> / Netizen stack.</p>
+<p>Built on the <a href="https://github.com/Ortis-Protocol/Roebel-App">Röbel App</a> / Netizen stack.</p>
 </body></html>`;
 }

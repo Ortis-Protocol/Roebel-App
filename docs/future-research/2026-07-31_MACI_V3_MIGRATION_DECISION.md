@@ -124,7 +124,7 @@ clearly solved by v3. The prior research docs are corrected by this one.
   coordinator Dockerfile); the v2 zkey tarball URL is on PSE's S3 — mirror
   `maci_artifacts_14-9-2-3_prod.tar.gz` (~1.5 GB) to our own storage before that bucket follows
   PSE into the sunset. **DONE 2026-07-31**: byte-exact mirror at
-  <https://github.com/Roebel-Labs/Roebel-App/releases/tag/maci-zkeys-v2.0.0>
+  <https://github.com/Ortis-Protocol/Roebel-App/releases/tag/maci-zkeys-v2.0.0>
   (sha256 `d020dcc2388d93d16f54b59c166c97504232f2aebeeedc0c1d2262fb34a38c66`; verified
   extractable + range-downloadable). Still open: a copy of the v3 prod artifacts (hedge for
   trigger 4/5).

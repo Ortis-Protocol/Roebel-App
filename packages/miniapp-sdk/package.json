@@ -48,7 +48,7 @@
   "keywords": ["mini-app", "netizen", "sdk", "webview", "farcaster", "postmessage"],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Roebel-Labs/Roebel-App",
+    "url": "https://github.com/Ortis-Protocol/Roebel-App",
     "directory": "packages/miniapp-sdk"
   },
   "devDependencies": {
