@@ -1,7 +1,7 @@
 // Kasse (group fund): client for apps/web /api/org-fund, plus money formatting and the CSV export.
 import { postSigned, ORG_FUND_SCOPE, type SigningAccount } from './signed-request';
 
-export type FundSource = 'tickets' | 'shop' | 'dues' | 'manual';
+export type FundSource = 'tickets' | 'shop' | 'dues' | 'campaigns' | 'manual';
 export type FundKind = 'income' | 'expense';
 export type FundEntry = {
   id: string;
@@ -41,7 +41,7 @@ export const addFundEntry = (account: SigningAccount, orgId: string, entry: NewF
 export const removeFundEntry = (account: SigningAccount, orgId: string, entryId: string) =>
   postSigned<{ removed: true }>(PATH, account, 'fund_remove', { org_account_id: orgId, entry_id: entryId }, ORG_FUND_SCOPE);
 
-export const SOURCE_LABEL: Record<FundSource, string> = { tickets: 'Tickets', shop: 'Shop', dues: 'Beiträge', manual: 'Selbst erfasst' };
+export const SOURCE_LABEL: Record<FundSource, string> = { tickets: 'Tickets', shop: 'Shop', dues: 'Beiträge', campaigns: 'Aktionen', manual: 'Selbst erfasst' };
 
 /** 1234567 → "12.345,67 €" (always two decimals; a ledger shows cents). */
 export function formatEuro(cents: number): string {

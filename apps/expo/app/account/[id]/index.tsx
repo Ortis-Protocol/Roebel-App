@@ -21,6 +21,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRelations } from '@/context/RelationsContext';
 import FollowButton from '@/components/follow/FollowButton';
 import JoinOrgButton from '@/components/org/JoinOrgButton';
+import CampaignCard from '@/components/org/CampaignCard';
 import { FollowCounts } from '@/components/follow/FollowersDrawer';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import PencilEditIcon from '@/assets/icons/pencil-edit-01.svg';
@@ -1068,6 +1069,8 @@ function PublicAccountScreenInner() {
           {account.bio ? (
             <Text style={[styles.bioText, { color: colors.textPrimary }]}>{account.bio}</Text>
           ) : null}
+
+          {account.account_type === 'organisation' ? <CampaignCard orgId={account.id} /> : null}
 
           <View>
             <ThumbsVote

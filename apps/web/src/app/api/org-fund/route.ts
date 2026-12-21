@@ -21,7 +21,7 @@ function yearsOf(dates: string[], current: number): number[] {
 
 /** All entries of one org: paid live ticket and shop sales plus the hand-made entries. */
 async function loadEntries(admin: Admin, orgId: string): Promise<FundEntry[]> {
-  const [tickets, shop, dues, manual] = await Promise.all([
+  const [tickets, shop, dues, campaigns, manual] = await Promise.all([
     admin.from("ticket_orders")
       .select("id, quantity, amount_cents, application_fee_cents, paid_at, events(title)")
       .eq("account_id", orgId).eq("status", "paid").eq("livemode", true).not("paid_at", "is", null).limit(5000),
@@ -31,11 +31,14 @@ async function loadEntries(admin: Admin, orgId: string): Promise<FundEntry[]> {
     admin.from("org_dues_payments")
       .select("stripe_invoice_id, wallet_address, amount_cents, fee_cents, paid_at")
       .eq("account_id", orgId).eq("livemode", true).limit(5000),
+    admin.from("org_campaign_supports")
+      .select("id, amount_cents, fee_cents, paid_at, display_name, org_campaigns(title)")
+      .eq("account_id", orgId).eq("status", "paid").eq("livemode", true).limit(5000),
     admin.from("org_ledger_entries")
       .select("id, kind, amount_cents, category, title, occurred_on, note")
       .eq("account_id", orgId).is("deleted_at", null).limit(5000),
   ]);
-  if (tickets.error || shop.error || dues.error || manual.error) throw new Error("load failed");
+  if (tickets.error || shop.error || dues.error || campaigns.error || manual.error) throw new Error("load failed");
 
   const out: FundEntry[] = [];
   for (const t of tickets.data ?? []) {
@@ -72,6 +75,16 @@ async function loadEntries(admin: Admin, orgId: string): Promise<FundEntry[]> {
       amount_cents: Number(d.amount_cents) - fee, gross_cents: Number(d.amount_cents), fee_cents: fee,
       category: "Mitgliedsbeiträge", title: `Mitgliedsbeitrag${who ? ` · ${who}` : ""}`,
       date: berlinDate(String(d.paid_at)), note: null, editable: false,
+    });
+  }
+  for (const c of campaigns.data ?? []) {
+    const fee = Number(c.fee_cents ?? 0);
+    const campaign = c.org_campaigns as unknown as { title?: string } | null;
+    out.push({
+      id: `campaign:${c.id}`, source: "campaigns", kind: "income",
+      amount_cents: Number(c.amount_cents) - fee, gross_cents: Number(c.amount_cents), fee_cents: fee,
+      category: "Unterstützungen", title: `Unterstützung${campaign?.title ? ` · ${campaign.title}` : ""}${c.display_name ? ` · ${c.display_name}` : ""}`,
+      date: berlinDate(String(c.paid_at)), note: null, editable: false,
     });
   }
   for (const m of manual.data ?? []) {

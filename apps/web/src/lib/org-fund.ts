@@ -1,6 +1,6 @@
 // Kasse (group fund): rules shared by /api/org-fund. Pure functions only (tested with node:test).
 
-export type FundSource = "tickets" | "shop" | "dues" | "manual";
+export type FundSource = "tickets" | "shop" | "dues" | "campaigns" | "manual";
 export type FundKind = "income" | "expense";
 
 export const INCOME_CATEGORIES = [
