@@ -41,6 +41,7 @@ import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import ExploreSearchBar from '@/components/ExploreSearchBar';
 import ExploreCategoryTabs, { type ExploreMode } from '@/components/ExploreCategoryTabs';
 import { ExploreEventWhenPills, ExploreEventsList } from '@/components/explore/ExploreEvents';
+import { ExploreCategoryList, type ExploreListData } from '@/components/explore/ExploreCategoryLists';
 import type { EventWhen } from '@/lib/explore-events';
 import HeroCarousel from '@/components/HeroCarousel';
 import ThisWeekEventsHorizontal from '@/components/ThisWeekEventsHorizontal';
@@ -138,7 +139,7 @@ async function fetchExploreNews(scope: Scope) {
 async function fetchExploreMovies() {
   const { data } = await supabase
     .from('movies')
-    .select('id, title, date, cover_image_url, fsk, status')
+    .select('id, title, date, time, cover_image_url, fsk, status')
     .eq('status', 'published')
     .gte('date', todayISO()) // the rail only shows upcoming screenings
     .order('date', { ascending: true })
@@ -370,6 +371,25 @@ export default function ExploreScreen() {
   const [mode, setMode] = useState<ExploreMode>('alles');
   const [when, setWhen] = useState<EventWhen>('upcoming');
   const stickyY = useRef(0);
+  // The in-place category lists reuse the Alles queries (isLoading, not isPending:
+  // Röbel-only queries are disabled elsewhere and would stay pending forever).
+  const listData: ExploreListData = useMemo(
+    () => ({
+      news: newsArticles,
+      restaurants,
+      movies,
+      deals: (deals ?? []) as ExploreListData['deals'],
+      listings: listings ?? [],
+      loading: {
+        news: newsQuery.isLoading,
+        restaurants: restaurantsQuery.isLoading,
+        movies: moviesQuery.isLoading,
+        deals: dealsQuery.isLoading,
+        marketplace: listingsQuery.isLoading,
+      },
+    }),
+    [newsArticles, restaurants, movies, deals, listings, newsQuery.isLoading, restaurantsQuery.isLoading, moviesQuery.isLoading, dealsQuery.isLoading, listingsQuery.isLoading]
+  );
   const changeMode = useCallback(
     (next: ExploreMode) => {
       if (next === mode) {
@@ -528,7 +548,9 @@ export default function ExploreScreen() {
           ) : null}
         </View>
 
-        {mode === 'events' ? (
+        {mode !== 'alles' && mode !== 'events' ? (
+          <ExploreCategoryList mode={mode} data={listData} />
+        ) : mode === 'events' ? (
           <ExploreEventsList
             events={events}
             when={when}

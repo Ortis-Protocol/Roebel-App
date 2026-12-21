@@ -1,34 +1,31 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView, type LayoutChangeEvent } from 'react-native';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming, Easing } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
+import type { ExploreListMode } from '@/components/explore/ExploreCategoryLists';
 
-/** Categories that swap the content below in place. Every other tab opens its own page. */
-export type ExploreMode = 'alles' | 'events';
+/** Every category swaps the content below the tabs in place. */
+export type ExploreMode = 'alles' | 'events' | ExploreListMode;
 
 type CategoryTab = {
   key: string;
   label: string;
   image: number;
-  /** Shown in place on Erkunden … */
-  mode?: ExploreMode;
-  /** … or opens this page. */
-  route?: string;
+  mode: ExploreMode;
 };
 
 const TABS: CategoryTab[] = [
   { key: 'alles', label: 'Alles', mode: 'alles', image: require('@/assets/illustration/collections/alles.png') },
   { key: 'events', label: 'Events', mode: 'events', image: require('@/assets/illustration/collections/events.png') },
-  { key: 'news', label: 'News', route: '/news', image: require('@/assets/illustration/collections/neuigkeiten.png') },
-  { key: 'restaurants', label: 'Gastro', route: '/restaurant', image: require('@/assets/illustration/collections/gastronomie.png') },
-  { key: 'movies', label: 'Kino', route: '/movies', image: require('@/assets/illustration/collections/kino.png') },
-  { key: 'businesses', label: 'Shops', route: '/businesses', image: require('@/assets/illustration/collections/unternehmen.png') },
-  { key: 'deals', label: 'Angebote', route: '/deals', image: require('@/assets/illustration/collections/angebote.png') },
-  { key: 'marketplace', label: 'Marktplatz', route: '/marketplace', image: require('@/assets/illustration/collections/marktplatz.png') },
+  { key: 'news', label: 'News', mode: 'news', image: require('@/assets/illustration/collections/neuigkeiten.png') },
+  { key: 'restaurants', label: 'Gastro', mode: 'restaurants', image: require('@/assets/illustration/collections/gastronomie.png') },
+  { key: 'movies', label: 'Kino', mode: 'movies', image: require('@/assets/illustration/collections/kino.png') },
+  { key: 'businesses', label: 'Shops', mode: 'businesses', image: require('@/assets/illustration/collections/unternehmen.png') },
+  { key: 'deals', label: 'Angebote', mode: 'deals', image: require('@/assets/illustration/collections/angebote.png') },
+  { key: 'marketplace', label: 'Marktplatz', mode: 'marketplace', image: require('@/assets/illustration/collections/marktplatz.png') },
 ];
 
 const SLIDE = { duration: 260, easing: Easing.out(Easing.cubic) };
@@ -41,10 +38,9 @@ type Props = {
 /**
  * Erkunden categories as a tab row: illustration over label, a dark underline
  * under the active tab that slides to the next one, a hairline under the row.
- * "Alles" and "Events" change the page in place; the rest open their pages.
+ * Every tab changes the content below in place (one page, other components).
  */
 export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Props) {
-  const router = useRouter();
   const { colors } = useTheme();
   const layouts = useRef<Record<string, { x: number; width: number }>>({});
   const scrollRef = useRef<ScrollView>(null);
@@ -79,12 +75,8 @@ export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Pr
   }));
 
   const onPress = (tab: CategoryTab) => {
-    if (tab.mode) {
-      if (tab.mode !== mode) Haptics.selectionAsync().catch(() => {});
-      onModeChange?.(tab.mode);
-    } else if (tab.route) {
-      router.push(tab.route as never);
-    }
+    if (tab.mode !== mode) Haptics.selectionAsync().catch(() => {});
+    onModeChange?.(tab.mode);
   };
 
   return (
@@ -103,8 +95,8 @@ export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Pr
               onLayout={onTabLayout(tab.key)}
               onPress={() => onPress(tab)}
               style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
-              accessibilityRole={tab.mode ? 'tab' : 'button'}
-              accessibilityState={tab.mode ? { selected: active } : undefined}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
               accessibilityLabel={tab.label}
             >
               <Image source={tab.image} style={styles.icon} contentFit="contain" transition={0} />
