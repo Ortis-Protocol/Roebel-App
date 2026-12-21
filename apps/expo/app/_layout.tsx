@@ -39,6 +39,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider } fro
 import { MeckyProvider } from '@/context/MeckyContext';
 import { RewardsProvider } from '@/context/RewardsContext';
 import { RewardCelebrationProvider } from '@/context/RewardCelebrationContext';
+import { SubmissionCelebrationProvider } from '@/context/SubmissionCelebrationContext';
 import { RoebelTalerProvider } from '@/context/RoebelTalerProvider';
 import { MaciProvider } from '@/context/MaciContext';
 import { useDeferredTaskTriggers } from '@/hooks/useDeferredTaskTriggers';
@@ -486,6 +487,7 @@ function Layout() {
                           <RelationsProvider>
                             <RoebelTalerProvider>
                             <RewardCelebrationProvider>
+                            <SubmissionCelebrationProvider>
                             <PendingPostFeedbackProvider>
                               <ExploreDotProvider>
                               <AudioPlayerProvider>
@@ -505,6 +507,7 @@ function Layout() {
                               </AudioPlayerProvider>
                               </ExploreDotProvider>
                             </PendingPostFeedbackProvider>
+                            </SubmissionCelebrationProvider>
                             </RewardCelebrationProvider>
                             </RoebelTalerProvider>
                           </RelationsProvider>

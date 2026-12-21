@@ -28,7 +28,8 @@ import { supabase } from '@/lib/supabase';
 import { CATEGORIES } from '@/lib/constants';
 import { ArrowLeftIcon } from '@/components/Icons';
 import MultiDatePicker from '@/components/MultiDatePicker';
-import ShareToFeedSheet, { eventPostRoute } from '@/components/ShareToFeedSheet';
+import { eventPostRoute } from '@/components/ShareToFeedSheet';
+import { useSubmissionCelebration } from '@/context/SubmissionCelebrationContext';
 import { format } from 'date-fns';
 import { geocodeLocation } from '@/lib/utils/geocoding';
 import { logEventSubmission } from '@/lib/firebase';
@@ -148,7 +149,7 @@ export default function SubmitEventScreen() {
   const [mode, setMode] = useState<'ai' | 'manual'>(params.draftId ? 'manual' : 'ai');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  const celebrateSubmission = useSubmissionCelebration();
   const [createdEventData, setCreatedEventData] = useState<{
     id: string;
     title: string;
@@ -722,7 +723,6 @@ export default function SubmitEventScreen() {
         category: eventData.category,
       });
       setIsSuccess(true);
-      setShareSheetOpen(true);
       if (activeAccount?.id) void deleteEventDraft(activeAccount.id, draftIdRef.current);
       // Reward submitting an event in Röbel Münzen. Celebrate once the funder
       // actually pays (idempotent; a quiet no-op until it's live).
@@ -753,6 +753,20 @@ export default function SubmitEventScreen() {
     }
   }
 
+  // After a successful submit: open the new event, celebrate there, then offer the share sheet.
+  // Runs after the commit that set isSuccess, so the leave guard is already off.
+  useEffect(() => {
+    if (!isSuccess || !createdEventData) return;
+    router.replace({ pathname: '/event/[id]', params: { id: createdEventData.id } });
+    celebrateSubmission({
+      kind: 'event',
+      itemTitle: createdEventData.title,
+      imageUrl: createdEventData.image_url,
+      shareRoute: eventPostRoute(createdEventData) as any,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSuccess, createdEventData]);
+
   // AI mode - early return
   if (mode === 'ai') {
     return (
@@ -777,52 +791,8 @@ export default function SubmitEventScreen() {
     );
   }
 
-  const shareEventInFeed = () => {
-    if (!createdEventData) return;
-    setShareSheetOpen(false);
-    router.replace(eventPostRoute(createdEventData) as any);
-  };
-
   if (isSuccess) {
-    return (
-      <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={styles.successContainer}>
-          <Text style={[styles.successIcon, { color: colors.success }]}>✓</Text>
-          <Text style={[styles.successTitle, { color: colors.textPrimary }]}>Event erfolgreich eingereicht!</Text>
-          <Text style={[styles.successText, { color: colors.textSecondary }]}>
-            Vielen Dank für Ihre Einreichung! Wir werden Ihr Event sorgfältig prüfen und Sie per E-Mail über den Status informieren.
-          </Text>
-          {createdEventData && (
-            <Pressable
-              style={[styles.primarySuccessButton, { backgroundColor: colors.primary }]}
-              onPress={shareEventInFeed}
-            >
-              <Text style={[styles.primarySuccessButtonText, { color: colors.onPrimary }]}>Im Feed teilen</Text>
-            </Pressable>
-          )}
-          <Pressable
-            style={[styles.secondarySuccessButton, { borderColor: colors.border }]}
-            onPress={() => {
-              setIsSuccess(false);
-              setCreatedEventData(null);
-              router.push('/profile');
-            }}
-          >
-            <Text style={[styles.secondarySuccessButtonText, { color: colors.textPrimary }]}>Zum Profil</Text>
-          </Pressable>
-        </View>
-        {createdEventData && (
-          <ShareToFeedSheet
-            visible={shareSheetOpen}
-            kind="event"
-            itemTitle={createdEventData.title}
-            imageUrl={createdEventData.image_url}
-            onShare={shareEventInFeed}
-            onClose={() => setShareSheetOpen(false)}
-          />
-        )}
-      </SafeAreaView>
-    );
+    return <View style={[styles.container, { backgroundColor: colors.background }]} />;
   }
 
   return (
@@ -1563,51 +1533,6 @@ const styles = StyleSheet.create({
     fontFamily: 'MonaSans-Regular',
     textAlign: 'center',
     marginTop: 16,
-  },
-  successContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 24,
-  },
-  successIcon: {
-    fontSize: 64,
-    marginBottom: 24,
-  },
-  successTitle: {
-    fontSize: 24,
-    fontFamily: 'MonaSans-Medium',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  successText: {
-    fontSize: 16,
-    fontFamily: 'MonaSans-Regular',
-    textAlign: 'center',
-    marginBottom: 32,
-    lineHeight: 24,
-    paddingHorizontal: 16,
-  },
-  primarySuccessButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 12,
-  },
-  primarySuccessButtonText: {
-    fontSize: 16,
-    fontFamily: 'MonaSansSemiCondensed-Bold',
-  },
-  secondarySuccessButton: {
-    paddingVertical: 14,
-    paddingHorizontal: 32,
-    borderRadius: 12,
-    borderWidth: 1,
-    marginTop: 12,
-  },
-  secondarySuccessButtonText: {
-    fontSize: 16,
-    fontFamily: 'MonaSansSemiCondensed-Bold',
-    textAlign: 'center',
   },
   // Category Modal Styles
   modalOverlay: {

@@ -7,6 +7,8 @@ import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useCreateOrgWizard } from '@/context/CreateOrgWizardContext';
 import { useAccount } from '@/context/AccountContext';
+import { useSnackbar } from '@/context/SnackbarContext';
+import { useSubmissionCelebration } from '@/context/SubmissionCelebrationContext';
 import { createBusiness } from '@/lib/supabase-businesses';
 import { updateAccount } from '@/lib/supabase-accounts';
 import { createRestaurant } from '@/lib/supabase-restaurants';
@@ -45,6 +47,8 @@ export default function CreateOrgReviewScreen() {
   const account = useActiveAccount();
   const { gnosisAccount } = useGnosisWallet();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const celebrateSubmission = useSubmissionCelebration();
+  const { showSnackbar } = useSnackbar();
 
   const orgInfo = state.orgType ? ORG_TYPE_LABELS[state.orgType] : null;
 
@@ -141,8 +145,24 @@ export default function CreateOrgReviewScreen() {
         }
       }
 
-      // 6. Navigate to success
-      router.replace({ pathname: '/create-org/success', params: { safe } });
+      // 6. Open the new org's profile, celebrate there, then offer a post introducing it.
+      const name = state.name.trim();
+      router.replace({ pathname: '/account/[id]', params: { id: orgAccount.id } });
+      celebrateSubmission({
+        kind: 'org',
+        itemTitle: name,
+        imageUrl: state.logoUrl || state.coverImageUrl || null,
+        shareRoute: {
+          pathname: '/create',
+          params: { initialText: `Neu in der App: ${name}. Schaut gern vorbei!` },
+        } as any,
+      });
+      if (safe === 'failed') {
+        showSnackbar({
+          message: 'Der Safe deiner Organisation fehlt noch. Unter Einstellungen → Onchain-Organisation nachholen.',
+          duration: 6000,
+        });
+      }
     } catch (error: any) {
       console.error('Org creation error:', error);
       Alert.alert('Fehler', error?.message || 'Organisation konnte nicht erstellt werden.');

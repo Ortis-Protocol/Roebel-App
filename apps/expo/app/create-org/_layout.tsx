@@ -56,7 +56,6 @@ export default function CreateOrgLayout() {
         <TransitionStack.Screen name="contact" />
         <TransitionStack.Screen name="photos" />
         <TransitionStack.Screen name="review" />
-        <TransitionStack.Screen name="success" />
       </TransitionStack>
     </CreateOrgWizardProvider>
   );

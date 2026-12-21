@@ -11,6 +11,7 @@ import { createMarketplaceListing, createOrgListing } from '@/lib/supabase-marke
 import WizardFooter from '@/components/WizardFooter';
 import StoryProgress from '@/components/StoryProgress';
 import { MARKETPLACE_CATEGORY_LABELS } from '@/lib/map/constants';
+import { useSubmissionCelebration } from '@/context/SubmissionCelebrationContext';
 
 const LISTING_TYPE_LABELS: Record<string, { emoji: string; label: string }> = {
   product: { emoji: '📦', label: 'Produkt' },
@@ -34,6 +35,7 @@ const CONDITION_LABELS: Record<string, string> = {
 
 export default function CreateListingReviewScreen() {
   const router = useRouter();
+  const celebrateSubmission = useSubmissionCelebration();
   const { colors } = useTheme();
   const { state, dispatch } = useCreateListingWizard();
   const account = useActiveAccount();
@@ -87,10 +89,28 @@ export default function CreateListingReviewScreen() {
         });
       }
 
-      if (listing) {
-        dispatch({ type: 'SET_NEW_LISTING_ID', payload: listing.id });
-      }
-      router.replace('/create-listing/success');
+      if (!listing) throw new Error('Anzeige konnte nicht erstellt werden.');
+      dispatch({ type: 'SET_NEW_LISTING_ID', payload: listing.id });
+      // Open the new listing, celebrate there, then offer to share it in the feed.
+      router.replace({ pathname: '/marketplace/[id]', params: { id: listing.id } });
+      celebrateSubmission({
+        kind: state.listingType === 'service' ? 'service' : 'listing',
+        itemTitle: state.title.trim(),
+        imageUrl: state.mediaUrls[0] ?? null,
+        shareRoute: {
+          pathname: '/create',
+          params: {
+            linkedListingId: listing.id,
+            linkedListingTitle: state.title.trim(),
+            linkedListingPrice: state.priceType === 'free' ? '0' : state.price,
+            linkedListingPriceType: state.priceType,
+            linkedListingCategory: state.category,
+            linkedListingCondition: state.condition,
+            linkedListingMediaUrls: JSON.stringify(state.mediaUrls),
+            linkedListingNeighborhood: state.neighborhood,
+          },
+        } as any,
+      });
     } catch (error: any) {
       Alert.alert('Fehler', error?.message || 'Anzeige konnte nicht erstellt werden.');
     } finally {

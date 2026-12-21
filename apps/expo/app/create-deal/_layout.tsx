@@ -55,7 +55,6 @@ export default function CreateDealLayout() {
         <TransitionStack.Screen name="image" />
         <TransitionStack.Screen name="schedule" />
         <TransitionStack.Screen name="review" />
-        <TransitionStack.Screen name="success" />
       </TransitionStack>
     </CreateDealWizardProvider>
   );

@@ -28,8 +28,8 @@ import { compressImageForUpload } from '@/lib/utils/image-compression';
 import { geocodeLocation } from '@/lib/utils/geocoding';
 import { formatDate } from '@/lib/utils';
 import UploadIcon from '@/assets/icons/profile/upload.svg';
-import CheckIcon from '@/assets/icons/check.svg';
-import ShareToFeedSheet, { eventPostRoute, type SharedEvent } from '@/components/ShareToFeedSheet';
+import { eventPostRoute, type SharedEvent } from '@/components/ShareToFeedSheet';
+import { useSubmissionCelebration } from '@/context/SubmissionCelebrationContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useChatTokens, chatSize, chatType } from '@/components/chat/tokens';
 import { Composer } from '@/components/chat/Composer';
@@ -703,10 +703,9 @@ export function MinimalAIChat() {
   // New state for submission flow
   const [isReadyToSubmit, setIsReadyToSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [showSuccessScreen, setShowSuccessScreen] = useState(false);
-  // The event just created, for the "Im Feed teilen" sheet over the success screen.
-  const [createdEvent, setCreatedEvent] = useState<SharedEvent | null>(null);
-  const [shareSheetOpen, setShareSheetOpen] = useState(false);
+  // The event just created: opened and celebrated right after the submit.
+  const createdEventRef = useRef<SharedEvent | null>(null);
+  const celebrateSubmission = useSubmissionCelebration();
   const [pendingEventData, setPendingEventData] = useState<any>(null);
   // Id of the newest recap message — only that card shows the Ja/Ändern buttons.
   const [activeRecapId, setActiveRecapId] = useState<string | null>(null);
@@ -810,9 +809,15 @@ export function MinimalAIChat() {
         const success = await submitEventToSupabase(pendingEventDataRef.current);
         setIsSubmitting(false);
 
-        if (success) {
-          setShowSuccessScreen(true);
-          setShareSheetOpen(true);
+        const created = createdEventRef.current;
+        if (success && created) {
+          router.replace({ pathname: '/event/[id]', params: { id: created.id } });
+          celebrateSubmission({
+            kind: 'event',
+            itemTitle: created.title,
+            imageUrl: created.image_url,
+            shareRoute: eventPostRoute(created) as any,
+          });
         } else {
           // Snap back on error
           Animated.spring(translateY, {
@@ -938,16 +943,6 @@ export function MinimalAIChat() {
     setComposerKey((k) => k + 1);
   };
 
-  // Handle go to home
-  const handleGoHome = () => {
-    router.replace('/');
-  };
-
-  // Handle go to my events
-  const handleGoToMyEvents = () => {
-    router.replace('/my-events');
-  };
-
   // Submit event to Supabase
   const submitEventToSupabase = async (eventData: any): Promise<boolean> => {
     setIsSubmittingEvent(true);
@@ -1021,7 +1016,7 @@ export function MinimalAIChat() {
 
       if (data) {
         const row = data as unknown as SharedEvent;
-        setCreatedEvent({
+        createdEventRef.current = {
           id: row.id,
           title: row.title,
           date: row.date,
@@ -1029,7 +1024,7 @@ export function MinimalAIChat() {
           location: row.location,
           image_url: row.image_url,
           category: row.category,
-        });
+        };
       }
 
       // Insert all dates into event_dates table
@@ -1515,7 +1510,7 @@ export function MinimalAIChat() {
       />
 
       {/* Full-screen loading overlay - covers entire screen including header */}
-      {isSubmitting && !showSuccessScreen && (
+      {isSubmitting && (
         <View style={[styles.fullScreenLoading, { backgroundColor: colors.primary }]}>
           <ActivityIndicator size="large" color={colors.onPrimary} style={{ marginBottom: 24 }} />
           <Text style={[styles.loadingTitle, { color: colors.onPrimary }]}>Wird eingesendet</Text>
@@ -1523,38 +1518,6 @@ export function MinimalAIChat() {
         </View>
       )}
 
-      {/* Full-screen success overlay - covers entire screen including header */}
-      {showSuccessScreen && (
-        <View style={[styles.fullScreenSuccess, { backgroundColor: colors.primary }]}>
-          <CheckIcon width={48} height={48} color={colors.onPrimary} style={{ marginBottom: 24 }} />
-          <Text style={[styles.successTitle, { color: colors.onPrimary }]}>Veranstaltung eingesendet</Text>
-          <Text style={styles.successSubtitle}>
-            Ihre Veranstaltung wird nun von uns überprüft und erscheint in den nächsten Tagen in der App.
-          </Text>
-          <View style={styles.successButtonsContainer}>
-            <TouchableOpacity style={[styles.homeButton, { backgroundColor: colors.background }]} onPress={handleGoHome}>
-              <Text style={[styles.homeButtonText, { color: colors.primary }]}>Zur Startseite</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={[styles.myEventsButton, { borderColor: colors.onPrimary }]} onPress={handleGoToMyEvents}>
-              <Text style={[styles.myEventsButtonText, { color: colors.onPrimary }]}>Meine Veranstaltungen</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      )}
-
-      {showSuccessScreen && createdEvent && (
-        <ShareToFeedSheet
-          visible={shareSheetOpen}
-          kind="event"
-          itemTitle={createdEvent.title}
-          imageUrl={createdEvent.image_url}
-          onShare={() => {
-            setShareSheetOpen(false);
-            router.replace(eventPostRoute(createdEvent) as any);
-          }}
-          onClose={() => setShareSheetOpen(false)}
-        />
-      )}
     </View>
   );
 }
@@ -1678,64 +1641,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     padding: 32,
     paddingTop: 132,
-  },
-  fullScreenSuccess: {
-    position: 'absolute',
-    top: -100,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 32,
-    paddingTop: 132,
-  },
-  successIconContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  successTitle: {
-    fontSize: 16,
-    fontFamily: 'MonaSans-Medium',
-    marginBottom: 12,
-    textAlign: 'center',
-  },
-  successSubtitle: {
-    fontSize: 14,
-    fontFamily: 'MonaSans-Regular',
-    color: 'rgba(255, 255, 255, 0.8)',
-    textAlign: 'center',
-    lineHeight: 22,
-  },
-  successButtonsContainer: {
-    position: 'absolute',
-    bottom: 48,
-    left: 24,
-    right: 24,
-    gap: 12,
-  },
-  homeButton: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  homeButtonText: {
-    fontSize: 16,
-    fontFamily: 'MonaSansSemiCondensed-Bold',
-  },
-  myEventsButton: {
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-  },
-  myEventsButtonText: {
-    fontSize: 16,
-    fontFamily: 'MonaSansSemiCondensed-Bold',
   },
   // Submit button (at bottom, replacing input bar)
   submitButtonContainer: {
