@@ -1,4 +1,4 @@
-import { partitionExploreEvents, rankHighlights, selectHeroEvents } from '../explore-events';
+import { filterEventsByWhen, partitionExploreEvents, rankHighlights, selectHeroEvents } from '../explore-events';
 import type { EventRecord } from '../types';
 
 // Wednesday 2026-09-16 (ISO week Mon 14 → Sun 20).
@@ -194,5 +194,33 @@ describe('rankHighlights', () => {
     const noImg = ev({ id: 'n', date: '2026-09-19' });
     const r = rankHighlights([noImg, a, a], { n: 99 }, 0.5, 2, NOW);
     expect(r.map((x) => x.id)).toEqual(['a', 'n']);
+  });
+});
+
+describe('filterEventsByWhen', () => {
+  const list = [
+    ev({ id: 'past', date: '2026-09-15' }),
+    ev({ id: 'wed', date: '2026-09-16' }),
+    ev({ id: 'thu', date: '2026-09-17' }),
+    ev({ id: 'sat', date: '2026-09-19' }),
+    ev({ id: 'sun', date: '2026-09-20' }),
+    ev({ id: 'mon', date: '2026-09-21' }),
+  ];
+
+  it('Demnächst keeps everything from today on', () => {
+    expect(ids(filterEventsByWhen(list, 'upcoming', NOW))).toEqual(['wed', 'thu', 'sat', 'sun', 'mon']);
+  });
+  it('Heute and Morgen pick one day', () => {
+    expect(ids(filterEventsByWhen(list, 'today', NOW))).toEqual(['wed']);
+    expect(ids(filterEventsByWhen(list, 'tomorrow', NOW))).toEqual(['thu']);
+  });
+  it('Wochenende = the coming Saturday and Sunday', () => {
+    expect(ids(filterEventsByWhen(list, 'weekend', NOW))).toEqual(['sat', 'sun']);
+  });
+  it('on a Sunday, Wochenende is just today', () => {
+    expect(ids(filterEventsByWhen(list, 'weekend', new Date(2026, 8, 20, 9)))).toEqual(['sun']);
+  });
+  it('drops duplicates', () => {
+    expect(ids(filterEventsByWhen([...list, list[1]], 'today', NOW))).toEqual(['wed']);
   });
 });

@@ -104,3 +104,40 @@ export function selectHeroEvents(popular: EventRecord[], now: Date = new Date())
   const upcoming = popular.filter((event) => dayStamp(parseISO(event.date)) >= today);
   return upcoming.length === popular.length ? popular : upcoming;
 }
+
+/** The date pills above the Erkunden event list. */
+export type EventWhen = 'upcoming' | 'today' | 'tomorrow' | 'weekend';
+
+export const EVENT_WHEN_LABELS: Record<EventWhen, string> = {
+  upcoming: 'Demnächst',
+  today: 'Heute',
+  tomorrow: 'Morgen',
+  weekend: 'Wochenende',
+};
+
+/**
+ * Events for one date pill, in date order, past and cancelled-in-the-past dropped.
+ * Wochenende = the coming Saturday and Sunday (today included when it is one of them).
+ * Pure.
+ */
+export function filterEventsByWhen(events: EventRecord[], when: EventWhen, now: Date = new Date()): EventRecord[] {
+  const today = dayStamp(now);
+  const DAY = 86_400_000;
+  let from = today;
+  let to = Number.POSITIVE_INFINITY;
+  if (when === 'today') to = today;
+  else if (when === 'tomorrow') from = to = dayStamp(new Date(today + DAY * 1.5));
+  else if (when === 'weekend') {
+    const weekday = new Date(today).getDay(); // 0 = Sunday
+    const toSaturday = weekday === 0 ? -1 : 6 - weekday;
+    from = Math.max(today, dayStamp(new Date(today + DAY * (toSaturday + 0.5))));
+    to = dayStamp(new Date(today + DAY * (toSaturday + 1.5)));
+  }
+  const seen = new Set<string>();
+  return events.filter((e) => {
+    if (seen.has(e.id)) return false;
+    seen.add(e.id);
+    const day = dayStamp(parseISO(e.date));
+    return day >= from && day <= to;
+  });
+}

@@ -5,7 +5,7 @@ import { useChristmasSeason } from '@/lib/christmas';
 import { View, Text, Pressable, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import Animated, { runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,7 +39,9 @@ import type {
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import ExploreSearchBar from '@/components/ExploreSearchBar';
-import ExploreCategoryChips from '@/components/ExploreCategoryChips';
+import ExploreCategoryTabs, { type ExploreMode } from '@/components/ExploreCategoryTabs';
+import { ExploreEventWhenPills, ExploreEventsList } from '@/components/explore/ExploreEvents';
+import type { EventWhen } from '@/lib/explore-events';
 import HeroCarousel from '@/components/HeroCarousel';
 import ThisWeekEventsHorizontal from '@/components/ThisWeekEventsHorizontal';
 import AllEventsHorizontal from '@/components/AllEventsHorizontal';
@@ -353,6 +355,7 @@ export default function ExploreScreen() {
   const scrollRef = useRef<Animated.ScrollView>(null);
   const enterEdit = useCallback(() => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+    setMode('alles');
     setEditing(true);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   }, []);
@@ -360,6 +363,25 @@ export default function ExploreScreen() {
     setEditing(false);
     setDragging(false);
   }, []);
+
+  // Category tabs: "Alles" = the personalised blocks below, "Events" = one big
+  // event list in the same scroll view. Search bar and tabs stay put; only the
+  // content under them is swapped.
+  const [mode, setMode] = useState<ExploreMode>('alles');
+  const [when, setWhen] = useState<EventWhen>('upcoming');
+  const stickyY = useRef(0);
+  const changeMode = useCallback(
+    (next: ExploreMode) => {
+      if (next === mode) {
+        scrollRef.current?.scrollTo({ y: 0, animated: true });
+        return;
+      }
+      setMode(next);
+      // Scrolled past the tabs: start the new content right under them.
+      if (lastScrollY.value > stickyY.current) scrollRef.current?.scrollTo({ y: stickyY.current, animated: false });
+    },
+    [mode, lastScrollY]
+  );
   useFocusEffect(useCallback(() => exitEdit, [exitEdit]));
   // maxDistance: a finger that starts scrolling a rail never counts as a long-press.
   const editLongPress = Gesture.LongPress()
@@ -477,18 +499,43 @@ export default function ExploreScreen() {
         showsVerticalScrollIndicator={false}
         onScroll={scrollHandler}
         scrollEventThrottle={16}
+        // [garland, search, tabs] — the tabs (+ date pills) stick to the top.
+        stickyHeaderIndices={[2]}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
       >
         <ChristmasGarland />
-        {/* Search bar */}
-        <ExploreSearchBar onPress={() => setShowSearchModal(true)} />
+        {/* Search bar; the button beside it personalises Alles or opens the event calendar */}
+        <ExploreSearchBar
+          onPress={() => setShowSearchModal(true)}
+          onFilterPress={mode === 'events' ? () => router.push('/events') : enterEdit}
+          filterLabel={mode === 'events' ? 'Eventkalender mit Filtern öffnen' : 'Erkunden anpassen'}
+        />
 
-        {/* Category tiles */}
-        <ExploreCategoryChips />
+        {/* Category tabs (+ date pills for Events): sticky */}
+        <View
+          style={{ backgroundColor: colors.background }}
+          onLayout={(e) => {
+            stickyY.current = e.nativeEvent.layout.y;
+          }}
+        >
+          <ExploreCategoryTabs mode={mode} onModeChange={changeMode} />
+          {mode === 'events' ? (
+            <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)}>
+              <ExploreEventWhenPills value={when} onChange={setWhen} />
+            </Animated.View>
+          ) : null}
+        </View>
 
-        {editing ? (
+        {mode === 'events' ? (
+          <ExploreEventsList
+            events={events}
+            when={when}
+            loading={eventsQuery.isPending}
+            onShowAll={() => setWhen('upcoming')}
+          />
+        ) : editing ? (
           // iOS-style edit mode: every section as a wiggling card
           <ExploreEditBoard onDone={exitEdit} onDragActive={setDragging} />
         ) : (
@@ -497,7 +544,7 @@ export default function ExploreScreen() {
                 come from the user's layout, falling back to the default.
                 Long-press anywhere on them enters edit mode for the whole screen. */}
             <GestureDetector gesture={editLongPress}>
-              <View collapsable={false}>
+              <Animated.View collapsable={false} entering={FadeIn.duration(220)}>
                 {aboveFold.slice(0, 1).map(renderBlock)}
                 {/* At most one fitting mini app, below the first block (suggest only). */}
                 <MiniAppSuggestion />
@@ -515,7 +562,7 @@ export default function ExploreScreen() {
                     <SectionRailSkeleton titleWidth="40%" />
                   </>
                 ) : null}
-              </View>
+              </Animated.View>
             </GestureDetector>
 
             {/* Visible way into edit mode (Profil → Darstellung is the other) */}

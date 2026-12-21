@@ -2,7 +2,7 @@
  * Entry skeletons of the three main screens — geometry taken 1:1 from the real
  * components so nothing moves when content replaces them (Max 2026-11-21):
  *
- *   Erkunden  ExploreSearchBar + ExploreCategoryChips are rendered for REAL
+ *   Erkunden  ExploreSearchBar + ExploreCategoryTabs are rendered for REAL
  *             (static, no data), then HeroCarouselSkeleton (= hero block incl.
  *             pagination space) and RailSectionSkeleton (= ThisWeekEventsHorizontal
  *             + HorizontalEventCard).
@@ -19,7 +19,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { Bone, SkeletonScope, TextBone } from '@/components/skeleton/Skeleton';
 import { HeroCarouselSkeleton } from '@/components/SkeletonLoader';
 import ExploreSearchBar from '@/components/ExploreSearchBar';
-import ExploreCategoryChips from '@/components/ExploreCategoryChips';
+import ExploreCategoryTabs from '@/components/ExploreCategoryTabs';
 import FeedPostSkeleton from '@/components/feed/FeedPostSkeleton';
 import { CARD_PEEK_STEP, STACK_TOP, stackHeight } from '@/components/profile/CredentialCardStack';
 import { POSTER_ASPECT_RATIO, POSTER_CARD_WIDTH, POSTER_RADIUS } from '@/constants/poster';
@@ -55,8 +55,8 @@ export function RailSectionSkeleton({ titleWidth = '40%' }: { titleWidth?: `${nu
 export function ExploreEntrySkeleton() {
   return (
     <View pointerEvents="none">
-      <ExploreSearchBar onPress={noop} />
-      <ExploreCategoryChips />
+      <ExploreSearchBar onPress={noop} onFilterPress={noop} />
+      <ExploreCategoryTabs />
       <View style={explore.hero}>
         <HeroCarouselSkeleton />
       </View>

@@ -22,7 +22,7 @@ type InterestButtonProps = {
    * heart-02 outline in textPrimary, filled in the error red) so an event
    * row's heart matches a post's. Default keeps the primary-blue heart.
    */
-  variant?: 'default' | 'feed';
+  variant?: 'default' | 'feed' | 'onImage';
 };
 
 const HEART_PNG = require('@/assets/icons/Heart.png');
@@ -33,7 +33,9 @@ export default function InterestButton({
   iconOnly = false,
   variant = 'default',
 }: InterestButtonProps) {
-  const feedLook = variant === 'feed';
+  const onImage = variant === 'onImage';
+  // 'onImage': the feed heart in white (filled red), for a heart drawn over a photo.
+  const feedLook = variant === 'feed' || onImage;
   const account = useActiveAccount();
   const { colors } = useTheme();
   const requireAuth = useRequireAuth();
@@ -179,7 +181,7 @@ export default function InterestButton({
         {/* Outline heart — bottom layer */}
         <Animated.View style={[styles.iconBottom, { opacity: outlineOpacity }]}>
           {feedLook ? (
-            <FeedHeartIcon width={iconSize} height={iconSize} color={colors.textPrimary} />
+            <FeedHeartIcon width={iconSize} height={iconSize} color={onImage ? '#FFFFFF' : colors.textPrimary} />
           ) : (
             <HeartIcon size={iconSize} color={colors.primary} />
           )}
