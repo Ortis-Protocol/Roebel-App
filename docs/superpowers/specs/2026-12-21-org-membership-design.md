@@ -74,3 +74,21 @@ relay.
 2. On approval, offer to issue the org's membership credential (CredentialRegistry).
 3. Mitgliedsbeiträge (Stripe subscriptions on the org's connected account), built on this table.
 4. Write this up as an OSP in `Ortis-Protocol/osps`.
+
+## Mitgliederbereich (2026-12-22) — why not "private orgs"
+
+Max asked for private orgs. A fully private org is not enforceable today: the app reads `posts` and
+`events` with the anon key from ~60 places (feed RPC, profile, map, search, Erkunden, web pages), the
+viewer's wallet never reaches the database (no Supabase JWT; `get_feed_page` trusts `p_wallet`),
+`events` has RLS off, admin-client paths (public MCP connector, chat tools, newsletter) bypass RLS,
+push triggers carry post text and the publisher mirrors org posts/events to public Nostr relays.
+
+Decision (Max, 12-22): build a **Mitgliederbereich** instead. The org stays public; members-only
+Pinnwand + Termine live in `org_space_items` / `org_space_rsvps` (service role only), read only by
+`/api/org-space` after a signed wallet is checked against `org_memberships` (active) or
+`account_owners`. Never in the feed, never on Nostr, push text without content. Members post on the
+Pinnwand; only owners/admins create Termine; who comes is visible to the team, members see counts.
+
+A real "private org" later needs: Supabase JWTs minted after a signature/passkey session, RLS on
+`posts`/`events` with an audience column, all anon reads moved behind it, and the publisher, push
+triggers and admin-client readers filtering private orgs.
