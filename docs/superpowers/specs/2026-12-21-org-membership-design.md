@@ -1,0 +1,76 @@
+# Mitglied werden: club membership for organisations
+
+Date: 2026-12-21 · Status: slice 1 built (behind `app_settings.org_membership_enabled`) · Candidate for an OSP
+
+## What it is
+
+A citizen can become a **member** of an organisation (a Verein, a group). This is separate from
+two existing relations:
+
+| Relation | Table | Grants |
+|---|---|---|
+| Follow | `follows` (OSP-15 on Nostr) | the org's posts in your feed |
+| Team (owner / admin / member) | `account_owners` | access to the org account |
+| **Membership** (new) | `org_memberships` | nothing over the org; you belong to it |
+
+An org decides whether it takes members, whether it checks each request, asks up to 3 questions
+and writes a welcome message (`org_membership_settings`).
+
+## Identity: the wallet address
+
+Every membership is keyed by the member's **lowercase wallet address** and the org's account id.
+No app-specific user id is involved, so any client that holds the citizen's wallet can act.
+
+## How another client uses it
+
+All writes go through one HTTP route with the same wallet-signed grammar as the rest of the
+node (tickets, tasks, sponsoring):
+
+```
+POST /api/org-members
+{ scope: "roebel-orgmembers-v1", action, wallet, timestampSec, payload, signature }
+signature = personal_sign over
+  "roebel-orgmembers-v1:<action>:<wallet lowercase>:<timestampSec>:<sha256 of the key-sorted payload JSON>"
+```
+
+| Action | Who | Payload (all carry `org_account_id`) |
+|---|---|---|
+| `member_status` | anyone | — |
+| `member_join` | anyone with a profile | `answers: string[]` (one per question) |
+| `member_leave` | the member | — (withdraws a pending request or ends a membership) |
+| `admin_list` | org owner/admin | — |
+| `admin_decide` | org owner/admin | `wallet`, `decision: approve \| decline \| remove` |
+| `admin_settings_save` | org owner/admin | `enabled, require_approval, questions[], welcome_message` |
+
+Public read, no signature: `GET /api/org-members?org=<uuid>` →
+`{ enabled, require_approval, questions, member_count }`.
+
+Smart accounts sign through ERC-1271 like every other signed route; passkey sessions may use the
+API session token instead of a fresh signature.
+
+## What goes on Nostr, and what does not
+
+Rule from `docs/DATA_PLACEMENT_AND_CRUD.md`: only data that may stay public forever goes on the
+relay.
+
+| Data | Where | Why |
+|---|---|---|
+| The org's **membership offer** (open, approval, questions, member count) | Nostr, next slice: fields in the org's kind-0 profile mirrored by the publisher (`orgToSpec`) | Public, authored by the org, useful to other clients |
+| **Who is a member** | Node only (`org_memberships`, no anon read) | Membership can be sensitive (self-help groups, parties) and must be erasable |
+| **Proof of membership** that other clients can check | On-chain CredentialRegistry membership credential, opt-in | Already built, wallet-based, readable by any client; issuing on approval is a later slice |
+| Join requests over Nostr | Later: NIP-17 gift-wrapped DM to the org's pubkey, ingested by the node | Lets pure Nostr clients ask to join without our HTTP route |
+
+## Privacy
+
+- Only the member **count** is public. The list goes to the org's owners and admins.
+- The join sheet says what the org sees: name, profile picture, answers.
+- Admins are told not to ask about health, religion, politics or other sensitive data.
+- Declined or removed people cannot ask again on their own; they contact the org.
+- Open: delete a person's `org_memberships` rows in the `delete-user-account` edge function.
+
+## Next slices
+
+1. Mirror the membership offer into the org's Nostr profile (publisher + `Ortis-Protocol/protocol` copy).
+2. On approval, offer to issue the org's membership credential (CredentialRegistry).
+3. Mitgliedsbeiträge (Stripe subscriptions on the org's connected account), built on this table.
+4. Write this up as an OSP in `Ortis-Protocol/osps`.

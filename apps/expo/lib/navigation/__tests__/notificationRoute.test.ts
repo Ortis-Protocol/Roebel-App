@@ -18,6 +18,8 @@ describe('routeForNotification', () => {
     expect(routeForNotification({ type: 'event_chat' })).toBeNull();
     expect(routeForNotification({ type: 'chat_thread', threadId: 'ch1' })).toBe('/chat/ch1');
     expect(routeForNotification({ type: 'org_invite' })).toBe('/notifications');
+    expect(routeForNotification({ type: 'org_member_request', orgId: 'o1' })).toBe('/org/memberships?org=o1');
+    expect(routeForNotification({ type: 'org_member_welcome', orgId: 'o1' })).toBe('/mitglied/o1');
     expect(routeForNotification({ type: 'reward' })).toBe('/rewards');
     expect(routeForNotification({ type: 'org', accountId: 'a1' })).toBe('/account/a1');
   });
