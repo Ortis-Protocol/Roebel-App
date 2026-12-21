@@ -171,6 +171,10 @@ packages from here merged with netizen_labs' `cli`/`protocol` changes plus `acco
 `connect-react`). Until this repo consumes them from npm, `packages/*` here is a second copy: a change to a
 shared package must be made in both, and `cli` + `protocol` there are ahead of the copies here.
 
+The contracts are also in [`Ortis-Protocol/contracts`](https://github.com/Ortis-Protocol/contracts) (created 2026-12-21: `governor-contract`,
+`passkey-accounts`, plus netizen_labs' `paymaster`). `contracts/` here is still the working copy the app's scripts
+and deployment records use; a contract change must be made in both until one is retired.
+
 Exceptions that keep the old name on purpose:
 - `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
   0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
