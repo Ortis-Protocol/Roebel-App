@@ -132,19 +132,20 @@ const styles = StyleSheet.create({
   container: {
     borderBottomWidth: StyleSheet.hairlineWidth,
     // The hero carousel's ambient wash bleeds upward past its own box; the
-    // tabs must stay on top of it (Max 2026-09-22).
+    // tabs must stay on top of it (Max 2026-09-22). zIndex only: elevation
+    // would draw an Android drop shadow (Ortis rule: no shadows).
     zIndex: 2,
-    elevation: 2,
   },
   listContent: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
+    gap: 6,
   },
   tab: {
     alignItems: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingTop: 4,
-    paddingBottom: 12,
-    minWidth: 64,
+    paddingBottom: 14,
+    minWidth: 60,
   },
   tabPressed: {
     opacity: 0.6,
@@ -155,8 +156,8 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   label: {
-    fontSize: 13,
-    lineHeight: 16,
+    fontSize: 11.5,
+    lineHeight: 14,
     fontFamily: fontFamily.medium,
   },
   indicator: {
