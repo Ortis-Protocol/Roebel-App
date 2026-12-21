@@ -179,6 +179,9 @@ The mini-app packages are also in [`Ortis-Protocol/miniapps`](https://github.com
 the template). `packages/miniapp-sdk` here stays the working copy because its `sync-web` and `release:check` scripts
 feed the website's self-hosted bundle; those two scripts do not exist in the new repo.
 
+The identity provider is also in [`Ortis-Protocol/auth`](https://github.com/Ortis-Protocol/auth) (created 2026-12-22, `provider/` = `apps/roebel-id`).
+`apps/roebel-id` here stays the copy the two Fly apps (`roebel-id`, `ortis-id`) are deployed from.
+
 Exceptions that keep the old name on purpose:
 - `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
   0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
