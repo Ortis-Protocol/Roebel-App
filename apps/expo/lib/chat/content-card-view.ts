@@ -22,9 +22,13 @@ export type ContentCardView = {
   poster: boolean;
   eyebrow: string;
   title: string;
+  /** Line right under the title (events: the place). */
+  subtitle: string;
   strong: string;
   muted: string;
-  /** Small label on the picture, e.g. "Abgesagt". */
+  /** White tag on the picture, as on the Explore hero cards (events: the day). */
+  tag: string | null;
+  /** Dark label on the picture, e.g. "Abgesagt". */
   badge: string | null;
   accessibilityLabel: string;
 };
@@ -35,6 +39,22 @@ function day(date: string | null | undefined): string {
     return format(parseISO(date), 'EEE, d. MMM', { locale: de });
   } catch {
     return '';
+  }
+}
+
+/** The hero cards' day tag: the weekday within the coming week, else a short date. */
+export function dayTag(date: string | null | undefined, now: Date = new Date()): string | null {
+  if (!date) return null;
+  try {
+    const d = parseISO(date);
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const days = Math.round((d.getTime() - today.getTime()) / 86_400_000);
+    if (days === 0) return 'Heute';
+    if (days === 1) return 'Morgen';
+    if (days > 1 && days < 7) return format(d, 'EEEE', { locale: de });
+    return format(d, 'EEE, d. MMM', { locale: de });
+  } catch {
+    return null;
   }
 }
 
@@ -60,17 +80,23 @@ function euro(price: number, priceType: string): string {
 
 const join = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(' · ');
 
-export function contentCardView<K extends ContentCardKind>(kind: K, record: ContentCardRecords[K]): ContentCardView {
+export function contentCardView<K extends ContentCardKind>(
+  kind: K,
+  record: ContentCardRecords[K],
+  now: Date = new Date(),
+): ContentCardView {
   switch (kind) {
     case 'events': {
       const e = record as ContentCardRecords['events'];
       return finish(e.id, {
         image: e.image_url,
         poster: true,
-        eyebrow: e.organizer_name ?? '',
+        eyebrow: '',
         title: e.title,
-        strong: day(e.date),
-        muted: join(clock(e.time), shortPlace(e.location)),
+        subtitle: shortPlace(e.location),
+        strong: '',
+        muted: join(clock(e.time), e.organizer_name ? `Von ${e.organizer_name}` : null),
+        tag: e.is_cancelled ? null : dayTag(e.date, now),
         badge: e.is_cancelled ? 'Abgesagt' : null,
       });
     }
@@ -83,6 +109,8 @@ export function contentCardView<K extends ContentCardKind>(kind: K, record: Cont
         title: n.title,
         strong: day(n.published_at),
         muted: n.category ?? '',
+        subtitle: '',
+        tag: null,
         badge: null,
       });
     }
@@ -95,6 +123,8 @@ export function contentCardView<K extends ContentCardKind>(kind: K, record: Cont
         title: d.title,
         strong: d.deal_value || DEAL_TYPE_LABELS[d.deal_type] || '',
         muted: d.end_date ? `bis ${day(d.end_date)}` : '',
+        subtitle: '',
+        tag: null,
         badge: null,
       });
     }
@@ -107,6 +137,8 @@ export function contentCardView<K extends ContentCardKind>(kind: K, record: Cont
         title: l.title,
         strong: euro(l.price, l.price_type),
         muted: join(l.condition ? CONDITION_LABELS[l.condition] : null, l.neighborhood),
+        subtitle: '',
+        tag: null,
         badge: l.status === 'reserved' ? 'Reserviert' : null,
       });
     }
@@ -119,6 +151,8 @@ export function contentCardView<K extends ContentCardKind>(kind: K, record: Cont
         title: o.name,
         strong: o.is_verified ? 'Verifiziert' : '',
         muted: shortPlace(o.address),
+        subtitle: '',
+        tag: null,
         badge: null,
       });
     }
@@ -128,5 +162,5 @@ export function contentCardView<K extends ContentCardKind>(kind: K, record: Cont
 }
 
 function finish(id: string, v: Omit<ContentCardView, 'id' | 'accessibilityLabel'>): ContentCardView {
-  return { id, ...v, accessibilityLabel: join(v.title, v.strong, v.muted) };
+  return { id, ...v, accessibilityLabel: join(v.tag, v.title, v.subtitle, v.strong, v.muted) };
 }

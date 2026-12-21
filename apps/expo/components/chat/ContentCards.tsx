@@ -1,8 +1,9 @@
 import React from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
+import HeroEventCard from '@/components/HeroEventCard';
 import { useRailLockTouchHandlers } from '@/components/feed/HorizontalRailLock';
 import { contentCardView, type ContentCardView } from '@/lib/chat/content-card-view';
 import { fetchContentCards, type ContentCardRecords } from '@/lib/chat/content-cards';
@@ -13,6 +14,7 @@ import {
   SLIDER_SHADOW_TOP,
   centeredInset,
   chatCardWidth,
+  eventCardWidth,
 } from '@/lib/chat/content-slider-layout';
 import type { ContentCardKind } from '@/lib/chat/types';
 import { imageFade } from '@/lib/image-fade';
@@ -28,6 +30,8 @@ const INSET = 8;
 const IMAGE_RADIUS = chatSize.cardRadius - INSET;
 /** Text block below the picture: label, two title lines, meta line. Fixed so all cards in a row match. */
 const TEXT_HEIGHT = 112;
+/** Event cards are the Explore hero card: picture with day tag, big title, place and button. */
+const EVENT_CARD_HEIGHT = 470;
 
 function useOpen(kind: ContentCardKind) {
   const router = useRouter();
@@ -91,6 +95,11 @@ function Picture({ view, size }: { view: ContentCardView; size: number }) {
           transition={imageFade(150)}
         />
       )}
+      {view.tag ? (
+        <View style={[styles.tag, { backgroundColor: t.card }]}>
+          <Text style={[styles.tagText, { color: t.textPrimary }]}>{view.tag}</Text>
+        </View>
+      ) : null}
       {view.badge ? (
         <View style={styles.badge}>
           <Text style={styles.badgeText}>{view.badge}</Text>
@@ -110,7 +119,7 @@ function RichCard({ view, width, onPress }: { view: ContentCardView; width: numb
       style={({ pressed }) => [cardSurface(t), styles.card, { width, transform: [{ scale: pressed ? 0.98 : 1 }] }]}
     >
       <Picture view={view} size={width - 2 * INSET - 2} />
-      <View style={styles.text}>
+      <View style={[styles.text, { height: TEXT_HEIGHT - INSET }]}>
         {view.eyebrow ? (
           <Text numberOfLines={1} style={[styles.eyebrow, { color: t.textSecondary }]}>
             {view.eyebrow}
@@ -119,6 +128,11 @@ function RichCard({ view, width, onPress }: { view: ContentCardView; width: numb
         <Text numberOfLines={2} style={[styles.title, { color: t.textPrimary }]}>
           {view.title}
         </Text>
+        {view.subtitle ? (
+          <Text numberOfLines={1} style={[styles.subtitle, { color: t.textPrimary }]}>
+            {view.subtitle}
+          </Text>
+        ) : null}
         <Text numberOfLines={1} style={styles.meta}>
           {view.strong ? <Text style={[styles.strong, { color: t.textPrimary }]}>{view.strong}</Text> : null}
           {view.strong && view.muted ? '  ' : null}
@@ -126,6 +140,16 @@ function RichCard({ view, width, onPress }: { view: ContentCardView; width: numb
         </Text>
       </View>
     </Pressable>
+  );
+}
+
+/** The Explore hero card, lifted off the thread with the shared card shadow. */
+function HeroInChat({ event, width }: { event: ContentCardRecords['events']; width: number }) {
+  const t = useChatTokens();
+  return (
+    <View style={[styles.heroShadow, { width, boxShadow: t.cardShadow } as ViewStyle]}>
+      <HeroEventCard event={event} onPress={() => openEvent(event)} style={{ width, height: EVENT_CARD_HEIGHT }} />
+    </View>
   );
 }
 
@@ -149,10 +173,11 @@ export function ContentCards({ kind, ids }: { kind: ContentCardKind; ids: string
   // A kind this build does not know.
   if (!KINDS.includes(kind)) return null;
 
-  const width = chatCardWidth(screenWidth);
+  const isEvents = kind === 'events';
+  const width = isEvents ? eventCardWidth(screenWidth) : chatCardWidth(screenWidth);
   const count = data?.length ?? ids.length;
   const edge = count === 1 ? centeredInset(screenWidth, width) : SLIDER_EDGE;
-  const cardHeight = width - 2 + TEXT_HEIGHT;
+  const cardHeight = isEvents ? EVENT_CARD_HEIGHT : width - 2 + TEXT_HEIGHT;
 
   if (isPending) {
     return (
@@ -193,7 +218,11 @@ export function ContentCards({ kind, ids }: { kind: ContentCardKind; ids: string
       data={records}
       keyExtractor={(r) => r.id}
       renderItem={({ item }) => (
-        <RichCard view={contentCardView(kind, item)} width={width} onPress={() => open(item)} />
+        isEvents ? (
+          <HeroInChat event={item as ContentCardRecords['events']} width={width} />
+        ) : (
+          <RichCard view={contentCardView(kind as ContentCardKind, item)} width={width} onPress={() => open(item)} />
+        )
       )}
       ItemSeparatorComponent={Gap}
       extraData={width}
@@ -234,9 +263,9 @@ const styles = StyleSheet.create({
   },
   noShrink: { flexShrink: 0 },
   card: { padding: INSET },
+  heroShadow: { borderRadius: 24, height: EVENT_CARD_HEIGHT },
   picture: { overflow: 'hidden' },
   text: {
-    height: TEXT_HEIGHT - INSET,
     paddingHorizontal: 8,
     paddingTop: 12,
     gap: 3,
@@ -253,7 +282,18 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     letterSpacing: -0.2,
   },
+  subtitle: { fontFamily: chatFont.medium, fontSize: 15, lineHeight: 20, marginTop: 1 },
   meta: { marginTop: 2 },
+  /** The white day tag of the Explore hero cards. */
+  tag: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  tagText: { fontFamily: chatFont.semiBold, fontSize: 12.5 },
   strong: { fontFamily: chatFont.bold, fontSize: 15 },
   muted: { fontFamily: chatFont.regular, fontSize: 14 },
   badge: {

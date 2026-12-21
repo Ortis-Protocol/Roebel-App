@@ -17,3 +17,8 @@ export function chatCardWidth(screenWidth: number): number {
 export function centeredInset(screenWidth: number, cardWidth: number): number {
   return Math.max(SLIDER_EDGE, Math.round((screenWidth - cardWidth) / 2));
 }
+
+/** Event cards are the wider Explore hero card: most of the screen, the next one still peeks in. */
+export function eventCardWidth(screenWidth: number): number {
+  return Math.min(Math.round(screenWidth * 0.82), 340);
+}

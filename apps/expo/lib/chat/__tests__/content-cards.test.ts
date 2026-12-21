@@ -1,8 +1,8 @@
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import { inIdOrder } from '../content-cards';
-import { contentCardView } from '../content-card-view';
-import { SLIDER_EDGE, centeredInset, chatCardWidth } from '../content-slider-layout';
+import { contentCardView, dayTag } from '../content-card-view';
+import { SLIDER_EDGE, centeredInset, chatCardWidth, eventCardWidth } from '../content-slider-layout';
 
 test('cards keep the order of the answer and drop records that are gone', () => {
   expect(inIdOrder([{ id: 'a' }, { id: 'b' }], ['b', 'gone', 'a'])).toEqual([{ id: 'b' }, { id: 'a' }]);
@@ -34,13 +34,26 @@ test('an event card shows organizer, day, time and place, and marks a cancelled 
     is_cancelled: true,
   } as any);
   expect(view).toMatchObject({
-    eyebrow: 'Stadt Röbel',
     title: 'Weihnachtsmarkt',
-    strong: 'Sa., 26. Dez.',
-    muted: '17:30 Uhr · Marktplatz',
+    subtitle: 'Marktplatz',
+    muted: '17:30 Uhr · Von Stadt Röbel',
     poster: true,
+    tag: null,
     badge: 'Abgesagt',
   });
+});
+
+test('the day tag reads like the Explore hero cards', () => {
+  const now = new Date(2026, 11, 21, 10);
+  expect(dayTag('2026-12-21', now)).toBe('Heute');
+  expect(dayTag('2026-12-22', now)).toBe('Morgen');
+  expect(dayTag('2026-12-26', now)).toBe('Samstag');
+  expect(dayTag('2027-01-03', now)).toBe('So., 3. Jan.');
+});
+
+test('event cards are wider than the other cards but the next one still peeks in', () => {
+  expect(eventCardWidth(390)).toBe(320);
+  expect(SLIDER_EDGE + eventCardWidth(390) + 12).toBeLessThan(390);
 });
 
 test('a listing shows its price, a free one says Gratis', () => {
