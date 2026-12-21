@@ -5,7 +5,7 @@ import { useChristmasSeason } from '@/lib/christmas';
 import { View, Text, Pressable, StyleSheet, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
-import Animated, { FadeIn, FadeOut, runOnJS, useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, runOnJS, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -371,6 +371,12 @@ export default function ExploreScreen() {
   const [mode, setMode] = useState<ExploreMode>('alles');
   const [when, setWhen] = useState<EventWhen>('upcoming');
   const stickyY = useRef(0);
+  // The tab row is see-through (the hero's colour wash shows behind it) until it
+  // sticks to the top; only then does it get the page colour under it.
+  const stickyYSV = useSharedValue(Number.MAX_SAFE_INTEGER);
+  const stuckBgStyle = useAnimatedStyle(() => ({
+    opacity: withTiming(lastScrollY.value > stickyYSV.value + 1 ? 1 : 0, { duration: 120 }),
+  }));
   // The in-place category lists reuse the Alles queries (isLoading, not isPending:
   // Röbel-only queries are disabled elsewhere and would stay pending forever).
   const listData: ExploreListData = useMemo(
@@ -535,11 +541,15 @@ export default function ExploreScreen() {
 
         {/* Category tabs (+ date pills for Events): sticky */}
         <View
-          style={{ backgroundColor: colors.background }}
           onLayout={(e) => {
             stickyY.current = e.nativeEvent.layout.y;
+            stickyYSV.value = e.nativeEvent.layout.y;
           }}
         >
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { backgroundColor: colors.background }, stuckBgStyle]}
+          />
           <ExploreCategoryTabs mode={mode} onModeChange={changeMode} />
           {mode === 'events' ? (
             <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)}>

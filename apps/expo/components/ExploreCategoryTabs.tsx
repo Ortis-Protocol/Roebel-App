@@ -105,7 +105,7 @@ export default function ExploreCategoryTabs({ mode = 'alles', onModeChange }: Pr
                   styles.label,
                   active
                     ? { color: colors.textPrimary, fontFamily: fontFamily.semiBold }
-                    : { color: colors.textSecondary },
+                    : { color: colors.textSecondary, fontFamily: fontFamily.regular },
                 ]}
                 numberOfLines={1}
               >

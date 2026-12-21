@@ -33,7 +33,8 @@ export function ExploreEventWhenPills({ value, onChange }: { value: EventWhen; o
             }}
             style={({ pressed }) => [
               styles.pill,
-              active ? { backgroundColor: colors.primary } : { borderColor: colors.border, borderWidth: 1 },
+              // Selected = stone grey fill (Max 12-22), not black.
+              active ? { backgroundColor: colors.border } : { borderColor: colors.border, borderWidth: 1 },
               pressed && styles.pressed,
             ]}
             accessibilityRole="button"
@@ -42,7 +43,7 @@ export function ExploreEventWhenPills({ value, onChange }: { value: EventWhen; o
             <Text
               style={[
                 styles.pillText,
-                { color: active ? colors.primaryForeground : colors.textPrimary },
+                active ? { color: colors.textPrimary } : { color: colors.textSecondary, fontFamily: fontFamily.medium },
               ]}
             >
               {EVENT_WHEN_LABELS[w]}
@@ -122,14 +123,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   pill: {
-    height: 38,
-    paddingHorizontal: 18,
-    borderRadius: 19,
+    height: 34,
+    paddingHorizontal: 15,
+    borderRadius: 17,
     justifyContent: 'center',
   },
   pillText: {
     fontFamily: fontFamily.semiBold,
-    fontSize: 15,
+    fontSize: 13,
   },
   pressed: {
     opacity: 0.7,
