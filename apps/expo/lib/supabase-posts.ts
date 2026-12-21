@@ -40,6 +40,7 @@ const FEED_POST_SELECT = `
   poll:post_polls(*),
   linked_event:events(id, title, date, time, location, image_url, category),
   linked_marketplace:marketplace_listings(id, title, price, price_type, category, condition, media_urls, neighborhood),
+  linked_deal:business_deals(id, title, deal_type, deal_value, image_url, end_date, business:businesses(id, name, logo_url)),
   sticker:lootbox_rewards!sticker_reward_id(id, type, name, asset_url)
 `;
 
@@ -258,6 +259,7 @@ export async function fetchUserPosts(
       poll:post_polls(*),
       linked_event:events(id, title, date, time, location, image_url, category),
       linked_marketplace:marketplace_listings(id, title, price, price_type, category, condition, media_urls, neighborhood),
+      linked_deal:business_deals(id, title, deal_type, deal_value, image_url, end_date, business:businesses(id, name, logo_url)),
       sticker:lootbox_rewards!sticker_reward_id(id, type, name, asset_url)
     `)
     .eq('wallet_address', wallet)
@@ -308,6 +310,7 @@ export async function fetchAccountPosts(
       poll:post_polls(*),
       linked_event:events(id, title, date, time, location, image_url, category),
       linked_marketplace:marketplace_listings(id, title, price, price_type, category, condition, media_urls, neighborhood),
+      linked_deal:business_deals(id, title, deal_type, deal_value, image_url, end_date, business:businesses(id, name, logo_url)),
       sticker:lootbox_rewards!sticker_reward_id(id, type, name, asset_url)
     `)
     .eq('account_id', accountId)
@@ -342,6 +345,7 @@ export async function fetchPostById(postId: string): Promise<PostRecord | null> 
       poll:post_polls(*),
       linked_event:events(id, title, date, time, location, image_url, category),
       linked_marketplace:marketplace_listings(id, title, price, price_type, category, condition, media_urls, neighborhood),
+      linked_deal:business_deals(id, title, deal_type, deal_value, image_url, end_date, business:businesses(id, name, logo_url)),
       sticker:lootbox_rewards!sticker_reward_id(id, type, name, asset_url)
     `)
     .eq('id', postId)
@@ -426,6 +430,7 @@ export async function createPost(input: CreatePostInput): Promise<PostRecord | n
       // Only reference the column when set — normal posting keeps working
       // before the add_mini_app_share migration is applied.
       ...(input.linked_mini_app_id ? { linked_mini_app_id: input.linked_mini_app_id } : {}),
+      ...(input.linked_deal_id ? { linked_deal_id: input.linked_deal_id } : {}),
       status: 'published',
     })
     .select(`
@@ -564,6 +569,7 @@ export async function updatePost(
       poll:post_polls(*),
       linked_event:events(id, title, date, time, location, image_url, category),
       linked_marketplace:marketplace_listings(id, title, price, price_type, category, condition, media_urls, neighborhood),
+      linked_deal:business_deals(id, title, deal_type, deal_value, image_url, end_date, business:businesses(id, name, logo_url)),
       sticker:lootbox_rewards!sticker_reward_id(id, type, name, asset_url)
     `)
     .single();

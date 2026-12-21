@@ -22,6 +22,7 @@ import { createPost, createPoll, PostingDeniedError } from '@/lib/supabase-posts
 import PostLinkedEventCard from '@/components/feed/PostLinkedEventCard';
 import QuotedPostPreview from '@/components/feed/QuotedPostPreview';
 import PostLinkedMarketplaceCard from '@/components/feed/PostLinkedMarketplaceCard';
+import PostLinkedDealCard from '@/components/feed/PostLinkedDealCard';
 import PostLinkedMiniAppCard from '@/components/feed/PostLinkedMiniAppCard';
 import StadtkasseSnapshotCard from '@/components/feed/StadtkasseSnapshotCard';
 import PostMedia from '@/components/feed/PostMedia';
@@ -54,7 +55,7 @@ export default function ReviewScreen() {
 
   const handlePost = async () => {
     const hasLinkedItem =
-      !!draft.linkedEventId || !!draft.linkedMarketplaceId || !!draft.linkedMiniAppId;
+      !!draft.linkedEventId || !!draft.linkedMarketplaceId || !!draft.linkedMiniAppId || !!draft.linkedDealId;
     const hasSticker = !!draft.sticker;
     const hasStadtkasse = !!draft.stadtkasseSnapshot;
     const hasQuote = !!draft.quotedPostId;
@@ -62,7 +63,7 @@ export default function ReviewScreen() {
     setIsSubmitting(true);
 
     try {
-      const content = draft.content.trim() || (draft.linkedEventId ? 'Schaut euch dieses Event an!' : draft.linkedMarketplaceId ? 'Schaut euch diese Anzeige an!' : draft.linkedMiniAppId ? 'Schaut euch diese Mini-App an!' : '');
+      const content = draft.content.trim() || (draft.linkedEventId ? 'Schaut euch dieses Event an!' : draft.linkedMarketplaceId ? 'Schaut euch diese Anzeige an!' : draft.linkedMiniAppId ? 'Schaut euch diese Mini-App an!' : draft.linkedDealId ? 'Schaut euch dieses Angebot an!' : '');
       // Enrollment lives in the full-screen consent (PublicRecordConsent);
       // here we only nudge the backfill along. No-ops when not enrolled.
       void import('@/lib/nostr/publish')
@@ -81,6 +82,7 @@ export default function ReviewScreen() {
         linked_event_id: draft.linkedEventId || undefined,
         linked_marketplace_id: draft.linkedMarketplaceId || undefined,
         linked_mini_app_id: draft.linkedMiniAppId || undefined,
+        linked_deal_id: draft.linkedDealId || undefined,
         sticker_reward_id: draft.sticker?.id ?? null,
         stadtkasse_snapshot: draft.stadtkasseSnapshot ?? undefined,
       });
@@ -186,6 +188,8 @@ export default function ReviewScreen() {
           {draft.linkedMarketplaceData && (
             <PostLinkedMarketplaceCard listing={draft.linkedMarketplaceData} />
           )}
+
+          {draft.linkedDealData && <PostLinkedDealCard deal={draft.linkedDealData} />}
 
           {draft.linkedMiniAppData && (
             <PostLinkedMiniAppCard miniApp={draft.linkedMiniAppData} />

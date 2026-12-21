@@ -12,7 +12,7 @@ import SheetModal from '@/components/ui/SheetModal';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 
-export type ShareToFeedKind = 'event' | 'listing' | 'service';
+export type ShareToFeedKind = 'event' | 'listing' | 'service' | 'deal';
 
 const COPY: Record<ShareToFeedKind, { title: string; body: string }> = {
   event: {
@@ -27,12 +27,17 @@ const COPY: Record<ShareToFeedKind, { title: string; body: string }> = {
     title: 'Angebot ist live! Sag es deinen Nachbarn',
     body: 'Teile einen Beitrag im Feed, damit Nachbarn davon erfahren. Sonst finden sie dein Angebot nur, wenn sie selbst danach suchen.',
   },
+  deal: {
+    title: 'Angebot ist live! Sag es deinen Kunden',
+    body: 'Teile einen Beitrag im Feed, damit Nachbarn davon erfahren. Sonst finden sie dein Angebot nur, wenn sie selbst danach suchen.',
+  },
 };
 
 const FALLBACK_ICON: Record<ShareToFeedKind, keyof typeof Ionicons.glyphMap> = {
   event: 'calendar-outline',
   listing: 'pricetag-outline',
   service: 'construct-outline',
+  deal: 'pricetags-outline',
 };
 
 export type SharedEvent = {

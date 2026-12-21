@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadMediaFile } from '@/lib/upload-media';
 import { probeStreamConfigured, uploadVideoToStream } from '@/lib/stream-upload';
-import type { PostCategory, FeedType, PostType, StadtkasseSnapshot, PostRecord, LinkedMiniAppRef } from '@/lib/types/feed';
+import type { PostCategory, FeedType, PostType, StadtkasseSnapshot, PostRecord, LinkedMiniAppRef, LinkedDealRef } from '@/lib/types/feed';
 import type { EventRecord, MarketplaceListingRecord } from '@/lib/types';
 import type { LootboxReward } from '@/lib/supabase-rewards';
 import type { PostMediaItem } from '@/lib/utils/post-media';
@@ -41,6 +41,8 @@ type CreatePostState = {
   linkedMarketplaceData: LinkedMarketplaceData | null;
   linkedMiniAppId: string | null;
   linkedMiniAppData: LinkedMiniAppRef | null;
+  linkedDealId: string | null;
+  linkedDealData: LinkedDealRef | null;
   sticker: LootboxReward | null;
   stadtkasseSnapshot: StadtkasseSnapshot | null;
   /** Quote mode: id + preview data of the post being quoted. */
@@ -61,6 +63,7 @@ type CreatePostActions = {
   setLinkedEvent: (id: string, data: LinkedEventData) => void;
   setLinkedMarketplace: (id: string, data: LinkedMarketplaceData) => void;
   setLinkedMiniApp: (id: string, data: LinkedMiniAppRef) => void;
+  setLinkedDeal: (id: string, data: LinkedDealRef) => void;
   clearLinkedItem: () => void;
   setSticker: (reward: LootboxReward | null) => void;
   setStadtkasseSnapshot: (snapshot: StadtkasseSnapshot | null) => void;
@@ -95,6 +98,8 @@ const initialState: CreatePostState = {
   linkedMarketplaceData: null,
   linkedMiniAppId: null,
   linkedMiniAppData: null,
+  linkedDealId: null,
+  linkedDealData: null,
   sticker: null,
   stadtkasseSnapshot: null,
   quotedPostId: null,
@@ -228,6 +233,8 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       linkedMarketplaceData: null,
       linkedMiniAppId: null,
       linkedMiniAppData: null,
+      linkedDealId: null,
+      linkedDealData: null,
     }));
   }, []);
 
@@ -241,6 +248,8 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       linkedEventData: null,
       linkedMiniAppId: null,
       linkedMiniAppData: null,
+      linkedDealId: null,
+      linkedDealData: null,
     }));
   }, []);
 
@@ -254,6 +263,23 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       linkedEventData: null,
       linkedMarketplaceId: null,
       linkedMarketplaceData: null,
+      linkedDealId: null,
+      linkedDealData: null,
+    }));
+  }, []);
+
+  const setLinkedDeal = useCallback((id: string, data: LinkedDealRef) => {
+    setState((prev) => ({
+      ...prev,
+      linkedDealId: id,
+      linkedDealData: data,
+      postType: 'deal_share',
+      linkedEventId: null,
+      linkedEventData: null,
+      linkedMarketplaceId: null,
+      linkedMarketplaceData: null,
+      linkedMiniAppId: null,
+      linkedMiniAppData: null,
     }));
   }, []);
 
@@ -266,6 +292,8 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       linkedMarketplaceData: null,
       linkedMiniAppId: null,
       linkedMiniAppData: null,
+      linkedDealId: null,
+      linkedDealData: null,
       postType: 'user',
     }));
   }, []);
@@ -313,6 +341,7 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       setLinkedEvent,
       setLinkedMarketplace,
       setLinkedMiniApp,
+      setLinkedDeal,
       clearLinkedItem,
       setSticker,
       setStadtkasseSnapshot,
@@ -333,6 +362,7 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       setLinkedEvent,
       setLinkedMarketplace,
       setLinkedMiniApp,
+      setLinkedDeal,
       clearLinkedItem,
       setSticker,
       setStadtkasseSnapshot,

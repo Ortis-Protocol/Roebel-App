@@ -45,12 +45,14 @@ export default function PostLinkedMarketplaceCard({ listing }: Props) {
         { borderColor: colors.border, backgroundColor: colors.background },
       ]}
     >
-      <Image
-        source={firstImage ? { uri: firstImage } : undefined}
-        style={[styles.thumbnail, { backgroundColor: colors.cardPlaceholder }]}
-        contentFit="cover"
-        accessibilityIgnoresInvertColors
-      />
+      {firstImage ? (
+        <Image
+          source={{ uri: firstImage }}
+          style={[styles.image, { backgroundColor: colors.cardPlaceholder }]}
+          contentFit="cover"
+          accessibilityIgnoresInvertColors
+        />
+      ) : null}
       <View style={styles.info}>
         <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>
           {listing.title}
@@ -72,21 +74,18 @@ export default function PostLinkedMarketplaceCard({ listing }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
     borderRadius: 14,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  thumbnail: {
-    width: 96,
-    height: 96,
+  image: {
+    width: '100%',
+    aspectRatio: 16 / 9,
   },
   info: {
-    flex: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 6,
-    justifyContent: 'center',
   },
   title: {
     fontSize: 17,

@@ -1,13 +1,48 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import CheckIcon from '@/assets/icons/check.svg';
 import { useTheme } from '@/context/ThemeContext';
+import { useCreateDealWizard } from '@/context/CreateDealWizardContext';
+import { supabase } from '@/lib/supabase';
+import ShareToFeedSheet from '@/components/ShareToFeedSheet';
+import type { LinkedDealRef } from '@/lib/types/feed';
 
 export default function CreateDealSuccessScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const { state } = useCreateDealWizard();
+
+  // Only an active deal is on the Explore page, so only then ask to share it.
+  const isLive = state.status === 'active' && !!state.newDealId;
+  const [shareSheetOpen, setShareSheetOpen] = useState(isLive);
+  const [business, setBusiness] = useState<LinkedDealRef['business']>(null);
+
+  useEffect(() => {
+    if (!isLive || !state.businessId) return;
+    supabase
+      .from('businesses')
+      .select('id, name, logo_url')
+      .eq('id', state.businessId)
+      .maybeSingle()
+      .then(({ data }) => setBusiness((data as LinkedDealRef['business']) ?? null));
+  }, [isLive, state.businessId]);
+
+  const shareInFeed = () => {
+    if (!state.newDealId) return;
+    setShareSheetOpen(false);
+    const deal: LinkedDealRef = {
+      id: state.newDealId,
+      title: state.title.trim(),
+      deal_type: state.dealType ?? 'special',
+      deal_value: state.dealValue.trim() || null,
+      image_url: state.imageUrl,
+      end_date: state.endDate || null,
+      business,
+    };
+    router.replace({ pathname: '/create', params: { linkedDeal: JSON.stringify(deal) } } as any);
+  };
 
   return (
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
@@ -30,7 +65,23 @@ export default function CreateDealSuccessScreen() {
         >
           <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Zu meinen Anzeigen</Text>
         </Pressable>
+        {isLive && (
+          <Pressable onPress={shareInFeed} style={styles.secondaryButton} accessibilityRole="button">
+            <Text style={[styles.secondaryButtonText, { color: colors.textPrimary }]}>Im Feed teilen</Text>
+          </Pressable>
+        )}
       </View>
+
+      {isLive && (
+        <ShareToFeedSheet
+          visible={shareSheetOpen}
+          kind="deal"
+          itemTitle={state.title}
+          imageUrl={state.imageUrl}
+          onShare={shareInFeed}
+          onClose={() => setShareSheetOpen(false)}
+        />
+      )}
     </SafeAreaView>
   );
 }
@@ -72,5 +123,15 @@ const styles = StyleSheet.create({
   primaryButtonText: {
     fontSize: 14,
     fontFamily: 'MonaSansSemiCondensed-Bold',
+  },
+  secondaryButton: {
+    marginTop: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+  },
+  secondaryButtonText: {
+    fontSize: 15,
+    fontFamily: 'MonaSans-SemiBold',
+    textDecorationLine: 'underline',
   },
 });

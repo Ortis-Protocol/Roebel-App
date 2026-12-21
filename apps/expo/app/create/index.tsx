@@ -27,6 +27,7 @@ import type { PostCategory, FeedType } from '@/lib/types/feed';
 import { isOrgAccount } from '@/lib/types';
 import PostLinkedEventCard from '@/components/feed/PostLinkedEventCard';
 import PostLinkedMarketplaceCard from '@/components/feed/PostLinkedMarketplaceCard';
+import PostLinkedDealCard from '@/components/feed/PostLinkedDealCard';
 import PostLinkedMiniAppCard from '@/components/feed/PostLinkedMiniAppCard';
 import QuotedPostPreview from '@/components/feed/QuotedPostPreview';
 import StadtkasseSnapshotCard from '@/components/feed/StadtkasseSnapshotCard';
@@ -95,6 +96,8 @@ export default function CreateScreen() {
     linkedListingCondition?: string;
     linkedListingMediaUrls?: string;
     linkedListingNeighborhood?: string;
+    /** JSON of a LinkedDealRef (from the deal wizard's share sheet). */
+    linkedDeal?: string;
     linkedMiniAppId?: string;
     linkedMiniAppSlug?: string;
     linkedMiniAppName?: string;
@@ -170,6 +173,16 @@ export default function CreateScreen() {
     }
   }, [params.linkedListingId]);
 
+  useEffect(() => {
+    if (!params.linkedDeal || draft.linkedDealId) return;
+    try {
+      const deal = JSON.parse(params.linkedDeal);
+      if (deal?.id) draft.setLinkedDeal(deal.id, deal);
+    } catch {
+      // Malformed param: open the composer without the deal.
+    }
+  }, [params.linkedDeal]);
+
   // Initialize linked mini app from route params (coming from the store detail page)
   useEffect(() => {
     if (params.linkedMiniAppId && params.linkedMiniAppSlug && !draft.linkedMiniAppId) {
@@ -222,7 +235,7 @@ export default function CreateScreen() {
   }, [isCitizen, draft.feedType]);
 
   const hasLinkedItem =
-    !!draft.linkedEventId || !!draft.linkedMarketplaceId || !!draft.linkedMiniAppId;
+    !!draft.linkedEventId || !!draft.linkedMarketplaceId || !!draft.linkedMiniAppId || !!draft.linkedDealId;
 
   const canProceed =
     postingAllowed &&
@@ -496,6 +509,18 @@ export default function CreateScreen() {
           {draft.linkedMarketplaceData && (
             <View style={styles.linkedItemWrapper}>
               <PostLinkedMarketplaceCard listing={draft.linkedMarketplaceData} />
+              <Pressable
+                onPress={draft.clearLinkedItem}
+                style={[styles.linkedItemRemove, { backgroundColor: colors.error }]}
+              >
+                <Ionicons name="close" size={14} color="#fff" />
+              </Pressable>
+            </View>
+          )}
+
+          {draft.linkedDealData && (
+            <View style={styles.linkedItemWrapper}>
+              <PostLinkedDealCard deal={draft.linkedDealData} />
               <Pressable
                 onPress={draft.clearLinkedItem}
                 style={[styles.linkedItemRemove, { backgroundColor: colors.error }]}
