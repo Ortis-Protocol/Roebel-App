@@ -11,7 +11,18 @@ export type PostCategory =
   | 'generell';
 
 export type FeedType = 'main' | 'rathaus' | 'app';
-export type PostType = 'user' | 'mecky' | 'event_share' | 'marketplace_share' | 'event_experience' | 'repost' | 'quote' | 'mini_app_share';
+export type PostType = 'user' | 'mecky' | 'event_share' | 'marketplace_share' | 'event_experience' | 'repost' | 'quote' | 'mini_app_share' | 'deal_share';
+
+/** An org deal (business_deals) referenced by a post, with its business. */
+export type LinkedDealRef = {
+  id: string;
+  title: string;
+  deal_type: string;
+  deal_value: string | null;
+  image_url: string | null;
+  end_date: string | null;
+  business?: { id: string; name: string; logo_url: string | null } | null;
+};
 
 /**
  * A mini app referenced by a post (raw `mini_apps` columns). Hydrated
@@ -93,6 +104,7 @@ export type PostRecord = {
   post_type: PostType;
   linked_event_id: string | null;
   linked_marketplace_id: string | null;
+  linked_deal_id?: string | null;
   /** Undefined until the add_mini_app_share migration is applied. */
   linked_mini_app_id?: string | null;
   linked_mecky_draft_id: string | null;
@@ -119,6 +131,7 @@ export type PostRecord = {
   linked_event?: Pick<EventRecord, 'id' | 'title' | 'date' | 'time' | 'location' | 'image_url' | 'category'>;
   linked_marketplace?: Pick<MarketplaceListingRecord, 'id' | 'title' | 'price' | 'price_type' | 'category' | 'condition' | 'media_urls' | 'neighborhood'>;
   linked_mini_app?: LinkedMiniAppRef | null;
+  linked_deal?: LinkedDealRef | null;
 };
 
 export type PostCommentRecord = {
@@ -161,6 +174,7 @@ export type CreatePostInput = {
   video_url?: string;
   linked_event_id?: string;
   linked_marketplace_id?: string;
+  linked_deal_id?: string;
   linked_mini_app_id?: string;
   linked_mecky_draft_id?: string;
   linked_experience_id?: string;

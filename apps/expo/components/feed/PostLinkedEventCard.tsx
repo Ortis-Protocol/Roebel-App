@@ -30,12 +30,14 @@ export default function PostLinkedEventCard({ event }: Props) {
         { borderColor: colors.border, backgroundColor: colors.background },
       ]}
     >
-      <Image
-        source={event.image_url ? { uri: event.image_url } : undefined}
-        style={[styles.thumbnail, { backgroundColor: colors.cardPlaceholder }]}
-        contentFit="cover"
-        accessibilityIgnoresInvertColors
-      />
+      {event.image_url ? (
+        <Image
+          source={{ uri: event.image_url }}
+          style={[styles.image, { backgroundColor: colors.cardPlaceholder }]}
+          contentFit="cover"
+          accessibilityIgnoresInvertColors
+        />
+      ) : null}
       <View style={styles.info}>
         <Text style={[styles.dateLabel, { color: colors.textSecondary }]} numberOfLines={1}>
           {dateLabel}
@@ -58,22 +60,18 @@ export default function PostLinkedEventCard({ event }: Props) {
 
 const styles = StyleSheet.create({
   container: {
-    flexDirection: 'row',
     borderRadius: 14,
     borderWidth: 1,
     overflow: 'hidden',
   },
-  thumbnail: {
-    width: 96,
-    alignSelf: 'stretch',
-    minHeight: 96,
+  image: {
+    width: '100%',
+    aspectRatio: 16 / 9,
   },
   info: {
-    flex: 1,
     paddingHorizontal: 14,
     paddingVertical: 12,
     gap: 4,
-    justifyContent: 'center',
   },
   dateLabel: {
     fontSize: 12,

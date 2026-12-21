@@ -14,6 +14,7 @@ import PostYouTubePreview from './PostYouTubePreview';
 import PostPollView from './PostPollView';
 import PostLinkedEventCard from './PostLinkedEventCard';
 import PostLinkedMarketplaceCard from './PostLinkedMarketplaceCard';
+import PostLinkedDealCard from './PostLinkedDealCard';
 import PostLinkedMiniAppCard from './PostLinkedMiniAppCard';
 import StadtkasseSnapshotCard from './StadtkasseSnapshotCard';
 import PostActions from './PostActions';
@@ -169,6 +170,10 @@ function FeedPostCard({
 
         {display.linked_marketplace && (
           <PostLinkedMarketplaceCard key={display.id} listing={display.linked_marketplace} />
+        )}
+
+        {display.linked_deal && (
+          <PostLinkedDealCard key={display.id} deal={display.linked_deal} />
         )}
 
         {display.linked_mini_app && (
