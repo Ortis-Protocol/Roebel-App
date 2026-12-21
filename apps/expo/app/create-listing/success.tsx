@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -7,6 +7,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useCreateListingWizard } from '@/context/CreateListingWizardContext';
 import { fontFamily } from '@/constants/theme';
 import { MARKETPLACE_CATEGORY_LABELS } from '@/lib/map/constants';
+import ShareToFeedSheet from '@/components/ShareToFeedSheet';
 
 function priceLabel(price: string, priceType: string): string {
   if (priceType === 'free') return 'Zu verschenken';
@@ -25,6 +26,8 @@ export default function CreateListingSuccessScreen() {
   const insets = useSafeAreaInsets();
   const { colors, variant } = useTheme();
   const { state } = useCreateListingWizard();
+  // Opens on arrival: the moment to announce the new listing in the feed.
+  const [shareSheetOpen, setShareSheetOpen] = useState(!!state.newListingId);
 
   const isService = state.listingType === 'service';
   const bg = variant === 'light' ? '#F8F5F1' : colors.background;
@@ -39,6 +42,7 @@ export default function CreateListingSuccessScreen() {
   };
 
   const shareInFeed = () => {
+    setShareSheetOpen(false);
     router.replace({
       pathname: '/create',
       params: {
@@ -99,6 +103,15 @@ export default function CreateListingSuccessScreen() {
       <Pressable onPress={shareInFeed} style={styles.secondary} accessibilityRole="button">
         <Text style={[styles.secondaryText, { color: colors.textPrimary }]}>Im Feed teilen</Text>
       </Pressable>
+
+      <ShareToFeedSheet
+        visible={shareSheetOpen}
+        kind={isService ? 'service' : 'listing'}
+        itemTitle={state.title}
+        imageUrl={cover}
+        onShare={shareInFeed}
+        onClose={() => setShareSheetOpen(false)}
+      />
     </View>
   );
 }

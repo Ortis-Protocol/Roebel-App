@@ -28,6 +28,7 @@ import { supabase } from '@/lib/supabase';
 import { CATEGORIES } from '@/lib/constants';
 import { ArrowLeftIcon } from '@/components/Icons';
 import MultiDatePicker from '@/components/MultiDatePicker';
+import ShareToFeedSheet, { eventPostRoute } from '@/components/ShareToFeedSheet';
 import { format } from 'date-fns';
 import { geocodeLocation } from '@/lib/utils/geocoding';
 import { logEventSubmission } from '@/lib/firebase';
@@ -147,6 +148,7 @@ export default function SubmitEventScreen() {
   const [mode, setMode] = useState<'ai' | 'manual'>(params.draftId ? 'manual' : 'ai');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [createdEventData, setCreatedEventData] = useState<{
     id: string;
     title: string;
@@ -720,6 +722,7 @@ export default function SubmitEventScreen() {
         category: eventData.category,
       });
       setIsSuccess(true);
+      setShareSheetOpen(true);
       if (activeAccount?.id) void deleteEventDraft(activeAccount.id, draftIdRef.current);
       // Reward submitting an event in Röbel Münzen. Celebrate once the funder
       // actually pays (idempotent; a quiet no-op until it's live).
@@ -774,6 +777,12 @@ export default function SubmitEventScreen() {
     );
   }
 
+  const shareEventInFeed = () => {
+    if (!createdEventData) return;
+    setShareSheetOpen(false);
+    router.replace(eventPostRoute(createdEventData) as any);
+  };
+
   if (isSuccess) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
@@ -786,20 +795,7 @@ export default function SubmitEventScreen() {
           {createdEventData && (
             <Pressable
               style={[styles.primarySuccessButton, { backgroundColor: colors.primary }]}
-              onPress={() => {
-                router.replace({
-                  pathname: '/create',
-                  params: {
-                    linkedEventId: createdEventData.id,
-                    linkedEventTitle: createdEventData.title,
-                    linkedEventDate: createdEventData.date,
-                    linkedEventTime: createdEventData.time || '',
-                    linkedEventLocation: createdEventData.location,
-                    linkedEventImageUrl: createdEventData.image_url || '',
-                    linkedEventCategory: createdEventData.category || '',
-                  },
-                } as any);
-              }}
+              onPress={shareEventInFeed}
             >
               <Text style={[styles.primarySuccessButtonText, { color: colors.onPrimary }]}>Im Feed teilen</Text>
             </Pressable>
@@ -815,6 +811,16 @@ export default function SubmitEventScreen() {
             <Text style={[styles.secondarySuccessButtonText, { color: colors.textPrimary }]}>Zum Profil</Text>
           </Pressable>
         </View>
+        {createdEventData && (
+          <ShareToFeedSheet
+            visible={shareSheetOpen}
+            kind="event"
+            itemTitle={createdEventData.title}
+            imageUrl={createdEventData.image_url}
+            onShare={shareEventInFeed}
+            onClose={() => setShareSheetOpen(false)}
+          />
+        )}
       </SafeAreaView>
     );
   }
