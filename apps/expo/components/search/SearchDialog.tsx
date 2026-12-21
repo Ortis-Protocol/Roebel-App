@@ -1,7 +1,7 @@
 /**
  * Search everything, as a floating dialog over a blurred page (not a separate screen).
  *
- *   ┌ ✕   Alles  Events  Essen  Menschen  …            (●) ┐  ← kind tabs + search button
+ *   ┌ ✕                                                   (●) ┐  ← close + search button
  *   │ ┌───────────────────────────────────────────────┐   │
  *   │ │ ( 🔍 Suchen …                              ✕ ) │   │  ← query field
  *   │ │ ( 📍 Mein Gebiet · Röbel/Müritz             )  │   │  ← where (Ortis place scope)
@@ -73,18 +73,6 @@ type Props = {
   onNavigate?: () => void;
 };
 
-type Tab = { key: string; label: string; kinds: SearchKind[] | null };
-
-const TABS: Tab[] = [
-  { key: 'all', label: 'Alles', kinds: null },
-  { key: 'events', label: 'Events', kinds: ['event', 'movie'] },
-  { key: 'food', label: 'Essen', kinds: ['restaurant', 'dish'] },
-  { key: 'people', label: 'Menschen', kinds: ['person', 'org'] },
-  { key: 'market', label: 'Markt', kinds: ['listing', 'deal'] },
-  { key: 'tours', label: 'Ausflüge', kinds: ['tour'] },
-  { key: 'more', label: 'Mehr', kinds: ['page', 'miniapp', 'audio', 'proposal', 'news', 'post'] },
-];
-
 /** One-tap starting points; each shows off a different thing the search understands. */
 const IDEAS = ['Heute', 'Am Wochenende', 'Mittagstisch', 'Kino', 'Kostenlos', 'Vegan', 'Radtouren', 'Flohmarkt'];
 
@@ -132,7 +120,6 @@ export default function SearchDialog({ visible, onClose, onNavigate }: Props) {
       clearOnHide.current = false;
       setQuery('');
       setPanel('query');
-      setTab(TABS[0]);
     }
   }, []);
   useEffect(() => {
@@ -164,7 +151,6 @@ export default function SearchDialog({ visible, onClose, onNavigate }: Props) {
   // ── state ────────────────────────────────────────────────────────────────
   const inputRef = useRef<TextInputInstance>(null);
   const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<Tab>(TABS[0]);
   const [panel, setPanel] = useState<'query' | 'place'>('query');
   const [placeMode, setPlaceMode] = useState<PlaceMode>('area');
   const [recent, setRecent] = useState<string[]>([]);
@@ -198,7 +184,7 @@ export default function SearchDialog({ visible, onClose, onNavigate }: Props) {
 
   const hits = useMemo<SearchHit[]>(() => {
     if (!trimmed) return [];
-    const opts = { kinds: tab.kinds, placeAgs, today };
+    const opts = { placeAgs, today };
     const local = rank(index.docs, intent, { ...opts, limit: 40 });
     const people: SearchHit[] = [];
     if (accountQuery.length >= 2) {
@@ -221,12 +207,12 @@ export default function SearchDialog({ visible, onClose, onNavigate }: Props) {
           fields: [{ text: a.username, weight: 0.9 }],
         });
         // The server matched it (maybe by a field we don't have): keep it, ranked by our scorer.
-        const s = scoreDoc(doc, intent, opts) || (opts.kinds && !opts.kinds.includes(doc.kind) ? 0 : 0.3 - i * 0.01);
+        const s = scoreDoc(doc, intent, opts) || 0.3 - i * 0.01;
         if (s > 0) people.push({ doc, score: s });
       });
     }
     return [...local, ...people].sort((a, b) => b.score - a.score).slice(0, 40);
-  }, [trimmed, tab, placeAgs, today, index.docs, intent, accountQuery, accounts.data]);
+  }, [trimmed, placeAgs, today, index.docs, intent, accountQuery, accounts.data]);
 
   const suggestions = useMemo(
     () => (query.trim() ? completions(query, index.docs, index.vocab, 3) : []),
@@ -334,45 +320,12 @@ export default function SearchDialog({ visible, onClose, onNavigate }: Props) {
         pointerEvents="box-none"
         onLayout={(e) => setLayerHeight(e.nativeEvent.layout.height)}
       >
-        {/* Close · kind tabs · search button */}
+        {/* Close · search button */}
         <Animated.View style={[styles.header, headerStyle]}>
           <Pressable onPress={close} hitSlop={10} style={styles.headerIcon} accessibilityRole="button" accessibilityLabel="Schließen">
             <Feather name="x" size={24} color={colors.textPrimary} />
           </Pressable>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tabs}
-            style={styles.tabsScroll}
-            keyboardShouldPersistTaps="always"
-          >
-            {TABS.map((t) => {
-              const active = t.key === tab.key;
-              return (
-                <Pressable
-                  key={t.key}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setTab(t);
-                  }}
-                  style={styles.tab}
-                  accessibilityRole="tab"
-                  accessibilityState={{ selected: active }}
-                >
-                  <Text
-                    style={[
-                      styles.tabText,
-                      { color: active ? colors.textPrimary : colors.textSecondary },
-                      active && styles.tabTextActive,
-                    ]}
-                  >
-                    {t.label}
-                  </Text>
-                  <View style={[styles.tabLine, { backgroundColor: active ? colors.textPrimary : 'transparent' }]} />
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          <View style={styles.headerSpacer} />
           <Pressable
             onPress={submit}
             style={({ pressed }) => [styles.searchButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}
@@ -519,17 +472,13 @@ export default function SearchDialog({ visible, onClose, onNavigate }: Props) {
                 ) : index.ready ? (
                   <View style={styles.empty}>
                     <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
-                      Nichts gefunden{tab.kinds ? ` unter „${tab.label}“` : ''}
+                      Nichts gefunden
                     </Text>
                     {correction ? (
                       <Pressable onPress={() => pickQuery(correction)} hitSlop={6}>
                         <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                           Meintest du <Text style={[styles.bold, { color: colors.textPrimary }]}>{correction}</Text>?
                         </Text>
-                      </Pressable>
-                    ) : tab.kinds ? (
-                      <Pressable onPress={() => setTab(TABS[0])} hitSlop={6}>
-                        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>In allen Bereichen suchen</Text>
                       </Pressable>
                     ) : null}
                   </View>
@@ -714,37 +663,14 @@ const styles = StyleSheet.create({
     paddingRight: 16,
     height: 64,
   },
+  headerSpacer: {
+    flex: 1,
+  },
   headerIcon: {
     width: 40,
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  tabsScroll: {
-    flex: 1,
-    marginHorizontal: 4,
-  },
-  tabs: {
-    alignItems: 'center',
-    paddingHorizontal: 8,
-    gap: 18,
-  },
-  tab: {
-    paddingTop: 10,
-    alignItems: 'center',
-  },
-  tabText: {
-    fontFamily: fontFamily.medium,
-    fontSize: 16,
-  },
-  tabTextActive: {
-    fontFamily: fontFamily.semiBold,
-  },
-  tabLine: {
-    marginTop: 6,
-    height: 2,
-    alignSelf: 'stretch',
-    borderRadius: 1,
   },
   searchButton: {
     width: 52,
