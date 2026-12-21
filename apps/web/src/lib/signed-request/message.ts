@@ -34,6 +34,10 @@ export type OrgMembersAction =
   | "member_status" | "member_join" | "member_leave" | "member_dues_start" | "member_dues_cancel"
   | "admin_list" | "admin_decide" | "admin_settings_save";
 
+/** Sponsoren of an organisation (admin side; the list itself is public). Mirrored in apps/expo/lib/signed-request.ts. */
+export const ORG_SPONSORS_SCOPE = "roebel-orgsponsors-v1" as const;
+export type OrgSponsorsAction = "admin_list" | "admin_save" | "admin_remove" | "admin_reorder";
+
 /** Mitgliederbereich (members-only area) of an organisation. Mirrored in apps/expo/lib/signed-request.ts. */
 export const ORG_SPACE_SCOPE = "roebel-orgspace-v1" as const;
 export type OrgSpaceAction = "space_list" | "space_post" | "space_remove" | "space_rsvp";

@@ -52,7 +52,10 @@ export type OrgCampaignsAction = 'admin_list' | 'admin_save' | 'admin_close';
 /** Mitgliederbereich (apps/web /api/org-space); signed under ORG_SPACE_SCOPE. */
 export const ORG_SPACE_SCOPE = 'roebel-orgspace-v1';
 export type OrgSpaceAction = 'space_list' | 'space_post' | 'space_remove' | 'space_rsvp';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction;
+/** Sponsoren, admin side (apps/web /api/org-sponsors); signed under ORG_SPONSORS_SCOPE. */
+export const ORG_SPONSORS_SCOPE = 'roebel-orgsponsors-v1';
+export type OrgSponsorsAction = 'admin_list' | 'admin_save' | 'admin_remove' | 'admin_reorder';
+export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction;
 
 export interface SigningAccount {
   address: string;

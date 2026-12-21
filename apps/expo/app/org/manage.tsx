@@ -18,7 +18,7 @@ import useOrgMembers from '@/hooks/useOrgMembers';
 import { useOrgCredentialsVisible } from '@/lib/credreg/org-visibility';
 import { useDesignerOpen } from '@/lib/card-design/designer-status';
 import { useUser } from '@/context/UserContext';
-import { isOrgMembershipEnabled, isOrgFundEnabled, isOrgCampaignsEnabled } from '@/lib/supabase-app-settings';
+import { isOrgMembershipEnabled, isOrgFundEnabled, isOrgCampaignsEnabled, isOrgSponsorsEnabled } from '@/lib/supabase-app-settings';
 import OrgRoleBadge from '@/components/OrgRoleBadge';
 import ConfirmationDrawer from '@/components/ConfirmationDrawer';
 import InviteDrawer from '@/components/InviteDrawer';
@@ -54,11 +54,13 @@ export default function OrgManageScreen() {
   const [membershipOpen, setMembershipOpen] = useState(false);
   const [fundOpen, setFundOpen] = useState(false);
   const [campaignsOpen, setCampaignsOpen] = useState(false);
+  const [sponsorsOpen, setSponsorsOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void isOrgMembershipEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setMembershipOpen(on); });
     void isOrgFundEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setFundOpen(on); });
     void isOrgCampaignsEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setCampaignsOpen(on); });
+    void isOrgSponsorsEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setSponsorsOpen(on); });
     return () => { cancelled = true; };
   }, [user?.wallet_address]);
 
@@ -369,6 +371,17 @@ export default function OrgManageScreen() {
             >
               <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Aktionen</Text>
               <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Gemeinsam für ein Ziel sammeln, z. B. neue Trikots</Text>
+            </Pressable>
+          ) : null}
+          {canManage && sponsorsOpen ? (
+            <Pressable
+              onPress={() => router.push('/org/sponsors' as any)}
+              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              accessibilityRole="button"
+              accessibilityLabel="Sponsoren"
+            >
+              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Sponsoren</Text>
+              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Wer euch unterstützt, auf eurem Profil zeigen</Text>
             </Pressable>
           ) : null}
           {canManage && credentialsVisible ? (
