@@ -31,6 +31,7 @@ import { geocodeLocation } from '@/lib/utils/geocoding';
 import { formatDate } from '@/lib/utils';
 import UploadIcon from '@/assets/icons/profile/upload.svg';
 import CheckIcon from '@/assets/icons/check.svg';
+import ShareToFeedSheet, { eventPostRoute, type SharedEvent } from '@/components/ShareToFeedSheet';
 import { useTheme } from '@/context/ThemeContext';
 import { useChatTokens, chatSize, chatType } from '@/components/chat/tokens';
 import { Composer } from '@/components/chat/Composer';
@@ -705,6 +706,9 @@ export function MinimalAIChat() {
   const [isReadyToSubmit, setIsReadyToSubmit] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showSuccessScreen, setShowSuccessScreen] = useState(false);
+  // The event just created, for the "Im Feed teilen" sheet over the success screen.
+  const [createdEvent, setCreatedEvent] = useState<SharedEvent | null>(null);
+  const [shareSheetOpen, setShareSheetOpen] = useState(false);
   const [pendingEventData, setPendingEventData] = useState<any>(null);
   // Id of the newest recap message — only that card shows the Ja/Ändern buttons.
   const [activeRecapId, setActiveRecapId] = useState<string | null>(null);
@@ -810,6 +814,7 @@ export function MinimalAIChat() {
 
         if (success) {
           setShowSuccessScreen(true);
+          setShareSheetOpen(true);
         } else {
           // Snap back on error
           Animated.spring(translateY, {
@@ -1014,6 +1019,19 @@ export function MinimalAIChat() {
             await linkPosterDraft(draftId, newEventId, caller);
           })();
         }
+      }
+
+      if (data) {
+        const row = data as unknown as SharedEvent;
+        setCreatedEvent({
+          id: row.id,
+          title: row.title,
+          date: row.date,
+          time: row.time,
+          location: row.location,
+          image_url: row.image_url,
+          category: row.category,
+        });
       }
 
       // Insert all dates into event_dates table
@@ -1534,6 +1552,20 @@ export function MinimalAIChat() {
             </TouchableOpacity>
           </View>
         </View>
+      )}
+
+      {showSuccessScreen && createdEvent && (
+        <ShareToFeedSheet
+          visible={shareSheetOpen}
+          kind="event"
+          itemTitle={createdEvent.title}
+          imageUrl={createdEvent.image_url}
+          onShare={() => {
+            setShareSheetOpen(false);
+            router.replace(eventPostRoute(createdEvent) as any);
+          }}
+          onClose={() => setShareSheetOpen(false)}
+        />
       )}
     </View>
   );
