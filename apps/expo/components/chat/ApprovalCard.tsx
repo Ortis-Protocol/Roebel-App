@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
 import * as Haptics from 'expo-haptics';
 import type { ApprovalPreview, ChatPart } from '@/lib/chat/types';
-import { chatFont, chatSize, chatType, useChatTokens, type ChatTokens } from './tokens';
+import { cardSurface, chatFont, chatSize, chatType, useChatTokens, type ChatTokens } from './tokens';
 import { CHANGES_NOTE, reviewContent, reviewCopy } from '@/lib/chat/review';
 import { ShimmerLine } from './Shimmer';
 import { SubmissionWave, type WaveSource } from './SubmissionWave';
@@ -282,7 +282,7 @@ export function ApprovalCard({ part, onApprove, onReject, onReview, disabled, on
   const card = (
     <Pressable
       onLongPress={onLongPress}
-      style={[styles.card, { backgroundColor: t.bubbleBot }, faded && styles.faded, open ? styles.cardInWave : style]}
+      style={[styles.card, cardSurface(t), faded && styles.faded, open ? styles.cardInWave : style]}
     >
       <View style={styles.head}>
         <View style={styles.iconTile}>
@@ -308,9 +308,9 @@ export function ApprovalCard({ part, onApprove, onReject, onReview, disabled, on
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, padding: 14 },
+  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.cardRadius, padding: 16 },
   cardInWave: { alignSelf: 'stretch', width: '100%' },
-  wave: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, overflow: 'hidden' },
+  wave: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.cardRadius, overflow: 'hidden' },
   faded: { opacity: 0.6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   iconTile: {
@@ -318,6 +318,8 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     backgroundColor: '#FFFFFF',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },

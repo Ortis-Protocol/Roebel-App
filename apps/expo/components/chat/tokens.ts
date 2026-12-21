@@ -55,6 +55,12 @@ export const chatLightTokens = {
   /** The very soft, wide halo under every floating white control. */
   halo: '0px 6px 28px rgba(0,0,0,0.08)',
   haloStrong: '0px 10px 36px rgba(0,0,0,0.12)',
+  /** Rich cards in an answer (data cards, schedule, approvals …): white, hairline edge, soft lift. */
+  card: '#FFFFFF',
+  cardEdge: 'rgba(0,0,0,0.06)',
+  cardShadow: '0px 1px 2px rgba(17,17,26,0.05), 0px 12px 32px -6px rgba(17,17,26,0.14)',
+  /** Boxes inside a white card (day rows, previews, buttons on white). */
+  cardInset: '#F4F4F5',
 } as const;
 
 export type ChatTokens = { [K in keyof typeof chatLightTokens]: string };
@@ -105,6 +111,10 @@ export const chatDarkTokens: ChatTokens = {
   skeletonHighlightInverse: 'rgba(0,0,0,0.14)',
   halo: '0px 6px 28px rgba(0,0,0,0.5)',
   haloStrong: '0px 10px 36px rgba(0,0,0,0.6)',
+  card: '#1C1C1E',
+  cardEdge: 'rgba(255,255,255,0.07)',
+  cardShadow: '0px 1px 2px rgba(0,0,0,0.4), 0px 14px 34px -6px rgba(0,0,0,0.65)',
+  cardInset: '#2A2A2E',
 };
 
 /** Pure-black variant for the "Dark" theme (OLED): page #000, cards and sheets one step up. */
@@ -116,6 +126,8 @@ export const chatBlackTokens: ChatTokens = {
   sheetBackground: '#0E0E10',
   bubbleBot: '#18181B',
   optionBox: '#0E0E10',
+  card: '#161618',
+  cardInset: '#222225',
 };
 
 export function useChatTokens(): ChatTokens {
@@ -125,6 +137,17 @@ export function useChatTokens(): ChatTokens {
 
 export function haloShadow(t: ChatTokens, strong = false): ViewStyle {
   return { boxShadow: strong ? t.haloStrong : t.halo } as ViewStyle;
+}
+
+/** The shared look of every rich card in an answer. */
+export function cardSurface(t: ChatTokens): ViewStyle {
+  return {
+    backgroundColor: t.card,
+    borderColor: t.cardEdge,
+    borderWidth: 1,
+    borderRadius: chatSize.cardRadius,
+    boxShadow: t.cardShadow,
+  } as ViewStyle;
 }
 
 /** Sizes measured from the references (pt). */
@@ -140,6 +163,9 @@ export const chatSize = {
   screenPadH: 16,
   listAvatar: 42,
   pillButtonHeight: 44,
+  cardRadius: 24,
+  /** Extra space above and below a rich card, on top of the thread's own gap. */
+  cardSpaceV: 10,
 } as const;
 
 export const chatFont = {

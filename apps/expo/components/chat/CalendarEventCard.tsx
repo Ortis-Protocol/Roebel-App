@@ -4,7 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { formatEventWhen } from '@/lib/chat/calendar';
 import type { CalendarEventStatus } from '@/lib/chat/types';
-import { chatFont, chatSize, chatType, useChatTokens } from './tokens';
+import { cardSurface, chatFont, chatSize, chatType, useChatTokens } from './tokens';
 import { ShimmerLine } from './Shimmer';
 
 export type CalendarEventCardProps = {
@@ -60,7 +60,7 @@ export function CalendarEventCard({
   return (
     <Pressable
       onLongPress={onLongPress}
-      style={[styles.card, { backgroundColor: t.bubbleBot }, dismissed && styles.faded, style]}
+      style={[styles.card, cardSurface(t), dismissed && styles.faded, style]}
     >
       <View style={styles.head}>
         <DayTile start={start} />
@@ -126,7 +126,7 @@ export function CalendarEventCard({
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, padding: 14 },
+  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.cardRadius, padding: 16 },
   faded: { opacity: 0.6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   tile: {
@@ -134,6 +134,8 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 6,
     backgroundColor: '#FFFFFF',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.12)',
     overflow: 'hidden',
     alignItems: 'center',
   },

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } fro
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import type { ChatPart, ScheduleItem } from '@/lib/chat/types';
-import { chatFont, chatSize, chatType, useChatTokens } from './tokens';
+import { cardSurface, chatFont, chatSize, chatType, useChatTokens } from './tokens';
 
 type SchedulePart = Extract<ChatPart, { type: 'schedule' }>;
 
@@ -68,7 +68,7 @@ function Row({ item, onPress, last }: { item: ScheduleItem; onPress?: (url: stri
 export function ScheduleCard({ part, onItemPress, onLongPress, style }: ScheduleCardProps) {
   const t = useChatTokens();
   return (
-    <Pressable onLongPress={onLongPress} style={[styles.card, { backgroundColor: t.bubbleBot }, style]}>
+    <Pressable onLongPress={onLongPress} style={[styles.card, cardSurface(t), style]}>
       <View style={styles.head}>
         <Feather name="calendar" size={16} color={t.textPrimary} />
         <Text numberOfLines={1} style={[styles.title, { color: t.textPrimary }]}>
@@ -87,7 +87,7 @@ export function ScheduleCard({ part, onItemPress, onLongPress, style }: Schedule
         part.days.map((day) => (
           <View key={day.date} style={styles.day}>
             <Text style={[styles.dayLabel, { color: t.textSecondary }]}>{dayLabel(day.date)}</Text>
-            <View style={[styles.dayBox, { backgroundColor: t.surface }]}>
+            <View style={[styles.dayBox, { backgroundColor: t.cardInset }]}>
               {day.items.map((item, i) => (
                 <Row key={`${day.date}-${i}`} item={item} onPress={onItemPress} last={i === day.items.length - 1} />
               ))}
@@ -100,7 +100,7 @@ export function ScheduleCard({ part, onItemPress, onLongPress, style }: Schedule
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, padding: 14 },
+  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.cardRadius, padding: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   title: { fontFamily: chatFont.medium, fontSize: 18, letterSpacing: -0.2, flexShrink: 1 },
   subtitle: { marginTop: 2 },

@@ -1,13 +1,19 @@
 /** Space between the screen edge and the first / last card; lines up with the chat bubbles. */
 export const SLIDER_EDGE = 16;
-export const SLIDER_GAP = 10;
-/** How much of the next card shows, so it is clear that there is more. */
-const NEXT_CARD_VISIBLE = 24;
-const MAX_CARD_WIDTH = 380;
+export const SLIDER_GAP = 12;
+/** Room above and below the cards inside the scroller, so the drop shadow is never cut off. */
+export const SLIDER_SHADOW_TOP = 10;
+export const SLIDER_SHADOW_BOTTOM = 30;
+const CARD_SHARE = 0.66;
+const MAX_CARD_WIDTH = 300;
+const MIN_CARD_WIDTH = 220;
 
-/** Width of an event card: all of the row for a single one, else the next card shows at the edge. */
-export function eventCardWidth(screenWidth: number, count: number): number {
-  const row = Math.floor(screenWidth) - 2 * SLIDER_EDGE;
-  const width = count > 1 ? Math.floor(screenWidth) - SLIDER_EDGE - SLIDER_GAP - NEXT_CARD_VISIBLE : row;
-  return Math.min(width, MAX_CARD_WIDTH);
+/** Width of one data card: about two thirds of the screen, so the next card shows beside it. */
+export function chatCardWidth(screenWidth: number): number {
+  return Math.max(MIN_CARD_WIDTH, Math.min(Math.round(screenWidth * CARD_SHARE), MAX_CARD_WIDTH));
+}
+
+/** Left inset of a lone card, so it sits in the middle of the screen. */
+export function centeredInset(screenWidth: number, cardWidth: number): number {
+  return Math.max(SLIDER_EDGE, Math.round((screenWidth - cardWidth) / 2));
 }

@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import type { ChatPart } from '@/lib/chat/types';
-import { chatFont, chatSize, useChatTokens, type ChatTokens } from './tokens';
+import { cardSurface, chatFont, chatSize, useChatTokens, type ChatTokens } from './tokens';
 import { ShimmerBlock, ShimmerLine } from './Shimmer';
 
 export type TaskPart = Extract<ChatPart, { type: 'task' }>;
@@ -29,7 +29,7 @@ const STATUS_LABEL: Record<TaskPart['status'], string> = {
 function StatusChip({ status, t }: { status: TaskPart['status']; t: ChatTokens }) {
   const color = status === 'done' ? t.check : status === 'failed' ? t.recordingRed : t.chipText;
   return (
-    <View style={[styles.chip, { backgroundColor: t.surface }]}>
+    <View style={[styles.chip, { backgroundColor: t.cardInset }]}>
       {status === 'running' ? <View style={[styles.dot, { backgroundColor: t.online }]} /> : null}
       <Text style={[styles.chipText, { color }]}>{STATUS_LABEL[status] ?? status}</Text>
     </View>
@@ -71,7 +71,7 @@ export function TaskCard({ part, onLongPress, onCancel, style }: TaskCardProps) 
     }
   }, [onCancel, cancelling]);
   return (
-    <Pressable onLongPress={onLongPress} style={[styles.card, { backgroundColor: t.bubbleBot }, faded && styles.faded, style]}>
+    <Pressable onLongPress={onLongPress} style={[styles.card, cardSurface(t), faded && styles.faded, style]}>
       <View style={styles.head}>
         <Text numberOfLines={2} style={[styles.title, { color: t.textPrimary }]}>
           {part.title}
@@ -117,7 +117,7 @@ export function TaskCard({ part, onLongPress, onCancel, style }: TaskCardProps) 
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, padding: 14 },
+  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.cardRadius, padding: 16 },
   faded: { opacity: 0.6 },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   title: { fontFamily: chatFont.medium, fontSize: 18, letterSpacing: -0.2, flex: 1 },

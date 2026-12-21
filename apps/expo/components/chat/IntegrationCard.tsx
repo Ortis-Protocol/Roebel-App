@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { chatFont, chatSize, chatType, useChatTokens } from './tokens';
+import { cardSurface, chatFont, chatSize, chatType, useChatTokens } from './tokens';
 
 export type IntegrationCardProps = {
   provider: 'google_calendar' | 'device_calendar';
@@ -36,7 +36,7 @@ function ProviderIcon({ provider }: { provider: IntegrationCardProps['provider']
 export function IntegrationCard({ provider, title, description, status, onAuthorize, style }: IntegrationCardProps) {
   const t = useChatTokens();
   return (
-    <View style={[styles.card, { backgroundColor: t.bubbleBot }, style]}>
+    <View style={[styles.card, cardSurface(t), style]}>
       <View style={styles.head}>
         <ProviderIcon provider={provider} />
         <Text numberOfLines={1} style={[styles.title, { color: t.textPrimary }]}>
@@ -68,13 +68,15 @@ export function IntegrationCard({ provider, title, description, status, onAuthor
 }
 
 const styles = StyleSheet.create({
-  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.bubbleRadius, padding: 14 },
+  card: { alignSelf: 'flex-start', width: chatSize.bubbleMaxWidth, borderRadius: chatSize.cardRadius, padding: 16 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   iconTile: {
     width: 24,
     height: 24,
     borderRadius: 6,
     backgroundColor: '#FFFFFF',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(0,0,0,0.12)',
     alignItems: 'center',
     justifyContent: 'center',
   },

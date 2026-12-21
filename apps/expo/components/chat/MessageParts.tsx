@@ -18,7 +18,7 @@ import { ScheduleCard } from './ScheduleCard';
 import { SurveyCard, WasteCard } from '@/components/assistant/LiveCards';
 import { ContentCards } from './ContentCards';
 import { ReplyQuote } from './ReplyQuote';
-import { chatFont, useChatTokens } from './tokens';
+import { chatFont, chatSize, useChatTokens } from './tokens';
 
 type FilePart = Extract<ChatPart, { type: 'file' }>;
 type IntegrationPart = Extract<ChatPart, { type: 'integration' }>;
@@ -169,15 +169,16 @@ export function MessageParts({
             );
           case 'options':
             return (
-              <OptionsCard
-                key={key}
-                question={part.question}
-                options={part.options}
-                selected={part.selected}
-                dismissed={part.dismissed}
-                onSelect={onOptionSelect ? (k) => onOptionSelect(message, k) : undefined}
-                onLongPress={lp}
-              />
+              <View key={key} style={styles.cardSlot}>
+                <OptionsCard
+                  question={part.question}
+                  options={part.options}
+                  selected={part.selected}
+                  dismissed={part.dismissed}
+                  onSelect={onOptionSelect ? (k) => onOptionSelect(message, k) : undefined}
+                  onLongPress={lp}
+                />
+              </View>
             );
           case 'file':
             return (
@@ -207,56 +208,72 @@ export function MessageParts({
           }
           case 'integration':
             return (
-              <IntegrationCard
-                key={key}
-                provider={part.provider}
-                title={part.title}
-                description={part.description}
-                status={part.status}
-                onAuthorize={() => onIntegrationAuthorize?.(part, message, i)}
-              />
+              <View key={key} style={styles.cardSlot}>
+                <IntegrationCard
+                  provider={part.provider}
+                  title={part.title}
+                  description={part.description}
+                  status={part.status}
+                  onAuthorize={() => onIntegrationAuthorize?.(part, message, i)}
+                />
+              </View>
             );
           case 'calendar_event':
             return (
-              <CalendarEventCard
-                key={key}
-                title={part.title}
-                start={part.start}
-                end={part.end}
-                location={part.location}
-                status={part.status}
-                onAdd={onCalendarAdd ? () => onCalendarAdd(message, i) : undefined}
-                onDismiss={onCalendarDismiss ? () => onCalendarDismiss(message, i) : undefined}
-                onLongPress={lp}
-              />
+              <View key={key} style={styles.cardSlot}>
+                <CalendarEventCard
+                  title={part.title}
+                  start={part.start}
+                  end={part.end}
+                  location={part.location}
+                  status={part.status}
+                  onAdd={onCalendarAdd ? () => onCalendarAdd(message, i) : undefined}
+                  onDismiss={onCalendarDismiss ? () => onCalendarDismiss(message, i) : undefined}
+                  onLongPress={lp}
+                />
+              </View>
             );
           case 'approval':
             return (
-              <ApprovalCard
-                key={key}
-                part={part}
-                disabled={approvalsDisabled}
-                onApprove={onApprovalApprove ? () => onApprovalApprove(part, message) : undefined}
-                onReject={onApprovalReject ? () => onApprovalReject(part, message) : undefined}
-                onReview={onApprovalReview ? () => onApprovalReview(part) : undefined}
-                onLongPress={lp}
-              />
+              <View key={key} style={styles.cardSlot}>
+                <ApprovalCard
+                  part={part}
+                  disabled={approvalsDisabled}
+                  onApprove={onApprovalApprove ? () => onApprovalApprove(part, message) : undefined}
+                  onReject={onApprovalReject ? () => onApprovalReject(part, message) : undefined}
+                  onReview={onApprovalReview ? () => onApprovalReview(part) : undefined}
+                  onLongPress={lp}
+                />
+              </View>
             );
           case 'task':
             return (
-              <TaskCard
-                key={key}
-                part={part}
-                onLongPress={lp}
-                onCancel={onTaskCancel ? async () => { await onTaskCancel(part.taskId); } : undefined}
-              />
+              <View key={key} style={styles.cardSlot}>
+                <TaskCard
+                  part={part}
+                  onLongPress={lp}
+                  onCancel={onTaskCancel ? async () => { await onTaskCancel(part.taskId); } : undefined}
+                />
+              </View>
             );
           case 'schedule':
-            return <ScheduleCard key={key} part={part} onItemPress={onLinkPress} onLongPress={lp} />;
+            return (
+              <View key={key} style={styles.cardSlot}>
+                <ScheduleCard part={part} onItemPress={onLinkPress} onLongPress={lp} />
+              </View>
+            );
           case 'live_card':
-            return part.card === 'waste' ? <WasteCard key={key} /> : <SurveyCard key={key} />;
+            return (
+              <View key={key} style={styles.cardSlot}>
+                {part.card === 'waste' ? <WasteCard /> : <SurveyCard />}
+              </View>
+            );
           case 'cards':
-            return <ContentCards key={key} kind={part.kind} ids={part.ids} />;
+            return (
+              <View key={key} style={styles.sliderSlot}>
+                <ContentCards kind={part.kind} ids={part.ids} />
+              </View>
+            );
           case 'generated_image':
             return <GeneratedImageCard key={`${message.id}-img-${part.imageId}`} part={part} onPress={onImagePress} />;
           case 'sources': {
@@ -307,6 +324,10 @@ export function MessageParts({
 
 const styles = StyleSheet.create({
   stack: { gap: 8 },
+  /** Rich cards get air above and below, so they stand apart from the bubbles. */
+  cardSlot: { marginVertical: chatSize.cardSpaceV },
+  /** The slider keeps room for the shadow inside itself, so a little less outside. */
+  sliderSlot: { marginTop: 2, marginBottom: -4 },
   left: { alignSelf: 'flex-start' },
   right: { alignSelf: 'flex-end' },
   image: { borderRadius: 22, overflow: 'hidden' },

@@ -8,7 +8,7 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import { readContract } from 'thirdweb';
-import { chatFont, useChatTokens } from '@/components/chat/tokens';
+import { cardSurface, chatFont, useChatTokens } from '@/components/chat/tokens';
 import { governorContract } from '@/constants/thirdweb';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { supabase } from '@/lib/supabase';
@@ -57,7 +57,7 @@ function Card({
 }) {
   const t = useChatTokens();
   return (
-    <View style={[styles.card, { backgroundColor: t.chipBackground }]}>
+    <View style={[styles.card, cardSurface(t)]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={[label, headline, detail].filter(Boolean).join('. ')}
@@ -164,7 +164,7 @@ export function WasteCard() {
       <View style={styles.footer}>
         <View style={styles.bins}>
           {next.fractions.map((f) => (
-            <View key={f} style={[styles.bin, { backgroundColor: t.surface }]}>
+            <View key={f} style={[styles.bin, { backgroundColor: t.cardInset }]}>
               <View style={[styles.binDot, { backgroundColor: FRACTION_COLOR[f] }]} />
               <Text style={[styles.binText, { color: t.textPrimary }]}>{FRACTION_LABEL[f]}</Text>
             </View>
@@ -179,7 +179,7 @@ export function WasteCard() {
             onPress={toggle}
             style={({ pressed }) => [
               styles.remind,
-              { backgroundColor: reminding ? t.primaryButton : t.surface, opacity: pressed || busy ? 0.6 : 1 },
+              { backgroundColor: reminding ? t.primaryButton : t.cardInset, opacity: pressed || busy ? 0.6 : 1 },
             ]}
           >
             <Ionicons
@@ -296,7 +296,7 @@ export function SurveyCard() {
           accessibilityRole="button"
           hitSlop={6}
           onPress={all}
-          style={({ pressed }) => [styles.remind, { backgroundColor: t.surface, opacity: pressed ? 0.6 : 1 }]}
+          style={({ pressed }) => [styles.remind, { backgroundColor: t.cardInset, opacity: pressed ? 0.6 : 1 }]}
         >
           <Text style={[styles.binText, { color: t.textPrimary }]}>Alle Umfragen</Text>
         </Pressable>
@@ -306,7 +306,7 @@ export function SurveyCard() {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 18, padding: 14, gap: 12 },
+  card: { padding: 16, gap: 12 },
   main: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   art: { width: 48, height: 48 },
   texts: { flex: 1, gap: 2 },

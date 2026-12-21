@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { chatFont, chatSize, chatType, useChatTokens } from './tokens';
+import { cardSurface, chatFont, chatSize, chatType, useChatTokens } from './tokens';
 
 export type OptionsCardProps = {
   question: string;
@@ -27,7 +27,7 @@ export function OptionsCard({ question, options, selected, dismissed, onSelect, 
     <Pressable
       onLongPress={onLongPress}
       delayLongPress={300}
-      style={[styles.card, { backgroundColor: t.bubbleBot }, style]}
+      style={[styles.card, cardSurface(t), style]}
     >
       <Text style={[chatType.bodyMedium, styles.question, { color: t.textPrimary }]}>{question}</Text>
       <View style={[styles.box, { backgroundColor: t.optionBox, borderColor: t.optionBorder }]}>
