@@ -4,8 +4,8 @@
 // questions about orders (list_shop_orders) and marks them shipped (mark_order_shipped).
 //
 // Rules: listings belong to an organisation the person owns/administers; pictures are
-// copied only from the organisation's own domain (website_url / contact_email) or from
-// the chat; buying is online via /kaufen/<id> (Stripe Connect direct charge, platform
+// copied only from a domain the organisation has VERIFIED (code to the Impressum e-mail,
+// verify_business_website → confirm_business_website) or from the chat; buying is online via /kaufen/<id> (Stripe Connect direct charge, platform
 // fee 2 % + 0,10 €) once the org can take payments and app_settings.shop_checkout_enabled
 // lets the seller in. Wallet addresses never appear in previews or outputs.
 import { z } from "zod";
@@ -17,12 +17,16 @@ import {
 } from "./actions";
 import { FetchUrlError, guardedFetch, guardedFetchRaw } from "./web";
 import {
-  businessFromJsonLd, detectPlatform, fromShopifyProducts, fromWooProducts, impressumLink, jsonLdBlocks,
+  businessFromJsonLd, detectPlatform, fromShopifyProducts, fromWooProducts, chooseImpressumEmail, impressumEmails, impressumLink, jsonLdBlocks,
   mailtoAddresses, productFromOpenGraph, productsFromJsonLd, type ImportedProduct,
 } from "../../../shop/extract";
+import {
+  CODE_TTL_MINUTES, MAX_ATTEMPTS, codeHash, codeMatches, isBusinessSite, maskEmail, newCode, ownerKey, verifiedDomains,
+} from "../../../shop/verify";
 
 TOOL_DAILY_LIMITS.create_shop_listings = 3;
 TOOL_DAILY_LIMITS.mark_order_shipped = 30;
+TOOL_DAILY_LIMITS.verify_business_website = 3;
 
 const MAX_ITEMS = 20;
 const MAX_IMAGE_BYTES = 8_000_000;
@@ -44,6 +48,10 @@ export const shopDeps = {
     const { connectedAccountRow } = await import("../../../tickets/connect-status");
     return Boolean((await connectedAccountRow(await adminDb(), orgId))?.charges_enabled);
   },
+  /** Base domains this organisation has proven to own (org_domain_verifications). */
+  async verifiedDomains(orgId: string): Promise<string[]> {
+    return verifiedDomains(await adminDb(), orgId);
+  },
   async sellingAllowed(wallet: string): Promise<boolean> {
     const { assertTicketsEnabled } = await import("../../../tickets/flags");
     return assertTicketsEnabled(await adminDb(), "shop_checkout_enabled", wallet);
@@ -56,7 +64,7 @@ export function buyUrl(listingId: string): string {
 
 // ---- ownership of a source -------------------------------------------------------------
 
-function hostOf(u: string | null | undefined): string | null {
+export function hostOf(u: string | null | undefined): string | null {
   if (!u) return null;
   try {
     return new URL(/^https?:\/\//i.test(u) ? u : `https://${u}`).hostname.toLowerCase().replace(/^www\./, "");
@@ -65,29 +73,12 @@ function hostOf(u: string | null | undefined): string | null {
   }
 }
 
-/** Registrable-ish domain: last two labels (good enough for .de/.com shops; co.uk is rare here). */
-function baseDomain(host: string): string {
-  return host.split(".").slice(-2).join(".");
-}
-
-/** Hosts whose content counts as the organisation's own. Shopify CDN only for the org's own Shopify shop. */
-export function ownedDomains(org: { website_url: string | null; contact_email: string | null }): string[] {
-  const out = new Set<string>();
-  const w = hostOf(org.website_url);
-  if (w) out.add(baseDomain(w));
-  const mailDomain = org.contact_email?.split("@")[1]?.toLowerCase().trim();
-  if (mailDomain && !/^(gmail|googlemail|web|gmx|t-online|outlook|hotmail|icloud|yahoo|freenet|posteo|mail)\./.test(mailDomain)) {
-    out.add(baseDomain(mailDomain));
-  }
-  return [...out];
-}
-
 export function isOwnedUrl(url: string, owned: string[], sourceHosts: string[] = []): boolean {
   const h = hostOf(url);
   if (!h) return false;
-  if (owned.includes(baseDomain(h))) return true;
+  if (owned.includes(ownerKey(h))) return true;
   // Images of a verified source shop may sit on its platform CDN.
-  return /(^|\.)cdn\.shopify\.com$/.test(h) && sourceHosts.some((s) => owned.includes(baseDomain(s)));
+  return /(^|\.)cdn\.shopify\.com$/.test(h) && sourceHosts.some((s) => owned.includes(ownerKey(s)));
 }
 
 // ---- read_business_source ---------------------------------------------------------------
@@ -164,8 +155,8 @@ export const readBusinessSource: HarnessTool<z.infer<typeof readInput>> = {
     // Whether the source belongs to an org the person manages (pictures may only be copied then).
     const orgs = managedOrgs(ctx);
     const owned = (await Promise.all(orgs.map(async (o) => {
-      const row = await shopDeps.org(o.id).catch(() => null);
-      return row && isOwnedUrl(page.url, ownedDomains(row)) ? o.name : null;
+      const domains = await shopDeps.verifiedDomains(o.id).catch(() => [] as string[]);
+      return isOwnedUrl(page.url, domains) ? o.name : null;
     }))).filter((n): n is string => !!n);
 
     return {
@@ -183,8 +174,9 @@ export const readBusinessSource: HarnessTool<z.infer<typeof readInput>> = {
         owned.length
           ? ""
           : orgs.length
-            ? "Die Seite gehört nicht erkennbar zu einer Organisation des Menschen (Website oder E-Mail-Domain im Profil der Organisation). Bilder von dort dürfen nicht übernommen werden; bitte den Menschen, die Website in seinem Organisationsprofil einzutragen, oder eigene Fotos im Chat zu schicken."
-            : "Der Mensch verwaltet keine Organisation. Für einen Shop braucht es eine Organisation (Geschäft) in der App.",
+            ? "Diese Website ist für keine Organisation des Menschen bestätigt. Texte darfst du in eigenen Worten übernehmen, Bilder erst nach der Bestätigung: " +
+              "biete an, die Website zu bestätigen (verify_business_website schickt einen Code an die E-Mail-Adresse aus dem Impressum). Alternativ eigene Fotos im Chat."
+            : "Der Mensch verwaltet keine Organisation. Für einen Shop braucht es zuerst eine Organisation (Geschäft): in der App unter Chat → „Durchstarten“ gründen (dauert ein paar Minuten), danach geht es hier weiter.",
       ].filter(Boolean).join(" "),
     };
   },
@@ -250,7 +242,7 @@ async function prepare(input: CreateInput, ctx: HarnessContext): Promise<Prepare
   if (!check) throw new ToolInputError("Keine Berechtigung für diese Organisation.");
   const org = await shopDeps.org(pick.id);
   if (!org) throw new ToolInputError("Organisation nicht gefunden.");
-  const owned = ownedDomains(org);
+  const owned = await shopDeps.verifiedDomains(org.id);
   const sell = input.sell !== false;
   const delivery = input.delivery ?? "pickup";
   if (delivery !== "pickup" && input.shippingEuro === undefined) {
@@ -270,8 +262,8 @@ async function prepare(input: CreateInput, ctx: HarnessContext): Promise<Prepare
     for (const img of it.images ?? []) {
       if (!allowedImageHost(img) && !isOwnedUrl(img, owned, sourceHosts)) {
         throw new ToolInputError(
-          `Das Bild ${hostOf(img) ?? ""} gehört nicht erkennbar zu ${org.name}. Bilder nur von der eigenen Website ` +
-          `(im Organisationsprofil eingetragen) oder als Foto hier im Chat.`,
+          `Das Bild von ${hostOf(img) ?? "dieser Seite"} darf erst übernommen werden, wenn ${org.name} die Website bestätigt hat ` +
+          `(verify_business_website). Sonst eigene Fotos hier im Chat schicken.`,
         );
       }
     }
@@ -539,7 +531,171 @@ function shippedText(o: { title: string; variant: string | null; quantity: numbe
   return `${hello}\n\n${main}${input.note?.trim() ? `\n\n${input.note.trim()}` : ""}\n\nViele Grüße\n${orgName}`;
 }
 
-export const SHOP_TOOLS: HarnessTool[] = [readBusinessSource, createShopListings, listShopOrders, markOrderShipped] as HarnessTool[];
+
+// ---- website ownership proof -----------------------------------------------------------------
+
+const verifyInput = z.object({
+  url: z.string().min(4).max(2000).describe("Adresse der eigenen Website (Startseite oder Impressum)"),
+  org: z.string().max(120).optional().describe("Organisation (nur nötig, wenn der Mensch mehrere verwaltet)"),
+});
+type VerifyInput = z.infer<typeof verifyInput>;
+
+interface VerifyPlan { org: { id: string; name: string }; key: string; email: string; impressumUrl: string }
+
+/** Finds the Impressum and its e-mail address. The address comes from the page, never from the model. */
+async function planVerification(input: VerifyInput, ctx: HarnessContext): Promise<VerifyPlan> {
+  const pick = pickManagedOrg(managedOrgs(ctx), input.org);
+  if (!(await actionsDeps.orgForManager(ctx.wallet, pick.id))) throw new ToolInputError("Keine Berechtigung für diese Organisation.");
+  const raw = /^https?:\/\//i.test(input.url.trim()) ? input.url.trim() : `https://${input.url.trim()}`;
+  const host = hostOf(raw);
+  if (!host || !isBusinessSite(host)) {
+    throw new ToolInputError("Das ist keine eigene Website (z. B. Instagram, Gmail oder eine Baukasten-Hauptadresse). Bitte die Adresse der eigenen Website nennen.");
+  }
+  const key = ownerKey(host);
+  if ((await shopDeps.verifiedDomains(pick.id)).includes(key)) throw new ToolInputError(`${key} ist für ${pick.name} schon bestätigt.`);
+
+  let impressumUrl: string | null = /impressum|imprint/i.test(raw) ? raw : null;
+  try {
+    if (!impressumUrl) {
+      const home = await guardedFetch(raw);
+      if (home.status >= 400) throw new ToolInputError(`Die Website ist nicht erreichbar (HTTP ${home.status}).`);
+      impressumUrl = impressumLink(home.body, home.url) ?? new URL("/impressum", home.url).toString();
+    }
+    const ih = hostOf(impressumUrl);
+    if (!ih || ownerKey(ih) !== key) throw new ToolInputError("Das Impressum liegt auf einer anderen Website. Bitte die Adresse des Impressums nennen.");
+    const page = await guardedFetch(impressumUrl);
+    if (page.status >= 400) throw new ToolInputError("Ich finde kein Impressum auf der Website. Bitte nenne mir die Adresse der Impressum-Seite.");
+    const email = chooseImpressumEmail(impressumEmails(page.body), host);
+    if (!email) throw new ToolInputError("Im Impressum steht keine E-Mail-Adresse, an die ich den Code schicken kann.");
+    return { org: pick, key, email, impressumUrl: page.url };
+  } catch (e) {
+    if (e instanceof ToolInputError) throw e;
+    throw new ToolInputError(e instanceof FetchUrlError ? e.message : "Die Website ist nicht erreichbar.");
+  }
+}
+
+function verifyMailText(plan: VerifyPlan, code: string, ctx: HarnessContext): string {
+  const app = ctx.tenant.id === "roebel" ? "der Röbel-App" : "Ortis";
+  return [
+    "Hallo,", "",
+    `jemand möchte die Website ${plan.key} mit „${plan.org.name}“ in ${app} verbinden. Danach können Produkte und Fotos von dieser Website übernommen werden.`, "",
+    `Bestätigungscode: ${code}`, "",
+    `Der Code gilt ${CODE_TTL_MINUTES} Minuten. Bitte im Chat eingeben.`, "",
+    "Warst du das nicht? Dann ignoriere diese E-Mail. Ohne den Code passiert nichts.", "",
+    `Diese Adresse steht im Impressum von ${plan.key}, deshalb kommt der Code hierher.`,
+  ].join("\n");
+}
+
+export const verifyBusinessWebsite: HarnessTool<VerifyInput> = {
+  name: "verify_business_website",
+  pack: "actions",
+  risk: "external",
+  description:
+    "Bestätigt, dass eine Website zur Organisation des Menschen gehört: liest das Impressum und schickt einen 6-stelligen Code an die " +
+    "E-Mail-Adresse, die DORT steht. Danach den Menschen nach dem Code fragen und confirm_business_website aufrufen. " +
+    "Nötig, bevor Bilder von der Website in Angebote übernommen werden.",
+  inputSchema: verifyInput,
+  available: (ctx) => managedOrgs(ctx).length > 0 && Boolean(process.env.RESEND_API_KEY),
+  summarize: ({ url }) => `Website bestätigen: ${hostOf(url) ?? url}`,
+  preview: async (input, ctx) => {
+    const plan = await planVerification(input, ctx);
+    await checkLimit("verify_business_website", ctx);
+    return {
+      kind: "email",
+      fields: [
+        { label: "Organisation", value: plan.org.name },
+        { label: "Website", value: plan.key },
+        { label: "Code an", value: `${plan.email} (aus dem Impressum)` },
+      ],
+      body: verifyMailText(plan, "••••••", ctx),
+    };
+  },
+  execute: async (input, ctx) => {
+    const plan = await planVerification(input, ctx);
+    await checkLimit("verify_business_website", ctx);
+    const db = await adminDb();
+    // At most 3 codes per organisation and day (on top of the per-person limit).
+    const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const recent = await db.from("org_domain_verifications").select("id", { count: "exact", head: true })
+      .eq("account_id", plan.org.id).gte("created_at", since);
+    if ((recent.count ?? 0) >= 3) throw new ToolInputError("Heute wurden für diese Organisation schon 3 Codes verschickt. Bitte morgen erneut versuchen.");
+
+    const id = crypto.randomUUID();
+    const code = newCode();
+    const ins = await db.from("org_domain_verifications").insert({
+      id, account_id: plan.org.id, domain: plan.key, email: plan.email, code_hash: codeHash(id, code),
+      expires_at: new Date(Date.now() + CODE_TTL_MINUTES * 60_000).toISOString(), created_by_wallet: ctx.wallet.toLowerCase(),
+    });
+    if (ins.error) throw new Error(`[shop] verification insert: ${ins.error.message}`);
+    const { resend, EMAIL_CONFIG } = await import("../../../resend");
+    if (!resend) throw new Error("E-Mail-Versand ist nicht eingerichtet.");
+    const { error } = await resend.emails.send({
+      from: EMAIL_CONFIG.fromNewsletter, to: plan.email,
+      subject: `Bestätigungscode für ${plan.key}: ${code}`,
+      text: verifyMailText(plan, code, ctx),
+    });
+    if (error) {
+      await db.from("org_domain_verifications").delete().eq("id", id);
+      throw new Error(`E-Mail konnte nicht gesendet werden: ${error.message}`);
+    }
+    return {
+      ok: true,
+      info: `Code an ${maskEmail(plan.email)} geschickt, gültig ${CODE_TTL_MINUTES} Minuten. ` +
+        "Frag den Menschen nach dem 6-stelligen Code aus dieser E-Mail und ruf dann confirm_business_website auf.",
+    };
+  },
+};
+
+const confirmInput = z.object({
+  code: z.string().regex(/^\d{6}$/).describe("Der 6-stellige Code aus der E-Mail"),
+  org: z.string().max(120).optional().describe("Organisation (nur nötig, wenn der Mensch mehrere verwaltet)"),
+});
+
+export const confirmBusinessWebsite: HarnessTool<z.infer<typeof confirmInput>> = {
+  name: "confirm_business_website",
+  pack: "actions",
+  risk: "private",
+  description: "Prüft den 6-stelligen Code, den verify_business_website an die Impressum-Adresse geschickt hat. Danach gilt die Website als eigene.",
+  inputSchema: confirmInput,
+  available: (ctx) => managedOrgs(ctx).length > 0,
+  summarize: () => "Code prüfen",
+  execute: async ({ code, org }, ctx) => {
+    const orgs = org?.trim() ? [pickManagedOrg(managedOrgs(ctx), org)] : managedOrgs(ctx);
+    const db = await adminDb();
+    const open = await db.from("org_domain_verifications")
+      .select("id, account_id, domain, code_hash, attempts")
+      .in("account_id", orgs.map((o) => o.id)).is("verified_at", null)
+      .gt("expires_at", new Date().toISOString()).lt("attempts", MAX_ATTEMPTS)
+      .order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (open.error) throw new Error(`[shop] verification: ${open.error.message}`);
+    const row = open.data as { id: string; account_id: string; domain: string; code_hash: string | null; attempts: number } | null;
+    if (!row) return { ok: false, info: "Kein offener Code (abgelaufen oder zu viele Versuche). Ich kann einen neuen schicken." };
+    if (!(await actionsDeps.orgForManager(ctx.wallet, row.account_id))) throw new ToolInputError("Keine Berechtigung für diese Organisation.");
+
+    // Count the try before comparing, so parallel guesses cannot exceed the limit.
+    const bump = await db.from("org_domain_verifications").update({ attempts: row.attempts + 1 })
+      .eq("id", row.id).eq("attempts", row.attempts).select("id");
+    if (bump.error || !bump.data?.length) return { ok: false, info: "Bitte den Code noch einmal eingeben." };
+    if (!codeMatches(row.id, code, row.code_hash)) {
+      const left = MAX_ATTEMPTS - row.attempts - 1;
+      return { ok: false, info: left > 0 ? `Der Code stimmt nicht. Noch ${left} Versuch${left > 1 ? "e" : ""}.` : "Der Code stimmt nicht. Keine Versuche mehr, ich kann einen neuen schicken." };
+    }
+    const done = await db.from("org_domain_verifications").update({ verified_at: new Date().toISOString(), code_hash: null }).eq("id", row.id);
+    if (done.error) {
+      // Already verified earlier (unique per org + domain): close this code, count as success.
+      if (!/duplicate|unique/i.test(done.error.message)) throw new Error(`[shop] verify: ${done.error.message}`);
+      await db.from("org_domain_verifications").update({ code_hash: null, expires_at: new Date().toISOString() }).eq("id", row.id);
+    }
+    const acc = await db.from("accounts").select("name, website_url").eq("id", row.account_id).maybeSingle();
+    const a = acc.data as { name: string; website_url: string | null } | null;
+    if (a && !a.website_url) await db.from("accounts").update({ website_url: `https://${row.domain}` }).eq("id", row.account_id);
+    return { ok: true, info: `${row.domain} ist jetzt als Website von ${a?.name ?? "der Organisation"} bestätigt. Bilder und Angebote von dort können übernommen werden.` };
+  },
+};
+
+export const SHOP_TOOLS: HarnessTool[] = [
+  readBusinessSource, createShopListings, listShopOrders, markOrderShipped, verifyBusinessWebsite, confirmBusinessWebsite,
+] as HarnessTool[];
 
 export function register(registry: ToolRegistry): void {
   for (const t of SHOP_TOOLS) registry.registerTool(t);

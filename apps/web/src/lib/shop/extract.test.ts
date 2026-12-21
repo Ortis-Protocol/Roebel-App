@@ -74,3 +74,19 @@ test("platform detection and mailto", () => {
   assert.equal(detectPlatform("https://x.de", "<html>"), "website");
   assert.deepEqual(mailtoAddresses(LD_PAGE), ["info@holzwerk.de"]);
 });
+
+test("Impressum e-mails: mailto, entities and spam-protected spellings", async () => {
+  const { impressumEmails, chooseImpressumEmail } = await import("./extract");
+  const html = `<h1>Impressum</h1><p>Holzwerk Röbel, Inhaber Max Muster</p>
+    <p>E-Mail: info (at) holzwerk-roebel (punkt) de</p>
+    <p>Webdesign: <a href="mailto:hallo@agentur.de">Agentur</a></p>
+    <p>Kontakt: kontakt&#64;holzwerk-roebel.de.</p><p>Alt: max [at] gmail [dot] com</p>`;
+  const emails = impressumEmails(html);
+  assert.ok(emails.includes("info@holzwerk-roebel.de"), emails.join());
+  assert.ok(emails.includes("kontakt@holzwerk-roebel.de"));
+  assert.ok(emails.includes("hallo@agentur.de"));
+  assert.ok(emails.includes("max@gmail.com"));
+  assert.match(chooseImpressumEmail(emails, "www.holzwerk-roebel.de")!, /@holzwerk-roebel\.de$/);
+  assert.equal(chooseImpressumEmail(["inhaber@gmail.com"], "laden.de"), "inhaber@gmail.com");
+  assert.equal(chooseImpressumEmail([], "laden.de"), null);
+});

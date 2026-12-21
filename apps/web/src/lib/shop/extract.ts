@@ -278,3 +278,33 @@ export function impressumLink(html: string, base: string): string | null {
 export function mailtoAddresses(html: string): string[] {
   return uniq([...html.matchAll(/mailto:([^"'?\s>]+@[^"'?\s>]+)/gi)].map((m) => decodeURIComponent(m[1]).toLowerCase())).slice(0, 5);
 }
+
+// ---- Impressum e-mail (website ownership proof) ---------------------------------------
+
+const EMAIL_IN_TEXT = /[a-z0-9._%+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}/gi;
+
+/**
+ * E-mail addresses printed on an Impressum page, in page order. Undoes the usual spam
+ * protection: HTML entities, "(at)", "[at]", " at ", "(punkt)", "[dot]".
+ */
+export function impressumEmails(html: string): string[] {
+  const decoded = html
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)));
+  const fromMailto = [...decoded.matchAll(/mailto:([^"'?\s>]+)/gi)].map((m) => decodeURIComponent(m[1]));
+  const text = clean(decoded, 200_000)
+    .replace(/\s*[[(]\s*(?:at|ät|@)\s*[\])]\s*/gi, "@")
+    .replace(/\s*[[(]\s*(?:dot|punkt)\s*[\])]\s*/gi, ".")
+    .replace(/(\w)\s+(?:at|ät)\s+(\w[\w-]*\s*(?:\.|\s+(?:dot|punkt)\s+)\s*[a-z]{2,})/gi, "$1@$2")
+    .replace(/@([\w-]+)\s+(?:dot|punkt)\s+([a-z]{2,})\b/gi, "@$1.$2");
+  const fromText = text.match(EMAIL_IN_TEXT) ?? [];
+  return uniq([...fromMailto, ...fromText].map((e) => e.trim().toLowerCase().replace(/[.,;:]+$/, "")))
+    .filter((e) => /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/.test(e))
+    .slice(0, 10);
+}
+
+/** The address the code goes to: one on the site's own domain if printed, else the first one. */
+export function chooseImpressumEmail(emails: string[], siteHost: string): string | null {
+  const base = siteHost.toLowerCase().replace(/^www\./, "").split(".").slice(-2).join(".");
+  return emails.find((e) => e.split("@")[1].split(".").slice(-2).join(".") === base) ?? emails[0] ?? null;
+}
