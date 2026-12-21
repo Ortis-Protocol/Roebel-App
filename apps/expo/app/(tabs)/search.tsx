@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
@@ -20,6 +20,7 @@ import { ChatApiError } from '@/lib/chat/api';
 import { glassBarFootprint, glassCompactBarFootprint, standardBarFootprint } from '@/lib/glass-tab-geometry';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
 import { useShellGuard } from '@/lib/navigation/useShellGuard';
+import { peekPendingAsk, subscribePendingAsk, takePendingAsk } from '@/lib/assistant/pending-ask';
 
 /**
  * "Suche" section: the AI assistant as a full page, like ChatGPT or Claude. Starts empty with
@@ -129,6 +130,20 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
     void begin(prompt);
     return true;
   };
+
+  // A question from the search dialog ("Frag Ortis"): starts a fresh chat with it.
+  const pendingAsk = useSyncExternalStore(subscribePendingAsk, peekPendingAsk, peekPendingAsk);
+  const onAskRef = useRef(onAsk);
+  onAskRef.current = onAsk;
+  useEffect(() => {
+    if (!pendingAsk || starting) return;
+    const text = takePendingAsk();
+    if (!text) return;
+    setStarter(null);
+    setIntro(null);
+    setThreadId(null);
+    onAskRef.current({ text, images: [] });
+  }, [pendingAsk, starting]);
 
   const openThread = (id: string | null) => {
     setHistoryOpen(false);
