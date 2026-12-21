@@ -23,6 +23,7 @@ import { useRelations } from '@/context/RelationsContext';
 import FollowButton from '@/components/follow/FollowButton';
 import JoinOrgButton from '@/components/org/JoinOrgButton';
 import CampaignCard from '@/components/org/CampaignCard';
+import { SponsorsSection, SupportedOrgsRow } from '@/components/org/SponsorsSection';
 import { FollowCounts } from '@/components/follow/FollowersDrawer';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import PencilEditIcon from '@/assets/icons/pencil-edit-01.svg';
@@ -591,7 +592,7 @@ function PublicAccountScreenInner() {
         <BusinessProfileView
           account={account}
           hero={hero}
-          followRow={followRow}
+          followRow={<>{followRow}<SupportedOrgsRow accountId={account.id} /></>}
           members={visibleMembers}
           services={services}
           products={products}
@@ -1100,6 +1101,8 @@ function PublicAccountScreenInner() {
           ) : null}
 
           {account.account_type === 'organisation' ? <CampaignCard orgId={account.id} /> : null}
+          {account.account_type === 'organisation' ? <SponsorsSection orgId={account.id} /> : null}
+          <SupportedOrgsRow accountId={account.id} inset={0} />
 
           <View>
             <ThumbsVote
