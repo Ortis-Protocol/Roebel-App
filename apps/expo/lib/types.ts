@@ -798,6 +798,8 @@ export type MarketplaceListingRecord = {
   listing_type: MarketplaceListingType;
   /** Calendly event type this listing books natively (null = off; "Anfragen" stays primary). */
   booking_event_type_uri?: string | null;
+  /** Online purchase on the public page /kaufen/<id> (Ortis shop, server-gated). */
+  sale_enabled?: boolean;
   status: 'active' | 'sold' | 'reserved' | 'deleted';
   views_count: number;
   created_at: string;

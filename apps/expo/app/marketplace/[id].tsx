@@ -21,6 +21,7 @@ import { useListingDetail } from '@/hooks/useDetailQueries';
 import { trackListingOpen } from '@/lib/queries/detailQueries';
 import { useGoBack } from '@/hooks/useGoBack';
 import { Image } from 'expo-image';
+import { openBrowserAsync } from 'expo-web-browser';
 import { imageFade } from '@/lib/image-fade';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
@@ -294,8 +295,17 @@ export default function ListingDetailScreen() {
     else if (seller?.accountId) router.push(`/account/${seller.accountId}` as any);
   };
 
+  // Online purchase (Ortis shop): the public buy page does variants, shipping and Stripe Checkout.
+  const canBuy = !!listing.sale_enabled && !isOwn && !canBook;
+  const openBuy = () => {
+    const base = (process.env.EXPO_PUBLIC_API_BASE_URL || 'https://www.roebel.app').replace(/\/$/, '');
+    void openBrowserAsync(`${base}/kaufen/${listing.id}`);
+  };
+
   // The bottom bar's one primary action.
-  const cta = !isOwn
+  const cta = canBuy
+    ? { label: 'Kaufen', onPress: openBuy, a11y: 'Online kaufen' }
+    : !isOwn
     ? { label: isService ? 'Anfragen' : 'Nachricht senden', onPress: handleContact, a11y: 'Anbieter kontaktieren' }
     : canEdit
       ? { label: 'Bearbeiten', onPress: () => router.push(`/marketplace/edit/${listing.id}` as any), a11y: 'Anzeige bearbeiten' }
@@ -374,14 +384,14 @@ export default function ListingDetailScreen() {
             {priceSub}
           </Text>
         </View>
-        {canBook && !isOwn ? (
+        {(canBook || canBuy) && !isOwn ? (
           <Pressable
             onPress={handleContact}
             style={({ pressed }) => [styles.barCtaSecondary, { borderColor: colors.textPrimary }, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel="Anbieter kontaktieren"
           >
-            <Text style={[styles.barCtaText, { color: colors.textPrimary }]} numberOfLines={1}>Anfragen</Text>
+            <Text style={[styles.barCtaText, { color: colors.textPrimary }]} numberOfLines={1}>{canBuy ? 'Fragen' : 'Anfragen'}</Text>
           </Pressable>
         ) : null}
         {canBook && !isOwn ? (
