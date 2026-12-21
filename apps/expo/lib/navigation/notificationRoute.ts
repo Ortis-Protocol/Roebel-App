@@ -43,6 +43,11 @@ export function routeForNotification(data: NotificationData): string | null {
     case 'event_request':
       // An event found for an organisation the person manages: publish, change or decline.
       return str(data.requestId) && `/chat/event-request/${data.requestId}`;
+    case 'org_member_request':
+      // Someone asked to join an organisation the person runs.
+      return str(data.orgId) && `/org/memberships?org=${data.orgId}`;
+    case 'org_member_welcome':
+      return str(data.orgId) && `/mitglied/${data.orgId}`;
     case 'org_invite':
       return '/notifications';
     case 'sponsoring':

@@ -20,6 +20,7 @@ import { useUser } from '@/context/UserContext';
 import { Ionicons } from '@expo/vector-icons';
 import { useRelations } from '@/context/RelationsContext';
 import FollowButton from '@/components/follow/FollowButton';
+import JoinOrgButton from '@/components/org/JoinOrgButton';
 import { FollowCounts } from '@/components/follow/FollowersDrawer';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import PencilEditIcon from '@/assets/icons/pencil-edit-01.svg';
@@ -535,7 +536,10 @@ function PublicAccountScreenInner() {
   const followRow = (
     <View style={styles.followRow}>
       <FollowCounts accountId={account.id} canOpenList={canEdit} refreshKey={isFollowing(account.id)} />
-      <FollowButton accountId={account.id} muteWallet={null} ownAccountIds={canEdit ? [account.id] : []} />
+      <View style={styles.followActions}>
+        <JoinOrgButton orgId={account.id} orgName={account.name} hidden={canEdit} />
+        <FollowButton accountId={account.id} muteWallet={null} ownAccountIds={canEdit ? [account.id] : []} />
+      </View>
     </View>
   );
 
@@ -1398,6 +1402,7 @@ const styles = StyleSheet.create({
     left: 16,
   },
   followRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
+  followActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   identityBlock: {
     paddingHorizontal: 16,
     paddingTop: 16,

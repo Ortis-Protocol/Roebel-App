@@ -38,7 +38,11 @@ export type CredentialAction =
   | 'design_orgs' | 'design_drafts_list' | 'design_draft_get' | 'design_draft_save' | 'design_draft_delete'
   | 'design_test_send' | 'design_publish' | 'design_assets_list' | 'design_asset_upload'
   | 'design_ai_background' | 'design_ai_sticker';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction;
+/** "Mitglied werden" (apps/web /api/org-members); signed under ORG_MEMBERS_SCOPE. */
+export const ORG_MEMBERS_SCOPE = 'roebel-orgmembers-v1';
+export type OrgMembersAction =
+  | 'member_status' | 'member_join' | 'member_leave' | 'admin_list' | 'admin_decide' | 'admin_settings_save';
+export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrgMembersAction;
 
 export interface SigningAccount {
   address: string;

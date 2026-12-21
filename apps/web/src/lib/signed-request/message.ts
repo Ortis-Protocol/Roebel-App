@@ -27,6 +27,12 @@ export type BookingAction = "booking_connect" | "booking_disconnect";
 export const ORGANISER_SCOPE = "roebel-organiser-v1" as const;
 export type OrganiserAction = "claim_info" | "claim_start";
 
+/** "Mitglied werden": citizens join an organisation as members; own scope like the others. Mirrored in
+ *  apps/expo/lib/signed-request.ts. */
+export const ORG_MEMBERS_SCOPE = "roebel-orgmembers-v1" as const;
+export type OrgMembersAction =
+  | "member_status" | "member_join" | "member_leave" | "admin_list" | "admin_decide" | "admin_settings_save";
+
 export const LIVE_SCOPE = "roebel-live-v1" as const;
 export type LiveAction = "live_session";
 
