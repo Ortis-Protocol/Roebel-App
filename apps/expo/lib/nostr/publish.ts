@@ -13,7 +13,7 @@ import {
   KIND_FORUM_REPLY,
 } from '@netizen-labs/nostr';
 import { supabase } from '../supabase';
-import { type NostrIdentity, loadStoredIdentity } from './identity';
+import { type NostrIdentity, getRegisteredAt, loadStoredIdentity } from './identity';
 import {
   attachmentContentSuffix,
   attachmentTags,
@@ -369,6 +369,24 @@ export async function publishProfile(
   const resolved = identity ?? (await loadStoredIdentity());
   if (!resolved) return 'pending';
   return publish(buildProfileEvent(resolved.secretKey, metadata), 'profile', resolved.publicKey);
+}
+
+/**
+ * Refresh the kind 0 after the citizen edits their profile in the app, so the
+ * relay never shows a stale name, bio or photo. Only for a device that is
+ * already enrolled in the public record (identity + registered binding); it
+ * never enrolls anyone. Same three already-public fields as everywhere else:
+ * interests and Ortsteil stay off the relay, because a relay copy cannot be
+ * recalled and interests can reveal belief or politics.
+ */
+export async function refreshProfileAfterEdit(metadata: ProfileMetadata): Promise<void> {
+  try {
+    const identity = await loadStoredIdentity();
+    if (!identity || !(await getRegisteredAt()) || !metadata.name) return;
+    await publishProfile(metadata, identity);
+  } catch {
+    // best effort: the next explicit publish in Settings → Nostr catches up
+  }
 }
 
 /**

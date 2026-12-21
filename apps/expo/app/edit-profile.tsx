@@ -23,6 +23,7 @@ import { supabase } from '@/lib/supabase';
 import { compressImageForUpload } from '@/lib/utils/image-compression';
 import { Events, track } from '@/lib/analytics';
 import { equipRewardByType, fetchRewardsCatalogueByType } from '@/lib/supabase-rewards';
+import { refreshProfileAfterEdit } from '@/lib/nostr/publish';
 import type { LootboxReward } from '@/lib/supabase-rewards';
 import { fontFamily } from '@/constants/theme';
 import LogoutDrawer from '@/components/LogoutDrawer';
@@ -112,6 +113,19 @@ export default function EditProfileScreen() {
   );
 
   /**
+   * Name, bio and photo are the public profile: after a change they go to the
+   * Nostr kind 0 (enrolled citizens only) and to Circles (if published there).
+   */
+  const syncPublicProfile = (next: { name?: string; bio?: string; photo?: string }) => {
+    void refreshProfileAfterEdit({
+      name: next.name ?? (username || undefined),
+      about: (next.bio ?? bio) || undefined,
+      picture: (next.photo ?? photo) || undefined,
+    });
+    void resyncCircles(next);
+  };
+
+  /**
    * Keeps the public Circles profile in step when name, bio or photo change
    * (best effort). It runs only after a change to one of those three fields,
    * because on a passkey session every resync is an on-chain op.
@@ -133,12 +147,12 @@ export default function EditProfileScreen() {
     await updateProfile({ username: v });
     track(Events.PROFILE_UPDATED, { changed_username: true });
     renamedTo.current = v;
-    void resyncCircles({ name: v });
+    syncPublicProfile({ name: v });
   };
   const saveBio = async (v: string) => {
     await updateProfile({ bio: v });
     track(Events.PROFILE_UPDATED, { changed_bio: true });
-    void resyncCircles({ bio: v });
+    syncPublicProfile({ bio: v });
   };
   const saveNeighborhood = async (v: string) => {
     await updateProfile({ neighborhood: v });
@@ -178,7 +192,7 @@ export default function EditProfileScreen() {
       const { data } = supabase.storage.from('images').getPublicUrl(fileName);
       await updateProfile({ profile_picture_url: data.publicUrl });
       track(Events.PROFILE_UPDATED, { changed_profile_picture: true });
-      void resyncCircles({ photo: data.publicUrl });
+      syncPublicProfile({ photo: data.publicUrl });
     } catch (error) {
       console.error('Error uploading image:', error);
       Alert.alert('Fehler', 'Bild konnte nicht hochgeladen werden.');
