@@ -12,12 +12,12 @@ import SheetModal from '@/components/ui/SheetModal';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 
-export type ShareToFeedKind = 'event' | 'listing' | 'service' | 'deal';
+export type ShareToFeedKind = 'event' | 'listing' | 'service' | 'deal' | 'org';
 
 const COPY: Record<ShareToFeedKind, { title: string; body: string }> = {
   event: {
     title: 'Event eingereicht! Sag es deinen Nachbarn',
-    body: 'Teile einen Beitrag im Feed, damit Nachbarn davon erfahren. Sonst finden sie dein Event nur, wenn sie selbst danach suchen.',
+    body: 'Wir schauen kurz drüber. Teile schon jetzt einen Beitrag im Feed, damit Nachbarn davon erfahren. Sonst finden sie dein Event nur, wenn sie selbst danach suchen.',
   },
   listing: {
     title: 'Anzeige ist live! Sag es deinen Nachbarn',
@@ -26,6 +26,10 @@ const COPY: Record<ShareToFeedKind, { title: string; body: string }> = {
   service: {
     title: 'Angebot ist live! Sag es deinen Nachbarn',
     body: 'Teile einen Beitrag im Feed, damit Nachbarn davon erfahren. Sonst finden sie dein Angebot nur, wenn sie selbst danach suchen.',
+  },
+  org: {
+    title: 'Organisation angelegt! Stell sie vor',
+    body: 'Sobald die Verwaltung sie freigibt, erscheint sie in der App. Teile schon jetzt einen Beitrag, damit Nachbarn wissen, dass es euch gibt.',
   },
   deal: {
     title: 'Angebot ist live! Sag es deinen Kunden',
@@ -38,6 +42,7 @@ const FALLBACK_ICON: Record<ShareToFeedKind, keyof typeof Ionicons.glyphMap> = {
   listing: 'pricetag-outline',
   service: 'construct-outline',
   deal: 'pricetags-outline',
+  org: 'storefront-outline',
 };
 
 export type SharedEvent = {

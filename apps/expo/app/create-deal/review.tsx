@@ -6,6 +6,9 @@ import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useCreateDealWizard } from '@/context/CreateDealWizardContext';
 import { createDeal } from '@/lib/supabase-deals';
+import { supabase } from '@/lib/supabase';
+import { useSubmissionCelebration } from '@/context/SubmissionCelebrationContext';
+import type { LinkedDealRef } from '@/lib/types/feed';
 import WizardFooter from '@/components/WizardFooter';
 import StoryProgress from '@/components/StoryProgress';
 
@@ -26,6 +29,7 @@ export default function CreateDealReviewScreen() {
   const { colors } = useTheme();
   const { state, dispatch } = useCreateDealWizard();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const celebrateSubmission = useSubmissionCelebration();
 
   const typeInfo = state.dealType ? DEAL_TYPE_LABELS[state.dealType] : null;
 
@@ -46,7 +50,35 @@ export default function CreateDealReviewScreen() {
         status: state.status,
       });
       dispatch({ type: 'SET_NEW_DEAL_ID', payload: deal.id });
-      router.replace('/create-deal/success');
+
+      // Only an active deal is on the Explore page, so only then offer to share it.
+      let shareRoute = null;
+      if (state.status === 'active') {
+        const { data: business } = await supabase
+          .from('businesses')
+          .select('id, name, logo_url')
+          .eq('id', state.businessId)
+          .maybeSingle();
+        const linked: LinkedDealRef = {
+          id: deal.id,
+          title: state.title.trim(),
+          deal_type: state.dealType,
+          deal_value: state.dealValue.trim() || null,
+          image_url: state.imageUrl,
+          end_date: state.endDate || null,
+          business: (business as LinkedDealRef['business']) ?? null,
+        };
+        shareRoute = { pathname: '/create', params: { linkedDeal: JSON.stringify(linked) } };
+      }
+
+      // Open the new deal, celebrate there, then (if live) offer to share it in the feed.
+      router.replace({ pathname: '/deals/[id]', params: { id: deal.id } });
+      celebrateSubmission({
+        kind: 'deal',
+        itemTitle: state.title.trim(),
+        imageUrl: state.imageUrl,
+        shareRoute: shareRoute as any,
+      });
     } catch (error: any) {
       Alert.alert('Fehler', error?.message || 'Angebot konnte nicht erstellt werden.');
     } finally {

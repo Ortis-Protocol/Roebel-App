@@ -56,7 +56,6 @@ export default function CreateListingLayout() {
         <TransitionStack.Screen name="photos" />
         <TransitionStack.Screen name="location" />
         <TransitionStack.Screen name="review" />
-        <TransitionStack.Screen name="success" />
       </TransitionStack>
     </CreateListingWizardProvider>
   );
