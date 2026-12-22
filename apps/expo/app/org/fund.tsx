@@ -2,7 +2,8 @@
 // per year; income by source as a bar chart; every booking (ticket and shop sales automatically,
 // cash and expenses entered by hand); CSV export for the treasurer.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { CardSkeleton, FormInput, ListSkeleton } from '@/components/org/OrgUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
@@ -162,7 +163,7 @@ export default function OrgFundScreen() {
 
   const body = () => {
     if (error) return <Text style={[styles.empty, { color: colors.error }]}>{error}</Text>;
-    if (!data) return <ActivityIndicator style={styles.loader} color={colors.primary} />;
+    if (!data) return <><CardSkeleton cards={1} height={150} /><ListSkeleton rows={5} /></>;
     const s = data.summary;
     return (
       <>
@@ -244,7 +245,7 @@ export default function OrgFundScreen() {
       <BottomDrawer visible={sheetKind !== null} onClose={() => setSheetKind(null)} keyboardAware>
         <View style={styles.sheet}>
           <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>{sheetKind === 'expense' ? 'Ausgabe erfassen' : 'Einnahme erfassen'}</Text>
-          <TextInput
+          <FormInput
             value={form.amount}
             onChangeText={(t) => setForm({ ...form, amount: t })}
             placeholder="0,00 €"
@@ -260,7 +261,7 @@ export default function OrgFundScreen() {
               </Pressable>
             ))}
           </View>
-          <TextInput
+          <FormInput
             value={form.title}
             onChangeText={(t) => setForm({ ...form, title: t })}
             placeholder={sheetKind === 'expense' ? 'Wofür? z. B. Neue Boxhandschuhe' : 'Woher? z. B. Kuchenverkauf Sommerfest'}
@@ -268,7 +269,7 @@ export default function OrgFundScreen() {
             maxLength={120}
             style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]}
           />
-          <TextInput
+          <FormInput
             value={form.date}
             onChangeText={(t) => setForm({ ...form, date: t })}
             placeholder="TT.MM.JJJJ"
@@ -277,7 +278,7 @@ export default function OrgFundScreen() {
             maxLength={10}
             style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]}
           />
-          <TextInput
+          <FormInput
             value={form.note}
             onChangeText={(t) => setForm({ ...form, note: t })}
             placeholder="Notiz (optional), z. B. Beleg-Nr. 17"

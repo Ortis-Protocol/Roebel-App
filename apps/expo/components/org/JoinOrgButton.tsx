@@ -5,7 +5,8 @@
 // session, or a passkey session token); otherwise the last known status from this device is shown,
 // so opening an org page never asks for a fingerprint.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FormInput } from '@/components/org/OrgUI';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
@@ -154,7 +155,7 @@ export default function JoinOrgButton({ orgId, orgName, hidden }: Props) {
           {info.questions.map((q, i) => (
             <View key={i} style={styles.question}>
               <Text style={[styles.questionText, { color: colors.textPrimary }]}>{q}</Text>
-              <TextInput
+              <FormInput
                 value={answers[i] ?? ''}
                 onChangeText={(t) => setAnswers((prev) => prev.map((a, j) => (j === i ? t : a)))}
                 placeholder="Deine Antwort"

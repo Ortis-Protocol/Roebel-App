@@ -2,7 +2,8 @@
 // (its name and logo follow its own profile, and it shows "Wir unterstützen") or enter a name and
 // website by hand. Optional perk, e.g. "10 % für Mitglieder". Sort with the arrows.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FormInput, ListSkeleton } from '@/components/org/OrgUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -16,7 +17,7 @@ import {
 } from '@/lib/org-sponsors';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
-const EMPTY_ILLUSTRATION = require('@/assets/illustration/membership-welcome.webp');
+const EMPTY_ILLUSTRATION = require('@/assets/illustration/org-sponsors.webp');
 type Form = SponsorDraft & { linkedName: string | null; linkedLogo: string | null };
 const EMPTY_FORM: Form = { sponsor_account_id: null, name: '', website_url: '', perk: '', linkedName: null, linkedLogo: null };
 
@@ -111,7 +112,7 @@ export default function OrgSponsorsScreen() {
 
   const content = () => {
     if (error) return <Text style={[styles.empty, { color: colors.error }]}>{error}</Text>;
-    if (!sponsors) return <ActivityIndicator style={styles.loader} color={colors.primary} />;
+    if (!sponsors) return <ListSkeleton rows={4} />;
     if (!sponsors.length) {
       return (
         <View style={styles.emptyState}>
@@ -187,7 +188,7 @@ export default function OrgSponsorsScreen() {
               </View>
             ) : (
               <>
-                <TextInput
+                <FormInput
                   value={form.name || query}
                   onChangeText={(t) => { setQuery(t); setForm({ ...form, name: t }); }}
                   placeholder="Name, z. B. Bäckerei Müller"
@@ -210,7 +211,7 @@ export default function OrgSponsorsScreen() {
                 ) : null}
               </>
             )}
-            <TextInput
+            <FormInput
               value={form.website_url}
               onChangeText={(t) => setForm({ ...form, website_url: t })}
               placeholder={form.sponsor_account_id ? 'Webseite (optional, sonst vom Profil)' : 'Webseite (optional)'}
@@ -220,7 +221,7 @@ export default function OrgSponsorsScreen() {
               maxLength={300}
               style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]}
             />
-            <TextInput
+            <FormInput
               value={form.perk}
               onChangeText={(t) => setForm({ ...form, perk: t })}
               placeholder="Vorteil für Mitglieder (optional), z. B. 10 % Rabatt"

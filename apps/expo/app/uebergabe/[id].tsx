@@ -3,6 +3,7 @@
 // asked sees the same page with the current state (they land here from the answer push).
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { DetailSkeleton } from '@/components/org/OrgUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -12,7 +13,7 @@ import { useAccount } from '@/context/AccountContext';
 import { acceptHandover, daysLeft, declineHandover, viewHandover, FROM_AFTER_LABEL, type HandoverView } from '@/lib/org-handover';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
-const ILLUSTRATION = require('@/assets/illustration/membership-welcome.webp');
+const ILLUSTRATION = require('@/assets/illustration/org-handover.webp');
 
 const STATUS_TEXT: Record<string, string> = {
   accepted: 'Angenommen. Die Inhaberschaft ist übergeben.',
@@ -79,7 +80,7 @@ export default function HandoverScreen() {
 
   const content = () => {
     if (error) return <Text style={[styles.body, { color: colors.error }]}>{error}</Text>;
-    if (!view) return <ActivityIndicator style={styles.loader} color={colors.primary} />;
+    if (!view) return <DetailSkeleton />;
     const h = view.handover;
     const pending = h.status === 'pending';
     const isSuccessor = view.role === 'successor';
