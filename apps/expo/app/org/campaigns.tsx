@@ -1,5 +1,5 @@
 // Org owners/admins: Unterstützen-Aktionen, GoFundMe-style. Cards with a progress ring; a new Aktion
-// is set up step by step (Wofür → Wie viel → Geschichte → Bis wann → Prüfen), then a "bereit zum
+// is set up step by step (Wofür → Wie viel → Geschichte → Bilder & Video → Bis wann → Prüfen), then a "bereit zum
 // Teilen" screen. Editing opens the review step, where every line jumps back to its step.
 // Opened from /org/manage (?org=<id>) or the active org.
 import React, { useCallback, useEffect, useState } from 'react';
@@ -15,6 +15,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { CampaignProgress } from '@/components/org/CampaignCard';
 import { CardSkeleton, FormInput } from '@/components/org/OrgUI';
+import { CampaignMediaEditor, isUploading, mediaFromSlots, slotsFromMedia, type MediaSlot } from '@/components/org/CampaignMedia';
 import {
   campaignWebUrl, closeCampaign, euroShort, listOrgCampaigns, saveCampaign, type Campaign,
 } from '@/lib/org-campaigns';
@@ -22,9 +23,10 @@ import { parseEuroInput } from '@/lib/org-fund';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
 const ILLUSTRATION = require('@/assets/illustration/campaign.webp');
-type Form = { id?: string; title: string; description: string; goal: string; endsOn: string };
-const EMPTY_FORM: Form = { title: '', description: '', goal: '', endsOn: '' };
-const STEPS = ['title', 'goal', 'story', 'end', 'review'] as const;
+type Form = { id?: string; title: string; description: string; goal: string; endsOn: string; media: MediaSlot[] };
+const EMPTY_FORM: Form = { title: '', description: '', goal: '', endsOn: '', media: [] };
+const STEPS = ['title', 'goal', 'story', 'media', 'end', 'review'] as const;
+const INPUT_STEPS = STEPS.length - 1;
 type Step = (typeof STEPS)[number];
 const TITLE_IDEAS = ['Neue Trikots', 'Ein Zelt fürs Sommerfest', 'Fahrt zum Turnier', 'Neue Ausrüstung'];
 const GOAL_IDEAS = [500, 1000, 2500];
@@ -38,6 +40,14 @@ function germanToIso(text: string): string | null {
   const iso = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
   const d = new Date(`${iso}T00:00:00Z`);
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso ? null : iso;
+}
+const coverOf = (c: Campaign): string | null => c.media?.find((m) => m.type === 'image')?.url ?? null;
+
+function mediaSummary(slots: MediaSlot[]): string {
+  const images = slots.filter((s) => s.type === 'image').length;
+  const video = slots.some((s) => s.type === 'video');
+  if (!images && !video) return 'Keine';
+  return [images ? `${images} ${images === 1 ? 'Bild' : 'Bilder'}` : null, video ? '1 Video' : null].filter(Boolean).join(', ');
 }
 const isoToGerman = (iso: string | null) => (iso ? iso.split('-').reverse().join('.') : '');
 const inDays = (days: number) => isoToGerman(new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10));
@@ -75,7 +85,7 @@ export default function OrgCampaignsScreen() {
 
   const openNew = () => { setForm(EMPTY_FORM); setStep('title'); };
   const openEdit = (c: Campaign) => {
-    setForm({ id: c.id, title: c.title, description: c.description, goal: String(c.goal_cents / 100).replace('.', ','), endsOn: isoToGerman(c.ends_on) });
+    setForm({ id: c.id, title: c.title, description: c.description, goal: String(c.goal_cents / 100).replace('.', ','), endsOn: isoToGerman(c.ends_on), media: slotsFromMedia(c.media) });
     setStep('review');
   };
   const close = () => setForm(null);
@@ -87,6 +97,7 @@ export default function OrgCampaignsScreen() {
   const problem = (f: Form, s: Step): string | null => {
     if (s === 'title' && f.title.trim().length < 3) return 'Gebt eurer Aktion einen Namen (mindestens 3 Zeichen).';
     if (s === 'goal' && !parseEuroInput(f.goal)) return 'Wie viel wollt ihr sammeln? Zum Beispiel 800.';
+    if (s === 'media' && isUploading(f.media)) return 'Einen Moment, die Dateien werden noch hochgeladen.';
     if (s === 'end' && f.endsOn.trim() && !germanToIso(f.endsOn)) return 'Bitte als TT.MM.JJJJ eingeben oder „Ohne Enddatum“ wählen.';
     return null;
   };
@@ -104,6 +115,7 @@ export default function OrgCampaignsScreen() {
     const r = await saveCampaign(signer, orgId, {
       id: form.id, title: form.title.trim(), description: form.description.trim(),
       goal_cents: parseEuroInput(form.goal)!, ends_on: form.endsOn.trim() ? germanToIso(form.endsOn) : null,
+      media: mediaFromSlots(form.media),
     });
     setSaving(false);
     if (!r.ok) { Alert.alert('Nicht gespeichert', r.message); return; }
@@ -159,6 +171,7 @@ export default function OrgCampaignsScreen() {
         accessibilityRole="button"
         style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, opacity: pressed ? 0.85 : 1 }]}
       >
+        {coverOf(c) ? <Image source={{ uri: coverOf(c) ?? undefined }} style={styles.cover} contentFit="cover" /> : null}
         <View style={styles.cardHead}>
           <Text style={[styles.cardTitle, { color: colors.textPrimary }]} numberOfLines={2}>{c.title}</Text>
           <View style={[styles.status, { backgroundColor: c.open ? colors.background : 'transparent' }]}>
@@ -228,6 +241,20 @@ export default function OrgCampaignsScreen() {
             <FormInput label="Geschichte" value={f.description} onChangeText={(t) => set({ description: t })} placeholder="Unsere E-Jugend spielt seit fünf Jahren in denselben Trikots …" maxLength={2000} multiline style={{ minHeight: 160 }} autoFocus />
           </>
         );
+      case 'media':
+        return (
+          <>
+            <Text style={[styles.stepTitle, { color: colors.textPrimary }]}>Bilder und Video</Text>
+            <Text style={[styles.stepText, { color: colors.textSecondary }]}>Zeigt, wofür ihr sammelt: das alte Trikot, die Mannschaft, den Ort. Aktionen mit Bild bekommen deutlich mehr Unterstützung.</Text>
+            {signer ? (
+              <CampaignMediaEditor
+                slots={f.media}
+                wallet={signer.address}
+                update={(fn) => setForm((cur) => (cur ? { ...cur, media: fn(cur.media) } : cur))}
+              />
+            ) : null}
+          </>
+        );
       case 'end':
         return (
           <>
@@ -253,6 +280,7 @@ export default function OrgCampaignsScreen() {
           { s: 'title', label: 'Name', value: f.title.trim() || '–' },
           { s: 'goal', label: 'Ziel', value: parseEuroInput(f.goal) ? euroShort(parseEuroInput(f.goal)!) : '–' },
           { s: 'story', label: 'Geschichte', value: f.description.trim() || 'Ohne Text' },
+          { s: 'media', label: 'Bilder & Video', value: mediaSummary(f.media) },
           { s: 'end', label: 'Ende', value: f.endsOn.trim() || 'Ohne Enddatum' },
         ];
         return (
@@ -303,7 +331,7 @@ export default function OrgCampaignsScreen() {
                   <ChevronLeftIcon width={24} height={24} color={colors.textPrimary} />
                 </Pressable>
                 {!form.id && step !== 'review' ? (
-                  <Text style={[styles.stepCount, { color: colors.textSecondary }]}>{`${stepIndex + 1} von 4`}</Text>
+                  <Text style={[styles.stepCount, { color: colors.textSecondary }]}>{`${stepIndex + 1} von ${INPUT_STEPS}`}</Text>
                 ) : <View />}
                 <Pressable onPress={close} hitSlop={8} accessibilityRole="button" style={styles.back}>
                   <Text style={[styles.closeText, { color: colors.textSecondary }]}>Abbrechen</Text>
@@ -325,7 +353,7 @@ export default function OrgCampaignsScreen() {
                   </Pressable>
                 ) : (
                   <Pressable onPress={next} accessibilityRole="button" style={[styles.cta, { backgroundColor: colors.primary }]}>
-                    <Text style={[styles.ctaText, { color: colors.onPrimary }]}>{form.id ? 'Übernehmen' : step === 'story' && !form.description.trim() ? 'Überspringen' : 'Weiter'}</Text>
+                    <Text style={[styles.ctaText, { color: colors.onPrimary }]}>{form.id ? 'Übernehmen' : (step === 'story' && !form.description.trim()) || (step === 'media' && !form.media.length) ? 'Überspringen' : 'Weiter'}</Text>
                   </Pressable>
                 )}
               </View>
@@ -369,6 +397,7 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 20, marginBottom: 6, fontFamily: 'MonaSansSemiCondensed-Bold' },
   empty: { fontSize: 15, lineHeight: 21, textAlign: 'center', fontFamily: 'MonaSans-Regular' },
   card: { borderRadius: 16, padding: 16, gap: 14 },
+  cover: { height: 150, borderRadius: 12, marginBottom: -2 },
   cardHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   cardTitle: { flex: 1, fontSize: 17, lineHeight: 22, fontFamily: 'MonaSans-SemiBold' },
   status: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },

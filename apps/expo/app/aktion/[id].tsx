@@ -1,4 +1,4 @@
-// One Unterstützen-Aktion, GoFundMe-style: picture, title, a big progress ring, the story, who
+// One Unterstützen-Aktion, GoFundMe-style: pictures/video (swipeable), title, a big progress ring, the story, who
 // supported (a timeline, never amounts), and one "Unterstützen" button that opens the support sheet
 // (amount tiles, name, message) → Stripe Checkout on the org's account → thank-you sheet that asks
 // to pass it on. Opened from the org profile, a push, or roebel://aktion/<id> after Checkout. The
@@ -13,6 +13,7 @@ import { useUser } from '@/context/UserContext';
 import BottomDrawer from '@/components/BottomDrawer';
 import { CampaignProgress } from '@/components/org/CampaignCard';
 import { DetailSkeleton, FormInput } from '@/components/org/OrgUI';
+import { CampaignGallery } from '@/components/org/CampaignMedia';
 import {
   campaignWebUrl, euroShort, fetchCampaign, openSupportCheckout, startSupport,
   type Campaign, type Supporter,
@@ -119,9 +120,14 @@ export default function CampaignScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {header}
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <View style={[styles.hero, { backgroundColor: colors.surface }]}>
-          <Image source={ILLUSTRATION} style={styles.illustration} contentFit="contain" accessibilityIgnoresInvertColors />
-        </View>
+        <CampaignGallery
+          media={campaign.media ?? []}
+          fallback={(
+            <View style={[styles.hero, { backgroundColor: colors.surface }]}>
+              <Image source={ILLUSTRATION} style={styles.illustration} contentFit="contain" accessibilityIgnoresInvertColors />
+            </View>
+          )}
+        />
         <Text style={[styles.title, { color: colors.textPrimary }]}>{campaign.title}</Text>
         <Pressable onPress={() => router.push({ pathname: '/account/[id]', params: { id: campaign.account_id } } as never)} accessibilityRole="link">
           <Text style={[styles.org, { color: colors.textSecondary }]}>

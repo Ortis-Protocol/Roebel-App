@@ -7,7 +7,14 @@ export const MIN_SUPPORT_CENTS = 100;
 export const MAX_SUPPORT_CENTS = 100000;
 export const SUPPORT_PRESETS_CENTS = [1000, 2500, 5000] as const;
 
-export type CampaignInput = { title: string; description: string; goal_cents: number; ends_on: string | null };
+export const MAX_CAMPAIGN_IMAGES = 8;
+export const MAX_CAMPAIGN_VIDEOS = 1;
+
+/** A picture or video of an Aktion: our Supabase Storage (images, short videos) or Cloudflare Stream (HLS). */
+export type CampaignMedia = { type: "image" | "video"; url: string };
+export type CampaignInput = {
+  title: string; description: string; goal_cents: number; ends_on: string | null; media: CampaignMedia[];
+};
 export type SupportInput = { amount_cents: number; display_name: string | null; show_name: boolean; message: string | null };
 
 type Result<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -31,7 +38,42 @@ export function parseCampaign(input: Record<string, unknown>, today: string): Re
     if (rawEnd < today) return { ok: false, message: "Das Enddatum liegt in der Vergangenheit." };
     ends_on = rawEnd;
   }
-  return { ok: true, value: { title, description, goal_cents: goal, ends_on } };
+  const media = parseMedia(input.media);
+  if (!media.ok) return media;
+  return { ok: true, value: { title, description, goal_cents: goal, ends_on, media: media.value } };
+}
+
+/** Only files we host: public Supabase Storage objects, or Cloudflare Stream for videos. */
+export function isAllowedMediaUrl(type: CampaignMedia["type"], raw: string): boolean {
+  let u: URL;
+  try { u = new URL(raw); } catch { return false; }
+  if (u.protocol !== "https:" || raw.length > 500) return false;
+  if (u.hostname.endsWith(".supabase.co") && u.pathname.startsWith("/storage/v1/object/public/")) return true;
+  return type === "video" && u.hostname.endsWith(".cloudflarestream.com");
+}
+
+/** Up to 8 pictures and 1 video, in the order the organisation chose. Missing = none. */
+export function parseMedia(raw: unknown): Result<CampaignMedia[]> {
+  if (raw === undefined || raw === null) return { ok: true, value: [] };
+  if (!Array.isArray(raw)) return { ok: false, message: "Bilder und Video sind ungültig." };
+  const out: CampaignMedia[] = [];
+  for (const item of raw) {
+    const type = (item as { type?: unknown })?.type;
+    const url = (item as { url?: unknown })?.url;
+    if ((type !== "image" && type !== "video") || typeof url !== "string" || !isAllowedMediaUrl(type, url)) {
+      return { ok: false, message: "Eine Datei konnte nicht übernommen werden. Bitte lade sie erneut hoch." };
+    }
+    out.push({ type, url });
+  }
+  if (out.filter((m) => m.type === "image").length > MAX_CAMPAIGN_IMAGES) return { ok: false, message: `Höchstens ${MAX_CAMPAIGN_IMAGES} Bilder.` };
+  if (out.filter((m) => m.type === "video").length > MAX_CAMPAIGN_VIDEOS) return { ok: false, message: "Höchstens ein Video." };
+  return { ok: true, value: out };
+}
+
+/** Cloudflare Stream HLS → its embeddable player page (for the website); other URLs stay as they are. */
+export function videoEmbedUrl(url: string): string | null {
+  const m = /^https:\/\/([a-z0-9-]+\.cloudflarestream\.com)\/([a-z0-9]+)\//i.exec(url);
+  return m ? `https://${m[1]}/${m[2]}/iframe` : null;
 }
 
 /** Validates a supporter's choice. Name and message are optional; a hidden name is still kept for the org. */
