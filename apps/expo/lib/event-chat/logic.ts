@@ -58,7 +58,7 @@ export function peopleLabel(n: number): string {
 }
 
 export function summaryLabel(members: number, messages: number): string {
-  if (messages === 0) return members === 0 ? 'Noch keine Nachrichten' : `${peopleLabel(members)} dabei, noch keine Nachrichten`;
+  if (messages === 0) return members === 0 ? '' : `${peopleLabel(members)} dabei`;
   return `${peopleLabel(members)} · ${messages === 1 ? '1 Nachricht' : `${messages} Nachrichten`}`;
 }
 

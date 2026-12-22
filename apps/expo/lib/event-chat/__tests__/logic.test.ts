@@ -51,7 +51,8 @@ describe('event chat logic', () => {
   });
 
   it('labels', () => {
-    expect(summaryLabel(0, 0)).toBe('Noch keine Nachrichten');
+    expect(summaryLabel(0, 0)).toBe('');
+    expect(summaryLabel(2, 0)).toBe('2 Personen dabei');
     expect(summaryLabel(1, 3)).toBe('1 Person · 3 Nachrichten');
   });
 });
