@@ -2,7 +2,8 @@
 // team or the members (or search anyone on Ortis), choose how you stay on, add a note, send. The
 // successor has to accept within 14 days; until then nothing changes and the request can be withdrawn.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FormInput, ListSkeleton } from '@/components/org/OrgUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -147,7 +148,7 @@ export default function OrgHandoverScreen() {
 
   const content = () => {
     if (error) return <Text style={[styles.body, { color: colors.error }]}>{error}</Text>;
-    if (!loaded) return <ActivityIndicator style={styles.loader} color={colors.primary} />;
+    if (!loaded) return <ListSkeleton rows={3} />;
 
     if (open) {
       return (
@@ -186,7 +187,7 @@ export default function OrgHandoverScreen() {
         <Text style={[styles.label, { color: colors.textPrimary }]}>Wer übernimmt?</Text>
         {candidates.map((c) => personRow(c, ROLE_LABEL[c.role]))}
         {picked && !candidates.some((c) => c.wallet_address === picked.wallet_address) ? personRow(picked, 'Noch nicht im Team') : null}
-        <TextInput
+        <FormInput
           value={query}
           onChangeText={setQuery}
           placeholder="Andere Person suchen"
@@ -219,7 +220,7 @@ export default function OrgHandoverScreen() {
         })}
 
         <Text style={[styles.label, { color: colors.textPrimary }]}>Persönliche Nachricht (optional)</Text>
-        <TextInput
+        <FormInput
           value={message}
           onChangeText={setMessage}
           placeholder="Z. B. was gerade ansteht und wen man fragen kann"

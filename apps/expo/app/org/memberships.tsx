@@ -2,7 +2,8 @@
 // Club members only; the org team (account_owners) stays on /org/manage. Opened from the team
 // screen or a push (?org=<id>); without the param it uses the active org account.
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { FormInput, ListSkeleton } from '@/components/org/OrgUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -128,7 +129,7 @@ export default function OrgMembershipsScreen() {
 
   const content = () => {
     if (error) return <Text style={[styles.empty, { color: colors.error }]}>{error}</Text>;
-    if (!data || !draft) return <ActivityIndicator style={styles.loader} color={colors.primary} />;
+    if (!data || !draft) return <ListSkeleton rows={6} />;
 
     if (tab === 'requests') {
       if (!data.requests.length) {
@@ -209,7 +210,7 @@ export default function OrgMembershipsScreen() {
           Bis zu 3 Fragen, z. B. „Warum möchtest du mitmachen?“. Fragt nicht nach Gesundheit, Religion, Politik oder anderen sensiblen Daten.
         </Text>
         {Array.from({ length: MAX_QUESTIONS }, (_, i) => (
-          <TextInput
+          <FormInput
             key={i}
             value={draft.questions[i] ?? ''}
             onChangeText={(t) => setQ(i, t)}
@@ -221,7 +222,7 @@ export default function OrgMembershipsScreen() {
         ))}
 
         <Text style={[styles.fieldTitle, { color: colors.textPrimary }]}>Willkommensnachricht</Text>
-        <TextInput
+        <FormInput
           value={draft.welcome_message ?? ''}
           onChangeText={(t) => setDraft({ ...draft, welcome_message: t })}
           placeholder="Schön, dass du dabei bist! Training ist dienstags um 18 Uhr …"
@@ -248,7 +249,7 @@ export default function OrgMembershipsScreen() {
             {draft.dues_enabled ? (
               <>
                 <View style={styles.duesRow}>
-                  <TextInput
+                  <FormInput
                     value={duesText}
                     onChangeText={setDuesText}
                     placeholder="24"

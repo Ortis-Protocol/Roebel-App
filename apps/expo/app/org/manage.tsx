@@ -25,6 +25,17 @@ import InviteDrawer from '@/components/InviteDrawer';
 import type { MemberWithProfile, InviteTokenWithUser, OrgRole } from '@/lib/types';
 
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
+import Skeleton from '@/components/ui/Skeleton';
+import { ListSkeleton } from '@/components/org/OrgUI';
+
+const TILE_IMAGES = {
+  members: require('@/assets/illustration/membership-welcome.webp'),
+  fund: require('@/assets/illustration/fund-empty.webp'),
+  campaigns: require('@/assets/illustration/campaign.webp'),
+  sponsors: require('@/assets/illustration/org-sponsors.webp'),
+  handover: require('@/assets/illustration/org-handover.webp'),
+  credentials: require('@/assets/illustration/org-credentials.webp'),
+};
 
 export default function OrgManageScreen() {
   const router = useRouter();
@@ -65,6 +76,18 @@ export default function OrgManageScreen() {
     void isOrgHandoverEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setHandoverOpen(on); });
     return () => { cancelled = true; };
   }, [user?.wallet_address]);
+
+  // The org's tools as a 2-column grid of illustrated tiles (only the ones switched on for this person).
+  const tiles = [
+    canManage && membershipOpen && { key: 'members', href: '/org/memberships', title: 'Mitgliedschaften', text: 'Anfragen, Mitgliederliste und wer beitreten kann', image: TILE_IMAGES.members },
+    canManage && fundOpen && { key: 'fund', href: '/org/fund', title: 'Kasse', text: 'Einnahmen, Ausgaben und Kassenstand', image: TILE_IMAGES.fund },
+    canManage && campaignsOpen && { key: 'campaigns', href: '/org/campaigns', title: 'Aktionen', text: 'Gemeinsam für ein Ziel sammeln', image: TILE_IMAGES.campaigns },
+    canManage && sponsorsOpen && { key: 'sponsors', href: '/org/sponsors', title: 'Sponsoren', text: 'Wer euch unterstützt, auf eurem Profil', image: TILE_IMAGES.sponsors },
+    currentUserRole === 'owner' && handoverOpen && { key: 'handover', href: '/org/handover', title: 'Inhaberschaft übergeben', text: 'Kürzertreten: jemand anderes übernimmt', image: TILE_IMAGES.handover },
+    canManage && credentialsVisible
+      ? { key: 'credentials', href: '/org/credentials', title: 'Mitglieder & Ausweise', text: 'Ausweise ausstellen, erneuern, widerrufen', image: TILE_IMAGES.credentials }
+      : canManage && designerOpen && { key: 'designer', href: '/org/credentials/designer', title: 'Ausweise gestalten', text: 'Euren Ausweis entwerfen und testen', image: TILE_IMAGES.credentials },
+  ].filter(Boolean) as { key: string; href: string; title: string; text: string; image: number }[];
 
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
@@ -271,8 +294,11 @@ export default function OrgManageScreen() {
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Mitglieder verwalten</Text>
           <View style={styles.headerRight} />
         </View>
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
+        <View style={styles.list}>
+          <View style={styles.tileGrid}>
+            {[0, 1, 2, 3].map((i) => <Skeleton key={i} width="48.5%" height={150} radius={16} />)}
+          </View>
+          <ListSkeleton rows={3} />
         </View>
       </SafeAreaView>
     );
@@ -342,82 +368,22 @@ export default function OrgManageScreen() {
         }}
         ListHeaderComponent={
           <>
-          {canManage && membershipOpen ? (
-            <Pressable
-              onPress={() => router.push('/org/memberships' as any)}
-              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Mitgliedschaften"
-            >
-              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Mitgliedschaften</Text>
-              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Wer Mitglied werden kann, Anfragen und Mitgliederliste</Text>
-            </Pressable>
-          ) : null}
-          {canManage && fundOpen ? (
-            <Pressable
-              onPress={() => router.push('/org/fund' as any)}
-              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Kasse"
-            >
-              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Kasse</Text>
-              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Einnahmen, Ausgaben und Kassenstand eurer Organisation</Text>
-            </Pressable>
-          ) : null}
-          {canManage && campaignsOpen ? (
-            <Pressable
-              onPress={() => router.push('/org/campaigns' as any)}
-              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Aktionen"
-            >
-              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Aktionen</Text>
-              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Gemeinsam für ein Ziel sammeln, z. B. neue Trikots</Text>
-            </Pressable>
-          ) : null}
-          {canManage && sponsorsOpen ? (
-            <Pressable
-              onPress={() => router.push('/org/sponsors' as any)}
-              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Sponsoren"
-            >
-              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Sponsoren</Text>
-              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Wer euch unterstützt, auf eurem Profil zeigen</Text>
-            </Pressable>
-          ) : null}
-          {currentUserRole === 'owner' && handoverOpen ? (
-            <Pressable
-              onPress={() => router.push('/org/handover' as any)}
-              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Inhaberschaft übergeben"
-            >
-              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Inhaberschaft übergeben</Text>
-              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Kürzertreten: jemand anderes übernimmt eure Organisation</Text>
-            </Pressable>
-          ) : null}
-          {canManage && credentialsVisible ? (
-            <Pressable
-              onPress={() => router.push('/org/credentials' as any)}
-              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Mitglieder & Ausweise"
-            >
-              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Mitglieder & Ausweise</Text>
-              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Ausweise ausstellen, erneuern und widerrufen</Text>
-            </Pressable>
-          ) : canManage && designerOpen ? (
-            // Orgs not in the register yet: designing works already, publishing comes later.
-            <Pressable
-              onPress={() => router.push('/org/credentials/designer' as any)}
-              style={[styles.credentialsRow, { backgroundColor: colors.surface, borderColor: colors.border }]}
-              accessibilityRole="button"
-              accessibilityLabel="Ausweise gestalten"
-            >
-              <Text style={[styles.credentialsTitle, { color: colors.textPrimary }]}>Ausweise gestalten</Text>
-              <Text style={[styles.credentialsText, { color: colors.textSecondary }]}>Ausweis eurer Organisation entwerfen und testen</Text>
-            </Pressable>
+          {tiles.length ? (
+            <View style={styles.tileGrid}>
+              {tiles.map((t) => (
+                <Pressable
+                  key={t.key}
+                  onPress={() => router.push(t.href as any)}
+                  style={({ pressed }) => [styles.tile, { backgroundColor: colors.surface, opacity: pressed ? 0.7 : 1 }]}
+                  accessibilityRole="button"
+                  accessibilityLabel={t.title}
+                >
+                  <Image source={t.image} style={styles.tileImage} contentFit="contain" />
+                  <Text style={[styles.tileTitle, { color: colors.textPrimary }]} numberOfLines={2}>{t.title}</Text>
+                  <Text style={[styles.tileText, { color: colors.textSecondary }]} numberOfLines={3}>{t.text}</Text>
+                </Pressable>
+              ))}
+            </View>
           ) : null}
           </>
         }
@@ -456,9 +422,11 @@ export default function OrgManageScreen() {
 }
 
 const styles = StyleSheet.create({
-  credentialsRow: { borderWidth: 1, borderRadius: 12, padding: 14, marginBottom: 12, gap: 2 },
-  credentialsTitle: { fontSize: 15, fontFamily: 'MonaSans-SemiBold' },
-  credentialsText: { fontSize: 13, fontFamily: 'MonaSans-Regular' },
+  tileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginBottom: 20 },
+  tile: { width: '48.5%', borderRadius: 16, padding: 14, gap: 4 },
+  tileImage: { width: 64, height: 64, marginBottom: 8 },
+  tileTitle: { fontSize: 15, lineHeight: 19, fontFamily: 'MonaSans-SemiBold' },
+  tileText: { fontSize: 13, lineHeight: 17, fontFamily: 'MonaSans-Regular' },
   container: { flex: 1 },
   header: {
     flexDirection: 'row',

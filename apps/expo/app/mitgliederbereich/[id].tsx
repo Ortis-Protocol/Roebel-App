@@ -1,9 +1,8 @@
 // Mitgliederbereich: an organisation's members-only Pinnwand and Termine. Only the team and active
 // members get anything back from the server; nothing here is public, in the feed or on Nostr.
 import React, { useCallback, useEffect, useState } from 'react';
-import {
-  ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
-} from 'react-native';
+import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FormInput, ListSkeleton } from '@/components/org/OrgUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -158,13 +157,13 @@ export default function MemberSpaceScreen() {
         </View>
       );
     }
-    if (!data) return <ActivityIndicator style={styles.loader} color={colors.primary} />;
+    if (!data) return <ListSkeleton rows={5} />;
     const list = tab === 'posts' ? data.posts : data.events;
     return (
       <>
         {tab === 'posts' ? (
           <View style={[styles.composer, { backgroundColor: colors.surface }]}>
-            <TextInput
+            <FormInput
               value={draft}
               onChangeText={setDraft}
               placeholder="Schreib etwas an alle Mitglieder …"
@@ -234,21 +233,21 @@ export default function MemberSpaceScreen() {
         {eventForm ? (
           <View style={styles.sheet}>
             <Text style={[styles.sheetTitle, { color: colors.textPrimary }]}>Termin für Mitglieder</Text>
-            <TextInput value={eventForm.title} onChangeText={(t) => setEventForm({ ...eventForm, title: t })}
+            <FormInput value={eventForm.title} onChangeText={(t) => setEventForm({ ...eventForm, title: t })}
               placeholder="z. B. Mitgliederversammlung" placeholderTextColor={colors.textTertiary} maxLength={120}
               style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]} />
             <View style={styles.row}>
-              <TextInput value={eventForm.date} onChangeText={(t) => setEventForm({ ...eventForm, date: t })}
+              <FormInput value={eventForm.date} onChangeText={(t) => setEventForm({ ...eventForm, date: t })}
                 placeholder="TT.MM.JJJJ" placeholderTextColor={colors.textTertiary} keyboardType="numbers-and-punctuation" maxLength={10}
                 style={[styles.input, styles.half, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]} />
-              <TextInput value={eventForm.time} onChangeText={(t) => setEventForm({ ...eventForm, time: t })}
+              <FormInput value={eventForm.time} onChangeText={(t) => setEventForm({ ...eventForm, time: t })}
                 placeholder="HH:MM" placeholderTextColor={colors.textTertiary} keyboardType="numbers-and-punctuation" maxLength={5}
                 style={[styles.input, styles.half, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]} />
             </View>
-            <TextInput value={eventForm.location} onChangeText={(t) => setEventForm({ ...eventForm, location: t })}
+            <FormInput value={eventForm.location} onChangeText={(t) => setEventForm({ ...eventForm, location: t })}
               placeholder="Ort (optional)" placeholderTextColor={colors.textTertiary} maxLength={200}
               style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]} />
-            <TextInput value={eventForm.body} onChangeText={(t) => setEventForm({ ...eventForm, body: t })}
+            <FormInput value={eventForm.body} onChangeText={(t) => setEventForm({ ...eventForm, body: t })}
               placeholder="Details (optional)" placeholderTextColor={colors.textTertiary} maxLength={4000} multiline
               style={[styles.input, styles.multiline, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]} />
             <Text style={[styles.meta, { color: colors.textTertiary }]}>Nur Mitglieder sehen den Termin. Sie bekommen eine Nachricht ohne Inhalt.</Text>
