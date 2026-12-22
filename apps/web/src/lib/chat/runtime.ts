@@ -196,14 +196,11 @@ export const stopOnCards: StopCondition<ToolSet> = ({ steps }) => {
 };
 
 /**
- * The Suche page answers questions about the place: it only needs the reading tools.
- * Fewer tools = a much shorter prompt on every step and no connector lookups before the first word.
+ * Every surface gets all of the bot's tools: Suche also submits events, makes images and asks options.
+ * (A reading-only Suche once broke those; keep the surface out of tool selection.)
  */
-export const SEARCH_TOOL_KEYS: ReadonlySet<string> = new Set(["roebel", "ask_options", "web", "web_search", "user", "memory"]);
-
-export function toolKeysFor(botTools: readonly string[] | null | undefined, surface: ChatSurface | null | undefined): string[] {
-  const keys = [...(botTools ?? [])];
-  return surface === "search" ? keys.filter((k) => SEARCH_TOOL_KEYS.has(k)) : keys;
+export function toolKeysFor(botTools: readonly string[] | null | undefined, _surface?: ChatSurface | null): string[] {
+  return [...(botTools ?? [])];
 }
 
 /** Stops the loop once a gated tool asked for approval: the human decides next. */

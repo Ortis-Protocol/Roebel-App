@@ -53,9 +53,9 @@ test("describeGeneratedImage keeps the URL addressable for later turns", () => {
   assert.match(describeGeneratedImage({ ...base, status: "generating" }), /wird erzeugt/);
 });
 
-test("Suche keeps only the reading tool groups", () => {
+test("Suche gets every tool of the bot", () => {
   const all = ["actions", "ask_options", "calendar", "connectors", "memory", "money", "roebel", "tasks", "user", "web", "web_search"];
-  assert.deepEqual(toolKeysFor(all, "search"), ["ask_options", "memory", "roebel", "user", "web", "web_search"]);
+  assert.deepEqual(toolKeysFor(all, "search"), all);
   assert.deepEqual(toolKeysFor(all, null), all);
 });
 
