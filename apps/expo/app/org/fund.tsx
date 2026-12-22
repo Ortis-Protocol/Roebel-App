@@ -162,6 +162,7 @@ export default function OrgFundScreen() {
   );
 
   const body = () => {
+    if (!orgId) return <Text style={[styles.empty, { color: colors.textSecondary }]}>Wechsle zuerst zu deiner Organisation (Profil → Account wechseln).</Text>;
     if (error) return <Text style={[styles.empty, { color: colors.error }]}>{error}</Text>;
     if (!data) return <><CardSkeleton cards={1} height={150} /><ListSkeleton rows={5} /></>;
     const s = data.summary;

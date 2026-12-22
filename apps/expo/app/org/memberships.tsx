@@ -128,6 +128,7 @@ export default function OrgMembershipsScreen() {
   );
 
   const content = () => {
+    if (!orgId) return <Text style={[styles.noOrg, { color: colors.textSecondary }]}>Wechsle zuerst zu deiner Organisation (Profil → Account wechseln).</Text>;
     if (error) return <Text style={[styles.empty, { color: colors.error }]}>{error}</Text>;
     if (!data || !draft) return <ListSkeleton rows={6} />;
 
@@ -320,6 +321,7 @@ export default function OrgMembershipsScreen() {
 }
 
 const styles = StyleSheet.create({
+  noOrg: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 40, fontFamily: 'MonaSans-Regular' },
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   back: { width: 40 },

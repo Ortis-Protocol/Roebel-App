@@ -134,6 +134,7 @@ export default function OrgCampaignsScreen() {
   const openCount = campaigns?.filter((c) => c.open).length ?? 0;
 
   const content = () => {
+    if (!orgId) return <Text style={[styles.noOrg, { color: colors.textSecondary }]}>Wechsle zuerst zu deiner Organisation (Profil → Account wechseln).</Text>;
     if (error) return <Text style={[styles.empty, { color: colors.error }]}>{error}</Text>;
     if (!campaigns) return <CardSkeleton cards={2} height={190} />;
     if (!campaigns.length) {
@@ -357,6 +358,7 @@ export default function OrgCampaignsScreen() {
 }
 
 const styles = StyleSheet.create({
+  noOrg: { fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 40, fontFamily: 'MonaSans-Regular' },
   container: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth },
   back: { minWidth: 40 },
