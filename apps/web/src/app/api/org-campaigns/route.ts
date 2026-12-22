@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
 // POST signed (scope roebel-orgcampaigns-v1), owner/admin of { org_account_id }:
 //   admin_list                                                → { campaigns, enabled, payments_ready }
-//   admin_save  { id?, title, description, goal_cents, ends_on } → { campaign_id }  (new ones need the pilot flag)
+//   admin_save  { id?, title, description, goal_cents, ends_on, media } → { campaign_id }  (new ones need the pilot flag)
 //   admin_close { id }                                        → { ok }
 export async function POST(request: NextRequest) {
   const v = await verifySignedRequest<OrgCampaignsAction>(await request.json().catch(() => null), {

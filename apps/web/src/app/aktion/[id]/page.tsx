@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { campaignWithSupporters } from "@/lib/org-campaigns-server";
+import { videoEmbedUrl } from "@/lib/org-campaigns";
 import { SupportBox } from "./support-box";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (!r) return { title: "Aktion nicht gefunden" };
   const title = `${r.campaign.title} – ${r.campaign.org_name}`;
   const description = `${euro(r.campaign.raised_cents)} von ${euro(r.campaign.goal_cents)} gesammelt. Jetzt unterstützen.`;
-  return { title, description, openGraph: { title, description, images: ["/illustration/campaign.webp"] } };
+  const cover = r.campaign.media?.find((m) => m.type === "image")?.url;
+  return { title, description, openGraph: { title, description, images: [cover ?? "/illustration/campaign.webp"] } };
 }
 
 // Public page of an Unterstützen-Aktion: shared links land here, no account needed.
@@ -30,12 +32,34 @@ export default async function CampaignPage({ params, searchParams }: {
   if (!r) notFound();
   const { campaign: c, supporters } = r;
   const { abgebrochen } = await searchParams;
+  const media = c.media ?? [];
   return (
     <main className="min-h-screen bg-stone-50 px-4 py-10 text-stone-900">
       <div className="mx-auto w-full max-w-lg space-y-6">
         <div className="rounded-2xl border border-stone-200 bg-white p-6">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/illustration/campaign.webp" alt="" className="mx-auto mb-4 h-32 w-32" />
+          {media.length ? (
+            <div className="-mx-6 -mt-6 mb-5 flex snap-x snap-mandatory gap-2 overflow-x-auto rounded-t-2xl">
+              {media.map((m, i) => {
+                const embed = m.type === "video" ? videoEmbedUrl(m.url) : null;
+                return (
+                  <div key={i} className="aspect-[4/3] w-full shrink-0 snap-center bg-stone-100">
+                    {m.type === "image" ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={m.url} alt="" className="h-full w-full object-cover" />
+                    ) : embed ? (
+                      <iframe src={embed} title="Video" className="h-full w-full" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen />
+                    ) : (
+                      <video src={m.url} controls playsInline className="h-full w-full bg-black object-contain" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src="/illustration/campaign.webp" alt="" className="mx-auto mb-4 h-32 w-32" />
+          )}
+          {media.length > 1 ? <p className="-mt-3 mb-4 text-center text-xs text-stone-400">Wischen für mehr ({media.length})</p> : null}
           <p className="text-sm text-stone-500">{c.org_name}</p>
           <h1 className="mt-1 text-2xl font-semibold">{c.title}</h1>
           <div className="mt-5">

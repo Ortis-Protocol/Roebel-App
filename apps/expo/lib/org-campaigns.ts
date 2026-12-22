@@ -5,6 +5,9 @@ import {
   getApiBaseUrl, postSigned, ORG_CAMPAIGNS_SCOPE, type ApiResult, type OrgCampaignsAction, type SigningAccount,
 } from './signed-request';
 
+/** A picture or video of an Aktion (Supabase Storage or Cloudflare Stream HLS). */
+export type CampaignMedia = { type: 'image' | 'video'; url: string };
+
 export type Campaign = {
   id: string;
   account_id: string;
@@ -21,9 +24,10 @@ export type Campaign = {
   days_left: number | null;
   payments_ready: boolean;
   created_at: string;
+  media?: CampaignMedia[];
 };
 export type Supporter = { name: string; message: string | null; at: string };
-export type CampaignDraft = { id?: string; title: string; description: string; goal_cents: number; ends_on: string | null };
+export type CampaignDraft = { id?: string; title: string; description: string; goal_cents: number; ends_on: string | null; media: CampaignMedia[] };
 
 const PATH = '/api/org-campaigns';
 export const SUPPORT_PRESETS_CENTS = [1000, 2500, 5000];
