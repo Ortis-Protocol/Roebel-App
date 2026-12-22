@@ -2,11 +2,13 @@
 // percentage, the raised amount large, goal and supporters below; tap opens the Aktion.
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { ProgressRing } from '@/components/org/OrgUI';
 import { euroShort, fetchOrgCampaigns, type Campaign } from '@/lib/org-campaigns';
 
+const coverOf = (c: Campaign): string | null => c.media?.find((m) => m.type === 'image')?.url ?? null;
 const supportersLabel = (n: number) => `${n} ${n === 1 ? 'Unterstützer:in' : 'Unterstützer:innen'}`;
 
 /** Ring + "320 € gesammelt" + "von 800 € · 12 Unterstützer:innen · noch 9 Tage". */
@@ -53,6 +55,7 @@ export default function CampaignCard({ orgId }: { orgId: string }) {
           accessibilityLabel={`Aktion ${c.title} unterstützen`}
           style={({ pressed }) => [styles.card, { backgroundColor: colors.surface, opacity: pressed ? 0.8 : 1 }]}
         >
+          {coverOf(c) ? <Image source={{ uri: coverOf(c) ?? undefined }} style={styles.cover} contentFit="cover" /> : null}
           <Text style={[styles.kicker, { color: colors.textTertiary }]}>Aktion</Text>
           <Text style={[styles.title, { color: colors.textPrimary }]} numberOfLines={2}>{c.title}</Text>
           <CampaignProgress campaign={c} />
@@ -68,6 +71,7 @@ export default function CampaignCard({ orgId }: { orgId: string }) {
 const styles = StyleSheet.create({
   list: { gap: 10, marginTop: 12 },
   card: { borderRadius: 16, padding: 16, gap: 10 },
+  cover: { height: 160, borderRadius: 12, marginBottom: 2 },
   kicker: { fontSize: 12, fontFamily: 'MonaSans-Medium' },
   title: { fontSize: 17, lineHeight: 22, fontFamily: 'MonaSans-SemiBold', marginTop: -6 },
   progress: { flexDirection: 'row', alignItems: 'center', gap: 14 },

@@ -8,7 +8,7 @@ import { platformFeeCents } from "@/lib/payments/fees";
 import { connectedAccountRow } from "@/lib/tickets/connect-status";
 import { pushToWallets } from "@/lib/live/server";
 import { berlinDate } from "@/lib/org-fund";
-import { daysLeft, isCampaignOpen, progressPercent, publicSupporterName, type SupportInput } from "@/lib/org-campaigns";
+import { daysLeft, isCampaignOpen, progressPercent, publicSupporterName, type CampaignMedia, type SupportInput } from "@/lib/org-campaigns";
 
 type Admin = ReturnType<typeof createAdminClient>;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -16,6 +16,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export type CampaignRow = {
   id: string; account_id: string; title: string; description: string; goal_cents: number;
   ends_on: string | null; status: "active" | "closed"; created_at: string; closed_at: string | null;
+  media: CampaignMedia[];
 };
 
 export type CampaignView = CampaignRow & {
@@ -69,7 +70,7 @@ async function views(admin: Admin, rows: CampaignRow[]): Promise<CampaignView[]>
   });
 }
 
-const CAMPAIGN_COLS = "id, account_id, title, description, goal_cents, ends_on, status, created_at, closed_at";
+const CAMPAIGN_COLS = "id, account_id, title, description, goal_cents, ends_on, status, created_at, closed_at, media";
 
 /** Public: the org's open Aktionen (newest first) for the profile card. */
 export async function openCampaignsOf(admin: Admin, orgId: string): Promise<CampaignView[]> {
