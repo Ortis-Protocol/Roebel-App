@@ -359,6 +359,28 @@ serve(async (req: Request) => {
       }
     }
 
+    // 3d. Org member group chats: same bucket, folder org/<account>/<member>. The rows
+    //     (members, messages, reactions, reports) go with the user row via CASCADE.
+    {
+      const { data: orgMembers, error } = await db
+        .from('org_chat_members')
+        .select('id, account_id')
+        .ilike('wallet', claimedWallet);
+      if (error) console.error('org_chat_members lookup failed:', error.message);
+      for (const m of orgMembers ?? []) {
+        const folder = `org/${m.account_id}/${m.id}`;
+        const { data: files } = await db.storage.from('event-chat').list(folder, { limit: 1000 });
+        if (!files?.length) continue;
+        const { error: rmErr } = await db.storage
+          .from('event-chat')
+          .remove(files.map((f: { name: string }) => `${folder}/${f.name}`));
+        if (rmErr) console.error('org-chat photo sweep failed:', rmErr.message);
+      }
+      // Belt and braces in case a user row is matched by another wallet spelling.
+      const { error: delErr } = await db.from('org_chat_members').delete().ilike('wallet', claimedWallet);
+      if (delErr) console.error('org_chat_members delete failed:', delErr.message);
+    }
+
     // 4. Delete the user row. CASCADE handles account_owners (incl. the
     //    personal account, which sole-owners → cascades to accounts itself),
     //    posts, post_likes, post_comments, proposal_comments,
