@@ -12,7 +12,7 @@ import { fetchAccountById } from '@/lib/supabase-accounts';
 import { fetchEventsByAccount } from '@/lib/supabase-posts';
 import { openEvent } from '@/lib/navigation/openDetail';
 import { canSignSilently } from '@/lib/signed-request';
-import { isOrgSpaceEnabled } from '@/lib/supabase-app-settings';
+import { isOrgChatEnabled, isOrgSpaceEnabled } from '@/lib/supabase-app-settings';
 import {
   cancelDues, formatDuesAmount, membershipStatus, openDuesCheckout, startDues, type OwnDues,
 } from '@/lib/org-members';
@@ -43,13 +43,21 @@ export default function MembershipWelcomeScreen() {
   const [paying, setPaying] = useState(false);
   const [isActive, setIsActive] = useState(false);
   const [spaceOn, setSpaceOn] = useState(false);
+  const [chatOn, setChatOn] = useState(false);
 
   // Silent reads only: a screen that opens should never ask for Face ID.
   const loadStatus = useCallback(async () => {
     if (!id || !signer || !(await canSignSilently(signer))) return;
     const r = await membershipStatus(signer, id);
     if (r.ok) { setWelcome(r.data.welcome_message); setDues(r.data.dues); setIsActive(r.data.status === 'active'); }
-    if (r.ok && r.data.status === 'active') setSpaceOn(await isOrgSpaceEnabled({ walletAddress: signer.address }));
+    if (r.ok && r.data.status === 'active') {
+      const [space, chat] = await Promise.all([
+        isOrgSpaceEnabled({ walletAddress: signer.address }),
+        isOrgChatEnabled({ walletAddress: signer.address }),
+      ]);
+      setSpaceOn(space);
+      setChatOn(chat);
+    }
   }, [id, signer]);
 
   useEffect(() => {
@@ -127,6 +135,18 @@ export default function MembershipWelcomeScreen() {
             <Text style={[styles.cardLabel, { color: colors.textTertiary }]}>🔒 Nur für Mitglieder</Text>
             <Text style={[styles.duesAmount, { color: colors.textPrimary }]}>Mitgliederbereich</Text>
             <Text style={[styles.cardBody, { color: colors.textSecondary }]}>Pinnwand und Termine, die nur Mitglieder sehen.</Text>
+          </Pressable>
+        ) : null}
+
+        {isActive && chatOn ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/event/[id]/chat', params: { id: `org-${id}` } } as never)}
+            accessibilityRole="button"
+            style={[styles.card, { backgroundColor: colors.surface }]}
+          >
+            <Text style={[styles.cardLabel, { color: colors.textTertiary }]}>🔒 Nur für Mitglieder</Text>
+            <Text style={[styles.duesAmount, { color: colors.textPrimary }]}>Gruppenchat</Text>
+            <Text style={[styles.cardBody, { color: colors.textSecondary }]}>Schreib mit allen Mitgliedern und dem Team.</Text>
           </Pressable>
         ) : null}
 

@@ -38,6 +38,8 @@ export function routeForNotification(data: NotificationData): string | null {
       return str(data.conversationId) && `/messages/${data.conversationId}`;
     case 'event_chat':
       return str(data.eventId) && `/event/${data.eventId}/chat`;
+    case 'org_chat':
+      return str(data.orgId) && `/event/org-${data.orgId}/chat`;
     case 'chat_thread':
       return str(data.threadId) && `/chat/${data.threadId}`;
     case 'vorhaben':

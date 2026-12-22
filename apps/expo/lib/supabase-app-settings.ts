@@ -127,6 +127,13 @@ export async function isOrgSpaceEnabled(opts?: { walletAddress?: string | null }
   if (!opts?.walletAddress) return false;
   return value.toLowerCase().split(',').map((e) => e.trim()).includes(opts.walletAddress.toLowerCase());
 }
+export async function isOrgChatEnabled(opts?: { walletAddress?: string | null }): Promise<boolean> {
+  const value = await fetchAppSetting('org_chat_enabled');
+  if (!value || value === 'false') return false;
+  if (value === 'true') return true;
+  if (!opts?.walletAddress) return false;
+  return value.toLowerCase().split(',').map((e) => e.trim()).includes(opts.walletAddress.toLowerCase());
+}
 export async function isOrgSponsorsEnabled(opts?: { walletAddress?: string | null }): Promise<boolean> {
   const value = await fetchAppSetting('org_sponsors_enabled');
   if (!value || value === 'false') return false;

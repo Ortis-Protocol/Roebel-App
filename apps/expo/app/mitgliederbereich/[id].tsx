@@ -14,6 +14,8 @@ import {
   type SpaceData, type SpaceItem,
 } from '@/lib/org-space';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
+import { Feather } from '@expo/vector-icons';
+import { isOrgChatEnabled } from '@/lib/supabase-app-settings';
 
 const EMPTY_ILLUSTRATION = require('@/assets/illustration/membership-welcome.webp');
 type Tab = 'posts' | 'events';
@@ -41,6 +43,12 @@ export default function MemberSpaceScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const signer = useActiveAccount();
+  const [chatOn, setChatOn] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void isOrgChatEnabled({ walletAddress: signer?.address }).then((on) => { if (!cancelled) setChatOn(on); });
+    return () => { cancelled = true; };
+  }, [signer?.address]);
   const [data, setData] = useState<SpaceData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -207,7 +215,16 @@ export default function MemberSpaceScreen() {
           <Text style={[styles.headerTitle, { color: colors.textPrimary }]}>Mitgliederbereich</Text>
           {data ? <Text style={[styles.meta, { color: colors.textSecondary }]} numberOfLines={1}>{`🔒 ${data.org_name} · nur für Mitglieder`}</Text> : null}
         </View>
-        <View style={styles.back} />
+        {data && chatOn ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/event/[id]/chat', params: { id: `org-${id}` } } as never)}
+            hitSlop={8} accessibilityRole="button" accessibilityLabel="Gruppenchat" style={styles.back}
+          >
+            <Feather name="message-circle" size={22} color={colors.textPrimary} />
+          </Pressable>
+        ) : (
+          <View style={styles.back} />
+        )}
       </View>
       {data ? (
         <View style={styles.tabs}>

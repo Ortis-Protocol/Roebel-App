@@ -5,24 +5,26 @@ import { Feather } from '@expo/vector-icons';
 import { chatFont, useChatTokens } from '@/components/chat/tokens';
 import { AVATAR_RADIUS, AVATAR_SIZE, formatTimestamp } from '@/components/messages/ConversationListItem';
 import type { EventChatInboxRow } from '@/lib/event-chat/types';
+import { isOrgChatId } from '@/lib/event-chat/api';
 
 /** An event chat in the inbox: same row as a DM, with the event picture. */
 export default function EventChatListItem({ chat, onPress }: { chat: EventChatInboxRow; onPress: () => void }) {
   const t = useChatTokens();
   const unread = chat.unread > 0;
   const preview = chat.preview ?? 'Noch keine Nachrichten';
+  const org = isOrgChatId(chat.event_id);
   return (
     <Pressable
       style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.chipBackground }]}
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`Event-Chat ${chat.title}, ${unread ? `${chat.unread} ungelesen, ` : ''}${preview}`}
+      accessibilityLabel={`${org ? 'Gruppenchat' : 'Event-Chat'} ${chat.title}, ${unread ? `${chat.unread} ungelesen, ` : ''}${preview}`}
     >
       {chat.image_url ? (
         <Image source={{ uri: chat.image_url }} style={[styles.picture, { backgroundColor: t.chipBackground }]} contentFit="cover" />
       ) : (
         <View style={[styles.picture, styles.center, { backgroundColor: t.chipBackground }]}>
-          <Feather name="calendar" size={24} color={t.textSecondary} />
+          <Feather name={org ? 'users' : 'calendar'} size={24} color={t.textSecondary} />
         </View>
       )}
       <View style={styles.body}>

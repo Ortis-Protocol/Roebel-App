@@ -25,11 +25,27 @@ export function eventChatErrorText(err: unknown): string {
   return err instanceof EventChatError ? err.message : 'Das hat nicht geklappt. Bitte versuche es noch einmal.';
 }
 
-async function post<T>(body: Record<string, unknown>, token?: string): Promise<{ status: number; data: T }> {
+/** Org member chats share this client and the chat screen; their id is `org-<account id>`. */
+export const ORG_CHAT_PREFIX = 'org-';
+export const orgChatId = (orgId: string) => `${ORG_CHAT_PREFIX}${orgId}`;
+export const isOrgChatId = (id: string | null | undefined) => !!id && id.startsWith(ORG_CHAT_PREFIX);
+
+/** Sends an org chat's call to /api/org-chat with `org_id`; event chats go to /api/event-chat as before. */
+function route(body: Record<string, unknown>): { path: string; body: Record<string, unknown> } {
+  const id = typeof body.event_id === 'string' ? body.event_id : '';
+  if (body.kind === 'org' || isOrgChatId(id)) {
+    const { event_id: _drop, kind: _kind, ...rest } = body;
+    return { path: '/api/org-chat', body: id ? { ...rest, org_id: id.slice(ORG_CHAT_PREFIX.length) } : rest };
+  }
+  return { path: '/api/event-chat', body };
+}
+
+async function post<T>(raw: Record<string, unknown>, token?: string): Promise<{ status: number; data: T }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const { path, body } = route(raw);
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/event-chat`, {
+    const res = await fetch(`${getApiBaseUrl()}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify(body),
@@ -108,7 +124,12 @@ export async function fetchPeople(account: SigningAccount, eventId: string): Pro
 }
 
 export async function fetchInbox(account: SigningAccount): Promise<EventChatInboxRow[]> {
-  const { chats } = await call<{ chats: EventChatInboxRow[] }>(account, { action: 'inbox' }, { background: true });
+  const [events, orgs] = await Promise.all([
+    call<{ chats: EventChatInboxRow[] }>(account, { action: 'inbox' }, { background: true }),
+    // Org group chats: an older server or a closed flag must not empty the event chats.
+    call<{ chats: EventChatInboxRow[] }>(account, { action: 'inbox', kind: 'org' }, { background: true }).catch(() => ({ chats: [] })),
+  ]);
+  const chats = [...events.chats, ...orgs.chats].sort((a, b) => b.last_at.localeCompare(a.last_at));
   chats.forEach((c) => joined.add(c.event_id));
   return chats;
 }

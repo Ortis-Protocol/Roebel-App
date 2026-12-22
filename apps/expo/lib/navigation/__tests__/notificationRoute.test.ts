@@ -16,6 +16,7 @@ describe('routeForNotification', () => {
     expect(routeForNotification({ type: 'direct_message', conversationId: 'c1' })).toBe('/messages/c1');
     expect(routeForNotification({ type: 'event_chat', eventId: 'e1' })).toBe('/event/e1/chat');
     expect(routeForNotification({ type: 'event_chat' })).toBeNull();
+    expect(routeForNotification({ type: 'org_chat', orgId: 'o1' })).toBe('/event/org-o1/chat');
     expect(routeForNotification({ type: 'chat_thread', threadId: 'ch1' })).toBe('/chat/ch1');
     expect(routeForNotification({ type: 'org_invite' })).toBe('/notifications');
     expect(routeForNotification({ type: 'org_member_request', orgId: 'o1' })).toBe('/org/memberships?org=o1');

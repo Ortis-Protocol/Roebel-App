@@ -21,9 +21,11 @@ import { useSnackbar } from '@/context/SnackbarContext';
 import { useEventChat } from '@/hooks/useEventChat';
 import { useGoBack } from '@/hooks/useGoBack';
 import { setActiveConversationId } from '@/lib/active-conversation';
-import { eventChatErrorText, type PickedPhoto } from '@/lib/event-chat/api';
+import { eventChatErrorText, isOrgChatId, ORG_CHAT_PREFIX, type PickedPhoto } from '@/lib/event-chat/api';
 import { eventPhase, peopleLabel, PHASE_HINT, rowLayout } from '@/lib/event-chat/logic';
 import type { EventChatMessage } from '@/lib/event-chat/types';
+
+const ORG_HINT = 'Hier schreiben alle Mitglieder und das Team miteinander. Nur Mitglieder können mitlesen.';
 
 export default function EventChatScreen() {
   return (
@@ -62,6 +64,9 @@ function EventChat() {
   const { showSnackbar } = useSnackbar();
   const { openMenu, confirm } = useChatSheets();
   const chat = useEventChat(id);
+  // Org member chats (id `org-<account>`) use this screen too; only words and links differ.
+  const isOrg = isOrgChatId(id);
+  const orgId = isOrg ? id.slice(ORG_CHAT_PREFIX.length) : '';
   const { status, state, messages, join } = chat;
 
   const [joining, setJoining] = useState(false);
@@ -148,14 +153,19 @@ function EventChat() {
     if (ok) await attempt(() => chat.remove(m.id));
   };
 
-  const openEvent = () => router.dismissTo({ pathname: '/event/[id]', params: { id } });
+  const openEvent = () =>
+    isOrg
+      ? router.push({ pathname: '/account/[id]', params: { id: orgId } } as never)
+      : router.dismissTo({ pathname: '/event/[id]', params: { id } });
   const openPhotos = () => router.push({ pathname: '/event/[id]/chat-photos' as any, params: { id } });
   const openPeople = () => router.push({ pathname: '/event/[id]/chat-people' as any, params: { id, organiser: state?.organiser ? '1' : '' } });
 
   const leave = async () => {
     const ok = await confirm({
-      title: 'Event-Chat verlassen?',
-      message: 'Deine Nachrichten bleiben im Chat. Du kannst jederzeit wieder beitreten.',
+      title: isOrg ? 'Gruppenchat verlassen?' : 'Event-Chat verlassen?',
+      message: isOrg
+        ? 'Deine Nachrichten bleiben im Chat. Solange du Mitglied bist, kannst du jederzeit wieder beitreten.'
+        : 'Deine Nachrichten bleiben im Chat. Du kannst jederzeit wieder beitreten.',
       confirmLabel: 'Verlassen',
       destructive: true,
     });
@@ -175,7 +185,9 @@ function EventChat() {
         [
           { label: 'Fotos', icon: 'image', iconSet: 'feather', onPress: openPhotos },
           { label: 'Personen', icon: 'users', iconSet: 'feather', onPress: openPeople },
-          { label: 'Event ansehen', icon: 'calendar', iconSet: 'feather', onPress: openEvent },
+          isOrg
+            ? { label: 'Organisation ansehen', icon: 'home', iconSet: 'feather', onPress: openEvent }
+            : { label: 'Event ansehen', icon: 'calendar', iconSet: 'feather', onPress: openEvent },
         ],
         [
           {
@@ -231,13 +243,15 @@ function EventChat() {
           {state?.removed ? (
             <>
               <Text style={[styles.title, { color: t.textPrimary }]}>Kein Zugang mehr</Text>
-              <Text style={[styles.text, { color: t.textSecondary }]}>Der Veranstalter hat dich aus diesem Chat entfernt.</Text>
+              <Text style={[styles.text, { color: t.textSecondary }]}>
+                {isOrg ? 'Die Organisation hat dich aus diesem Chat entfernt.' : 'Der Veranstalter hat dich aus diesem Chat entfernt.'}
+              </Text>
             </>
           ) : (
             <>
-              <Text style={[styles.title, { color: t.textPrimary }]}>Komm in den Event-Chat</Text>
+              <Text style={[styles.title, { color: t.textPrimary }]}>{isOrg ? 'Zurück in den Gruppenchat' : 'Komm in den Event-Chat'}</Text>
               <Text style={[styles.text, { color: t.textSecondary }]}>
-                {PHASE_HINT[eventPhase(event?.date)]} {PRIVACY_NOTE}
+                {isOrg ? ORG_HINT : PHASE_HINT[eventPhase(event?.date)]} {PRIVACY_NOTE}
               </Text>
               <BlackPillButton label="Beitreten" onPress={() => void handleJoin()} loading={joining} style={styles.button} />
               {state && state.members > 0 ? (
@@ -251,7 +265,7 @@ function EventChat() {
           {messages.length === 0 ? (
             <View style={styles.center}>
               <Text style={[styles.title, { color: t.textPrimary }]}>Schreib die erste Nachricht</Text>
-              <Text style={[styles.text, { color: t.textSecondary }]}>{PHASE_HINT[eventPhase(event?.date)]}</Text>
+              <Text style={[styles.text, { color: t.textSecondary }]}>{isOrg ? ORG_HINT : PHASE_HINT[eventPhase(event?.date)]}</Text>
             </View>
           ) : (
             <FlatList
