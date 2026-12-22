@@ -1,4 +1,4 @@
-import type { MiniAppPermission } from '@netizen-labs/miniapp-sdk';
+import type { MiniAppPermission } from '@ortis-protocol/miniapp-sdk';
 
 export const PERMISSION_LABELS: Record<MiniAppPermission, string> = {
   wallet: 'Wallet & Signaturen',

@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { sdk } from "@netizen-labs/miniapp-sdk";
-import type { MiniAppContext, MuenzenBalance } from "@netizen-labs/miniapp-sdk";
+import { sdk } from "@ortis-protocol/miniapp-sdk";
+import type { MiniAppContext, MuenzenBalance } from "@ortis-protocol/miniapp-sdk";
 
 /**
  * Template demo screen.

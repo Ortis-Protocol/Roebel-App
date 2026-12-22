@@ -3,7 +3,7 @@
 // fallback while GitHub is unreachable. The app's update button reads the same data via
 // /studio/latest.json.
 
-const REPO = "Roebel-Labs/Roebel-App";
+const REPO = "Ortis-Protocol/Roebel-App";
 const TAG_PREFIX = "ortis-studio-v";
 
 export type StudioDownload = {

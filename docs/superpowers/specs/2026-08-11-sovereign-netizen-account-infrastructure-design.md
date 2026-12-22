@@ -26,10 +26,10 @@ This document defines how we get there without a rewrite, and what Phase A build
 
 Substantial parts are built and tested but not deployed:
 
-- `@netizen-labs/signer` — per-user EOAs envelope-encrypted (AES-256-GCM, subject AAD) in a
+- `@ortis-protocol/signer` — per-user EOAs envelope-encrypted (AES-256-GCM, subject AAD) in a
   node vault; policy engine with rate classes and a kill switch; `FileAuditSink`; HTTP API with
   OIDC/JWKS verification; EIP-712 sponsorship vouchers; fail-closed per-chain gas budgets.
-- `@netizen-labs/accounts` — `createNodeAccountClient(manifest)`, `NodeAccount.signMessage`,
+- `@ortis-protocol/accounts` — `createNodeAccountClient(manifest)`, `NodeAccount.signMessage`,
   `nostrIdentity`, `exportKey`, `sponsorUserOperation`, typed error codes.
 - `NetizenVerifyingPaymaster` (EP v0.7, Foundry, 27 tests) with a cross-language voucher vector.
 - `netizen render` emits the signer service, one Alto per declared chain, Caddy vhosts and DNS.

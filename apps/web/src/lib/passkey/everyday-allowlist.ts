@@ -68,12 +68,12 @@ export const EVERYDAY_CONTRACTS = {
   citizenNft: "0x59aA26f499D7C2B3EC2c8524Ed06F54fc4E85dE5",
   attesterNft: "0xC587F383696D3c9DF7A6eE03A9160E40Ae1cdb82",
   maci: "0x6663eDC8650276fe264710B1A2ba46eB8bd0bF1D",
-  /** NSP-14 OrgRegistry (production, 2026-09-27). */
+  /** OSP-14 OrgRegistry (production, 2026-09-27). */
   orgRegistry: "0x320b4ea2f4E31b81245e684D08AF593DE05E9919",
 } as const satisfies Record<string, Hex>;
 
 /**
- * NSP-14 org Safes ("Onchain-Organisation" in the Expo org settings). Plain Safe
+ * OSP-14 org Safes ("Onchain-Organisation" in the Expo org settings). Plain Safe
  * 1.4.1 accounts owned by the org's owners; every Safe transaction is executed by
  * ONE owner (the identity) with a pre-validated v=1 signature. See
  * docs/superpowers/specs/2026-09-26-org-safe-identity-design.md.
@@ -336,7 +336,7 @@ export function classifyEverydayCall(to: Hex, value: bigint, data: Hex, identity
 }
 
 // ---------------------------------------------------------------------------
-// NSP-14 org Safes
+// OSP-14 org Safes
 // ---------------------------------------------------------------------------
 
 /** A plain org Safe: Safe L2 1.4.1, the identity among its owners, no modules, no payment. */

@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import { credentialTypeId, leafHash, verifyProof } from "@netizen-labs/credential-registry";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import { credentialTypeId, leafHash, verifyProof } from "@ortis-protocol/credential-registry";
 import { privateKeyToAccount } from "viem/accounts";
 import type { Address, Hex } from "viem";
 import { InMemoryCredentialStore, type TypeRow } from "../src/lib/credentials/store";

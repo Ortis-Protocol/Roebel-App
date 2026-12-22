@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { configFromEnv, formatAtomic } from "../src/config.js";
 import { FacilitatorClient, body402, encodePaymentResponse, parsePayment, requirementsFor } from "../src/x402.js";
-import type { PaymentPayload } from "@netizen-labs/facilitator";
+import type { PaymentPayload } from "@ortis-protocol/facilitator";
 
 const ENV = {
   NODE_ID: "roebel",

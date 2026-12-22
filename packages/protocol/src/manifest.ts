@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AUDIENCES, DECISION_KINDS } from "./decisions.js";
 
 /**
- * NSP-0 v2 — the Netizen Node Manifest.
+ * OSP-0 v2 — the Netizen Node Manifest.
  *
  * One signed JSON document = a sovereign node. Chain-agnostic, secrets by
  * reference (never inline), modular under a single validated root. See
@@ -33,7 +33,7 @@ const RelyingParty = z.object({
   scopes: z.array(z.string()).optional(),
 });
 
-/** NSP-1 — Identity & SSO. The node's own sovereign OIDC IdP + membership + federation. */
+/** OSP-1 — Identity & SSO. The node's own sovereign OIDC IdP + membership + federation. */
 const Identity = z.object({
   idp: z.object({
     issuer: z.string().url(),
@@ -74,7 +74,7 @@ const Identity = z.object({
     portable: z.boolean(),
     exitable: z.boolean(),
   }),
-  // NSP-6 agent principals from the same IdP.
+  // OSP-6 agent principals from the same IdP.
   agentIdentity: z.object({
     grant: z.literal("client_credentials"),
     delegation: z.literal("rfc8693-act"),
@@ -87,7 +87,7 @@ const Identity = z.object({
   }),
 });
 
-/** NSP-2 — on-chain governance (MACI + coordinator). */
+/** OSP-2 — on-chain governance (MACI + coordinator). */
 const Governance = z.object({
   engine: z.enum(["maci", "simple", "none"]),
   quorum: z.record(z.unknown()).optional(),
@@ -99,7 +99,7 @@ const Governance = z.object({
   executionMatrix: z.record(z.unknown()).optional(),
 });
 
-/** NSP-3 — treasury / fiscal constitution. Signers are authoritative ON-CHAIN (the Safe). */
+/** OSP-3 — treasury / fiscal constitution. Signers are authoritative ON-CHAIN (the Safe). */
 const Treasury = z.object({
   safe: address,
   threshold: z.number().int().positive().optional(),
@@ -116,7 +116,7 @@ const Treasury = z.object({
     .optional(),
 });
 
-/** NSP-7 (new) — the deployable infrastructure layer. */
+/** OSP-7 (new) — the deployable infrastructure layer. */
 const Services = z.object({
   host: z.object({ provider: z.string(), region: z.string() }),
   // The openDesk-equivalent office suite. Nextcloud/Collabora + Matrix are provisioned
@@ -173,7 +173,7 @@ const Services = z.object({
     })
     .optional(),
   /**
-   * NSP-10 — the cross-node query layer.
+   * OSP-10 — the cross-node query layer.
    *
    * Federation gives a node two stores (its own relay and its peers' mirror) and
    * no way to ask a question across them. The indexer is that: search, time
@@ -325,7 +325,7 @@ const Services = z.object({
   secrets: z.record(secretRef).optional(),
 });
 
-/** NSP-8 (new) — sovereign AI: model routing, sovereignty tier, MCP, data-egress, agent workers. */
+/** OSP-8 (new) — sovereign AI: model routing, sovereignty tier, MCP, data-egress, agent workers. */
 const Ai = z.object({
   gateway: z.string(), // e.g. "litellm"
   selfHosted: z.boolean().optional(), // does the gateway run on the node
@@ -347,7 +347,7 @@ const Ai = z.object({
 });
 
 /**
- * NSP-9 — federation. Which OTHER nodes this one exchanges public data with.
+ * OSP-9 — federation. Which OTHER nodes this one exchanges public data with.
  *
  * Deliberately top-level and NOT inside `identity.federation`: that block means
  * OIDC trusted issuers — *who may log in here*. Which nodes mirror each other's
@@ -399,7 +399,7 @@ const Peer = z.object({
   why: z.string().min(1, "state why this peer is trusted"),
 });
 
-/** NSP-6 — agent charter + agent-to-agent transport. */
+/** OSP-6 — agent charter + agent-to-agent transport. */
 const Agents = z.object({
   charter: z.object({
     scopes: z.array(z.string()),
@@ -448,7 +448,7 @@ const Agents = z.object({
 });
 
 /**
- * NSP-9 — node operations: durability and host hardening.
+ * OSP-9 — node operations: durability and host hardening.
  *
  * Sovereignty means owning the infrastructure AND the responsibility. A managed
  * SaaS quietly does this work for you; a sovereign node does not. **A node you
@@ -492,7 +492,7 @@ const Operations = z.object({
 });
 
 /**
- * NSP-12 — the Public Decision Record: the proposal pipeline as public,
+ * OSP-12 — the Public Decision Record: the proposal pipeline as public,
  * signed events. See docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md §7.
  *
  * Agents are referenced by watcher-style slug (identity derived from the node
@@ -576,7 +576,7 @@ export const NetizenManifestSchema = z.object({
     safe: address,
     circlesGroup: address.optional(),
     gatekeeper: address.optional(),
-    /** NSP-14 — the community's OrgRegistry. Absent means orgs are not yet onchain. */
+    /** OSP-14 — the community's OrgRegistry. Absent means orgs are not yet onchain. */
     orgRegistry: address.optional(),
   }).optional(),
 
@@ -587,9 +587,9 @@ export const NetizenManifestSchema = z.object({
   ai: Ai.optional(),
   agents: Agents.optional(),
   operations: Operations.optional(),
-  /** NSP-9 — nodes this one mirrors public events with. Absent means no federation. */
+  /** OSP-9 — nodes this one mirrors public events with. Absent means no federation. */
   peers: z.array(Peer).optional(),
-  /** NSP-12 — the public decision record. Absent means the node does not run the pipeline. */
+  /** OSP-12 — the public decision record. Absent means the node does not run the pipeline. */
   record: RecordBlock.optional(),
 
   branding: z

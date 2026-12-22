@@ -1,6 +1,7 @@
-// Harness policy (spec §3.1): risk → run | approval | blocked, plus the state it
-// depends on — "immer erlauben" grants (agent_grants), the daily cap on gated
-// executions, the kill switch app_settings.agent_actions_enabled (missing =
+// Harness policy (spec §3.1): risk → run | approval | blocked. Everything that leaves
+// the chat (public / external / money) asks the person every single time; there is no
+// "immer erlauben" (Max 2026-12-19, rows in agent_grants are ignored). Also holds the
+// state the policy depends on: the daily cap on gated executions, the kill switch app_settings.agent_actions_enabled (missing =
 // enabled) and the per-user pause (agent_prefs.paused).
 // The decision itself is pure (decide) so it is unit-tested without a DB.
 import { db } from "../store";
@@ -13,8 +14,6 @@ export const KILL_SWITCH_KEY = "agent_actions_enabled";
 
 export const GATED_RISKS: readonly Risk[] = ["public", "external", "money"];
 export const isGated = (risk: Risk): boolean => GATED_RISKS.includes(risk);
-/** Money is never grantable ("immer erlauben" is only offered for public/external). */
-export const isGrantable = (risk: Risk): boolean => risk === "public" || risk === "external";
 
 export interface PolicyState {
   /** Kill switch: false → gated tools unavailable. */
@@ -38,13 +37,12 @@ export const BLOCKED_MESSAGES = {
 } as const;
 
 /** Pure policy decision for one tool call. */
-export function decide(risk: Risk, opts: { granted: boolean } & PolicyState): PolicyDecision {
+export function decide(risk: Risk, opts: PolicyState): PolicyDecision {
   if (!isGated(risk)) return { kind: "run" };
   if (!opts.actionsEnabled) return { kind: "blocked", reason: "disabled", message: BLOCKED_MESSAGES.disabled };
   if (opts.paused) return { kind: "blocked", reason: "paused", message: BLOCKED_MESSAGES.paused };
   if (opts.usedToday >= (opts.cap ?? DAILY_GATED_CAP)) return { kind: "blocked", reason: "cap", message: BLOCKED_MESSAGES.cap };
-  if (risk === "money") return { kind: "approval" };
-  return opts.granted && isGrantable(risk) ? { kind: "run" } : { kind: "approval" };
+  return { kind: "approval" };
 }
 
 /** Whether gated tools are offered at all for this turn (kill switch + pause). */
@@ -91,29 +89,4 @@ export async function loadPolicyState(wallet: string): Promise<PolicyState> {
     actionsEnabled(), isPaused(wallet), gatedExecutionsToday(wallet),
   ]);
   return { actionsEnabled: enabled, paused, usedToday };
-}
-
-// ---- grants ---------------------------------------------------------------------
-
-export async function listGrants(wallet: string, botId: string): Promise<string[]> {
-  const res = await db().from("agent_grants").select("tool").eq("wallet", wallet).eq("bot_id", botId).order("tool");
-  if (res.error) throw new Error(`[harness/policy] grants: ${res.error.message}`);
-  return (res.data as { tool: string }[]).map((r) => r.tool);
-}
-
-export async function addGrant(wallet: string, botId: string, tool: string): Promise<void> {
-  const res = await db().from("agent_grants").upsert({ wallet, bot_id: botId, tool }, { onConflict: "wallet,bot_id,tool", ignoreDuplicates: true });
-  if (res.error) throw new Error(`[harness/policy] add grant: ${res.error.message}`);
-}
-
-/** Replaces the bot's grant set with `tools` (caller filters to grantable tools). */
-export async function setGrants(wallet: string, botId: string, tools: string[]): Promise<string[]> {
-  const unique = [...new Set(tools)].sort();
-  const del = await db().from("agent_grants").delete().eq("wallet", wallet).eq("bot_id", botId);
-  if (del.error) throw new Error(`[harness/policy] clear grants: ${del.error.message}`);
-  if (unique.length) {
-    const ins = await db().from("agent_grants").insert(unique.map((tool) => ({ wallet, bot_id: botId, tool })));
-    if (ins.error) throw new Error(`[harness/policy] set grants: ${ins.error.message}`);
-  }
-  return unique;
 }

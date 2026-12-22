@@ -69,7 +69,7 @@ Gnosis / Zisk / Ethereum Foundation initiative (eez.io, introduced around EthCC 
 
 | Conduit | Netizen (existing corpus) |
 |---|---|
-| Declarative chain config in a dashboard | **NSP-0 Node Manifest** — one signed JSON = a whole node |
+| Declarative chain config in a dashboard | **OSP-0 Node Manifest** — one signed JSON = a whole node |
 | "Testnet in 15 minutes, no code" | `netizen render \| doctor \| up` |
 | Managed sequencer/proposer/batcher ops | Netizen Cloud managed node ops; Shamir coordinator ops |
 | Base fee + 5% sequencer profit share | Hosting tiers + per-tally fees + Fördermittel success fee (+ H3 thin protocol fee) |
@@ -123,7 +123,7 @@ need not enter. But the corpus already flags the real gap: `GNOSIS_RPC` is one u
 the manifest (`manifest.ts` models `chain` as `{chainId, rpc}` — no fallback list), the "never
 trust one RPC" lesson was written down in June and never implemented in the packages, and Atlas
 does chain reads through public Gnosis RPCs. Scope: (a) `chain.rpc` becomes an ordered list with
-rotation in `@netizen-labs/*`, (b) Netizen Cloud runs one shared managed RPC rail for its nodes
+rotation in `@ortis-protocol/*`, (b) Netizen Cloud runs one shared managed RPC rail for its nodes
 (the bundler design already establishes the shared-rail-with-per-node-isolation pattern), (c) stop.
 
 ### 3.3 Paymaster — **BUILD. Already designed; Conduit just validated it as a standalone product.**
@@ -155,7 +155,7 @@ The design already exists and was never built (`NETIZEN_STACK_ARCHITECTURE_PLAN.
   factory contract. Old target: one CLI command, ~15 minutes, ~$20 gas.
 - **`CommunityRegistry`** (one per chain) — `tenantId → {full address set, metadataURI}` so every
   client, indexer, and agent resolves a deployment from one onchain read. This simultaneously
-  answers the standing NSP open question "how does a node announce itself without a central
+  answers the standing OSP open question "how does a node announce itself without a central
   registry" (roadmap #6 — `peers` is "already shaped for a contract to populate it").
 - **Manifest presets = Conduit's chain templates**: `town`, `verein`, `genossenschaft`, `company`.
   A preset is a partial manifest (governance weights, admission policy, treasury split, module
@@ -209,7 +209,7 @@ exist under it.
    years. The two unreconciled Netizen pricing sketches (€199–499 vs €99/€299/€900+) should be
    reconciled *after* customer #2 exists, and low — early customers are bought references.
 4. **Marketplace = the manifest module ecosystem.** Third parties shipping manifest modules is the
-   450-integrations analog; NSP conformance (Atlas `/conformance`) is the listing bar. Plus the
+   450-integrations analog; OSP conformance (Atlas `/conformance`) is the listing bar. Plus the
    outbound version: Netizen as the governance/identity listing in *others'* marketplaces (§3.1).
 5. **Migrations as the credential.** Ronin is Conduit's proof they can move a living network
    without dropping it; **EXPORT_AND_RELAUNCH is already Netizen's Ronin** — executed against the
@@ -268,5 +268,5 @@ milestones already committed. The Conduit findings re-order and sharpen, they do
   chain-portable from day one? (Recommendation: chain-portable salts, Gnosis-only execution.)
 - Which RaaS partner for the bring-your-own-rollup tier, and what does the referral/integration
   economics look like? (No urgency until an Institution-tier customer asks.)
-- Whether the CommunityRegistry doubles as the NSP node-discovery answer or stays contracts-only
-  (the Atlas team flagged discovery as belonging "in NSP, not in Atlas").
+- Whether the CommunityRegistry doubles as the OSP node-discovery answer or stays contracts-only
+  (the Atlas team flagged discovery as belonging "in OSP, not in Atlas").

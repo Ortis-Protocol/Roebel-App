@@ -11,7 +11,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sha256 } from '@noble/hashes/sha256';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils';
-import type { MiniAppContext } from '@netizen-labs/miniapp-sdk';
+import type { MiniAppContext } from '@ortis-protocol/miniapp-sdk';
 import { CONSENT_COPY, type ConsentItem } from './miniapp-identity';
 
 export const CONNECTION_KEY_PREFIX = 'miniapp.connected.v2:';

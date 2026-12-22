@@ -21,7 +21,7 @@ mini apps (project 3).
 
 - **Citizen and Attester** are soulbound ERC-721s (`CitizenNFTv2`, `AttesterNFTv2`); voting, MACI sign-up and
   sponsoring depend on them. **Guest** is not a token, just "holds nothing".
-- **OrgRegistry** (NSP-14, live): every org is a Safe holding a soulbound OrgNFT. `setRole(orgId, account,
+- **OrgRegistry** (OSP-14, live): every org is a Safe holding a soulbound OrgNFT. `setRole(orgId, account,
   None|Member|Admin)` can only be called by the org's Safe, one account per call, no expiry, no custom roles. Each
   call emits a public `RoleSet` log. Owners are the Safe's owners.
 - **Off-chain** the database is still the authority: `account_owners(account_id, wallet_address, role

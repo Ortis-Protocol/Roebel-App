@@ -3,7 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem";
 import { gnosis } from "viem/chains";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
 import { attesterNFTGnosisAddress } from "@/lib/gnosis";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendNotificationNotifier } from "@/lib/credentials/notify";
@@ -19,7 +19,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** NSP-14 OrgRegistry on Gnosis (deployments/org-registry.json). */
+/** OSP-14 OrgRegistry on Gnosis (deployments/org-registry.json). */
 const ORG_REGISTRY = "0x320b4ea2f4E31b81245e684D08AF593DE05E9919";
 /** Newest requests scanned per run (requests live 30 days; far fewer than this are ever open). */
 const SCAN = 50;

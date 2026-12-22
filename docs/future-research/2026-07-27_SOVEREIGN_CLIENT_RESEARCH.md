@@ -474,7 +474,7 @@ that first draft got wrong:
   locals" and an anonymous attester is an unauditable one.
 - **The cross-node anonymity set is withdrawn as an argument.** It is circular (it cannot motivate
   building for many nodes when there is one), and an aggregate set is only worth the weakest node's
-  admission standard, so set size trades directly against semantic value. It is an NSP-1 governance
+  admission standard, so set size trades directly against semantic value. It is an OSP-1 governance
   problem, and "who publishes the combined root" would be a new chokepoint, contradicting §10 and
   the anti-chokepoint argument in the companion data doc.
 
@@ -633,7 +633,7 @@ Stated properly, because the brief demanded it.
 1. **Decide the credential format now**: SD-JWT VC over OpenID4VCI for issuance, OpenID4VP for
    presentation, with CitizenNFTv2/AttesterNFTv2 as the onchain anchor. This decision unblocks
    everything else and is independent of which client wins.
-2. **Add an NSP for credentials to the protocol package.** Node Manifest already declares services.
+2. **Add an OSP for credentials to the protocol package.** Node Manifest already declares services.
    It should declare the credential types a node issues. That is the piece that makes memberships
    portable across nodes, and it is protocol work, not client work.
 3. **Prototype the relying-party path**: what would it take for a Röbel attestation to consume a
@@ -762,7 +762,7 @@ The stage ladder in section 0 gains a stage, and it is the one to start on:
   in the Node Manifest, provisioned by `netizen render` / `netizen up`, so every node ships an
   agent execution sandbox it owns. This is real browser engineering, it is sovereign (self-hosted,
   no vendor), and it costs days, not FTE-years. Per the standing rule that everything on a node
-  must land in the manifest, this belongs in an NSP, not in a hand-wired box config.
+  must land in the manifest, this belongs in an OSP, not in a hand-wired box config.
 - **Stage 0c (new): publish WebMCP.** Track the Chrome 149 to 156 origin trial. Cheap, and it is
   the distribution channel the browser was supposed to provide.
 - **Stage 1 gains a purpose.** The signing client is not just a wallet, it is the **consent and

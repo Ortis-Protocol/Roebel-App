@@ -270,7 +270,7 @@ test("the Nostr relay is rendered and wired through Caddy + compose", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Operations (NSP-9). These assert the FAILURE modes, not the happy path — each
+// Operations (OSP-9). These assert the FAILURE modes, not the happy path — each
 // one below corresponds to a way a backup can look successful while being useless.
 // ---------------------------------------------------------------------------
 

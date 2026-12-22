@@ -12,7 +12,7 @@ import { orgDirectory, type OrgRequestItem } from '@/lib/org-safe/requests';
 
 /**
  * "Für Bescheiniger:innen": tasks waiting for this attester's vote. Today: org registrations
- * (NSP-14) not voted on yet; later event submissions and transfers join the same card.
+ * (OSP-14) not voted on yet; later event submissions and transfers join the same card.
  * Renders nothing while there is nothing to do.
  */
 export default function AttesterTasksCard() {

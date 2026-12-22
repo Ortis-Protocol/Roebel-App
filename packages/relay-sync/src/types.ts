@@ -1,4 +1,4 @@
-import type { NostrEvent } from "@netizen-labs/nostr";
+import type { NostrEvent } from "@ortis-protocol/nostr";
 
 /** One row of the private `nostr_identities` registry. */
 export interface RegistryRow {

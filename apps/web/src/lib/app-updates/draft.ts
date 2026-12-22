@@ -29,7 +29,7 @@ const MIN_CHANGES = 3
 const MAX_CHANGES_IN_PROMPT = 120
 
 function repo(): string {
-  return process.env.APP_UPDATES_REPO || process.env.GITHUB_TICKETS_REPO || "Roebel-Labs/Roebel-App"
+  return process.env.APP_UPDATES_REPO || process.env.GITHUB_TICKETS_REPO || "Ortis-Protocol/Roebel-App"
 }
 
 function branches(): string[] {

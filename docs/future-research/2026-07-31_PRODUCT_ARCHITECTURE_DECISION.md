@@ -24,7 +24,7 @@ In one sentence: **sell products, ship a protocol, operate a cloud.**
    that federates is a legitimate node") is the same rule stated as protocol. Standalone-ness is
    also the GTM: "give away the tool that finds the customer" requires the tool to work alone.
 
-2. **Interoperability is the manifest, not an integrations page.** The NSP manifest is
+2. **Interoperability is the manifest, not an integrations page.** The OSP manifest is
    simultaneously the product catalogue, the deployment unit, and the conformance contract —
    adopting a second product is a manifest edit + `netizen up`. Identity (keystone/OIDC +
    membership NFTs) and the CommunityRegistry make products compose by construction. The
@@ -67,7 +67,7 @@ In one sentence: **sell products, ship a protocol, operate a cloud.**
 The test: *a segment earns a brand only when the existing brand would actively hurt the sale* —
 never because the roadmap grew a line.
 
-- **Netizen Labs** — the company, the protocol (NSP), the dev surface: Atlas, `@netizen-labs/*`,
+- **Netizen Labs** — the company, the protocol (OSP), the dev surface: Atlas, `@ortis-protocol/*`,
   Accounts SDK, the operator console. This answers the standing "what is app.netizen" question:
   **app.netizenlabs = the operator/builder console; the citizen door gets the product brand.**
   Dev wedge to build here: Accounts as the *agent-installable* SDK (llms.txt + MCP + docs

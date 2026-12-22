@@ -1,7 +1,7 @@
 # Community Factory — design (tranche 2 of the Conduit roadmap)
 
 > 2026-07-31, autonomous continuation ("go build" → registry + presets shipped → this).
-> Consumes: `CommunityRegistry.sol` (tranche 1), `@netizen-labs/protocol` presets/DeployPlan
+> Consumes: `CommunityRegistry.sol` (tranche 1), `@ortis-protocol/protocol` presets/DeployPlan
 > (tranche 1), and the **MACI v2.5 decision** —
 > [`docs/future-research/2026-07-31_MACI_V3_MIGRATION_DECISION.md`](../../future-research/2026-07-31_MACI_V3_MIGRATION_DECISION.md):
 > the factory targets v2.5 and records `maciVersion` in its output. Judgment calls flagged **[review]**.
@@ -18,7 +18,7 @@ Blueprint Phase 3 exit test: *"A new community deploys its full contract set in 
 The factory's integration test runs that flow end-to-end on the in-process chain — the exit test
 becomes a CI-checkable fact.
 
-## Schema extension first (netizen_labs, `@netizen-labs/protocol`)
+## Schema extension first (netizen_labs, `@ortis-protocol/protocol`)
 
 The tranche-1 `DeployPlan` misses two things the real constructors need:
 
@@ -47,7 +47,7 @@ and as a module (`module.exports = { runFactory }`) so the integration test driv
   "slug": "waren",                       // communityId = keccak256(slug)
   "name": "Waren (Müritz)",
   "manifestURI": "https://waren.example/.well-known/netizen.json",
-  "deployPlan": { /* verbatim getPreset(id).deploy from @netizen-labs/protocol */ },
+  "deployPlan": { /* verbatim getPreset(id).deploy from @ortis-protocol/protocol */ },
   "attesterFounders": ["0x…", "0x…", "0x…"],   // ≥3 (AttesterNFTv2 constructor floor)
   "citizenFounders": ["0x…", "0x…", "0x…"],    // ≥3 (CitizenNFTv2 constructor floor)
   "safe": "0x…",                         // EXISTING Safe — NFT owner after deploy

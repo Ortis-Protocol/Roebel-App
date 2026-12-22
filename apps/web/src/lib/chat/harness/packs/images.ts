@@ -20,7 +20,7 @@ import type { HarnessContext, HarnessTool, ToolRegistry } from "../types";
 
 export const IMAGE_ASPECTS = ["1:1", "4:5", "16:9", "9:16"] as const;
 export type ImageAspect = (typeof IMAGE_ASPECTS)[number];
-export const IMAGE_STYLES = ["poster", "photo", "food", "illustration", "social"] as const;
+export const IMAGE_STYLES = ["poster", "poster_photo", "photo", "food", "illustration", "social"] as const;
 export type ImageStyle = (typeof IMAGE_STYLES)[number];
 
 /** Images per Berlin day (tier conventions of quota.ts). */
@@ -38,7 +38,7 @@ const CHAT_MEDIA_BUCKET = "chat-media";
 const SOURCE_SIGNED_SECONDS = 15 * 60;
 
 const DEFAULT_ASPECT: Record<ImageStyle, ImageAspect> = {
-  poster: "4:5", photo: "4:5", food: "16:9", illustration: "1:1", social: "1:1",
+  poster: "4:5", poster_photo: "4:5", photo: "4:5", food: "16:9", illustration: "1:1", social: "1:1",
 };
 
 /** Nominal output size per aspect (placeholder ratio while generating; real size replaces it). */
@@ -53,21 +53,30 @@ export const NOMINAL_SIZE: Record<ImageAspect, { width: number; height: number }
 
 const NO_TEXT = "Absolutely no text, letters, numbers, captions, logos or watermarks anywhere in the image.";
 
+const FULL_BLEED =
+  "The image itself IS the finished artwork, edge to edge: no mockup, no sheet of paper on a background, " +
+  "no frame, no white border, no drop shadow.";
+
 const STYLE_SUFFIX: Record<ImageStyle, string> = {
   photo:
-    "Photorealistic photograph, natural light, realistic colours, sharp focus on the subject, " +
-    "authentic and unposed, no over-processed HDR look.",
+    "Real documentary photograph, shot on a Sony Alpha with a 35mm lens, natural available light, realistic colours " +
+    "and skin, sharp focus on the subject, candid and unposed, no HDR look, no plastic smoothness, no illustration.",
   food:
     "Studio-grade product food photography in Uber-Eats catalog style: the dish isolated and perfectly centered " +
     "on a clean flat neutral background, even margins, entire image in perfect sharp focus (no depth-of-field blur, " +
     "no bokeh), bright even soft lighting, vibrant natural colours, ultra clean composition. " +
     "No people, no hands, no cutlery, no packaging branding.",
   poster:
-    "Clean, modern event poster: strong simple composition, one clear focal motif, generous whitespace, " +
-    "flat harmonious colour palette, print-quality and trustworthy, not abstract AI art.",
+    "Contemporary illustrated event poster by a good design studio: one bold focal motif that fills the canvas, " +
+    "large calm areas for the typography, two or three strong colours, confident modern type. " +
+    "No collage of small scenes, no crowd of tiny people, no generic stock vector look. " + FULL_BLEED,
+  poster_photo:
+    "Contemporary event poster built on one real documentary photograph (Sony Alpha, 35mm, natural light, candid, " +
+    "no HDR look) that fills the whole canvas, with confident modern typography set directly into a calm, dark or " +
+    "bright enough area of the photo. " + FULL_BLEED,
   illustration:
-    "Friendly flat vector illustration, clean shapes, limited harmonious palette, soft subtle shading, " +
-    "consistent line weight, uncluttered background.",
+    "Contemporary editorial illustration with character: one clear motif, limited palette, subtle printed grain, " +
+    "uncluttered background. No generic corporate vector people.",
   social:
     "Eye-catching square social-media visual: bold simple composition that reads at thumbnail size, " +
     "one clear subject, vivid but tasteful colours, clean background.",
@@ -80,7 +89,7 @@ const LOCAL_VIBE =
 
 /**
  * Turns the model's motif description into the kie.ai prompt: motif, style
- * suffix, text rules (exact German text for posters/social when `text` is set,
+ * suffix, text rules (exact German lines for posters/social when `text` is set,
  * otherwise no text at all), the Röbel/Müritz setting only when the motif
  * mentions it, and edit rules when a source image is passed.
  */
@@ -89,7 +98,8 @@ export function buildImagePrompt(input: {
 }): string {
   const style = input.style ?? "photo";
   const motif = input.prompt.trim().replace(/\s+/g, " ");
-  const text = input.text?.trim().replace(/\s+/g, " ") ?? "";
+  const textLines = (input.text ?? "").split("\n").map((l) => l.trim().replace(/\s+/g, " ")).filter(Boolean);
+  const text = textLines.join(" ");
   const lines: string[] = [];
   if (input.hasSource) {
     lines.push(`Edit the provided reference image. Requested change: ${motif}`);
@@ -102,9 +112,11 @@ export function buildImagePrompt(input: {
   }
   lines.push(`Style: ${STYLE_SUFFIX[style]}`);
   if (LOCAL_RE.test(motif) || LOCAL_RE.test(text)) lines.push(LOCAL_VIBE);
-  if (text && (style === "poster" || style === "social")) {
+  if (text && (style === "poster" || style === "poster_photo" || style === "social")) {
+    const [headline, ...rest] = textLines;
     lines.push(
-      `Typeset EXACTLY this German text as a large, bold, highly legible headline: "${text}". ` +
+      `Typeset EXACTLY this German text as a large, bold, highly legible headline: "${headline}". ` +
+      (rest.length ? `Below it, clearly smaller but easy to read, exactly these lines: ${rest.map((l) => `"${l}"`).join(", ")}. ` : "") +
       "Do not translate, do not add any other text, spell every character (including ä, ö, ü, ß) correctly, " +
       "never crop, warp or cover the text; keep comfortable margins.",
     );
@@ -236,6 +248,27 @@ export const imagesDeps = {
     const rows = await store.recentMessageRows(threadId, 100);
     return threadImageUrls(rows.flatMap((r) => store.partsOf(r.parts)));
   },
+  /**
+   * A public picture of an organisation the person manages: a photo of one of its active
+   * listings, or its logo/banner. Lets generate_image build a logo or banner from product photos.
+   */
+  async isManagedOrgImage(url: string, ctx: HarnessContext): Promise<boolean> {
+    const orgIds = (ctx.profile?.orgs ?? []).filter((o) => o.role === "owner" || o.role === "admin").map((o) => o.id);
+    if (!orgIds.length) return false;
+    const db = await adminDb();
+    const own = await db.from("account_owners").select("account_id").eq("wallet_address", ctx.wallet.toLowerCase())
+      .in("account_id", orgIds).in("role", ["owner", "admin"]);
+    const ids = (own.data ?? []).map((r) => (r as { account_id: string }).account_id);
+    if (!ids.length) return false;
+    const listing = await db.from("marketplace_listings").select("id").in("account_id", ids)
+      .eq("status", "active").contains("media_urls", [url]).limit(1);
+    if (listing.data?.length) return true;
+    const [a, c] = await Promise.all([
+      db.from("accounts").select("id").in("id", ids).eq("avatar_url", url).limit(1),
+      db.from("accounts").select("id").in("id", ids).eq("cover_url", url).limit(1),
+    ]);
+    return Boolean(a.data?.length || c.data?.length);
+  },
   /** URL kie.ai may fetch for a validated source (fresh signed URL for private chat uploads). */
   async fetchableUrl(ref: StorageRef, original: string): Promise<string> {
     if (ref.access === "public") return original;
@@ -301,11 +334,13 @@ const imageInput = z.object({
   aspect: z.enum(IMAGE_ASPECTS).optional()
     .describe("Seitenverhältnis: 1:1 (quadratisch), 4:5 (Hochformat, Feed), 16:9 (Querformat), 9:16 (Story). Standard je nach Stil."),
   sourceImageUrl: z.string().url().max(2000).optional()
-    .describe("Optional: Bild-URL eines Bildes, das der Mensch in DIESEM Chat geschickt hat oder das du hier erzeugt hast (Bild bearbeiten)."),
+    .describe("Optional: Vorlage – ein Bild, das der Mensch in DIESEM Chat geschickt hat, das du hier erzeugt hast, oder ein Produktfoto/Logo einer Organisation, die er verwaltet (z. B. aus check_business_profile)."),
   style: z.enum(IMAGE_STYLES).optional()
-    .describe("poster = Veranstaltungsplakat, photo = Foto, food = Speisenfoto (freigestellt, Uber-Eats-Stil), illustration, social = Social-Media-Grafik"),
-  text: z.string().max(80).optional()
-    .describe("Nur für poster/social: kurzer deutscher Titeltext, der groß und lesbar auf dem Bild stehen soll. Sonst weglassen (dann ohne Text)."),
+    .describe("poster = Plakat mit Text, illustriert; poster_photo = Plakat mit Text auf einem Foto; photo = Foto ohne Text; food = Speisenfoto (freigestellt, Uber-Eats-Stil); illustration = Illustration ohne Text; social = Social-Media-Grafik"),
+  text: z.string().max(200).optional()
+    .describe("Nur für poster/poster_photo/social: der genaue deutsche Text auf dem Bild, eine Angabe pro Zeile, höchstens 4 Zeilen (Titel, Datum und Uhrzeit, Ort). Den Text nicht im prompt wiederholen."),
+  lookChosen: z.boolean()
+    .describe("true nur, wenn der Mensch in diesem Chat selbst gesagt oder ausgewählt hat, ob es ein Plakat mit Text, ein Foto oder eine Illustration wird UND ob ein Plakat ein Foto oder eine Illustration zeigt. Nur „Plakat“, „Flyer“ oder „Bild“ reicht nicht: dann false."),
 });
 type ImageInput = z.infer<typeof imageInput>;
 
@@ -322,6 +357,16 @@ export const RESULT_NOTE =
   "Soll es in einen Feed-Beitrag, eine Veranstaltung oder ein Inserat, gib imageUrl an create_feed_post, submit_event oder create_listing weiter. " +
   "Für Änderungen rufe generate_image mit sourceImageUrl = dieser imageUrl auf.";
 
+export const LOOK_OPTIONS = [
+  "Plakat mit Text, mit Foto", "Plakat mit Text, illustriert", "Nur ein Foto, ohne Text", "Nur eine Illustration, ohne Text",
+] as const;
+
+/** What the model is told instead of a picture while nobody has chosen the look. */
+export const ASK_LOOK_NOTE =
+  "Noch kein Bild erstellt: Der Mensch hat nicht gesagt, wie es aussehen soll. Frag ihn jetzt mit ask_options " +
+  `„Wie soll das Bild aussehen?“ und den Optionen ${LOOK_OPTIONS.map((o) => `„${o}“`).join(", ")}. ` +
+  "Ruf generate_image erst nach seiner Wahl auf.";
+
 export const generateImage: HarnessTool<ImageInput> = {
   name: "generate_image",
   pack: "images",
@@ -329,6 +374,7 @@ export const generateImage: HarnessTool<ImageInput> = {
   description:
     "Erstellt ein Bild mit KI (Foto, Plakat, Speisenfoto, Illustration, Social-Media-Grafik) und zeigt es im Chat. " +
     "Mit sourceImageUrl wird ein Bild aus diesem Chat als Vorlage bearbeitet. Schreib das Motiv konkret. " +
+    "Ist nicht klar, ob Plakat mit Text, Foto oder Illustration gewünscht ist, frag zuerst mit ask_options. " +
     "Tageslimit je nach Abo (5 / 30 / 100). Das Ergebnis enthält imageUrl zur Weiterverwendung.",
   inputSchema: imageInput,
   summarize: ({ prompt, sourceImageUrl }) => `${sourceImageUrl ? "Bild bearbeiten" : "Bild erstellen"}: „${clipPrompt(prompt, 70)}“`,
@@ -336,13 +382,26 @@ export const generateImage: HarnessTool<ImageInput> = {
     const style = input.style ?? "photo";
     const aspect = aspectFor(style, input.aspect);
 
+    // Edits keep the look of their source; a routine has nobody to ask.
+    if (!input.lookChosen && !input.sourceImageUrl && !ctx.turn?.routineRun && !ctx.taskId) {
+      return { status: "look_missing", note: ASK_LOOK_NOTE };
+    }
+
     // Gates before any card exists: source image, daily cap.
     let sourceUrl: string | null = null;
     if (input.sourceImageUrl) {
-      const ref = validateSourceImage(input.sourceImageUrl, {
-        supabaseUrl: imagesDeps.supabaseUrl(), wallet: ctx.wallet, threadId: ctx.threadId,
-        threadUrls: await imagesDeps.threadUrls(ctx.threadId),
-      });
+      let ref: StorageRef;
+      try {
+        ref = validateSourceImage(input.sourceImageUrl, {
+          supabaseUrl: imagesDeps.supabaseUrl(), wallet: ctx.wallet, threadId: ctx.threadId,
+          threadUrls: await imagesDeps.threadUrls(ctx.threadId),
+        });
+      } catch (deny) {
+        // Product photos, logo or banner of an organisation the person manages may be a template too.
+        const orgRef = parseStorageUrl(input.sourceImageUrl, imagesDeps.supabaseUrl());
+        if (!orgRef || orgRef.access !== "public" || !(await imagesDeps.isManagedOrgImage(input.sourceImageUrl, ctx))) throw deny;
+        ref = orgRef;
+      }
       sourceUrl = await imagesDeps.fetchableUrl(ref, input.sourceImageUrl);
     }
     const [tier, used] = await Promise.all([imagesDeps.tier(ctx.wallet), imagesDeps.imagesToday(ctx.wallet)]);

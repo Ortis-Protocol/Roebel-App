@@ -20,7 +20,7 @@ jest.mock('../load-derived-keys', () => {
 });
 
 import { keccak256, type Hex } from 'viem';
-import { NOSTR_KEY_DERIVATION_MESSAGE, deriveNostrIdentity } from '@netizen-labs/nostr';
+import { NOSTR_KEY_DERIVATION_MESSAGE, deriveNostrIdentity } from '@ortis-protocol/nostr';
 import { deriveCommitmentSalt, saltFromSignature } from '@/lib/citizen-commitment';
 import { deriveAndStoreIdentity, ensureIdentitySilently } from '@/lib/nostr/identity';
 import { deriveEncryptionKey, PASSKEY_EVIDENCE_KEY_MESSAGE } from '@/lib/encryption';

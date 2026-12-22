@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { agentOf, deriveAgentIdentity, isAgentEvent, verifyEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { agentOf, deriveAgentIdentity, isAgentEvent, verifyEvent, type NostrEvent } from "@ortis-protocol/nostr";
 import { announceAgentProfile } from "../src/profile";
 
 const MECKY = deriveAgentIdentity("a-node-secret-with-plenty-of-entropy-0123456789", "roebel", "mecky");

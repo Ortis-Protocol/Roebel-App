@@ -1,4 +1,4 @@
-import type { PaymentPayload, PaymentRequirements, SettleResult, VerifyResult } from "@netizen-labs/facilitator";
+import type { PaymentPayload, PaymentRequirements, SettleResult, VerifyResult } from "@ortis-protocol/facilitator";
 import type { MeteringConfig } from "./config.js";
 
 export function requirementsFor(

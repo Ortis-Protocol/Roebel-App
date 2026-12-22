@@ -1,8 +1,10 @@
-# NSP-12 Public Decision Record — the EIP pipeline as a civic event grammar
+> **Moved.** The living text of this spec is [OSP-12](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0012-public-decision-record.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
+# OSP-12 Public Decision Record — the EIP pipeline as a civic event grammar
 
 **Date:** 2026-07-31
 **Status:** DRAFT — design only; no implementation in this slice
-**Follows:** [Nostr Citizen identity bridge](2026-07-27-nostr-citizen-identity-bridge-design.md), [NSP-9 federation](2026-07-27-nsp9-federation-design.md), proposal pointers (kind 32100, shipped in `packages/publisher`), [fork-with-fallback](2026-07-31-fork-with-fallback-design.md)
+**Follows:** [Nostr Citizen identity bridge](2026-07-27-nostr-citizen-identity-bridge-design.md), [OSP-9 federation](2026-07-27-nsp9-federation-design.md), proposal pointers (kind 32100, shipped in `packages/publisher`), [fork-with-fallback](2026-07-31-fork-with-fallback-design.md)
 **Companion post:** `Netizen-Labs/apps/web/content/writing/2026-07-31-what-towns-can-learn-from-ethereum-governance.md`
 
 ---
@@ -33,8 +35,8 @@ Two lessons drive this design:
    on a node ships through `netizen render`/`up`), so any node operator — including the
    community itself — can keep the process alive without Netizen Labs.
 
-The number: NSP-10 is the indexer, NSP-11 is operations. The Public Decision Record is
-**NSP-12**.
+The number: OSP-10 is the indexer, OSP-11 is operations. The Public Decision Record is
+**OSP-12**.
 
 ## 1. Scope
 
@@ -42,7 +44,7 @@ The number: NSP-10 is the indexer, NSP-11 is operations. The Public Decision Rec
 - The event grammar: kinds, tags, and lifecycle for proposals, status transitions,
   meeting records, Meinungsbild results, impact summaries, and decision cycles.
 - Roles and keys: editor-agents, impact-agents, champions, implementers, facilitators.
-- The manifest surface (NSP-0) and how NSP-10 (indexer), NSP-9 (federation), and the
+- The manifest surface (OSP-0) and how OSP-10 (indexer), OSP-9 (federation), and the
   agent-watcher consume it.
 - Legal rails: advisory-only framing, AI Act Art. 50 labeling, GDPR posture.
 
@@ -51,11 +53,11 @@ The number: NSP-10 is the indexer, NSP-11 is operations. The Public Decision Rec
 | Deferred | Why |
 |---|---|
 | Binding on-chain votes | Never in scope. Formal decisions stay with the Stadtvertretung; the record mirrors outcomes, it does not produce them. |
-| MACI / coordinator-as-a-service internals | Owned by the [coordinator-as-a-service spec](2026-07-31-coordinator-as-a-service-design.md). NSP-12 only defines the *result pointer* event. |
-| Meetings plane (calls, transcripts, recording) | Owned by the [Netizen Workspace meetings spec](2026-07-31-netizen-workspace-meetings-ai-design.md) (NSP-7 surface). NSP-12 takes pointers to transcripts, it does not produce them. |
+| MACI / coordinator-as-a-service internals | Owned by the [coordinator-as-a-service spec](2026-07-31-coordinator-as-a-service-design.md). OSP-12 only defines the *result pointer* event. |
+| Meetings plane (calls, transcripts, recording) | Owned by the [Netizen Workspace meetings spec](2026-07-31-netizen-workspace-meetings-ai-design.md) (OSP-7 surface). OSP-12 takes pointers to transcripts, it does not produce them. |
 | Honorariums / contributor funding | The Gemeinschaftskasse and Münzen tips already exist; wiring champion rewards is a later, separate decision. |
 | New explorer UI build | The explorer page set ("Vorhaben") is sketched here as a consumer but implemented in its own slice. |
-| Cross-community proposal portability | Needs the federation trust model from NSP-9 slice 2+. The grammar is shaped so records mirror cleanly, nothing more. |
+| Cross-community proposal portability | Needs the federation trust model from OSP-9 slice 2+. The grammar is shaped so records mirror cleanly, nothing more. |
 
 **Success condition.** A proposal born in the Röbel app exists as a kind-32100 head with a
 signed, append-only transition trail, an agent-labeled plain-language impact summary, and
@@ -104,7 +106,7 @@ is a regular immutable event — the audit trail must not be rewritable.
 |---|---|---|---|
 | 32100 | Proposal head (exists, extended) | addressable, `d` = proposal slug | Markdown abstract + motivation. New tags: `stage` (stage from §2), `champion` (`p` tag with role marker), `cycle` (`a` tag to 32106) |
 | 2100 | Status transition | **regular, immutable** | `a` tag to the head, `from`/`to` stage tags, free-text reason, signed by whoever §2 authorizes for that transition. For `beschlossen`/`abgelehnt`: an `a` tag citing the 32102 civic notice is mandatory |
-| 32103 | Meeting record | addressable, `d` = `meeting:<body>:<YYYY-MM-DD>` | Agenda published before the meeting, minutes and transcript pointers after (pointers into the workspace plane, NSP-7) |
+| 32103 | Meeting record | addressable, `d` = `meeting:<body>:<YYYY-MM-DD>` | Agenda published before the meeting, minutes and transcript pointers after (pointers into the workspace plane, OSP-7) |
 | 32104 | Meinungsbild result | addressable, `d` = `poll:<id>` | MACI tally pointer, parameters (threshold band, anonymity-set size), verification pointer, and an explicit `["advisory","true"]` tag — value pinned, always |
 | 32105 | Impact summary | addressable, `d` = `impact:proposal:<id>:<audience>` | "Was bedeutet das für dich" per stakeholder group (`anwohner`, `gewerbe`, `vereine`, `verwaltung`), authored by a labeled agent npub |
 | 32106 | Decision cycle | addressable, `d` = `cycle:<slug>` (e.g. `cycle:massnahmen-2027`) | The Meta-EIP analog: list of `a` tags to proposal heads, each with a stage marker (`vorgeschlagen` / `in-pruefung` / `eingeplant` / `nicht-aufgenommen` — the PFI/CFI/SFI/DFI mapping), plus the headliner designation and the pitch-window dates |
@@ -134,7 +136,7 @@ Head example (abridged):
 
 **Reference rule (hard):** every cross-reference to a status-bearing document is an `a` tag
 (`kind:pubkey:d-tag`), resolved at render time — never an event id. We have already been
-burned by replaceable-event id links going stale; NSP-12 makes the addressable form the
+burned by replaceable-event id links going stale; OSP-12 makes the addressable form the
 only legal citation between decision-record events.
 
 **Deliberation** needs no new kind: replies to the head via standard NIP-10 threading are
@@ -187,7 +189,7 @@ tally, its verification artifacts, and the parameters that make the signal hones
 ## 7. Manifest and installer surface
 
 Everything above is configuration, rendered by `netizen render`/`up` — nothing hand-wired.
-Sketch of the NSP-0 block:
+Sketch of the OSP-0 block:
 
 ```json
 "record": {
@@ -214,10 +216,10 @@ from a parsed manifest, so per-node kind remapping stays unsupported until a con
 actually reads the override.
 
 Touchpoints, all additive:
-- **NSP-10 indexer**: the six kinds join the indexed set (kind widening is a visible
+- **OSP-10 indexer**: the six kinds join the indexed set (kind widening is a visible
   manifest edit, per existing rule).
 - **Agent-watcher**: `editor` and `impact` become pinned roles with the standard bounds.
-- **NSP-9 federation**: peers may mirror the decision kinds like any public civic kind;
+- **OSP-9 federation**: peers may mirror the decision kinds like any public civic kind;
   a town's governance record becomes mirrorable the way archive nodes mirror chains.
 - **Explorer / Atlas**: a "Vorhaben" page set — per-proposal page with status, transition
   trail, impact summaries, thread, and Meinungsbild result; per-cycle page with the
@@ -232,13 +234,13 @@ Touchpoints, all additive:
   the explorer renders the AI disclosure on 32105 and any agent-signed transition.
 - **GDPR**: proposals are voluntarily published public civic content; the only personal
   data is the author's key and chosen display name. Withdrawal = `zurueckgezogen`
-  transition plus deletion honored on the authoring relay; mirrors follow the NSP-9
+  transition plus deletion honored on the authoring relay; mirrors follow the OSP-9
   write-policy behavior. Impact summaries and meeting records must not name private
   individuals.
 
 ## 9. Slices (each gets its own plan; none started by this spec)
 
-1. **Grammar**: NSP-12 zod schemas in `@netizen-labs/protocol`, kind constants + mappers
+1. **Grammar**: OSP-12 zod schemas in `@ortis-protocol/protocol`, kind constants + mappers
    in `packages/publisher`, transition-trail validation.
 2. **Editor-agent**: pinned watcher role, completeness checks, dedup, `ruhend` sweep,
    labeling.

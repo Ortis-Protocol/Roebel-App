@@ -5,7 +5,7 @@ import {
   createNextcloudClient,
   decodeFileId,
   verifyWopiToken,
-} from "@netizen-labs/workspace";
+} from "@ortis-protocol/workspace";
 import { workspaceConfig } from "@/lib/workspace/config";
 import { loadSession } from "@/lib/workspace/context";
 import { withWorkspaceRoute } from "@/lib/workspace/request";

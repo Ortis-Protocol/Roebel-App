@@ -1,5 +1,5 @@
 /**
- * `@netizen-labs/publisher` — a node's public datasets, mirrored onto its
+ * `@ortis-protocol/publisher` — a node's public datasets, mirrored onto its
  * relay as signed replaceable events.
  *
  * This is the half of "the protocol is the source of truth" that CMS-shaped

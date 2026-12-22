@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/gateway",
+  "name": "@ortis-protocol/gateway",
   "version": "0.1.0",
   "private": true,
   "description": "Metered machine-scale access to the public record — x402-paid bulk, export and firehose endpoints wrapping the indexer.",
@@ -16,8 +16,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@netizen-labs/facilitator": "workspace:*",
-    "@netizen-labs/indexer": "workspace:*",
+    "@ortis-protocol/facilitator": "workspace:*",
+    "@ortis-protocol/indexer": "workspace:*",
     "pg": "^8.13.1"
   },
   "devDependencies": {

@@ -4,7 +4,7 @@ import type { MapEvent, MapBusiness, MapRestaurant } from "@/components/maps/Map
 import Link from "next/link"
 import Image from "next/image"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { listEvents, RecordUnavailableError } from "@netizen-labs/record-client"
+import { listEvents, RecordUnavailableError } from "@ortis-protocol/record-client"
 
 export const dynamic = "force-dynamic"
 

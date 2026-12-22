@@ -5,7 +5,7 @@ const os = require("os");
 const path = require("path");
 const { runFactory, validateConfig } = require("../scripts/community-factory.cjs");
 
-// A DeployPlan as @netizen-labs/protocol's getPreset("town").deploy produces it.
+// A DeployPlan as @ortis-protocol/protocol's getPreset("town").deploy produces it.
 const TOWN_PLAN = {
   membership: {
     attestationAttester: [3000, 2, 7],

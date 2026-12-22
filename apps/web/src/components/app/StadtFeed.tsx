@@ -23,7 +23,7 @@ import { useAppMode } from "@/lib/context/AppModeContext";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { Landmark, ShieldCheck } from "lucide-react";
 import { hasSupabase, recordClient } from "@/lib/record";
-import { listNotices, RecordUnavailableError, type NoticeRow } from "@netizen-labs/record-client";
+import { listNotices, RecordUnavailableError, type NoticeRow } from "@ortis-protocol/record-client";
 
 type StadtFeedItem =
   | { kind: "post"; data: PostWithEngagement; created_at: string }

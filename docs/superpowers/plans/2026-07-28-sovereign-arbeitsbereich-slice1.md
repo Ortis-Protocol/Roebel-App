@@ -4,7 +4,7 @@
 
 **Goal:** Give Citizens the same real workspace shell orgs have, and make Dateien & Dokumente a native surface — files listed by our UI, documents edited inside our page — instead of a tile that links out to Nextcloud.
 
-**Architecture:** Hybrid. A node-agnostic `@netizen-labs/workspace` package speaks WebDAV/OCS to Nextcloud and implements the WOPI host protocol; `apps/web` holds a Röbel ID OIDC session server-side and proxies every call so tokens never reach the browser; Collabora is embedded as the editor because it is designed for exactly that. All declarations land in the Netizen manifest so node #2 gets the workspace from `netizen up`.
+**Architecture:** Hybrid. A node-agnostic `@ortis-protocol/workspace` package speaks WebDAV/OCS to Nextcloud and implements the WOPI host protocol; `apps/web` holds a Röbel ID OIDC session server-side and proxies every call so tokens never reach the browser; Collabora is embedded as the editor because it is designed for exactly that. All declarations land in the Netizen manifest so node #2 gets the workspace from `netizen up`.
 
 **Tech Stack:** TypeScript, pnpm workspaces, Next.js 15 (App Router), `node:test` via `tsx`, `jose` (JWE sessions + WOPI JWTs), `fast-xml-parser` (PROPFIND/discovery), Nextcloud `user_oidc`, Collabora CODE, panva `oidc-provider` (the keystone).
 
@@ -115,7 +115,7 @@ assumed. Records the auth strategy the workspace package will use."
 
 ---
 
-### Task 2: Scaffold `@netizen-labs/workspace` with the scope guard
+### Task 2: Scaffold `@ortis-protocol/workspace` with the scope guard
 
 The scope guard is a security boundary — it decides whether a request can escape its own folder — so it is the first thing built and the first thing tested.
 
@@ -143,7 +143,7 @@ The scope guard is a security boundary — it decides whether a request can esca
 
 ```json
 {
-  "name": "@netizen-labs/workspace",
+  "name": "@ortis-protocol/workspace",
   "version": "0.1.0",
   "private": true,
   "description": "Netizen workspace primitives — scope guard, Nextcloud WebDAV/OCS client, provisioning, WOPI host, provenance. Node-agnostic: takes configuration, never node constants.",
@@ -301,7 +301,7 @@ describe("orgFolderName", () => {
 - [ ] **Step 3: Run the test and watch it fail**
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
+pnpm --filter @ortis-protocol/workspace test
 ```
 
 Expected: FAIL — `Cannot find module '../src/scope'`.
@@ -456,8 +456,8 @@ export { ScopeViolationError, orgFolderName, resolvePath, scopeRoot } from "./sc
 - [ ] **Step 7: Run the tests and the typecheck**
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
-pnpm --filter @netizen-labs/workspace typecheck
+pnpm --filter @ortis-protocol/workspace test
+pnpm --filter @ortis-protocol/workspace typecheck
 ```
 
 Expected: all tests PASS, typecheck clean.
@@ -614,7 +614,7 @@ describe("parsePropfind", () => {
 - [ ] **Step 2: Run the test and watch it fail**
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
+pnpm --filter @ortis-protocol/workspace test
 ```
 
 Expected: FAIL — `Cannot find module '../src/propfind'`.
@@ -727,8 +727,8 @@ export { parsePropfind } from "./propfind";
 ```
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
-pnpm --filter @netizen-labs/workspace typecheck
+pnpm --filter @ortis-protocol/workspace test
+pnpm --filter @ortis-protocol/workspace typecheck
 ```
 
 Expected: PASS, clean.
@@ -937,7 +937,7 @@ describe("mutations", () => {
 - [ ] **Step 2: Run the test and watch it fail**
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
+pnpm --filter @ortis-protocol/workspace test
 ```
 
 Expected: FAIL — `Cannot find module '../src/nextcloud'`.
@@ -1122,8 +1122,8 @@ export { NextcloudError, basicAuth, bearerAuth, createNextcloudClient } from "./
 ```
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
-pnpm --filter @netizen-labs/workspace typecheck
+pnpm --filter @ortis-protocol/workspace test
+pnpm --filter @ortis-protocol/workspace typecheck
 ```
 
 Expected: PASS, clean.
@@ -1276,7 +1276,7 @@ describe("ensureGroup", () => {
 - [ ] **Step 2: Run the test and watch it fail**
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
+pnpm --filter @ortis-protocol/workspace test
 ```
 
 Expected: FAIL — `Cannot find module '../src/provisioning'`.
@@ -1414,8 +1414,8 @@ export { createProvisioner } from "./provisioning";
 ```
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
-pnpm --filter @netizen-labs/workspace typecheck
+pnpm --filter @ortis-protocol/workspace test
+pnpm --filter @ortis-protocol/workspace typecheck
 ```
 
 Expected: PASS, clean.
@@ -1592,7 +1592,7 @@ describe("createRecorder", () => {
 - [ ] **Step 2: Run the test and watch it fail**
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
+pnpm --filter @ortis-protocol/workspace test
 ```
 
 Expected: FAIL — `Cannot find module '../src/provenance'`.
@@ -1690,8 +1690,8 @@ export { buildAction, createRecorder } from "./provenance";
 ```
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
-pnpm --filter @netizen-labs/workspace typecheck
+pnpm --filter @ortis-protocol/workspace test
+pnpm --filter @ortis-protocol/workspace typecheck
 ```
 
 Expected: PASS, clean.
@@ -1885,7 +1885,7 @@ describe("buildEditorUrl", () => {
 - [ ] **Step 2: Run the test and watch it fail**
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
+pnpm --filter @ortis-protocol/workspace test
 ```
 
 Expected: FAIL — `Cannot find module '../src/wopi'`.
@@ -2071,8 +2071,8 @@ export {
 ```
 
 ```bash
-pnpm --filter @netizen-labs/workspace test
-pnpm --filter @netizen-labs/workspace typecheck
+pnpm --filter @ortis-protocol/workspace test
+pnpm --filter @ortis-protocol/workspace typecheck
 ```
 
 Expected: PASS, clean.
@@ -3013,7 +3013,7 @@ import {
   type NextcloudClient,
   type Provisioner,
   type WorkspaceScope,
-} from "@netizen-labs/workspace";
+} from "@ortis-protocol/workspace";
 import { workspaceConfig } from "./config";
 import { refreshTokens } from "./oidc";
 import { createSessionStore } from "./session-store";
@@ -3151,7 +3151,7 @@ export async function requireWorkspace(): Promise<WorkspaceContext> {
 In `apps/web/package.json`, add to `dependencies`:
 
 ```json
-    "@netizen-labs/workspace": "workspace:*",
+    "@ortis-protocol/workspace": "workspace:*",
 ```
 
 Then:
@@ -3465,7 +3465,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { errorResponse, parseScopeRequest } from "../src/lib/workspace/request";
 import { WorkspaceAuthError } from "../src/lib/workspace/context";
-import { ScopeViolationError } from "@netizen-labs/workspace";
+import { ScopeViolationError } from "@ortis-protocol/workspace";
 
 describe("parseScopeRequest", () => {
   it("defaults to a personal scope at the root", () => {
@@ -3542,7 +3542,7 @@ Expected: FAIL — `Cannot find module '../src/lib/workspace/request'`.
 
 ```typescript
 import { NextResponse } from "next/server";
-import { ScopeViolationError } from "@netizen-labs/workspace";
+import { ScopeViolationError } from "@ortis-protocol/workspace";
 import { WorkspaceAuthError } from "./context";
 
 /** Query parameters -> the arguments resolveScope expects. */
@@ -3616,7 +3616,7 @@ Apply it with the Supabase MCP (the CLI is deliberately not installed in this re
 
 ```typescript
 import { createClient } from "@supabase/supabase-js";
-import { createRecorder, type ProvenanceSink, type WorkspaceAction } from "@netizen-labs/workspace";
+import { createRecorder, type ProvenanceSink, type WorkspaceAction } from "@ortis-protocol/workspace";
 
 /**
  * Slice 1's only sink. Slice 2 adds a Nostr sink beside it — the call site does
@@ -3652,7 +3652,7 @@ export const recordWorkspaceAction = createRecorder([postgresSink]);
 
 ```typescript
 import { NextResponse } from "next/server";
-import { buildAction } from "@netizen-labs/workspace";
+import { buildAction } from "@ortis-protocol/workspace";
 import { requireWorkspace, resolveScope } from "@/lib/workspace/context";
 import { errorResponse, parseScopeRequest } from "@/lib/workspace/request";
 import { recordWorkspaceAction } from "@/lib/workspace/provenance-sink";
@@ -3695,7 +3695,7 @@ export async function DELETE(request: Request) {
 
 ```typescript
 import { NextResponse } from "next/server";
-import { buildAction } from "@netizen-labs/workspace";
+import { buildAction } from "@ortis-protocol/workspace";
 import { requireWorkspace, resolveScope } from "@/lib/workspace/context";
 import { errorResponse, parseScopeRequest } from "@/lib/workspace/request";
 import { recordWorkspaceAction } from "@/lib/workspace/provenance-sink";
@@ -3727,7 +3727,7 @@ export async function POST(request: Request) {
 
 ```typescript
 import { NextResponse } from "next/server";
-import { buildAction } from "@netizen-labs/workspace";
+import { buildAction } from "@ortis-protocol/workspace";
 import { requireWorkspace, resolveScope } from "@/lib/workspace/context";
 import { errorResponse, parseScopeRequest } from "@/lib/workspace/request";
 import { recordWorkspaceAction } from "@/lib/workspace/provenance-sink";
@@ -3913,7 +3913,7 @@ Expected: FAIL — `Cannot find module '../src/lib/workspace/editor'`.
 `apps/web/src/lib/workspace/editor.ts`:
 
 ```typescript
-import { parseDiscovery } from "@netizen-labs/workspace";
+import { parseDiscovery } from "@ortis-protocol/workspace";
 
 /** Lowercased extension, or "" when the basename has none. */
 export function extensionOf(path: string): string {
@@ -3959,7 +3959,7 @@ export async function loadDiscovery(
 
 ```typescript
 import { NextResponse } from "next/server";
-import { buildEditorUrl, encodeFileId, mintWopiToken } from "@netizen-labs/workspace";
+import { buildEditorUrl, encodeFileId, mintWopiToken } from "@ortis-protocol/workspace";
 import {
   readSessionId,
   requireWorkspace,
@@ -4044,7 +4044,7 @@ import {
   createNextcloudClient,
   decodeFileId,
   verifyWopiToken,
-} from "@netizen-labs/workspace";
+} from "@ortis-protocol/workspace";
 import { workspaceConfig } from "@/lib/workspace/config";
 import { loadSession } from "@/lib/workspace/context";
 
@@ -4104,7 +4104,7 @@ import {
   decodeFileId,
   verifyWopiToken,
   type WopiClaims,
-} from "@netizen-labs/workspace";
+} from "@ortis-protocol/workspace";
 import { workspaceConfig } from "@/lib/workspace/config";
 import { loadSession } from "@/lib/workspace/context";
 import { recordWorkspaceAction } from "@/lib/workspace/provenance-sink";
@@ -4814,7 +4814,7 @@ export function DocumentEditor({
 
 import { useCallback, useEffect, useState } from "react";
 import { File, Folder, FolderPlus, RefreshCw, Upload } from "lucide-react";
-import type { DirEntry } from "@netizen-labs/workspace";
+import type { DirEntry } from "@ortis-protocol/workspace";
 import {
   breadcrumbs,
   buildFilesQuery,
@@ -5289,7 +5289,7 @@ The hard thing, so node #2 gets the workspace from `netizen up` rather than from
 ```typescript
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { NetizenManifestSchema } from "@netizen-labs/protocol";
+import { NetizenManifestSchema } from "@ortis-protocol/protocol";
 import { renderCompose, renderNextcloudSetup, renderRoebelIdEnv } from "../src/render.js";
 import { doctor } from "../src/doctor.js";
 import manifest from "../../protocol/examples/roebel.netizen.json" with { type: "json" };
@@ -5372,7 +5372,7 @@ describe("doctor", () => {
 - [ ] **Step 2: Run the test and watch it fail**
 
 ```bash
-pnpm --filter @netizen-labs/cli test
+pnpm --filter @ortis-protocol/cli test
 ```
 
 Expected: FAIL — the manifest has no `wopiHosts` and no `web` relying party.
@@ -5498,9 +5498,9 @@ Add `"webClientSecret": "$WEB_CLIENT_SECRET"` to `services.secrets`.
 - [ ] **Step 9: Run every package test**
 
 ```bash
-pnpm --filter @netizen-labs/protocol test
-pnpm --filter @netizen-labs/cli test
-pnpm --filter @netizen-labs/workspace test
+pnpm --filter @ortis-protocol/protocol test
+pnpm --filter @ortis-protocol/cli test
+pnpm --filter @ortis-protocol/workspace test
 pnpm test:web
 ```
 

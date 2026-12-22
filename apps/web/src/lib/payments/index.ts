@@ -30,20 +30,20 @@ export async function flagIsOn(admin: SupabaseClient, key: string): Promise<bool
 }
 
 /**
- * Which rail takes an org's next payment. Rule (M1, deliberately simple, no per-org preference):
- * **Mollie wins when the org has an active Mollie account** (mollie_enabled not off, payments
- * enabled); otherwise an active Stripe account; otherwise none. An org with both connected
- * therefore sells on Mollie — switching back to Stripe means disconnecting Mollie (M2 may add
- * an explicit `preferred` column if anyone needs both).
+ * Which rail takes an org's next payment. Rule (deliberately simple, no per-org preference):
+ * **Stripe wins when the org has an active Stripe account**; otherwise an active Mollie account
+ * (mollie_enabled not off, payments enabled); otherwise none. Stripe is the default rail: it is
+ * live, and Mollie may still be in test mode, where it must never take a real buyer's checkout
+ * away from a working Stripe account. An org with both connected therefore sells on Stripe.
  */
 export async function resolveCheckoutProvider(admin: SupabaseClient, accountId: string): Promise<PaymentProviderId | null> {
-  if (isMollieConfigured() && (await flagIsOn(admin, "mollie_enabled"))) {
-    const m = await mollieAccountRow(admin, accountId);
-    if (m?.charges_enabled && m.profile_id) return "mollie";
-  }
   if (isConnectConfigured()) {
     const s = await connectedAccountRow(admin, accountId);
     if (s?.charges_enabled) return "stripe";
+  }
+  if (isMollieConfigured() && (await flagIsOn(admin, "mollie_enabled"))) {
+    const m = await mollieAccountRow(admin, accountId);
+    if (m?.charges_enabled && m.profile_id) return "mollie";
   }
   return null;
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildBindingEvent, deriveNostrIdentity } from "@netizen-labs/nostr";
+import { buildBindingEvent, deriveNostrIdentity } from "@ortis-protocol/nostr";
 import type { ChainVerifier, RegistryRow } from "../src/types.js";
 import { verifyRegistryRow } from "../src/verify.js";
 

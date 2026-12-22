@@ -4,7 +4,7 @@
 
 **Goal:** Build the two foundations of "template selection + few clicks → live governance + identity": the onchain CommunityRegistry (one read resolves a community's full contract set) and the four manifest presets with typed deploy plans.
 
-**Architecture:** An unowned, admin-free Solidity registry in the Röbel Hardhat workspace (dogfood-first; FCFS bytes32 ids, self-sovereign records controlled by each community's timelock/Safe), plus a `presets.ts` module in `@netizen-labs/protocol` where each preset yields a schema-valid pre-deploy manifest skeleton and a zod-typed `DeployPlan` — the contract the future TenantFactory script consumes. Spec: `docs/superpowers/specs/2026-07-31-community-registry-and-manifest-presets-design.md`.
+**Architecture:** An unowned, admin-free Solidity registry in the Röbel Hardhat workspace (dogfood-first; FCFS bytes32 ids, self-sovereign records controlled by each community's timelock/Safe), plus a `presets.ts` module in `@ortis-protocol/protocol` where each preset yields a schema-valid pre-deploy manifest skeleton and a zod-typed `DeployPlan` — the contract the future TenantFactory script consumes. Spec: `docs/superpowers/specs/2026-07-31-community-registry-and-manifest-presets-design.md`.
 
 **Tech Stack:** Solidity 0.8.28 (no external deps), Hardhat + chai/mocha (`.test.js`, matching `CitizenNFTv2.test.js`), zod 3 + node:test via `tsx --test` (matching `manifest.test.ts`).
 
@@ -186,7 +186,7 @@ pragma solidity ^0.8.28;
  * @title CommunityRegistry
  * @notice The onchain address book for Netizen communities — one per chain.
  *         Maps a community id to its full civic contract set and the URI of its
- *         signed NSP-0 manifest, so every client, SDK, indexer and agent resolves
+ *         signed OSP-0 manifest, so every client, SDK, indexer and agent resolves
  *         a deployment from one read instead of hardcoding addresses.
  *
  *         Ids are first-come-first-served (by convention keccak256 of the
@@ -350,7 +350,7 @@ git push
 
 ---
 
-### Task 3: Manifest presets + DeployPlan schema in @netizen-labs/protocol
+### Task 3: Manifest presets + DeployPlan schema in @ortis-protocol/protocol
 
 **Files:**
 - Create: `packages/protocol/src/presets.ts` (in the netizen_labs repo)

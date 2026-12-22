@@ -1,5 +1,5 @@
 import { RecordClient } from "../src/index";
-import type { PublishSpec } from "@netizen-labs/publisher";
+import type { PublishSpec } from "@ortis-protocol/publisher";
 
 /**
  * A `PublishSpec` becomes the `RecordEvent` the index would serve (crypto

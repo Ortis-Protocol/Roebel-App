@@ -1,4 +1,4 @@
-import { isAgentEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { isAgentEvent, type NostrEvent } from "@ortis-protocol/nostr";
 
 /**
  * What an agent is allowed to answer.

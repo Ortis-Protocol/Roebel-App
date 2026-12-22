@@ -43,7 +43,7 @@ export const isTestContractSet =
 export const attesterSafeGnosisAddress =
 	process.env.EXPO_PUBLIC_ATTESTER_SAFE_GNOSIS || "0x3A08c86Efc5ff38CC35d850F1D4d564e497bFDEa";
 
-// NSP-14 OrgRegistry: orgs as attester-approved Safes (production, 2026-09-27;
+// OSP-14 OrgRegistry: orgs as attester-approved Safes (production, 2026-09-27;
 // owner = Attester Safe). The test registry (docs/ONCHAIN_TEST_ENVIRONMENT.md) is
 // selected by the env override — set BOTH vars together.
 export const orgRegistryGnosisAddress =

@@ -1,8 +1,8 @@
-// NSP-13 Stage 2 on the device: Vorhaben actions signed with the person's own Nostr key.
+// OSP-13 Stage 2 on the device: Vorhaben actions signed with the person's own Nostr key.
 // The builder output is checked against the protocol (safeParseAction, isTrustedAction) AND the web route's own
 // validator (apps/web/src/lib/vorhaben/person-events.ts) with fake deps.
-import { getPublicKeyHex } from '@netizen-labs/nostr';
-import { isTrustedAction, safeParseAction } from '@netizen-labs/protocol';
+import { getPublicKeyHex } from '@ortis-protocol/nostr';
+import { isTrustedAction, safeParseAction } from '@ortis-protocol/protocol';
 import {
   handlePersonEvent, type OutboxMatch, type PersonEventDeps, type PersonTaskInfo,
 } from '../../../web/src/lib/vorhaben/person-events';

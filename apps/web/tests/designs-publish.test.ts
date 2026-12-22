@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import type { RegisterLog } from "@netizen-labs/credential-registry";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import type { RegisterLog } from "@ortis-protocol/credential-registry";
 import { TEMPLATES, type CardDesign } from "@roebel/card-design";
 import type { Address, Hex } from "viem";
 import { InMemoryCredentialStore } from "../src/lib/credentials/store";

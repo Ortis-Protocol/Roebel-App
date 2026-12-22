@@ -1,5 +1,5 @@
 /**
- * `@netizen-labs/agent-watcher` — a node's agent answers when mentioned.
+ * `@ortis-protocol/agent-watcher` — a node's agent answers when mentioned.
  *
  * Tag the agent's pubkey in a note and it replies in place, labelled as machine
  * authored. The bounds live in `bounds.ts` and are enforced before any answer is

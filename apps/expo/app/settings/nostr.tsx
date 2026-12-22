@@ -32,7 +32,7 @@ import {
   registerIdentity,
 } from '@/lib/nostr/identity';
 import { publishProfile, readFromRelay } from '@/lib/nostr/publish';
-import { nsecEncode } from '@netizen-labs/nostr';
+import { nsecEncode } from '@ortis-protocol/nostr';
 import { fetchBuzzWorkspaceEnabled } from '@/lib/supabase-app-settings';
 
 /**

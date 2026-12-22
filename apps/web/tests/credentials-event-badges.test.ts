@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
 import type { Address, Hex } from "viem";
 import { InMemoryCredentialStore, type TypeRow } from "../src/lib/credentials/store";
 import {

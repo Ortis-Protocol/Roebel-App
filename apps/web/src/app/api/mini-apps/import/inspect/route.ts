@@ -114,7 +114,7 @@ export async function POST(request: Request) {
       }
     }
 
-    const sdkDetected = /@netizen-labs\/miniapp-sdk|miniapp-sdk[^"']*\.mjs/i.test(html);
+    const sdkDetected = /@(?:netizen-labs|ortis-protocol)\/miniapp-sdk|miniapp-sdk[^"']*\.mjs/i.test(html);
     if (!sdkDetected) {
       warnings.push(
         "Das Netizen SDK wurde auf der Seite nicht erkannt. Ohne sdk.actions.ready() bleibt der Lade-Splash im Röbel-Host stehen. (Bei Single-Page-Apps mit Bundler kann die Erkennung fehlschlagen — dann ignorieren.)",

@@ -107,7 +107,7 @@ Full Base→Gnosis consolidation. **Fresh `AttesterNFTv2` + `CitizenNFTv2`** wit
 - MaciAttesterGovernor: `0x5F5e499Dc1872c2Ce19a4b50cd10f680e78E3Ba3` (wired to v2 NFTs + new MACI; reuses the existing Shamir coordinator pubkey/EOA `0x5e6528D2…`; **re-deployed twice on 2026-06-27** — originals `0x140F0eC6…` + `0xDC250315…` archived under timestamped keys in `deployments/gnosis-v2.json`; source of truth = that manifest + `packages/blockchain/src/index.ts`)
 - NFT owner = Attester **Safe** `0x3A08c86Efc5ff38CC35d850F1D4d564e497bFDEa` (threshold changes = Safe tx; D2 keeps Safe ownership for bootstrap — hand to Timelock later for full on-chain governance).
 - CommunityRegistry: `0x1c4B243a5f72248aEFcd6F11caf0d3cFAe9fF889` (deployed + Blockscout-verified 2026-07-31 — unowned, admin-free community address book, one per chain; records self-sovereign under each community's timelock/Safe; written by `scripts/community-factory.cjs`, consumed by `netizen deploy --merge`; record: [`deployments/community-registry.json`](contracts/governor-contract/deployments/community-registry.json))
-- OrgRegistry (NSP-14): `0x320b4ea2f4E31b81245e684D08AF593DE05E9919` (deployed 2026-09-27, block 48464904; orgs as attester-approved Safes with a soulbound OrgNFT, Safe-set roles and Nostr keys; owner = Attester Safe for bands + one-time `migrationRegister`; audited twice; record: [`deployments/org-registry.json`](contracts/governor-contract/deployments/org-registry.json); design: [`docs/superpowers/specs/2026-09-26-org-safe-identity-design.md`](docs/superpowers/specs/2026-09-26-org-safe-identity-design.md))
+- OrgRegistry (OSP-14): `0x320b4ea2f4E31b81245e684D08AF593DE05E9919` (deployed 2026-09-27, block 48464904; orgs as attester-approved Safes with a soulbound OrgNFT, Safe-set roles and Nostr keys; owner = Attester Safe for bands + one-time `migrationRegister`; audited twice; record: [`deployments/org-registry.json`](contracts/governor-contract/deployments/org-registry.json); design: [`docs/superpowers/specs/2026-09-26-org-safe-identity-design.md`](docs/superpowers/specs/2026-09-26-org-safe-identity-design.md))
 - CredentialRegistry: `0xF06BAa9396ef57E660D3549897d5ca8fb788b8E1` (deployed 2026-11-20, block 49374195; soulbound role/membership/badge register per org; owner = Attester Safe; Sourcify exact match; feature off until `app_settings.credentials_enabled` + Vercel `CREDENTIAL_REGISTRY_ADDRESS`/`_DEPLOY_BLOCK`; record: [`deployments/credential-registry.json`](contracts/governor-contract/deployments/credential-registry.json))
 - Source of truth: [`contracts/governor-contract/deployments/gnosis-v2.json`](contracts/governor-contract/deployments/gnosis-v2.json).
 - **App cutover SHIPPED — merged to `main` (branch fully merged, 0 unique commits; cutover commit `e75270d`, 2026-06-25).** The chain flip (`base`→`gnosis`), v2-ABI changes, and the apps targeting the v2 contracts are live on `main`: [`packages/blockchain/src/index.ts`](packages/blockchain/src/index.ts) marks the Gnosis v2 addresses as the **active** set and the Base stack as **archived**. `feat/gnosis-v2-sybil-hardening` is now 142 commits behind `main` with nothing to merge. The remaining rollout steps are **operational, not code** (MACI re-signup per citizen; Vercel/Fly env for chain / `GNOSIS_BUNDLER_RPC_URL` / coordinator). The earlier "Gnosis migration" was identity-only (the v1 `0x6FF3…`/`0x7bD6…` NFTs that gate Circles); those are **superseded** by the v2 contracts above.
@@ -157,6 +157,42 @@ Key implications when working on coordinator code:
   submissions endpoint, orphan-session race, ERC-1271 fallback for
   submission verify, GovernorDisabledDeposit on survey proposals, etc).
   Read it before touching the coordinator scripts.
+
+## Ortis Protocol (naming, decided 2026-12-18)
+
+The protocol layer is the **Ortis Protocol**; the Expo app is one interface for it. Specs are
+**OSP-n** (formerly NSP-n), packages are `@ortis-protocol/*` (formerly `@netizen-labs/*`).
+Specs live in their own repo, [`Ortis-Protocol/osps`](https://github.com/Ortis-Protocol/osps) (one numbered file each; OSP-0, 9, 12, 13, 14, 15
+have full text, the rest are stubs). The matching files under `docs/superpowers/specs/` are frozen design records:
+change a spec in `osps`, not here.
+
+The packages also live in [`Ortis-Protocol/protocol`](https://github.com/Ortis-Protocol/protocol) (created 2026-12-21: the 13 non-mini-app
+packages from here merged with netizen_labs' `cli`/`protocol` changes plus `accounts`, `signer`, `router`,
+`connect-react`). Until this repo consumes them from npm, `packages/*` here is a second copy: a change to a
+shared package must be made in both, and `cli` + `protocol` there are ahead of the copies here.
+
+The contracts are also in [`Ortis-Protocol/contracts`](https://github.com/Ortis-Protocol/contracts) (created 2026-12-21: `governor-contract`,
+`passkey-accounts`, plus netizen_labs' `paymaster`). `contracts/` here is still the working copy the app's scripts
+and deployment records use; a contract change must be made in both until one is retired.
+
+The mini-app packages are also in [`Ortis-Protocol/miniapps`](https://github.com/Ortis-Protocol/miniapps) (created 2026-12-21: `miniapp-sdk`, `miniapp-verify`,
+the template). `packages/miniapp-sdk` here stays the working copy because its `sync-web` and `release:check` scripts
+feed the website's self-hosted bundle; those two scripts do not exist in the new repo.
+
+The identity provider is also in [`Ortis-Protocol/auth`](https://github.com/Ortis-Protocol/auth) (created 2026-12-22, `provider/` = `apps/roebel-id`).
+`apps/roebel-id` here stays the copy the two Fly apps (`roebel-id`, `ortis-id`) are deployed from.
+
+Exceptions that keep the old name on purpose:
+- `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
+  0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
+  this monorepo.
+- `apps/mini-apps/roebel-data` still installs the published `@netizen-labs/miniapp-sdk@0.1.0` from npm.
+- Stored or on-the-wire identifiers: the signed string `"Netizen Nostr-Identität v1"` (derives
+  every citizen's Nostr key — NEVER change), the manifest key `"nsp"`, `*.netizen.json`, the
+  `netizen` CLI command, DB column `nsp12_stage`, Nostr tag values like `netizen_account`,
+  `netizen:*` OIDC claims, spec file names, contract sources, applied migrations.
+- A branch cut before the rename: merge main, run `node scripts/rename-to-ortis-protocol.mjs`,
+  then `pnpm install`.
 
 ## Ortis Studio (desktop workspace) — read first
 

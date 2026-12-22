@@ -131,7 +131,7 @@ that would help is itself unverified in these notes.
 2. **An aggregate set is only worth the weakest node's admission standard.** If Röbel verifies
    with two in-person attesters and node #14 verifies with an email address, "member of some
    Netizen node" means whatever node #14 means. **Set size trades directly against semantic
-   value.** That makes it an NSP-1 governance question (what does membership mean, who may join
+   value.** That makes it an OSP-1 governance question (what does membership mean, who may join
    the aggregate, who publishes the combined root) far more than a cryptography question. And
    **"who publishes the combined root" is a new centralisation point**, which contradicts the
    anti-chokepoint argument in §3 of this same document.

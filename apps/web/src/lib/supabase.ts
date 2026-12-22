@@ -7,7 +7,7 @@ import type {
   ProposalsPaginatedResponse,
   ProposalContent,
 } from "./proposal-types";
-import { RecordClient, listProposals, RecordUnavailableError, type ProposalMetaRow } from "@netizen-labs/record-client";
+import { RecordClient, listProposals, RecordUnavailableError, type ProposalMetaRow } from "@ortis-protocol/record-client";
 
 // Supabase client configuration
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/publisher",
+  "name": "@ortis-protocol/publisher",
   "version": "0.1.0",
   "private": true,
   "description": "Netizen public-data publisher — mirrors a node's public datasets (events, cinema, organisations) onto its Nostr relay as signed, replaceable events.",
@@ -20,8 +20,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@netizen-labs/nostr": "workspace:*",
-    "@netizen-labs/protocol": "workspace:*"
+    "@ortis-protocol/nostr": "workspace:*",
+    "@ortis-protocol/protocol": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.7.4",

@@ -93,24 +93,24 @@ importers:
       '@livekit/react-native-webrtc':
         specifier: 150.2.0
         version: 150.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
-      '@netizen-labs/credential-registry':
-        specifier: workspace:*
-        version: link:../../packages/credential-registry
-      '@netizen-labs/miniapp-sdk':
-        specifier: workspace:*
-        version: link:../../packages/miniapp-sdk
-      '@netizen-labs/nostr':
-        specifier: workspace:*
-        version: link:../../packages/nostr
-      '@netizen-labs/protocol':
-        specifier: workspace:*
-        version: link:../../packages/protocol
       '@noble/ciphers':
         specifier: 1.3.0
         version: 1.3.0
       '@noble/hashes':
         specifier: 1.8.0
         version: 1.8.0
+      '@ortis-protocol/credential-registry':
+        specifier: workspace:*
+        version: link:../../packages/credential-registry
+      '@ortis-protocol/miniapp-sdk':
+        specifier: workspace:*
+        version: link:../../packages/miniapp-sdk
+      '@ortis-protocol/nostr':
+        specifier: workspace:*
+        version: link:../../packages/nostr
+      '@ortis-protocol/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
       '@react-native-async-storage/async-storage':
         specifier: 2.2.0
         version: 2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
@@ -167,7 +167,7 @@ importers:
         version: 5.101.2(@tanstack/react-query@5.101.2(react@19.3.0))(react@19.3.0)
       '@thirdweb-dev/react-native-adapter':
         specifier: ^1.5.4
-        version: 1.5.5(cs6a2nxwnglp7wwzaqifvoug2e)
+        version: 1.5.5(k6noyrrf53guzwafgtrcvn2tvi)
       '@walletconnect/react-native-compat':
         specifier: 2.21.4
         version: 2.21.4(ak5jhxbjtta3ec7fftvxdwkr6i)
@@ -452,7 +452,7 @@ importers:
         version: 3.0.0
       thirdweb:
         specifier: ^5.105.33
-        version: 5.119.3(5u6wg6fooxazjdin4p7a3ibtqy)
+        version: 5.119.3(lci6oqefolnh4wjnry4prcohvq)
       tus-js-client:
         specifier: ^4.3.1
         version: 4.3.1
@@ -544,10 +544,10 @@ importers:
 
   apps/mini-apps/_template:
     dependencies:
-      '@netizen-labs/miniapp-sdk':
+      '@ortis-protocol/miniapp-sdk':
         specifier: workspace:*
         version: link:../../../packages/miniapp-sdk
-      '@netizen-labs/miniapp-verify':
+      '@ortis-protocol/miniapp-verify':
         specifier: workspace:*
         version: link:../../../packages/miniapp-verify
       next:
@@ -763,27 +763,27 @@ importers:
       '@modelcontextprotocol/sdk':
         specifier: ^1.29.0
         version: 1.29.0(zod@3.25.76)
-      '@netizen-labs/credential-registry':
-        specifier: workspace:*
-        version: link:../../packages/credential-registry
-      '@netizen-labs/miniapp-sdk':
-        specifier: workspace:*
-        version: link:../../packages/miniapp-sdk
-      '@netizen-labs/nostr':
-        specifier: workspace:*
-        version: link:../../packages/nostr
-      '@netizen-labs/protocol':
-        specifier: workspace:*
-        version: link:../../packages/protocol
-      '@netizen-labs/record-client':
-        specifier: workspace:*
-        version: link:../../packages/record-client
-      '@netizen-labs/workspace':
-        specifier: workspace:*
-        version: link:../../packages/workspace
       '@noble/hashes':
         specifier: ^1.8.0
         version: 1.8.0
+      '@ortis-protocol/credential-registry':
+        specifier: workspace:*
+        version: link:../../packages/credential-registry
+      '@ortis-protocol/miniapp-sdk':
+        specifier: workspace:*
+        version: link:../../packages/miniapp-sdk
+      '@ortis-protocol/nostr':
+        specifier: workspace:*
+        version: link:../../packages/nostr
+      '@ortis-protocol/protocol':
+        specifier: workspace:*
+        version: link:../../packages/protocol
+      '@ortis-protocol/record-client':
+        specifier: workspace:*
+        version: link:../../packages/record-client
+      '@ortis-protocol/workspace':
+        specifier: workspace:*
+        version: link:../../packages/workspace
       '@radix-ui/react-alert-dialog':
         specifier: ^1.1.15
         version: 1.1.15(@types/react-dom@19.1.7(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
@@ -1113,7 +1113,7 @@ importers:
 
   packages/agent-watcher:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
     devDependencies:
@@ -1162,7 +1162,7 @@ importers:
 
   packages/cli:
     dependencies:
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
@@ -1184,7 +1184,7 @@ importers:
         specifier: ^2.47.6
         version: 2.53.1(bufferutil@4.1.0)(typescript@5.8.3)(utf-8-validate@6.0.6)(zod@4.3.6)
     devDependencies:
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
       '@types/node':
@@ -1220,10 +1220,10 @@ importers:
 
   packages/gateway:
     dependencies:
-      '@netizen-labs/facilitator':
+      '@ortis-protocol/facilitator':
         specifier: workspace:*
         version: link:../facilitator
-      '@netizen-labs/indexer':
+      '@ortis-protocol/indexer':
         specifier: workspace:*
         version: link:../indexer
       pg:
@@ -1248,7 +1248,7 @@ importers:
 
   packages/indexer:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
       pg:
@@ -1329,10 +1329,10 @@ importers:
 
   packages/org-registry:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
       viem:
@@ -1370,10 +1370,10 @@ importers:
 
   packages/publisher:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
     devDependencies:
@@ -1392,13 +1392,13 @@ importers:
 
   packages/record-client:
     devDependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
-      '@netizen-labs/protocol':
+      '@ortis-protocol/protocol':
         specifier: workspace:*
         version: link:../protocol
-      '@netizen-labs/publisher':
+      '@ortis-protocol/publisher':
         specifier: workspace:*
         version: link:../publisher
       '@types/node':
@@ -1413,7 +1413,7 @@ importers:
 
   packages/relay-sync:
     dependencies:
-      '@netizen-labs/nostr':
+      '@ortis-protocol/nostr':
         specifier: workspace:*
         version: link:../nostr
       viem:
@@ -19124,8 +19124,8 @@ snapshots:
     dependencies:
       '@aws-crypto/sha256-browser': 3.0.0
       '@aws-crypto/sha256-js': 3.0.0
-      '@aws-sdk/client-sso-oidc': 3.592.0(@aws-sdk/client-sts@3.592.0)
-      '@aws-sdk/client-sts': 3.592.0
+      '@aws-sdk/client-sso-oidc': 3.592.0
+      '@aws-sdk/client-sts': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
       '@aws-sdk/core': 3.592.0
       '@aws-sdk/credential-provider-node': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)(@aws-sdk/client-sts@3.592.0)
       '@aws-sdk/middleware-host-header': 3.577.0
@@ -19170,8 +19170,8 @@ snapshots:
     dependencies:
       '@aws-crypto/sha256-browser': 3.0.0
       '@aws-crypto/sha256-js': 3.0.0
-      '@aws-sdk/client-sso-oidc': 3.592.0(@aws-sdk/client-sts@3.592.0)
-      '@aws-sdk/client-sts': 3.592.0
+      '@aws-sdk/client-sso-oidc': 3.592.0
+      '@aws-sdk/client-sts': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
       '@aws-sdk/core': 3.592.0
       '@aws-sdk/credential-provider-node': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)(@aws-sdk/client-sts@3.592.0)
       '@aws-sdk/middleware-host-header': 3.577.0
@@ -19216,8 +19216,8 @@ snapshots:
     dependencies:
       '@aws-crypto/sha256-browser': 3.0.0
       '@aws-crypto/sha256-js': 3.0.0
-      '@aws-sdk/client-sso-oidc': 3.592.0(@aws-sdk/client-sts@3.592.0)
-      '@aws-sdk/client-sts': 3.592.0
+      '@aws-sdk/client-sso-oidc': 3.592.0
+      '@aws-sdk/client-sts': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
       '@aws-sdk/core': 3.592.0
       '@aws-sdk/credential-provider-node': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)(@aws-sdk/client-sts@3.592.0)
       '@aws-sdk/middleware-host-header': 3.577.0
@@ -19263,11 +19263,11 @@ snapshots:
     transitivePeerDependencies:
       - aws-crt
 
-  '@aws-sdk/client-sso-oidc@3.592.0(@aws-sdk/client-sts@3.592.0)':
+  '@aws-sdk/client-sso-oidc@3.592.0':
     dependencies:
       '@aws-crypto/sha256-browser': 3.0.0
       '@aws-crypto/sha256-js': 3.0.0
-      '@aws-sdk/client-sts': 3.592.0
+      '@aws-sdk/client-sts': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
       '@aws-sdk/core': 3.592.0
       '@aws-sdk/credential-provider-node': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)(@aws-sdk/client-sts@3.592.0)
       '@aws-sdk/middleware-host-header': 3.577.0
@@ -19306,7 +19306,6 @@ snapshots:
       '@smithy/util-utf8': 3.0.0
       tslib: 2.8.1
     transitivePeerDependencies:
-      - '@aws-sdk/client-sts'
       - aws-crt
 
   '@aws-sdk/client-sso@3.592.0':
@@ -19352,11 +19351,11 @@ snapshots:
     transitivePeerDependencies:
       - aws-crt
 
-  '@aws-sdk/client-sts@3.592.0':
+  '@aws-sdk/client-sts@3.592.0(@aws-sdk/client-sso-oidc@3.592.0)':
     dependencies:
       '@aws-crypto/sha256-browser': 3.0.0
       '@aws-crypto/sha256-js': 3.0.0
-      '@aws-sdk/client-sso-oidc': 3.592.0(@aws-sdk/client-sts@3.592.0)
+      '@aws-sdk/client-sso-oidc': 3.592.0
       '@aws-sdk/core': 3.592.0
       '@aws-sdk/credential-provider-node': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)(@aws-sdk/client-sts@3.592.0)
       '@aws-sdk/middleware-host-header': 3.577.0
@@ -19395,6 +19394,7 @@ snapshots:
       '@smithy/util-utf8': 3.0.0
       tslib: 2.8.1
     transitivePeerDependencies:
+      - '@aws-sdk/client-sso-oidc'
       - aws-crt
 
   '@aws-sdk/core@3.592.0':
@@ -19438,7 +19438,7 @@ snapshots:
 
   '@aws-sdk/credential-provider-ini@3.592.0(@aws-sdk/client-sso-oidc@3.592.0)(@aws-sdk/client-sts@3.592.0)':
     dependencies:
-      '@aws-sdk/client-sts': 3.592.0
+      '@aws-sdk/client-sts': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
       '@aws-sdk/credential-provider-env': 3.587.0
       '@aws-sdk/credential-provider-http': 3.587.0
       '@aws-sdk/credential-provider-process': 3.587.0
@@ -19496,7 +19496,7 @@ snapshots:
 
   '@aws-sdk/credential-provider-web-identity@3.587.0(@aws-sdk/client-sts@3.592.0)':
     dependencies:
-      '@aws-sdk/client-sts': 3.592.0
+      '@aws-sdk/client-sts': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
       '@aws-sdk/types': 3.577.0
       '@smithy/property-provider': 3.1.11
       '@smithy/types': 3.7.2
@@ -19506,7 +19506,7 @@ snapshots:
     dependencies:
       '@aws-sdk/client-cognito-identity': 3.592.0
       '@aws-sdk/client-sso': 3.592.0
-      '@aws-sdk/client-sts': 3.592.0
+      '@aws-sdk/client-sts': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
       '@aws-sdk/credential-provider-cognito-identity': 3.592.0
       '@aws-sdk/credential-provider-env': 3.587.0
       '@aws-sdk/credential-provider-http': 3.587.0
@@ -19563,7 +19563,7 @@ snapshots:
 
   '@aws-sdk/token-providers@3.587.0(@aws-sdk/client-sso-oidc@3.592.0)':
     dependencies:
-      '@aws-sdk/client-sso-oidc': 3.592.0(@aws-sdk/client-sts@3.592.0)
+      '@aws-sdk/client-sso-oidc': 3.592.0
       '@aws-sdk/types': 3.577.0
       '@smithy/property-provider': 3.1.11
       '@smithy/shared-ini-file-loader': 3.1.12
@@ -29406,7 +29406,7 @@ snapshots:
     optionalDependencies:
       typescript: 6.0.3
 
-  '@thirdweb-dev/react-native-adapter@1.5.5(cs6a2nxwnglp7wwzaqifvoug2e)':
+  '@thirdweb-dev/react-native-adapter@1.5.5(k6noyrrf53guzwafgtrcvn2tvi)':
     dependencies:
       '@aws-sdk/client-kms': 3.592.0
       '@aws-sdk/client-lambda': 3.592.0
@@ -43776,92 +43776,6 @@ snapshots:
     dependencies:
       any-promise: 1.3.0
 
-  thirdweb@5.119.3(5u6wg6fooxazjdin4p7a3ibtqy):
-    dependencies:
-      '@base-org/account': 2.5.0(@types/react@19.2.14)(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(immer@11.1.4)(react@19.3.0)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.0))(utf-8-validate@5.0.10)(zod@3.25.75)
-      '@coinbase/wallet-sdk': 4.3.0
-      '@emotion/react': 11.14.0(@types/react@19.2.14)(react@19.3.0)
-      '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.2.14)(react@19.3.0))(@types/react@19.2.14)(react@19.3.0)
-      '@noble/curves': 1.8.2
-      '@noble/hashes': 1.7.2
-      '@passwordless-id/webauthn': 2.3.5
-      '@radix-ui/react-dialog': 1.1.14(@types/react-dom@19.1.7(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@radix-ui/react-focus-scope': 1.1.7(@types/react-dom@19.1.7(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@radix-ui/react-icons': 1.3.2(react@19.3.0)
-      '@radix-ui/react-tooltip': 1.2.7(@types/react-dom@19.1.7(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@tanstack/react-query': 5.81.5(react@19.3.0)
-      '@thirdweb-dev/engine': 3.4.0(@hey-api/openapi-ts@0.94.5(typescript@6.0.3))(typescript@6.0.3)
-      '@thirdweb-dev/insight': 1.1.1(typescript@6.0.3)
-      '@walletconnect/sign-client': 2.21.8(@react-native-async-storage/async-storage@2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(@vercel/functions@3.7.5(@aws-sdk/credential-provider-web-identity@3.587.0(@aws-sdk/client-sts@3.592.0))(ws@8.20.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(bufferutil@4.1.0)(typescript@6.0.3)(utf-8-validate@5.0.10)(zod@3.25.75)
-      '@walletconnect/universal-provider': 2.21.8(@react-native-async-storage/async-storage@2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(@vercel/functions@3.7.5(@aws-sdk/credential-provider-web-identity@3.587.0(@aws-sdk/client-sts@3.592.0))(ws@8.20.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(bufferutil@4.1.0)(typescript@6.0.3)(utf-8-validate@5.0.10)(zod@3.25.75)
-      abitype: 1.0.8(typescript@6.0.3)(zod@3.25.75)
-      cross-spawn: 7.0.6
-      fuse.js: 7.1.0
-      input-otp: 1.4.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      mipd: 0.0.7(typescript@6.0.3)
-      open: 10.1.1
-      ora: 8.2.0
-      ox: 0.7.0(typescript@6.0.3)(zod@3.25.75)
-      prompts: 2.4.2
-      qrcode: 1.5.3
-      toml: 3.0.0
-      uqr: 0.1.2
-      viem: 2.39.0(bufferutil@4.1.0)(typescript@6.0.3)(utf-8-validate@5.0.10)(zod@3.25.75)
-      x402: 0.7.0(kmkpvjqu6qizvog6rph2fwvy54)
-      zod: 3.25.75
-    optionalDependencies:
-      '@aws-sdk/client-lambda': 3.592.0
-      '@aws-sdk/credential-providers': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
-      '@coinbase/wallet-mobile-sdk': 1.1.2(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      '@mobile-wallet-protocol/client': 1.0.0(@react-native-async-storage/async-storage@2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(expo-web-browser@59.0.0(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      '@react-native-async-storage/async-storage': 2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
-      ethers: 6.16.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
-      expo-linking: 59.0.0(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@6.0.3)
-      expo-web-browser: 59.0.0(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
-      react: 19.3.0
-      react-native: 0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
-      react-native-aes-gcm-crypto: 0.2.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      react-native-passkey: 3.3.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      react-native-quick-crypto: 0.7.17(patch_hash=jzob5ofr5wxf3sl33ysbwtvbfm)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      react-native-svg: 15.16.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
-      typescript: 6.0.3
-    transitivePeerDependencies:
-      - '@azure/app-configuration'
-      - '@azure/cosmos'
-      - '@azure/data-tables'
-      - '@azure/identity'
-      - '@azure/keyvault-secrets'
-      - '@azure/storage-blob'
-      - '@capacitor/preferences'
-      - '@deno/kv'
-      - '@hey-api/openapi-ts'
-      - '@netlify/blobs'
-      - '@planetscale/database'
-      - '@solana/sysvars'
-      - '@tanstack/query-core'
-      - '@types/react'
-      - '@types/react-dom'
-      - '@upstash/redis'
-      - '@vercel/blob'
-      - '@vercel/functions'
-      - '@vercel/kv'
-      - aws4fetch
-      - bufferutil
-      - db0
-      - debug
-      - encoding
-      - expo-auth-session
-      - expo-crypto
-      - fastestsmallesttextencoderdecoder
-      - immer
-      - ioredis
-      - react-dom
-      - supports-color
-      - uploadthing
-      - use-sync-external-store
-      - utf-8-validate
-      - ws
-
   thirdweb@5.119.3(cnmipets76qu563vhkuc2kssgi):
     dependencies:
       '@base-org/account': 2.5.0(@types/react@19.2.14)(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(immer@11.1.4)(react@19.1.1)(typescript@5.8.3)(use-sync-external-store@1.6.0(react@19.1.1))(utf-8-validate@5.0.10)(zod@3.25.75)
@@ -43911,6 +43825,92 @@ snapshots:
       react-native-quick-crypto: 0.7.17(patch_hash=jzob5ofr5wxf3sl33ysbwtvbfm)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.10))(react@19.1.1)
       react-native-svg: 15.16.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.1.1)(utf-8-validate@5.0.10))(react@19.1.1)
       typescript: 5.8.3
+    transitivePeerDependencies:
+      - '@azure/app-configuration'
+      - '@azure/cosmos'
+      - '@azure/data-tables'
+      - '@azure/identity'
+      - '@azure/keyvault-secrets'
+      - '@azure/storage-blob'
+      - '@capacitor/preferences'
+      - '@deno/kv'
+      - '@hey-api/openapi-ts'
+      - '@netlify/blobs'
+      - '@planetscale/database'
+      - '@solana/sysvars'
+      - '@tanstack/query-core'
+      - '@types/react'
+      - '@types/react-dom'
+      - '@upstash/redis'
+      - '@vercel/blob'
+      - '@vercel/functions'
+      - '@vercel/kv'
+      - aws4fetch
+      - bufferutil
+      - db0
+      - debug
+      - encoding
+      - expo-auth-session
+      - expo-crypto
+      - fastestsmallesttextencoderdecoder
+      - immer
+      - ioredis
+      - react-dom
+      - supports-color
+      - uploadthing
+      - use-sync-external-store
+      - utf-8-validate
+      - ws
+
+  thirdweb@5.119.3(lci6oqefolnh4wjnry4prcohvq):
+    dependencies:
+      '@base-org/account': 2.5.0(@types/react@19.2.14)(bufferutil@4.1.0)(fastestsmallesttextencoderdecoder@1.0.22)(immer@11.1.4)(react@19.3.0)(typescript@6.0.3)(use-sync-external-store@1.4.0(react@19.3.0))(utf-8-validate@5.0.10)(zod@3.25.75)
+      '@coinbase/wallet-sdk': 4.3.0
+      '@emotion/react': 11.14.0(@types/react@19.2.14)(react@19.3.0)
+      '@emotion/styled': 11.14.1(@emotion/react@11.14.0(@types/react@19.2.14)(react@19.3.0))(@types/react@19.2.14)(react@19.3.0)
+      '@noble/curves': 1.8.2
+      '@noble/hashes': 1.7.2
+      '@passwordless-id/webauthn': 2.3.5
+      '@radix-ui/react-dialog': 1.1.14(@types/react-dom@19.1.7(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@radix-ui/react-focus-scope': 1.1.7(@types/react-dom@19.1.7(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@radix-ui/react-icons': 1.3.2(react@19.3.0)
+      '@radix-ui/react-tooltip': 1.2.7(@types/react-dom@19.1.7(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      '@tanstack/react-query': 5.81.5(react@19.3.0)
+      '@thirdweb-dev/engine': 3.4.0(@hey-api/openapi-ts@0.94.5(typescript@6.0.3))(typescript@6.0.3)
+      '@thirdweb-dev/insight': 1.1.1(typescript@6.0.3)
+      '@walletconnect/sign-client': 2.21.8(@react-native-async-storage/async-storage@2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(@vercel/functions@3.7.5(@aws-sdk/credential-provider-web-identity@3.587.0(@aws-sdk/client-sts@3.592.0))(ws@8.20.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(bufferutil@4.1.0)(typescript@6.0.3)(utf-8-validate@5.0.10)(zod@3.25.75)
+      '@walletconnect/universal-provider': 2.21.8(@react-native-async-storage/async-storage@2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(@vercel/functions@3.7.5(@aws-sdk/credential-provider-web-identity@3.587.0(@aws-sdk/client-sts@3.592.0))(ws@8.20.1(bufferutil@4.1.0)(utf-8-validate@5.0.10)))(bufferutil@4.1.0)(typescript@6.0.3)(utf-8-validate@5.0.10)(zod@3.25.75)
+      abitype: 1.0.8(typescript@6.0.3)(zod@3.25.75)
+      cross-spawn: 7.0.6
+      fuse.js: 7.1.0
+      input-otp: 1.4.2(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
+      mipd: 0.0.7(typescript@6.0.3)
+      open: 10.1.1
+      ora: 8.2.0
+      ox: 0.7.0(typescript@6.0.3)(zod@3.25.75)
+      prompts: 2.4.2
+      qrcode: 1.5.3
+      toml: 3.0.0
+      uqr: 0.1.2
+      viem: 2.39.0(bufferutil@4.1.0)(typescript@6.0.3)(utf-8-validate@5.0.10)(zod@3.25.75)
+      x402: 0.7.0(kmkpvjqu6qizvog6rph2fwvy54)
+      zod: 3.25.75
+    optionalDependencies:
+      '@aws-sdk/client-lambda': 3.592.0
+      '@aws-sdk/credential-providers': 3.592.0(@aws-sdk/client-sso-oidc@3.592.0)
+      '@coinbase/wallet-mobile-sdk': 1.1.2(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
+      '@mobile-wallet-protocol/client': 1.0.0(@react-native-async-storage/async-storage@2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(expo-web-browser@59.0.0(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)))(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
+      '@react-native-async-storage/async-storage': 2.2.0(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
+      ethers: 6.16.0(bufferutil@4.1.0)(utf-8-validate@5.0.10)
+      expo-linking: 59.0.0(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)(typescript@6.0.3)
+      expo-web-browser: 59.0.0(expo@59.0.3)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))
+      react: 19.3.0
+      react-native: 0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10)
+      react-native-aes-gcm-crypto: 0.2.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
+      react-native-passkey: 3.3.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
+      react-native-quick-crypto: 0.7.17(patch_hash=jzob5ofr5wxf3sl33ysbwtvbfm)(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
+      react-native-svg: 15.16.2(react-native@0.89.1(@babel/core@7.29.20)(@react-native/metro-config@0.85.3(@babel/core@7.29.20)(bufferutil@4.1.0)(utf-8-validate@5.0.10))(@types/react@19.2.14)(bufferutil@4.1.0)(react@19.3.0)(utf-8-validate@5.0.10))(react@19.3.0)
+      typescript: 6.0.3
     transitivePeerDependencies:
       - '@azure/app-configuration'
       - '@azure/cosmos'

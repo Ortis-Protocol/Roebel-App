@@ -41,7 +41,7 @@ export default function OrgPaymentsScreen() {
   const [onboarding, setOnboarding] = useState(false);
   // In-app Stripe onboarding (native SDK builds); older binaries use the hosted browser flow.
   const [nativeOnboardingOpen, setNativeOnboardingOpen] = useState(false);
-  // Provider seam: Mollie (EU, default) and Stripe (US). Without the Mollie flag the screen is the
+  // Provider seam: Stripe (default) and Mollie. Without the Mollie flag the screen is the
   // Stripe-only screen it always was.
   const [payStatus, setPayStatus] = useState<PaymentsStatus | null>(null);
   const [chosen, setChosen] = useState<PaymentProviderId | null>(null);
@@ -169,12 +169,12 @@ export default function OrgPaymentsScreen() {
   }
 
   // Which provider panel to show. Without the Mollie flag (payStatus null) it is always Stripe, as before.
-  // Otherwise the provider checkout uses, else Stripe for orgs only connected there, else Mollie (default).
+  // Otherwise the provider checkout uses, else Mollie for orgs only connected there, else Stripe (default).
   const providers = payStatus?.providers ?? [];
   const mollie = providers.find((p) => p.id === 'mollie') ?? null;
   const defaultProvider: PaymentProviderId = !payStatus || !mollie
     ? 'stripe'
-    : payStatus.active ?? (status?.connected && !mollie.connected ? 'stripe' : 'mollie');
+    : payStatus.active ?? (mollie.connected && !status?.connected ? 'mollie' : 'stripe');
   const selected: PaymentProviderId = chosen && providers.some((p) => p.id === chosen) ? chosen : defaultProvider;
   const activeName = providers.find((p) => p.id === payStatus?.active)?.name ?? null;
   const bothConnected = providers.length > 1 && providers.every((p) => p.connected);
@@ -221,7 +221,7 @@ export default function OrgPaymentsScreen() {
                     key={p.id}
                     entry={p}
                     selected={selected === p.id}
-                    isDefault={p.id === 'mollie'}
+                    isDefault={p.id === 'stripe'}
                     onPress={() => setChosen(p.id)}
                   />
                 ))}

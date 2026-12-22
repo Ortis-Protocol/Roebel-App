@@ -6,9 +6,9 @@
 //
 // Kept free of `server-only` and path aliases so node:test can load it.
 import { createPublicClient, http, parseAbi, type Address, type Hex } from "viem";
-import { RESERVED_TYPE_IDS } from "@netizen-labs/credential-registry";
+import { RESERVED_TYPE_IDS } from "@ortis-protocol/credential-registry";
 import { gnosis } from "viem/chains";
-import { parseCredentialRef } from "@netizen-labs/miniapp-sdk/host";
+import { parseCredentialRef } from "@ortis-protocol/miniapp-sdk/host";
 import { BUILTIN_CREDENTIAL_NAMES } from "./identityReview";
 import { registryConfig } from "../credentials/config";
 

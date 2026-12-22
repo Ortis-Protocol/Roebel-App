@@ -8,7 +8,7 @@
  * an address the lookup cannot name becomes "Unbekanntes Konto" / "Unbekannter Vertrag".
  */
 import { toFunctionSelector } from 'viem';
-import { callRules, findDeclaredCall, type DeclaredContract } from '@netizen-labs/miniapp-sdk/host';
+import { callRules, findDeclaredCall, type DeclaredContract } from '@ortis-protocol/miniapp-sdk/host';
 import {
   attesterNFTGnosisAddress,
   circlesHubAddress,

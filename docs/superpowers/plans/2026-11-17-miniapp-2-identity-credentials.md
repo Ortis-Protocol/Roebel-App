@@ -4,7 +4,7 @@
 
 **Goal:** A mini app can ask, with the person's consent, who they are and which credentials they hold, and can prove it on its own server with a standard signed token or with a signature of the account itself.
 
-**Architecture:** Manifest version "2" gains an `identity` section. The Expo host shows one consent sheet per app; grants are stored on the node per app and account, and the node derives a per-app pseudonym. The user token from plan 1 grows the granted answers and is signed by the community's identity service (`apps/roebel-id`), whose public keys are already published. Credentials come from one adapter file that knows the built-ins (`citizen`, `attester`, `guest`) today and takes the credential register later. A new package `@netizen-labs/miniapp-verify` gives developers token verification, account-signature verification for every account type, and on-chain reads.
+**Architecture:** Manifest version "2" gains an `identity` section. The Expo host shows one consent sheet per app; grants are stored on the node per app and account, and the node derives a per-app pseudonym. The user token from plan 1 grows the granted answers and is signed by the community's identity service (`apps/roebel-id`), whose public keys are already published. Credentials come from one adapter file that knows the built-ins (`citizen`, `attester`, `guest`) today and takes the credential register later. A new package `@ortis-protocol/miniapp-verify` gives developers token verification, account-signature verification for every account type, and on-chain reads.
 
 **Tech Stack:** Next.js 15 route handlers, `jose`, viem, Supabase Postgres (migration file), Express + panva oidc-provider (`apps/roebel-id`, vitest), Expo SDK 56 (StyleSheet + `useTheme()`), jest-expo, node:test via tsx, tsup.
 
@@ -105,7 +105,7 @@ test('credentials.has without a handler is unsupported', …);
 
 - [ ] **Step 2: Run to verify they fail.** → FAIL (exports missing).
 - [ ] **Step 3: Implement** the types, the two pure modules and the three router cases. Keep `types.ts` free of logic.
-- [ ] **Step 4: Run to verify they pass**; `pnpm --filter @netizen-labs/miniapp-sdk typecheck` → exit 0. Then `cd apps/web && npx tsx --test tests/miniapp-*.test.ts` → still PASS (the types are shared).
+- [ ] **Step 4: Run to verify they pass**; `pnpm --filter @ortis-protocol/miniapp-sdk typecheck` → exit 0. Then `cd apps/web && npx tsx --test tests/miniapp-*.test.ts` → still PASS (the types are shared).
 - [ ] **Step 5: Commit** → `feat(sdk): identity request, credentials methods, host capability list`, push.
 
 ---
@@ -418,7 +418,7 @@ test("address or any credential does", …);
 - Test: `apps/expo/lib/__tests__/miniapp-identity.test.ts`
 
 **Interfaces:**
-- Consumes: the identity route (Task 6); `consentKeys`, `pendingConsentKeys` from `@netizen-labs/miniapp-sdk/host`; `signedOrSession` as in plan 1's `miniapp-token.ts`.
+- Consumes: the identity route (Task 6); `consentKeys`, `pendingConsentKeys` from `@ortis-protocol/miniapp-sdk/host`; `signedOrSession` as in plan 1's `miniapp-token.ts`.
 - Produces:
   - `type IdentityState` (same shape as Task 6)
   - `fetchIdentityState(account: SessionSigner, appRef: string): Promise<IdentityState | null>`, `saveIdentityGrant(account, appRef, grant: { profile: boolean; address: boolean; credentials: string[]; asked: string[] }): Promise<IdentityState | null>` — never throw.
@@ -529,7 +529,7 @@ it('credentialsEqual sees a new, a removed and a renewed credential', …);
 
 ---
 
-### Task 13: `@netizen-labs/miniapp-verify`
+### Task 13: `@ortis-protocol/miniapp-verify`
 
 **Files:**
 - Create: `packages/miniapp-verify/package.json`, `tsconfig.json`, `tsup.config.ts`, `README.md`, `LICENSE` (MIT, as `packages/miniapp-sdk`)
@@ -538,7 +538,7 @@ it('credentialsEqual sees a new, a removed and a renewed credential', …);
 - Test: `apps/web/tests/miniapp-verify-core-sync.test.ts`
 
 **Interfaces:**
-- Package: name `@netizen-labs/miniapp-verify`, version `0.1.0`, ESM + CJS via tsup (copy the `publishConfig` pattern of `packages/miniapp-sdk/package.json`), `dependencies: { jose }`, `peerDependencies: { viem: "^2.21.0" }`, script `"test": "tsx --test test/*.test.ts"`. No import from any other workspace package.
+- Package: name `@ortis-protocol/miniapp-verify`, version `0.1.0`, ESM + CJS via tsup (copy the `publishConfig` pattern of `packages/miniapp-sdk/package.json`), `dependencies: { jose }`, `peerDependencies: { viem: "^2.21.0" }`, script `"test": "tsx --test test/*.test.ts"`. No import from any other workspace package.
 - Produces:
   - `verifyUserToken(token: string, opts: { issuer: string; slug: string; jwksUri?: string; clockToleranceSec?: number }): Promise<MiniAppUser>` — discovers `jwks_uri` from `<issuer>/.well-known/openid-configuration` unless given; requires `typ: "miniapp+jwt"`, `iss`, `aud === "miniapp:" + slug`, algorithms `RS256`/`ES256`. Throws `MiniAppVerifyError` with `code: "malformed" | "bad_signature" | "expired" | "wrong_audience" | "wrong_issuer"`.
   - `interface MiniAppUser { id: string; address?: string; name?: string; picture?: string; credentials: { type: string; org?: string; validUntil?: number; recognised: boolean }[]; has(pattern: string): boolean; expiresAt: number }` — `has` follows the SDK's `credentialMatches` rule (re-implemented, about ten lines: the package imports nothing from the workspace).
@@ -582,13 +582,13 @@ test("the verify package ships the same signature rule as the server", () => {
 - [ ] **Step 2: Run to verify they fail.** → FAIL.
 - [ ] **Step 3: Implement the package.** README: install, the three calls with a ten-line Express/Next example each, the claim list, the note that a pseudonymous `id` differs per mini app, and that the audience follows the app's slug.
 - [ ] **Step 4: Run to verify they pass.** `cd packages/miniapp-verify && npx tsx --test test/*.test.ts` → PASS; `npx tsup` → builds `dist/index.js`, `dist/index.cjs`, `dist/index.d.ts`; web sync test → PASS.
-- [ ] **Step 5: Commit** (every file by path, plus `pnpm-lock.yaml`) → `feat(verify): @netizen-labs/miniapp-verify 0.1.0`, push.
+- [ ] **Step 5: Commit** (every file by path, plus `pnpm-lock.yaml`) → `feat(verify): @ortis-protocol/miniapp-verify 0.1.0`, push.
 
 ---
 
 ### Task 14: Plug in the credential register (only after it is merged)
 
-Do this task only when `docs/superpowers/plans/2026-11-17-credreg-1-contract.md` Task 6 (package `@netizen-labs/credential-registry`: ABI and reader) and `docs/superpowers/plans/2026-11-17-credreg-2-backend.md` Tasks 3 and 8 (`apps/web/src/lib/credentials/`) are on `main`. Otherwise skip it; everything above works with the built-ins.
+Do this task only when `docs/superpowers/plans/2026-11-17-credreg-1-contract.md` Task 6 (package `@ortis-protocol/credential-registry`: ABI and reader) and `docs/superpowers/plans/2026-11-17-credreg-2-backend.md` Tasks 3 and 8 (`apps/web/src/lib/credentials/`) are on `main`. Otherwise skip it; everything above works with the built-ins.
 
 **Files:**
 - Modify: `apps/web/src/lib/miniapp/credentialSource.ts` (`registerCredentialSource`, `getCredentialSource`)
@@ -601,7 +601,7 @@ Do this task only when `docs/superpowers/plans/2026-11-17-credreg-1-contract.md`
   - `holdings(d: Deps, c: Caller, p: { typeIds: Hex[] }): Promise<Result<{ typeId; held; visibility: "public" | "private" | null; validUntil: string | null }[]>>` (`apps/web/src/lib/credentials/holder.ts`) — the one answer for public and private holdings. Called in-process with a `Caller` built for the wallet the token or identity state is being made for (`{ ok: true, wallet, via: "passkey_session", action: "holdings", payload: {} }`); the identity and token routes already authenticated that wallet.
   - `typeDirectory(store): Promise<DirectoryEntry[]>` (`apps/web/src/lib/credentials/metadata.ts`; entries `{ typeId, kind, name, imageUrl, orgName, orgAccountId, recognised }`) — names types and maps an `org:` ref to its type ids. Cached in memory for 5 minutes.
   - `supabaseCredentialStore(admin)` (`apps/web/src/lib/credentials/store-supabase.ts`) for both calls.
-  - `RESERVED_TYPE_IDS` (`@netizen-labs/credential-registry`) — `citizen` / `attester` / `guest` stay with `builtinCredentialSource`; a register entry with one of these type ids is skipped so nothing is answered twice.
+  - `RESERVED_TYPE_IDS` (`@ortis-protocol/credential-registry`) — `citizen` / `attester` / `guest` stay with `builtinCredentialSource`; a register entry with one of these type ids is skipped so nothing is answered twice.
   - For the verify package: the `holds(bytes32 typeId, address account)` fragment of `CREDENTIAL_REGISTRY_ABI` (copy only that fragment into `src/abis.ts`; the package must not depend on the private workspace package) and the address `CONTRACTS.credentialRegistry` from `packages/blockchain/src/index.ts` (empty string = not deployed; `holdsCredential` then throws `MiniAppVerifyError` with code `"unsupported"` for a `type:` ref).
 - Produces:
   - `registerCredentialSource(deps: { builtin: CredentialSource; holdings(wallet: string, typeIds: Hex[]): Promise<{ typeId: Hex; held: boolean; visibility: 'public' | 'private' | null; validUntil: number | null }[]>; directory(): Promise<{ typeId: Hex; kind: 'role' | 'membership' | 'badge'; name: string; imageUrl: string | null; orgName: string | null; orgAccountId: string | null; recognised: boolean }[]> }): CredentialSource`
@@ -648,7 +648,7 @@ The register's later plan adds zero-knowledge membership proofs. This plan leave
 2. Web env (preview, then production): `MINIAPP_SUBJECT_SECRET` (random, at least 32 characters; never change it, the pseudonyms depend on it), `MINIAPP_ISSUER_URL` (`https://id.roebel.app`), `MINIAPP_ISSUER_SECRET`.
 3. Fly: `fly secrets set MINIAPP_ISSUER_SECRET=… -a <roebel-id app>` and deploy `apps/roebel-id`. Do not set it on the `id.ortis.app` instance.
 4. Deploy web, then the Expo OTA. Device pass: a version-2 test app (one in the review queue is enough) shows the sheet once, a second open does not, withdrawing on the detail page takes effect on the next open.
-5. Publish `@netizen-labs/miniapp-verify` to npm (plan 4 releases the SDK and the docs that point to it).
+5. Publish `@ortis-protocol/miniapp-verify` to npm (plan 4 releases the SDK and the docs that point to it).
 
 ## Self-review (done while writing)
 

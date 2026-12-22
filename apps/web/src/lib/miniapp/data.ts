@@ -14,7 +14,7 @@ import {
 import { issueMuenzenOnChain } from "./muenzen";
 import { bindingPatch, type OrgBinding } from "./orgBinding";
 import { sponsorRules, xdaiToWei } from "./contracts";
-import type { CallRule } from "@netizen-labs/miniapp-sdk/host";
+import type { CallRule } from "@ortis-protocol/miniapp-sdk/host";
 import { IDENTITY_REVIEW_MESSAGE, needsIdentityReview } from "./identityReview";
 import {
   MiniAppError,

@@ -20,7 +20,7 @@ komponentenkompatibel bleiben**.
 ### Was unser Design bestätigt
 
 - **NIP-77 (Negentropy) ist kanonisiert** — als NIP gemerged, Implementierungen jenseits
-  strfry (Citrine 3.0, NDK-Sync). Unser NSP-9-Föderationsmuster ist Protokollstandard,
+  strfry (Citrine 3.0, NDK-Sync). Unser OSP-9-Föderationsmuster ist Protokollstandard,
   nicht strfry-proprietär.
 - **„Relay mit Write-Policy = die Community"** ist exakt das Flotilla-Modell (Coracle;
   aktiv entwickelt, letzter Commit 2026-07-27, trotz archiviertem GitHub-Mirror).

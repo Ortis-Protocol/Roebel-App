@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/indexer",
+  "name": "@ortis-protocol/indexer",
   "version": "0.1.0",
   "private": true,
   "description": "Netizen cross-node query layer — indexes a node's own relay and its federation mirror into Postgres, and answers questions spanning both.",
@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@netizen-labs/nostr": "workspace:*",
+    "@ortis-protocol/nostr": "workspace:*",
     "pg": "^8.13.1"
   },
   "devDependencies": {

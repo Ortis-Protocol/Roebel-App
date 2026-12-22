@@ -1,7 +1,7 @@
-# @netizen-labs/protocol
+# @ortis-protocol/protocol
 
-The Netizen protocol layer: NSP specs as **zod schemas + TypeScript types**. v1 is
-**NSP-0 — the Netizen Node Manifest**: one signed JSON document that fully describes a
+The **Ortis Protocol** layer: OSP specs (Ortis Specification Proposals) as **zod schemas + TypeScript types**. v1 is
+**OSP-0 — the Netizen Node Manifest**: one signed JSON document that fully describes a
 sovereign node (identity, governance, treasury, services, AI, agents), so "deployment
 #2 is config, not rewrite" (MISSION G7).
 
@@ -10,8 +10,8 @@ Design: [`docs/superpowers/specs/2026-07-26-netizen-node-manifest.md`](../../doc
 ## Usage
 
 ```ts
-import { parseManifest } from "@netizen-labs/protocol";
-import roebel from "@netizen-labs/protocol/examples/roebel";
+import { parseManifest } from "@ortis-protocol/protocol";
+import roebel from "@ortis-protocol/protocol/examples/roebel";
 
 const node = parseManifest(roebel); // throws (ZodError) on drift
 console.log(node.identity.idp.issuer, node.chain.chainId);
@@ -41,5 +41,5 @@ its scattered truth (`deployments/*.json`, `packages/blockchain`, Vercel/Fly env
 ## Test
 
 ```bash
-pnpm --filter @netizen-labs/protocol test
+pnpm --filter @ortis-protocol/protocol test
 ```

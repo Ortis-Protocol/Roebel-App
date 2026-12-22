@@ -13,10 +13,10 @@ The host shows a splash screen until the app calls \`sdk.actions.ready()\`.
 
 npm (React/Vite/Next):
 \`\`\`bash
-npm install @netizen-labs/miniapp-sdk
+npm install @ortis-protocol/miniapp-sdk
 \`\`\`
 \`\`\`ts
-import { sdk } from "@netizen-labs/miniapp-sdk";
+import { sdk } from "@ortis-protocol/miniapp-sdk";
 // after the first screen has rendered:
 sdk.actions.ready();
 \`\`\`
@@ -46,7 +46,7 @@ is valid for 10 minutes and for this app only. A server that calls
 ${base}/api/mini-apps/rewards, /data (user scope), /notifications or
 /muenzen-balance must send it as \`Authorization: Bearer <token>\`. A wallet
 address alone will stop working. Verify it on your own server with
-\`verifyUserToken\` from \`@netizen-labs/miniapp-verify\`. \`auth.getToken\`,
+\`verifyUserToken\` from \`@ortis-protocol/miniapp-verify\`. \`auth.getToken\`,
 \`auth.signIn\` and \`roebel.pay\` work in the Röbel app from version 3.10.0;
 ask \`sdk.supports()\` first.
 

@@ -3,8 +3,8 @@
 // `NICHT ANGEMELDET · <address>` otherwise. The reviewer is the one person who should see the
 // address. Matching uses the shared SDK rule (`findDeclaredCall`), like the Expo host and the node.
 // No `server-only`, no `@/` alias: loaded by node:test.
-import { callRules, findDeclaredCall, type DeclaredContract } from "@netizen-labs/miniapp-sdk/host";
-import type { Eip1193RequestArgs } from "@netizen-labs/miniapp-sdk";
+import { callRules, findDeclaredCall, type DeclaredContract } from "@ortis-protocol/miniapp-sdk/host";
+import type { Eip1193RequestArgs } from "@ortis-protocol/miniapp-sdk";
 
 interface RawCall {
   to?: unknown;

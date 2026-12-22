@@ -161,13 +161,13 @@ layer 05): **identity, governance bounds, a scoped treasury, a currency.** Concr
 2. **Delegation (the key mechanism)** — the agent's token carries the OIDC **`act` (actor) claim**
    (RFC 8693 token-exchange): *"agent X acting on behalf of principal Y."* Every automated action traces
    to the **authorising human/org**. This is the trust backbone of the whole automation layer.
-3. **Scoped treasury** — the agent gets a **Zodiac Roles-bounded budget** on its org's Safe (NSP-3 /
+3. **Scoped treasury** — the agent gets a **Zodiac Roles-bounded budget** on its org's Safe (OSP-3 /
    Fiscal Constitution "scoped agent budgets"): it can spend/transact *only* within governance-set
    limits, every move on-chain and audited.
 4. **Tools via MCP** — the agent acts through the **MCP tool bus** (the public/dev MCP servers already
    exist): read the Vault, draft a document in Collabora, create an OpenProject task, file to an Amt,
    propose a treasury payment, post to the feed.
-5. **Governance bounds + kill switch** — an **Agent Charter** (NSP-6): registered identity, granted
+5. **Governance bounds + kill switch** — an **Agent Charter** (OSP-6): registered identity, granted
    scopes, mandatory audit trail, a governance kill switch. Agents are members the DAO can revoke.
 6. **What they automate — the "flows"** (the cockpit thesis made general):
    - *Intra-org:* the boring forms fill themselves (Verwendungsnachweis, Anträge) from data already in
@@ -192,7 +192,7 @@ Never pause Röbel to build infra (blueprint §7). Each phase is usable on its o
 | **P2 — Cockpit v0.1** (first real automation) | the program-runner flow: ingest a mess → auto-draft a real submittable form from Vault data | P1, existing events/agent rails | one recurring form auto-drafted end-to-end for a pilot |
 | **P3 — Agent Runtime v0** ★ | agent principal: `actor_type`→**`act` delegation** + **client-credentials grant** + **Zodiac-scoped Safe budget** + MCP tools + audit; Mecky as the reference agent | P1, Safe/Zodiac, MCP | an agent, on behalf of an org, drafts a doc + proposes a bounded treasury payment, fully audited, within limits |
 | **P4 — Suite assembly / openDesk coexist** | compose Nextcloud+Collabora+OpenProject behind Röbel ID for small orgs; **and** the Keycloak-brokering + Nubus-importer runbook to federate into a town's openDesk | P1 | a small org gets docs+tasks+files SSO'd under its wallet; a town's openDesk accepts Röbel ID logins |
-| **P5 — Cross-node coordination** | agents read across nodes under consent (permissioned MCP) → propose → **MACI** decide → **Safe** execute → **futarchy** predictions advise | P3, MACI, Node API (NSP-4) | a two-node flow: an agent reconciles data across nodes and queues an on-chain action for a human vote |
+| **P5 — Cross-node coordination** | agents read across nodes under consent (permissioned MCP) → propose → **MACI** decide → **Safe** execute → **futarchy** predictions advise | P3, MACI, Node API (OSP-4) | a two-node flow: an agent reconciles data across nodes and queues an on-chain action for a human vote |
 
 **Gate:** P1–P2 are justified for Röbel alone (SSO + form automation are immediate wins). P3 is the
 differentiator. P4–P5 generalise — gated on real second-org/second-node adoption (blueprint's N=1 gate).
@@ -230,7 +230,7 @@ so **reuse documents/sheets/mail/calendar/tasks; build identity, agents, money, 
   document class, not globally.
 - **Key-management & recovery UX** for non-crypto users remains "the biggest UX risk of the whole
   sovereignty thesis" (OS-SPEC §9) — passkeys + Safe guardians are the path.
-- **Cross-node data-sharing consent + schema** (NSP-4 Node API) is the hard protocol work behind L5.
+- **Cross-node data-sharing consent + schema** (OSP-4 Node API) is the hard protocol work behind L5.
 - **Model quality** — EuroLLM trails frontier; keep the frontier fallback behind LiteLLM for
   non-sensitive automation.
 

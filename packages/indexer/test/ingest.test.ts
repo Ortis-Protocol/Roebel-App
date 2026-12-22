@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildEvent, buildNoteEvent, buildProfileEvent, deriveNostrSecretKey, type NostrEvent } from "@netizen-labs/nostr";
+import { buildEvent, buildNoteEvent, buildProfileEvent, deriveNostrSecretKey, type NostrEvent } from "@ortis-protocol/nostr";
 import { ingestAll, ingestSource, type IngestDeps, type Source } from "../src/ingest.js";
 import { INSERT_IF_NEWEST_SQL, INSERT_SQL } from "../src/query.js";
 

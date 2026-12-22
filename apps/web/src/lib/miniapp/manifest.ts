@@ -9,8 +9,8 @@ import type {
   MiniAppIdentityRequest,
   MiniAppManifest,
   MiniAppPermission,
-} from "@netizen-labs/miniapp-sdk";
-import { parseCredentialRef } from "@netizen-labs/miniapp-sdk/host";
+} from "@ortis-protocol/miniapp-sdk";
+import { parseCredentialRef } from "@ortis-protocol/miniapp-sdk/host";
 import { validateContracts } from "./contracts";
 import { MiniAppError } from "./types";
 

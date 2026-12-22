@@ -1,8 +1,8 @@
 // apps/web/src/lib/miniapp/identityReview.ts
 // What a version-2 manifest asks to know about a person, laid out for the admin review and
 // the reviewer Playground. Pure and client-safe: no server imports, no chain access.
-import type { Credential, MiniAppIdentityRequest } from "@netizen-labs/miniapp-sdk";
-import type { ConsentKey, HostHandlers } from "@netizen-labs/miniapp-sdk/host";
+import type { Credential, MiniAppIdentityRequest } from "@ortis-protocol/miniapp-sdk";
+import type { ConsentKey, HostHandlers } from "@ortis-protocol/miniapp-sdk/host";
 
 /** Display names of the built-in credential types (shared with credentialSource.ts). */
 export const BUILTIN_CREDENTIAL_NAMES: Record<"citizen" | "attester" | "guest", string> = {

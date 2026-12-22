@@ -8,7 +8,7 @@ import {
   deriveNostrSecretKey,
   getPublicKeyHex,
   type NostrEvent,
-} from "@netizen-labs/nostr";
+} from "@ortis-protocol/nostr";
 import { backfeedOnce, classify } from "../src/backfeed.js";
 
 const CITIZEN_SK = deriveNostrSecretKey("0x" + "3a".repeat(65));

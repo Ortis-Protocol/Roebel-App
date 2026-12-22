@@ -148,7 +148,7 @@ Nextcloud data tree, the strfry event export and the relay allow-list. It does *
   Netizen Labs repo) — including the sharpest one, where a proof link created before the move
   still resolved through the rebuilt index.
 - **Identity survives.** Mecky's key was re-derived from `NODE_AGENT_SECRET` by a script sharing
-  no code with `@netizen-labs/nostr`, and matched the live pubkey exactly. This is what makes
+  no code with `@ortis-protocol/nostr`, and matched the live pubkey exactly. This is what makes
   the managed tier's exit non-lossy, and it is why that secret must be escrowed to the
   community at setup rather than held only by a host.
 

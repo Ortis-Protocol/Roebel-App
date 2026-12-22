@@ -1,10 +1,10 @@
-# @netizen-labs/miniapp-sdk
+# @ortis-protocol/miniapp-sdk
 
 The Netizen Mini App SDK — one bridge, two halves.
 
-- **Client** (`@netizen-labs/miniapp-sdk`): bundled by every mini app. Talks to whatever host embeds it
+- **Client** (`@ortis-protocol/miniapp-sdk`): bundled by every mini app. Talks to whatever host embeds it
   (Röbel Expo WebView, web Playground iframe) over a `postMessage` protocol.
-- **Host** (`@netizen-labs/miniapp-sdk/host`): used by hosts to answer client calls — shared routing,
+- **Host** (`@ortis-protocol/miniapp-sdk/host`): used by hosts to answer client calls — shared routing,
   permission-gating, and error normalization; the platform only supplies a `post()` transport and
   capability handlers.
 
@@ -14,7 +14,7 @@ for the full contract and [`DESIGN.md`](./DESIGN.md) for the mini-app design sys
 ## Client usage (in a mini app)
 
 ```ts
-import { sdk } from '@netizen-labs/miniapp-sdk';
+import { sdk } from '@ortis-protocol/miniapp-sdk';
 
 // dismiss the host splash once mounted — MANDATORY
 useEffect(() => { void sdk.actions.ready(); }, []);
@@ -27,11 +27,11 @@ await sdk.roebel.grantReward({ amount: 1, reason: 'quiz', idempotencyKey: crypto
 sdk.track('quiz_completed', { score: 10 });
 ```
 
-Next.js apps must add `transpilePackages: ['@netizen-labs/miniapp-sdk']`.
+Next.js apps must add `transpilePackages: ['@ortis-protocol/miniapp-sdk']`.
 
 ### Getting the SDK
 
-- **npm** (any bundler — Next.js, Vite, Lovable, …): `npm i @netizen-labs/miniapp-sdk`
+- **npm** (any bundler — Next.js, Vite, Lovable, …): `npm i @ortis-protocol/miniapp-sdk`
 - **CDN** (single-file HTML apps), a self-hosted build of this package:
   - pinned: `https://www.roebel.app/sdk/miniapp-sdk-<version>.mjs` — current `miniapp-sdk-0.4.0.mjs`.
     Never changes; use it for anything that is live.
@@ -82,7 +82,7 @@ Events (`sdk.on(event, cb)` returns an unsubscribe function):
 
 Bump the version in `package.json`, `src/client.ts` (`SDK_VERSION`) and
 `apps/web/src/lib/miniapp/ai/htmlPrompt.ts` (`SDK_VERSION`), add a `CHANGELOG.md` entry, then
-run `pnpm --filter @netizen-labs/miniapp-sdk release`: one build feeds npm (dist-swapped via
+run `pnpm --filter @ortis-protocol/miniapp-sdk release`: one build feeds npm (dist-swapped via
 `publishConfig`) and the checked-in CDN copies (`apps/web/public/sdk/miniapp-sdk*.mjs`).
 `release:check` runs the same agreement check without publishing.
 
@@ -91,7 +91,7 @@ run `pnpm --filter @netizen-labs/miniapp-sdk release`: one build feeds npm (dist
 The full developer guide is https://www.roebel.app/mini-apps/llms-full.txt (index:
 `/mini-apps/llms.txt`; the MCP tool `get_docs` serves each chapter). Chapters for 0.4.0:
 `identity` (manifest version 2, consent, pseudonym), `verify` (`verifyUserToken`,
-`verifySignIn` from `@netizen-labs/miniapp-verify`), `credentials` (`sdk.credentials.*`,
+`verifySignIn` from `@ortis-protocol/miniapp-verify`), `credentials` (`sdk.credentials.*`,
 `holdsCredential`), `wallet` (provider methods, limits, error codes, `roebel.pay`, events),
 `gasless` (declared contracts, gas budget), `issuer` (badges through an org delegate key; needs
 the credential register) and `store` (`audience`, `org`).
@@ -99,7 +99,7 @@ the credential register) and `store` (`audience`, `org`).
 ## Host usage (Expo / web)
 
 ```ts
-import { createHostBridge } from '@netizen-labs/miniapp-sdk/host';
+import { createHostBridge } from '@ortis-protocol/miniapp-sdk/host';
 
 const bridge = createHostBridge({
   post: (msg) => webViewRef.injectJavaScript(deliver(msg)), // or iframe.contentWindow.postMessage

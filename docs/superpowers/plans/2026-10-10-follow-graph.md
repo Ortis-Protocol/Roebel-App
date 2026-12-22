@@ -14,7 +14,7 @@
 - The org digest is a weekly `pg_cron` SQL function.
 - Enrolled citizens also get a device-signed Nostr mirror: a NIP-02 contact list of followed orgs, plus NIP-51 mute and unfollow sets encrypted to themselves with NIP-44. Supabase stays the source of truth.
 
-**Tech Stack:** Nostr (`@netizen-labs/nostr`, NIP-02/44/51, `@noble/ciphers`), Supabase Postgres (plpgsql, RLS, pg_cron, pg_net, vault), Deno edge functions (viem), Expo SDK 56 / React Native (StyleSheet + `useTheme`), React Query, thirdweb `useActiveAccount`, Jest (`jest-expo`).
+**Tech Stack:** Nostr (`@ortis-protocol/nostr`, NIP-02/44/51, `@noble/ciphers`), Supabase Postgres (plpgsql, RLS, pg_cron, pg_net, vault), Deno edge functions (viem), Expo SDK 56 / React Native (StyleSheet + `useTheme`), React Query, thirdweb `useActiveAccount`, Jest (`jest-expo`).
 
 **Spec:** `docs/superpowers/specs/2026-10-10-follow-graph-design.md`
 
@@ -69,8 +69,8 @@
 | `apps/expo/components/follow/FollowIntroSheet.tsx` | one-time sheet for existing users |
 | `apps/expo/app/welcome/follow.tsx` | onboarding step |
 | `apps/expo/app/settings/follows.tsx` | Settings → Folgen & Stummschalten |
-| `packages/nostr/src/nip44.ts`, `social.ts` | NIP-44 v2, NSP-15 list builders |
-| `packages/protocol/src/social.ts` | NSP-15 constants |
+| `packages/nostr/src/nip44.ts`, `social.ts` | NIP-44 v2, OSP-15 list builders |
+| `packages/protocol/src/social.ts` | OSP-15 constants |
 | `packages/publisher/src/mappers.ts` | `org_profile` ledger rows (org pubkey lookup) |
 | `apps/expo/lib/nostr/social-list-plan.ts`, `social-lists.ts` | device-signed list mirror |
 | `apps/expo/components/follow/FollowersDrawer.tsx` | follower list for own/owned accounts only |
@@ -1944,7 +1944,7 @@ git commit -m "feat(expo): Folgen & Stummschalten settings and follower digest t
 
 ---
 
-### Task 12: NIP-44 + social list builders in `@netizen-labs/nostr` (NSP-15)
+### Task 12: NIP-44 + social list builders in `@ortis-protocol/nostr` (OSP-15)
 
 **Files:**
 - Create: `packages/nostr/src/nip44.ts`
@@ -2140,7 +2140,7 @@ import { getPublicKeyHex } from "./keys";
 import { getConversationKey, nip44Decrypt, nip44Encrypt } from "./nip44";
 
 /**
- * NSP-15 Social lists. Follows of ORGS are a public NIP-02 contact list; mutes (NIP-51 kind
+ * OSP-15 Social lists. Follows of ORGS are a public NIP-02 contact list; mutes (NIP-51 kind
  * 10000) and the "unfollowed" follow set (kind 30000, d=netizen-unfollowed) live ONLY in the
  * NIP-44 private part, encrypted to the author. Persons are referenced by account uuid
  * (`netizen_account`), never by npub, so no list publishes the wallet↔npub link.
@@ -2185,16 +2185,16 @@ Check the signatures of `buildEvent` and `getPublicKeyHex` in `src/events.ts` / 
 
 ```ts
 /**
- * NSP-15 Social lists — how a Netizen node mirrors follows and mutes to Nostr.
+ * OSP-15 Social lists — how a Netizen node mirrors follows and mutes to Nostr.
  * kind 3 (NIP-02): public `p` tags of followed ORG pubkeys only.
  * kind 10000 (NIP-51 mutes) and kind 30000 d=netizen-unfollowed: all items NIP-44-encrypted to self;
  * persons appear as ["netizen_account", <account uuid>], orgs additionally as ["p", <org pubkey>].
  * Org pubkeys resolve via nostr_publications(source_type='org_profile', source_id=<account uuid>).
  */
-export const NSP15_KINDS = { contacts: 3, mutes: 10000, followSet: 30000 } as const;
-export const NSP15_ACCOUNT_TAG = "netizen_account";
-export const NSP15_UNFOLLOWED_D = "netizen-unfollowed";
-export const NSP15_ORG_LEDGER_SOURCE = "org_profile";
+export const OSP15_KINDS = { contacts: 3, mutes: 10000, followSet: 30000 } as const;
+export const OSP15_ACCOUNT_TAG = "netizen_account";
+export const OSP15_UNFOLLOWED_D = "netizen-unfollowed";
+export const OSP15_ORG_LEDGER_SOURCE = "org_profile";
 ```
 
 3. Export it from `packages/protocol/src/index.ts` in that file's style (it uses `.js` specifiers).
@@ -2207,7 +2207,7 @@ Run: `cd packages/nostr && pnpm test && pnpm typecheck`
 
 ```bash
 git add packages/nostr/src/nip44.ts packages/nostr/src/social.ts packages/nostr/src/index.ts packages/nostr/package.json packages/nostr/test/nip44.test.ts packages/nostr/test/nip44.vectors.json packages/nostr/test/social.test.ts packages/protocol/src/social.ts packages/protocol/src/index.ts pnpm-lock.yaml
-git commit -m "feat(nostr): NIP-44 v2 and NSP-15 social list builders"
+git commit -m "feat(nostr): NIP-44 v2 and OSP-15 social list builders"
 ```
 
 ---
@@ -2241,7 +2241,7 @@ Expected: `spec.ledger` is undefined.
 - [ ] **Step 3: Implement.** In `orgToSpec`'s returned object, add:
 
 ```ts
-    // NSP-15: apps resolve a followed/muted org's pubkey from this ledger row.
+    // OSP-15: apps resolve a followed/muted org's pubkey from this ledger row.
     ledger: { sourceType: "org_profile", sourceId: id },
 ```
 
@@ -2251,7 +2251,7 @@ Expected: `spec.ledger` is undefined.
 
 ```bash
 git add packages/publisher/src/mappers.ts packages/publisher/test/mappers.test.ts
-git commit -m "feat(publisher): ledger rows for org profiles (NSP-15 pubkey lookup)"
+git commit -m "feat(publisher): ledger rows for org profiles (OSP-15 pubkey lookup)"
 ```
 
 - [ ] **Step 6: Deployment gate. Do not do this yourself; hand it to Max.**
@@ -2332,7 +2332,7 @@ Run: `cd apps/expo && npx jest lib/__tests__/social-list-plan.test.ts --watchAll
 ```ts
 import type { RelationsSnapshot } from '../relations-state';
 
-// NSP-15 (packages/protocol/src/social.ts). Pure: no keys, no network.
+// OSP-15 (packages/protocol/src/social.ts). Pure: no keys, no network.
 const ACCOUNT_TAG = 'netizen_account';
 
 export type SocialListPlan = { contacts: string[]; muteItems: string[][]; unfollowedItems: string[][] };
@@ -2360,7 +2360,7 @@ The `orgPubkeyById` map only ever contains ORG accounts (Task 13 ledger), so per
 - [ ] **Step 5: Export a publish wrapper in `lib/nostr/publish.ts`**
 
 ```ts
-/** Publish an already-signed event with ledger bookkeeping (social lists, NSP-15). Best-effort. */
+/** Publish an already-signed event with ledger bookkeeping (social lists, OSP-15). Best-effort. */
 export function publishSigned(event: NostrEvent, sourceType: string, sourceId: string): Promise<PublicationStatus> {
   return publish(event, sourceType, sourceId);
 }
@@ -2371,7 +2371,7 @@ export function publishSigned(event: NostrEvent, sourceType: string, sourceId: s
 ```ts
 import {
   buildContactListEvent, buildPrivateListEvent, KIND_FOLLOW_SET, KIND_MUTE_LIST, UNFOLLOWED_SET_D,
-} from '@netizen-labs/nostr';
+} from '@ortis-protocol/nostr';
 import { supabase } from '../supabase';
 import type { RelationsSnapshot } from '../relations-state';
 import { loadStoredIdentity } from './identity';
@@ -2389,7 +2389,7 @@ async function orgPubkeys(ids: string[]): Promise<Map<string, string>> {
 }
 
 /**
- * Mirror the viewer's follows/mutes to the relay as NSP-15 lists. Best-effort and serialised:
+ * Mirror the viewer's follows/mutes to the relay as OSP-15 lists. Best-effort and serialised:
  * Supabase stays the source of truth; a user without a Nostr identity (non-citizen, no consent) is skipped.
  */
 export function publishSocialLists(s: RelationsSnapshot): Promise<void> {
@@ -2443,7 +2443,7 @@ Expected: PASS, and nothing from the grep.
 
 ```bash
 git add apps/expo/lib/nostr/social-list-plan.ts apps/expo/lib/__tests__/social-list-plan.test.ts apps/expo/lib/nostr/social-lists.ts apps/expo/lib/nostr/publish.ts apps/expo/context/RelationsContext.tsx apps/expo/app/settings/nostr.tsx
-git commit -m "feat(expo): mirror follows and mutes to the relay as NSP-15 lists"
+git commit -m "feat(expo): mirror follows and mutes to the relay as OSP-15 lists"
 ```
 
 ---

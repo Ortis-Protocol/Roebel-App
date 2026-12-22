@@ -6,7 +6,7 @@ import {
   decodeFileId,
   verifyWopiToken,
   type WopiClaims,
-} from "@netizen-labs/workspace";
+} from "@ortis-protocol/workspace";
 import { workspaceConfig } from "@/lib/workspace/config";
 import { loadSession } from "@/lib/workspace/context";
 import { recordWorkspaceAction } from "@/lib/workspace/provenance-sink";

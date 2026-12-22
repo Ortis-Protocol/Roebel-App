@@ -43,7 +43,7 @@ import {
 import { hashStableFields, requiredPrefund, voucherTypedData } from "../voucher";
 import { ecdsaSafeFactoryData, safeFactoryData, PASSKEY_SAFE } from "../safe-address";
 import ecdsaVector from "./ecdsa-safe-vector.json";
-import type { CallRule } from "@netizen-labs/miniapp-sdk/host";
+import type { CallRule } from "@ortis-protocol/miniapp-sdk/host";
 import { rulesFor } from "../../miniapp/contracts";
 import { InMemoryMiniAppGasBudget, type GasVerdict, type MiniAppGasBudget } from "../miniapp-gas-budget";
 import {

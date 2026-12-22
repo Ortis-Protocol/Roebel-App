@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import { credentialTypeId } from "@netizen-labs/credential-registry";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import { credentialTypeId } from "@ortis-protocol/credential-registry";
 import type { Address, Hex } from "viem";
 import { batchRows, delegateRows } from "../src/lib/credentials/views";
 import type { ActionView, BatchView, Deps } from "../src/lib/credentials/actions";

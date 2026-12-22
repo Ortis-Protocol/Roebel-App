@@ -4,7 +4,7 @@
 
 **Goal:** Build `CredentialRegistry.sol` (soulbound ERC-1155 register of roles, memberships and badges on Gnosis), its byte-exact TypeScript encodings, a reader/replay package, full tests, two internal audit passes and the deploy scripts, ending with a rehearsed test-environment deployment.
 
-**Architecture:** One contract, no proxy, `Ownable2Step`. Types are namespaced by org (`typeId = keccak256(abi.encode(orgId, localId))`); authority comes live from OrgRegistry; issuing is a Merkle root per batch; a holder's own `claim` transaction mints (public) and an unclaimed leaf stays provable through a read call (private). Citizen and Attester are answered from the existing NFT contracts. The TypeScript package `@netizen-labs/credential-registry` is the single implementation of leaf, tree and claim-signature encoding for web, Expo and Studio, pinned against the contract by a shared vector file.
+**Architecture:** One contract, no proxy, `Ownable2Step`. Types are namespaced by org (`typeId = keccak256(abi.encode(orgId, localId))`); authority comes live from OrgRegistry; issuing is a Merkle root per batch; a holder's own `claim` transaction mints (public) and an unclaimed leaf stays provable through a read call (private). Citizen and Attester are answered from the existing NFT contracts. The TypeScript package `@ortis-protocol/credential-registry` is the single implementation of leaf, tree and claim-signature encoding for web, Expo and Studio, pinned against the contract by a shared vector file.
 
 **Tech Stack:** Solidity ^0.8.28 (viaIR, optimizer 200), OpenZeppelin Contracts 5.2.0 (`ERC1155`, `Ownable2Step`, `EIP712`, `ECDSA`, `MerkleProof`), Hardhat 2.19 with Mocha/Chai and ethers v6, viem ^2.47 in the package, node:test via tsx.
 
@@ -216,7 +216,7 @@ error NotRebindable(bytes32 typeId);
 
 ### Encodings (byte-exact, mirrored in TypeScript)
 
-- **Type id:** `keccak256(abi.encode(bytes32 orgId, bytes32 localId))`. `orgId` is the NSP-14 id (`keccak256("netizen:org:v1:" + lowercase uuid)`, `packages/protocol/src/orgs.ts`). `localId` is opaque to the contract; the convention is `keccak256(utf8("netizen:credential-type:v1:" + x))` where `x` is a lowercase uuid, or `citizen` / `attester` / `guest` for the reserved types (their type ids are the three constants above, computed with ethers 2026-11-17; Task 1 re-derives them).
+- **Type id:** `keccak256(abi.encode(bytes32 orgId, bytes32 localId))`. `orgId` is the OSP-14 id (`keccak256("netizen:org:v1:" + lowercase uuid)`, `packages/protocol/src/orgs.ts`). `localId` is opaque to the contract; the convention is `keccak256(utf8("netizen:credential-type:v1:" + x))` where `x` is a lowercase uuid, or `citizen` / `attester` / `guest` for the reserved types (their type ids are the three constants above, computed with ethers 2026-11-17; Task 1 re-derives them).
 - **Leaf hash:** `keccak256(bytes.concat(keccak256(abi.encode(uint8(kind), typeId, subject, validUntil, salt))))` (five 32-byte words, hashed twice, the OpenZeppelin convention against second-preimage confusion with inner nodes). `subject` is the recipient account (`Account`) or the address of the one-time key (`ClaimKey`). `validUntil` 0 = no expiry, otherwise the last valid second. `salt` is 32 random bytes per leaf.
 - **Tree:** leaves sorted ascending by hash; each layer pairs neighbours with the commutative hash `keccak256(min(a,b) ‖ max(a,b))`; an unpaired last node moves up unchanged; a single leaf is its own root with an empty proof. Verified on chain with `MerkleProof.verifyCalldata(proof, root, leaf)`.
 - **Claim-key signature:** EIP-712, domain `{name: "CredentialRegistry", version: "1", chainId, verifyingContract}`, primary type `Claim(uint64 batchId,bytes32 leaf,address account)`, 65-byte ECDSA signature by the claim key, recovered with `ECDSA.recover` and compared with `leaf.subject`. `account` is the claiming account, which must also be `msg.sender`.
@@ -254,7 +254,7 @@ Plan 6 (`2026-11-17-credreg-6-zk.md`) adds one anonymous Semaphore group per cre
 ### Task 1: Package scaffold, encodings and the golden vector
 
 **Files:**
-- Create: `packages/credential-registry/package.json`, `tsconfig.json` (copy `packages/org-registry/` and adjust: name `@netizen-labs/credential-registry`, dependencies `viem` and `@netizen-labs/protocol` only, script `"test": "tsx --test test/*.test.ts"`)
+- Create: `packages/credential-registry/package.json`, `tsconfig.json` (copy `packages/org-registry/` and adjust: name `@ortis-protocol/credential-registry`, dependencies `viem` and `@ortis-protocol/protocol` only, script `"test": "tsx --test test/*.test.ts"`)
 - Create: `packages/credential-registry/src/ids.ts`, `src/leaf.ts`, `src/merkle.ts`, `src/claim.ts`, `src/index.ts`
 - Create: `packages/credential-registry/scripts/make-vector.ts`
 - Create: `packages/credential-registry/test/vectors/credential-vector.json` (generated, committed)
@@ -497,7 +497,7 @@ Gate: `const enabled = process.env.CREDREG_FORK_TEST === "1" && process.env.GNOS
 
 ---
 
-### Task 6: ABI, reader and replay in `@netizen-labs/credential-registry`
+### Task 6: ABI, reader and replay in `@ortis-protocol/credential-registry`
 
 **Files:**
 - Create: `packages/credential-registry/scripts/sync-abi.ts` (reads the Hardhat artifact, writes `src/abi.ts`)
@@ -569,7 +569,7 @@ The OrgRegistry was reviewed by an independent agent with proof-of-concept tests
 **Interfaces:**
 - Produces (`credential-registry-e2e.cjs`), modelled on `scripts/test-env/org-registry-e2e.cjs` (same guards: `ROEBEL_TEST_ENV=1`, chain 100, burner must be the manifest owner, `assertNotProduction` on every write target, idempotent, `--dry-run`, `--fresh`): deploys `CredentialRegistry(owner = burner, test CitizenNFTv2, test AttesterNFTv2, test OrgRegistry, reservedURIs)`; test org A's Safe creates a `Membership` type; adds a batch of three leaves (two co-signer accounts, one claim key); one co-signer claims publicly, one stays private (`checkLeaf` → `Valid`), the claim key is claimed by a third co-signer; one leaf is revoked; a co-signer self-claims Guest; asserts `holds` for a test citizen and attester; writes `contracts.credentialRegistry`, `credentialRegistryDeployBlock` and a `credentialRegistryE2E` result block into `deployments/gnosis-test.json`. Rehearsal mode: `CRED_E2E_REHEARSAL=1 GNOSIS_FORK=1 ROEBEL_TEST_ENV=1 npx hardhat run scripts/test-env/credential-registry-e2e.cjs` impersonates the burner and co-signers and writes nothing to the manifest.
 - Produces (`deploy-credential-registry.cjs`), modelled on `scripts/deploy-org-registry.cjs`: owner = `deployments/gnosis-v2.json` `addresses.ownerSafe`, sources = production CitizenNFTv2, AttesterNFTv2, OrgRegistry (`deployments/org-registry.json`), `reservedURIs` from `--uris <citizen>,<attester>,<guest>` (required; plan 2 Task 3 defines them), refuses when `deployments/credential-registry.json` exists, refuses on any chain but 100, checks code at all four addresses, `--dry-run`, verifies `owner()`, the three sources and the three reserved type ids after deployment, writes `deployments/credential-registry.json` `{ network, chainId, deployedAt, deployer, credentialRegistry, deployBlock, txHash, owner, citizenNFT, attesterNFT, orgRegistry, reservedURIs, note }`.
-- Produces (`packages/blockchain`): `CONTRACTS.credentialRegistry: ""` with the comment `// CredentialRegistry — NOT DEPLOYED to production yet (owner gate, docs/superpowers/plans/2026-11-17-credreg-1-contract.md). Empty = feature off.` and `export const CREDENTIAL_REGISTRY_DEPLOY_BLOCK = 0;`. The ABI is exported from `@netizen-labs/credential-registry` (Task 6), not from this package.
+- Produces (`packages/blockchain`): `CONTRACTS.credentialRegistry: ""` with the comment `// CredentialRegistry — NOT DEPLOYED to production yet (owner gate, docs/superpowers/plans/2026-11-17-credreg-1-contract.md). Empty = feature off.` and `export const CREDENTIAL_REGISTRY_DEPLOY_BLOCK = 0;`. The ABI is exported from `@ortis-protocol/credential-registry` (Task 6), not from this package.
 
 - [ ] **Step 1: Write both scripts.**
 - [ ] **Step 2: Rehearse the test-environment run on a fork:** `cd contracts/governor-contract && npx hardhat compile && CRED_E2E_REHEARSAL=1 GNOSIS_FORK=1 ROEBEL_TEST_ENV=1 npx hardhat run scripts/test-env/credential-registry-e2e.cjs` — Expected: every step prints `✓`, exit code 0, `git status` shows no change to `deployments/gnosis-test.json`.

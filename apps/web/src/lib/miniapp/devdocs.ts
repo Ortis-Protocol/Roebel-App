@@ -52,7 +52,7 @@ const SERVED_AT = `https://<slug>.${MINI_APPS_SITE_DOMAIN}`;
 const INTRO = `# Röbel Mini Apps — Developer Guide (Netizen platform)
 
 A mini app is a standalone web app rendered inside the Röbel app (Expo WebView)
-or a web iframe. It bundles \`@netizen-labs/miniapp-sdk\` (v${SDK_VERSION}) and talks to
+or a web iframe. It bundles \`@ortis-protocol/miniapp-sdk\` (v${SDK_VERSION}) and talks to
 the host over a postMessage bridge. Registry, review and rewards are managed by
 the Röbel web app (${DOCS_BASE_URL}).
 
@@ -79,7 +79,7 @@ B) **Single-file HTML with Claude Code (or any agent)**
    tab "HTML-Datei") or via the MCP tool \`publish_html_app\`.
 
 C) **Hosted app (Lovable, v0, Vercel, own server)**
-   Any framework. Install the SDK from npm (\`npm i @netizen-labs/miniapp-sdk\`) or
+   Any framework. Install the SDK from npm (\`npm i @ortis-protocol/miniapp-sdk\`) or
    import the browser module from ${SDK_ESM_URL}.
    Your host must allow embedding: send \`Content-Security-Policy: frame-ancestors *\`
    (or at least the Röbel domains) and do NOT send X-Frame-Options DENY/SAMEORIGIN.
@@ -126,7 +126,7 @@ need a fingerprint prompt the host avoids on reads. Do not retry in a loop.
   wallet is still accepted and each such call is logged; once tokens are
   required it is refused with 401. A bad or expired token is always 401.
 - Verify the token on your own server with \`verifyUserToken\` from
-  \`@netizen-labs/miniapp-verify\` (SDK 0.4.0, see the verify chapter).
+  \`@ortis-protocol/miniapp-verify\` (SDK 0.4.0, see the verify chapter).
 - \`auth.getToken\`, \`auth.signIn\` and \`roebel.pay\` work in the Röbel app from
   version 3.10.0; an older app answers \`unsupported\`. Ask \`sdk.supports()\` first.`;
 
@@ -213,7 +213,7 @@ export function buildLlmsIndexTxt(): string {
   return `# Röbel Mini Apps (Netizen platform)
 
 > Build mini apps for the Röbel civic app: single-file HTML or any hosted web
-> app, bundling @netizen-labs/miniapp-sdk (postMessage bridge to the host).
+> app, bundling @ortis-protocol/miniapp-sdk (postMessage bridge to the host).
 > German UI, Röbel design system, server-authorized rewards.
 
 ## Docs
@@ -232,5 +232,5 @@ ${DOCS_CHAPTERS.map((c) => `- ${c.id}: ${c.summary}`).join("\n")}
 - MCP server (Streamable HTTP): ${DOCS_BASE_URL}/api/mcp — tools for validating
   and publishing apps. Auth: Bearer nz_<api-key> (${DOCS_BASE_URL}/dashboard/mini-apps/api).
 - AI editor: ${DOCS_BASE_URL}/editor
-- SDK on npm: @netizen-labs/miniapp-sdk · browser module: ${SDK_ESM_URL}`;
+- SDK on npm: @ortis-protocol/miniapp-sdk · browser module: ${SDK_ESM_URL}`;
 }

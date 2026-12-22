@@ -5,9 +5,14 @@ import { randomUUID } from "node:crypto";
 import { anthropic } from "@ai-sdk/anthropic";
 import { generateText, hasToolCall, stepCountIs, streamText } from "ai";
 import type { ModelMessage, StopCondition, ToolSet, UserContent } from "ai";
+import { activityLabel } from "./activity";
 import { resolveModelFor, platformCostMicros } from "./models";
+import type { ResolvedModel } from "./models";
+import { tokenCostMicros } from "../ai-usage/pricing";
+import { matchStarter, starterById } from "./starters";
+import type { ChatStarter } from "./starters";
 import { calendarPromptBlock, formatEventWhen } from "./calendar";
-import { buildSystemPrompt, fallbackGreeting, greetingInstruction } from "./prompts";
+import { buildSystemPrompt, fallbackGreeting, greetingInstruction, nowLine } from "./prompts";
 import { quotaState } from "./quota";
 import { tierWithRenewal } from "./subscription";
 import { getProviderKey } from "./provider-keys";
@@ -18,11 +23,13 @@ import { attachMessage } from "./harness/audit";
 import { describeApproval } from "./harness/approvals";
 import { buildHarnessContext, formatActiveAccountBlock, harnessSystemBlock } from "./harness/context";
 import { isAwaitingApproval, toolsFor } from "./harness/registry";
+import { contentAgsOf, ROEBEL_AGS } from "./harness/tenants";
 import { livePartKey, upsertLivePart } from "./harness/parts";
 import type { HarnessProfile } from "./harness/types";
 import * as store from "./store";
 import type { BotRow, MessageRow } from "./store";
 import type { CalendarContextEvent, ChatMessage, ChatPart, ChatStreamEvent, ChatSurface, ChatThread, SendMessageInput } from "./types";
+import { CARD_KIND_LABEL } from "./types";
 
 import { agentOverlay } from "./agent/profile";
 import type { Channel } from "./agent/profile";
@@ -63,6 +70,7 @@ function describePartForModel(p: ChatPart): string | null {
     case "task": return `(Aufgabe: ${p.title} — ${p.status})`;
     case "generated_image": return describeGeneratedImage(p);
     case "schedule": return `(Plan-Karte: ${p.title})`;
+    case "cards": return `(Karten: ${p.ids.length} × ${CARD_KIND_LABEL[p.kind] ?? p.kind})`;
     case "live_card": return p.card === "waste" ? "(Karte: nächste Müllabfuhr)" : "(Karte: Bürgerumfrage)";
   }
 }
@@ -173,6 +181,28 @@ interface BotTurnContext {
   channel?: Channel | null;
 }
 
+/**
+ * Ends the turn once cards are on screen and the short text was written in the same step:
+ * the model would otherwise make one more call only to say that it is done.
+ * Without text yet, the loop goes on so the answer still gets its sentence.
+ */
+export const stopOnCards: StopCondition<ToolSet> = ({ steps }) => {
+  const last = steps[steps.length - 1];
+  if (!last?.text?.trim()) return false;
+  return (last.toolResults ?? []).some((r) => {
+    const res = r as { toolName?: string; output?: unknown };
+    return res.toolName === "show_cards" && Boolean(res.output) && typeof res.output === "object" && !("error" in (res.output as object));
+  });
+};
+
+/**
+ * Every surface gets all of the bot's tools: Suche also submits events, makes images and asks options.
+ * (A reading-only Suche once broke those; keep the surface out of tool selection.)
+ */
+export function toolKeysFor(botTools: readonly string[] | null | undefined, _surface?: ChatSurface | null): string[] {
+  return [...(botTools ?? [])];
+}
+
 /** Stops the loop once a gated tool asked for approval: the human decides next. */
 const stopOnApproval: StopCondition<ToolSet> = ({ steps }) =>
   (steps[steps.length - 1]?.toolResults ?? []).some((r) => isAwaitingApproval((r as { output?: unknown }).output));
@@ -188,20 +218,31 @@ function mergeSources(into: Map<string, string>, url: unknown, title: unknown) {
   into.set(url, typeof title === "string" && title.trim() ? title.trim() : new URL(url).hostname);
 }
 
+/** Anthropic prompt cache breakpoint; other providers ignore it. */
+const CACHE = { anthropic: { cacheControl: { type: "ephemeral" as const } } };
+
+/** Marks the end of the tool list: the same for everyone with this bot, and most of the prompt. */
+function withToolCache(tools: ToolSet): ToolSet {
+  const last = Object.keys(tools).pop();
+  if (!last) return tools;
+  return { ...tools, [last]: { ...tools[last], providerOptions: { ...tools[last].providerOptions, ...CACHE } } as ToolSet[string] };
+}
+
+/**
+ * Claude thinks at length by default, which a messenger chat rarely needs. Also reaches Claude as
+ * SAIA's fallback. Haiku 4.5 (bot-fast) rejects the option.
+ */
+export function effortFor(route: ResolvedModel["route"], surface: ChatSurface | null | undefined): "low" | "medium" | null {
+  if (route === "bot-fast") return null;
+  return surface === "search" ? "low" : "medium";
+}
+
 async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   const { wallet, threadId, bot, emit } = ctx;
   const route = ctx.hasImages && bot.model_route === "bot-fast" ? "vision" : bot.model_route;
-  const resolved = await resolveModelFor(wallet, route, { surface: ctx.surface });
-  const enabled = new Set(bot.tools ?? []);
-  const canSearch = enabled.has("web_search") && resolved.provider === "anthropic";
-
-  const [rows, files] = await Promise.all([
-    store.recentMessageRows(threadId, CONTEXT_MESSAGES),
-    store.listThreadFiles(threadId),
-  ]);
-  const botNames = new Map(ctx.threadBots.map((b) => [b.id, b.name]));
-  const messages = rowsToModelMessages(rows, bot.id, botNames, ctx.extraUserText, { imageUrls: enabled.has("images") || enabled.has("actions") });
-  const overlay = await agentOverlay(wallet, bot, ctx.channel);
+  const startedAt = Date.now();
+  const toolKeys = toolKeysFor(bot.tools, ctx.surface);
+  const enabled = new Set(toolKeys);
   const hasCalendar = enabled.has("calendar");
 
   // Non-text parts collected during the run; attached to the last bubble.
@@ -224,7 +265,9 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     emit({ event: "part", data: { messageId, part } });
   };
 
-  const harness = await buildHarnessContext({
+  const recentParts: ChatPart[] = [];
+  // Independent reads run together; every round trip here is time before the first word.
+  const harnessReady = buildHarnessContext({
     wallet, threadId, botId: bot.id,
     emitPart: (part) => { extraParts.push(part); },
     profile: ctx.profile,
@@ -234,27 +277,42 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
       partTypes: ctx.partTypes ?? null,
       activeAccountId: ctx.activeAccountId ?? null,
       routineRun: Boolean(ctx.routineRun),
-      recentParts: rows.slice(-10).flatMap((r) => store.partsOf(r.parts)),
+      recentParts,
       emitted: extraParts,
       updatePart,
     },
   });
+  // Tools and memory only need the harness context: load them while the other reads still run.
+  const harnessExtras = harnessReady.then((h) => Promise.all([
+    harnessSystemBlock(h, { withMemory: enabled.has("memory") }),
+    toolsFor({ bot: { ...bot, tools: toolKeys }, ctx: h }),
+  ]));
+  const [resolved, rows, files, overlay, harness, [harnessBlock, tools]] = await Promise.all([
+    resolveModelFor(wallet, route, { surface: ctx.surface }),
+    store.recentMessageRows(threadId, CONTEXT_MESSAGES),
+    store.listThreadFiles(threadId),
+    agentOverlay(wallet, bot, ctx.channel),
+    harnessReady,
+    harnessExtras,
+  ]);
+  recentParts.push(...rows.slice(-10).flatMap((r) => store.partsOf(r.parts)));
+  const canSearch = enabled.has("web_search") && resolved.provider === "anthropic";
+  const botNames = new Map(ctx.threadBots.map((b) => [b.id, b.name]));
+  const messages = rowsToModelMessages(rows, bot.id, botNames, ctx.extraUserText, { imageUrls: enabled.has("images") || enabled.has("actions") });
   const place = harness.tenant.id !== "roebel" ? { name: harness.tenant.name } : undefined;
   const baseSystem = buildSystemPrompt({
     botName: overlay.name,
     instructions: overlay.block ? `${bot.instructions.trim()}\n\n${overlay.block}` : bot.instructions,
     otherBots: ctx.threadBots.filter((b) => b.id !== bot.id).map((b) => b.name),
     files,
-    now: new Date(),
     canSearch,
     place,
   });
-  const harnessBlock = await harnessSystemBlock(harness, { withMemory: enabled.has("memory") });
   const activeBlock = formatActiveAccountBlock(harness.profile, ctx.activeAccountId);
-  const system = [baseSystem, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, harnessBlock, activeBlock]
+  // The clock comes last: everything before it stays the same between messages and can be cached.
+  const system = [baseSystem, harnessBlock, activeBlock, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, nowLine(new Date())]
     .filter(Boolean).join("\n\n");
 
-  const tools: ToolSet = await toolsFor({ bot, ctx: harness });
   if (canSearch) {
     tools.web_search = anthropic.tools.webSearch_20250305({
       maxUses: 5,
@@ -264,12 +322,15 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     });
   }
 
+  const effort = effortFor(resolved.route, ctx.surface);
+  const modelStartedAt = Date.now();
   const result = streamText({
     model: resolved.model,
-    system,
+    system: { role: "system", content: system, providerOptions: CACHE },
     messages,
-    tools,
-    stopWhen: [stepCountIs(MAX_STEPS), hasToolCall("ask_options"), stopOnApproval],
+    tools: withToolCache(tools),
+    ...(effort ? { providerOptions: { anthropic: { effort } } } : {}),
+    stopWhen: [stepCountIs(MAX_STEPS), hasToolCall("ask_options"), stopOnApproval, stopOnCards],
     maxOutputTokens: 4000,
   });
 
@@ -279,6 +340,11 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   let needsSeparator = false;
   let inputTokens = 0;
   let outputTokens = 0;
+  let costMicros = 0;
+  let cachedTokens = 0;
+  let firstTextMs: number | null = null;
+  const served: string[] = [];
+  const wantsActivity = Boolean(ctx.partTypes?.includes("activity"));
   let streamError: unknown = null;
   const splitter = new SplitStreamer();
 
@@ -340,13 +406,33 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
       switch (part.type) {
         case "text-delta": {
           let t = part.text;
+          firstTextMs ??= Date.now() - startedAt;
           if (needsSeparator && t) { t = `\n\n${t}`; needsSeparator = false; }
           await applySplit(splitter.push(t));
           break;
         }
-        case "finish-step":
-          if (bubbleText.trim()) needsSeparator = true;
+        case "tool-input-start": {
+          const label = wantsActivity ? activityLabel(part.toolName) : null;
+          if (label) emit({ event: "activity", data: { label } });
           break;
+        }
+        case "finish-step": {
+          if (bubbleText.trim()) needsSeparator = true;
+          // SAIA steps are free; a step that fell back to Claude is not.
+          const details = part.usage.inputTokenDetails;
+          const model = part.response.modelId;
+          served.push(model);
+          cachedTokens += details?.cacheReadTokens ?? 0;
+          if (resolved.billedTo === "platform" && resolved.provider !== "gateway" && model.startsWith("claude")) {
+            costMicros += tokenCostMicros("anthropic", model, {
+              inputTokens: details?.noCacheTokens ?? part.usage.inputTokens ?? 0,
+              cacheReadTokens: details?.cacheReadTokens,
+              cacheWriteTokens: details?.cacheWriteTokens,
+              outputTokens: part.usage.outputTokens ?? 0,
+            });
+          }
+          break;
+        }
         case "source":
           if (part.sourceType === "url") mergeSources(sources, part.url, part.title);
           break;
@@ -374,11 +460,15 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   await store.recordRun({
     wallet, threadId, botId: bot.id, route: resolved.route,
     inputTokens, outputTokens,
-    costMicros: platformCostMicros(resolved, inputTokens, outputTokens), billedTo: resolved.billedTo,
+    costMicros, billedTo: resolved.billedTo,
     status: streamError ? "error" : "ok",
     error: streamError ? errorText(streamError) : null,
   });
   if (streamError) console.error("[chat/runtime] model stream failed", streamError);
+  console.info("[chat/timing]", JSON.stringify({
+    surface: ctx.surface ?? null, models: served, prepMs: modelStartedAt - startedAt, firstTextMs, totalMs: Date.now() - startedAt,
+    inputTokens, cachedTokens, outputTokens,
+  }));
   return { messages: done, inputTokens, outputTokens };
 }
 
@@ -414,7 +504,22 @@ export async function runUserTurn(opts: {
   const imageUrls = (Array.isArray(input.imageUrls) ? input.imageUrls : [])
     .filter((u): u is string => typeof u === "string" && /^https:\/\//.test(u)).slice(0, MAX_IMAGES);
 
-  const quota = await checkQuota(wallet);
+  // Standard questions of the Suche page: the answer is fixed, so no model runs and no quota is used.
+  const inRoebel = contentAgsOf(input.placeAgs) === ROEBEL_AGS;
+  const starter = input.surface === "search" && inRoebel && !imageUrls.length && !input.optionAnswer && thread.bots.length === 1
+    ? matchStarter(text, input.partTypes)
+    : null;
+  if (starter) {
+    const [userMsg, botMsg] = await insertStarter(thread.id, thread.bots[0].id, starter);
+    emit({ event: "user", data: { message: userMsg } });
+    emit({ event: "bot_start", data: { botId: thread.bots[0].id, messageId: botMsg.id } });
+    emit({ event: "bot_done", data: { message: botMsg } });
+    const answered = await store.getThread(wallet, thread.id);
+    if (answered) emit({ event: "done", data: { thread: answered } });
+    return;
+  }
+
+  const [quota, threadBots] = await Promise.all([checkQuota(wallet), store.getThreadBotRows(thread.id)]);
   if (quota.exceeded) {
     await store.recordRun({ wallet, threadId: thread.id, botId: null, route: "-", inputTokens: 0, outputTokens: 0, costMicros: 0, status: "quota" });
     emit({ event: "error", data: { code: "quota", message: QUOTA_MESSAGE } });
@@ -454,7 +559,6 @@ export async function runUserTurn(opts: {
   await store.touchThread(thread.id, store.previewOfParts(userParts), userRow.created_at, { read: true });
   emit({ event: "user", data: { message: userMsg } });
 
-  const threadBots = await store.getThreadBotRows(thread.id);
   const responders = pickResponders(threadBots, {
     text: userText, mentionBotIds: input.mentionBotIds, replyToBotId,
   });
@@ -525,9 +629,20 @@ function previewForThread(msg: ChatMessage, bots: BotRow[]): string {
 
 // ---- thread create + greeting ------------------------------------------------------
 
-/** `greet: false`: the person's first message follows right away (Suche), so nobody says hello. */
+/** Stores a standard question and its fixed answer. */
+async function insertStarter(threadId: string, botId: string, starter: ChatStarter): Promise<[ChatMessage, ChatMessage]> {
+  const userRow = await store.insertMessage({ threadId, role: "user", parts: [{ type: "text", text: starter.prompt }] });
+  const botRow = await store.insertMessage({ threadId, role: "bot", botId, parts: starter.reply });
+  await store.touchThread(threadId, store.previewOfParts(starter.reply), botRow.created_at, { read: true });
+  return Promise.all([store.toMessage(userRow), store.toMessage(botRow)]);
+}
+
+/**
+ * `greet: false`: the person's first message follows right away (Suche), so nobody says hello.
+ * `starter`: the thread opens with a standard question and its fixed answer, which the app already shows.
+ */
 export async function createThreadWithGreeting(
-  wallet: string, botIds: string[], opts: { greet?: boolean } = {},
+  wallet: string, botIds: string[], opts: { greet?: boolean; starter?: unknown } = {},
 ): Promise<{ thread: ChatThread; messages: ChatMessage[] }> {
   const unique = [...new Set(botIds.filter(store.isUuid))].slice(0, 8);
   if (!unique.length) throw new ChatInputError("bad_request", "Bitte wähle mindestens einen Bot.");
@@ -535,6 +650,11 @@ export async function createThreadWithGreeting(
   if (rows.length !== unique.length) throw new ChatInputError("not_found", "Mindestens ein Bot wurde nicht gefunden.", 404);
   const ordered = unique.map((id) => rows.find((r) => r.id === id)!);
   const thread = await store.createThread(wallet, ordered);
+  const starter = starterById(opts.starter);
+  if (starter) {
+    const messages = await insertStarter(thread.id, ordered[0].id, starter);
+    return { thread: (await store.getThread(wallet, thread.id)) ?? thread, messages };
+  }
   if (opts.greet === false) return { thread: (await store.getThread(wallet, thread.id)) ?? thread, messages: [] };
 
   const quota = await checkQuota(wallet);

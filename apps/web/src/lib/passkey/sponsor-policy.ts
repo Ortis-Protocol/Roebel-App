@@ -179,7 +179,7 @@ import {
   zeroAddress,
   type Hex,
 } from "viem";
-import { findDeclaredCall, type CallRule } from "@netizen-labs/miniapp-sdk/host";
+import { findDeclaredCall, type CallRule } from "@ortis-protocol/miniapp-sdk/host";
 import {
   FALLBACK_HANDLER_SLOT,
   PASSKEY_SAFE,

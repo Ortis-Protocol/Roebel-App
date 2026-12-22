@@ -10,7 +10,7 @@ import {
   RefreshCw,
   Upload,
 } from "lucide-react";
-import type { DirEntry } from "@netizen-labs/workspace";
+import type { DirEntry } from "@ortis-protocol/workspace";
 import {
   breadcrumbs,
   buildFilesQuery,

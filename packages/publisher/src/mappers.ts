@@ -14,7 +14,7 @@
  * id), and the relay treats it as a duplicate.
  */
 
-import { DECISION_KINDS, headAddress, isLegalTransition } from "@netizen-labs/protocol";
+import { DECISION_KINDS, headAddress, isLegalTransition } from "@ortis-protocol/protocol";
 import { proposalVorhabenTags } from "./vorhaben.js";
 
 export interface PublishSpec {
@@ -242,7 +242,7 @@ export function orgToSpec(row: Row, nodeId: string): PublishSpec | null {
     content: JSON.stringify(profile),
     tags: [["netizen_org", str(row, "slug") ?? id, nodeId]],
     createdAt: unixFromUpdatedAt(row),
-    // NSP-15: apps resolve a followed/muted org's pubkey from this ledger row.
+    // OSP-15: apps resolve a followed/muted org's pubkey from this ledger row.
     ledger: { sourceType: "org_profile", sourceId: id },
   };
 }
@@ -708,7 +708,7 @@ export function proposalToSpec(row: Row, governor: string, vorhaben?: { townPubk
 }
 
 /**
- * NSP-12 decision-record kinds. The numbers live in @netizen-labs/protocol
+ * OSP-12 decision-record kinds. The numbers live in @ortis-protocol/protocol
  * (DECISION_KINDS) so validation and construction can never drift; these
  * aliases keep this file readable as the one-stop kind registry.
  * See docs/superpowers/specs/2026-07-31-nsp12-public-decision-record-design.md §3.

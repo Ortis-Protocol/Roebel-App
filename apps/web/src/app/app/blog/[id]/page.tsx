@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, Calendar, Eye } from "lucide-react";
 import { SUB_TYPE_EMOJI, SUB_TYPE_LABELS, type OrgSubType } from "@/types/account";
 import { hasSupabase, recordClient } from "@/lib/record";
-import { listArticles, listOrgs, RecordUnavailableError } from "@netizen-labs/record-client";
+import { listArticles, listOrgs, RecordUnavailableError } from "@ortis-protocol/record-client";
 import { MarkdownRenderer } from "@/components/proposals/MarkdownRenderer";
 
 export const dynamic = "force-dynamic";

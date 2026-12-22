@@ -1,8 +1,8 @@
 /**
  * Credential register — chain reads (Gnosis). The registry address comes only from this app's
- * own constants, never from a server response. Encodings live in @netizen-labs/credential-registry.
+ * own constants, never from a server response. Encodings live in @ortis-protocol/credential-registry.
  */
-import { CREDENTIAL_REGISTRY_ABI, createCredentialRegistryReader, type CredentialRegistryReader } from '@netizen-labs/credential-registry';
+import { CREDENTIAL_REGISTRY_ABI, createCredentialRegistryReader, type CredentialRegistryReader } from '@ortis-protocol/credential-registry';
 import { createPublicClient, hashMessage, hashTypedData, http, recoverTypedDataAddress, type Address, type Hex, type PublicClient } from 'viem';
 import { gnosis } from 'viem/chains';
 import { citizenNFTGnosisAddress, credentialRegistryGnosisAddress } from '@/constants/gnosis';

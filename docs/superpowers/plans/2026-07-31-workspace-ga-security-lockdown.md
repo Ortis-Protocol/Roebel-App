@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Package manager: **pnpm** only. Tests: `pnpm test:web` (root) and `pnpm --filter @netizen-labs/workspace test`. No vitest/jest.
+- Package manager: **pnpm** only. Tests: `pnpm test:web` (root) and `pnpm --filter @ortis-protocol/workspace test`. No vitest/jest.
 - Route handlers are NOT unit-testable in this repo's harness — put decisions in pure modules, keep routes thin (repo convention, `SOVEREIGN_ARBEITSBEREICH_STATE.md:65-67`).
 - Supabase operations (applying migrations, deploying edge functions, reading logs) go through the **Supabase MCP** (project ref `wwbeqhkslxdxhktqzqti`) — the CLI is intentionally not installed. MCP is currently unauthenticated in some sessions; if unavailable, STOP at the rollout task and hand the user the checklist.
 - **The lockdown migration is WRITTEN in Task 2 but APPLIED only at rollout (Task 13)** — applying it before Tasks 3–7 ship would break org creation, invites and profile edits in production.
@@ -540,9 +540,9 @@ git commit -m "feat(web): member role becomes read-only across editor, upload, f
 - `ensureOrgFolder` maps roles: `owner`/`admin` → 31, `member` → 1.
 
 - [ ] **Step 1: Failing test** — extend `provisioning.test.ts`: stubFetch expects the permissions POST with `31` for an admin bind and `1` for a member bind; assert idempotency (re-run does not re-POST when the folder listing already shows the group).
-- [ ] **Step 2: Run** — `pnpm --filter @netizen-labs/workspace test` → FAIL.
+- [ ] **Step 2: Run** — `pnpm --filter @ortis-protocol/workspace test` → FAIL.
 - [ ] **Step 3: Implement** (follow `assertOcsOk`/OCS-code conventions at :70–73, :175–184). Wire the role→bitmask map into `ensureOrgFolder`.
-- [ ] **Step 4: Verify** — `pnpm --filter @netizen-labs/workspace test` PASS (all 6 files). Note: these tests are NOT in CI (user follow-up; workflows are untouchable from this session).
+- [ ] **Step 4: Verify** — `pnpm --filter @ortis-protocol/workspace test` PASS (all 6 files). Note: these tests are NOT in CI (user follow-up; workflows are untouchable from this session).
 - [ ] **Step 5: Commit**
 
 ```bash

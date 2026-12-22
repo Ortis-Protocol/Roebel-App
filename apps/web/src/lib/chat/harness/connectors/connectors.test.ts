@@ -222,3 +222,18 @@ test("hasScope reads the granted scope string; unknown grants keep old behaviour
   assert.ok(!hasScope(granted, "gmail.readonly"));
   assert.ok(hasScope(undefined, "gmail.readonly"));
 });
+
+test("googleScopes: mail=read adds the restricted Gmail scopes once, on top of the profile", () => {
+  const verified = googleScopes({ GOOGLE_OAUTH_SCOPE_PROFILE: "verified" }, { mailRead: true });
+  assert.ok(verified.includes("https://www.googleapis.com/auth/gmail.readonly"));
+  assert.ok(verified.includes("https://www.googleapis.com/auth/calendar"));
+  const full = googleScopes({}, { mailRead: true });
+  assert.equal(full.length, new Set(full).size);
+});
+
+test("googleReadsMail: only with gmail.readonly; old links without a scope keep reading", async () => {
+  const { googleReadsMail } = await import("./store");
+  assert.equal(googleReadsMail("openid https://www.googleapis.com/auth/gmail.send"), false);
+  assert.equal(googleReadsMail("https://www.googleapis.com/auth/gmail.readonly"), true);
+  assert.equal(googleReadsMail(undefined), true);
+});

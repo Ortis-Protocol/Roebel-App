@@ -22,7 +22,7 @@ jest.mock('@/context/WalletBootContext', () => ({ useWalletBoot: () => ({ autoCo
 
 import React from 'react';
 import TestRenderer, { act } from 'react-test-renderer';
-import { RESERVED_TYPE_IDS } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS } from '@ortis-protocol/credential-registry';
 import {
   builtinMatchCredentials,
   registerMatchCredentials,

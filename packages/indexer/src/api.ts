@@ -144,7 +144,7 @@ everything served here is verifiable, not just asserted.</p>
 replaceable events — the index serves only the current version, honours NIP-09 deletions,
 and re-verifies every signature on ingest. Provenance rides on every row
 (<code>node_id</code>, <code>source</code>).</p>
-<p>Built on the <a href="https://github.com/Roebel-Labs/Roebel-App">Röbel App</a> / Netizen stack.</p>
+<p>Built on the <a href="https://github.com/Ortis-Protocol/Roebel-App">Röbel App</a> / Netizen stack.</p>
 </body></html>`);
         return;
       }

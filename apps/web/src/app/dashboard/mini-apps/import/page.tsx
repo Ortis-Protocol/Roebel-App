@@ -492,7 +492,7 @@ function McpGuide() {
         <p className="text-sm font-semibold">Mit Lovable (oder v0 & Co.) bauen</p>
         <p className="text-sm text-muted-foreground">
           Installiere in deinem Lovable-Projekt das SDK{" "}
-          <span className="font-mono text-xs">@netizen-labs/miniapp-sdk</span> und füge den
+          <span className="font-mono text-xs">@ortis-protocol/miniapp-sdk</span> und füge den
           Lovable-Prompt aus der{" "}
           <Link href="/developers/mini-apps" className="text-primary hover:underline">
             Entwickler-Doku

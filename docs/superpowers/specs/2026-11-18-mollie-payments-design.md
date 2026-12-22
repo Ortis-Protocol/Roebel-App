@@ -3,6 +3,12 @@
 **Date:** 2026-11-18 · **Status:** draft for Max's approval · **Decision by Max (2026-11-18):** Mollie becomes the
 default payment provider for Ortis; Stripe stays as a second rail for accounts that already use it.
 
+> **Update 2026-12-18:** Stripe is the default rail again. Mollie never left test mode (`MOLLIE_LIVE` unset, no
+> organisation connected), so "Mollie first" pointed new organisations at a rail that cannot take real payments.
+> Checkout now prefers an active Stripe account, the app recommends Stripe, and a test-mode Mollie is only offered
+> to wallets named in the `mollie_enabled` allowlist (a blanket `true` no longer opens it). The seam and the M1
+> code stay; going live with Mollie needs `MOLLIE_LIVE=true`.
+
 ## 1. Why
 
 - Mollie is a Dutch payment institution (licensed by De Nederlandsche Bank): an EU contract partner, matching the

@@ -41,7 +41,7 @@ the word "Röbel":
 
 | Package | Description |
 |---------|-------------|
-| **[packages/protocol](packages/protocol/)** | The **Node Manifest** (NSP-0) and the rest of the NSP specs as zod schemas — one JSON document describes a whole node |
+| **[packages/protocol](packages/protocol/)** | The **Node Manifest** (OSP-0) and the rest of the OSP specs as zod schemas — one JSON document describes a whole node |
 | **[packages/cli](packages/cli/)** | `netizen render \| doctor \| up` — turns a manifest into a deployable bundle, then onto a machine |
 | **[packages/nostr](packages/nostr/)** | Wallet-derived Nostr identity, NIP-01 events, wallet↔npub binding proofs, agent + organisation keys, NIP-52 calendars |
 | **[packages/relay-sync](packages/relay-sync/)** | On-chain membership → relay write access, **fail-closed** |
@@ -70,7 +70,7 @@ See [Smart Contracts & Governance](#smart-contracts--governance) below for the f
 
 ```bash
 # Clone the repo
-git clone https://github.com/Roebel-Labs/Roebel-App.git
+git clone https://github.com/Ortis-Protocol/Roebel-App.git
 cd Roebel-App
 
 # Install the complete workspace (web, mobile, mini-apps, and contracts)

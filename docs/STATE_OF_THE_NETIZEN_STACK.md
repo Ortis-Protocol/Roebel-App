@@ -29,8 +29,8 @@ funds, real neutrality. Building the tool against a live town first is the forci
 | **Workspace** | Nextcloud + Collabora, Matrix/Synapse + MAS + Element | live on the node |
 | | **Sovereign Arbeitsbereich** — native file browser + in-app Collabora editing, citizen and org scope | **merged 2026-07-28, gated off** ([state](SOVEREIGN_ARBEITSBEREICH_STATE.md)) |
 | **Comms** | XMTP v3 DMs (dual-rail with Supabase), Nostr relay | live |
-| **Federation** | NSP-9 peer mirroring over NIP-77 negentropy | **live 2026-07-28** |
-| **Query** | NSP-10 cross-node index (search + provenance), public read | **live 2026-07-28** |
+| **Federation** | OSP-9 peer mirroring over NIP-77 negentropy | **live 2026-07-28** |
+| **Query** | OSP-10 cross-node index (search + provenance), public read | **live 2026-07-28** |
 | **Agents** | labelled, first-class members of the public record | **live 2026-07-28** |
 | **AI** | Mecky (Claude), MCP tool bus, content + outreach agents | live |
 | **Node installer** | `netizen render \| doctor \| up` from one manifest | render + up working |
@@ -41,8 +41,8 @@ governance, treasury, currency **and signing** are finally on one chain. See
 
 ## 2. The shape
 
-- **Protocol** — thin versioned specs (NSP-0…10) as zod schemas. NSP-0 is the **Node
-  Manifest**: one JSON document describes an entire node. NSP-9 is **federation**, NSP-10 the
+- **Protocol** — the **Ortis Protocol** (named 2026-12-18; previously the Netizen protocol): thin versioned specs (OSP-0…10) as zod schemas. OSP-0 is the **Node
+  Manifest**: one JSON document describes an entire node. OSP-9 is **federation**, OSP-10 the
   **cross-node index**.
 - **Node** — the self-hostable backend and workspace services.
 - **Installer** — `netizen` renders a manifest into a deployable bundle and applies it.
@@ -59,7 +59,7 @@ built against a real town rather than a whiteboard.
 
 | Belongs to **Netizen** (generic, forkable) | Belongs to **Röbel** (this repo) |
 |---|---|
-| `packages/protocol` — NSP schemas | `apps/expo`, `apps/web` — the town's apps |
+| `packages/protocol` — OSP schemas | `apps/expo`, `apps/web` — the town's apps |
 | `packages/cli` — the installer | `apps/roebel-id` — Röbel's IdP deployment |
 | `packages/nostr` — identity + events + relay client | `contracts/` — Röbel's deployed contracts |
 | `packages/relay-sync` — membership → relay access | `roebel.netizen.json` — one node's manifest |
@@ -70,7 +70,7 @@ packages extract "once a second node exists". A second node now exists (2026-07-
 [State of Nostr](STATE_OF_NOSTR.md) §5), and an outside contributor is expected to run an
 independent one. Extraction is therefore the next structural piece of work, not a someday.
 
-What makes it tractable: every `@netizen-labs/*` package is already node-agnostic. None of
+What makes it tractable: every `@ortis-protocol/*` package is already node-agnostic. None of
 them import Röbel constants; they take a manifest or explicit arguments. The Röbel-specific
 parts are the manifest instance and the apps.
 

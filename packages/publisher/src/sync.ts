@@ -4,7 +4,7 @@ import {
   deriveOrgIdentity,
   type NostrEvent,
   type OrgIdentity,
-} from "@netizen-labs/nostr";
+} from "@ortis-protocol/nostr";
 import { htmlToMarkdown } from "./html-to-md.js";
 import {
   articleToSpec,
@@ -387,7 +387,7 @@ function sumDecimals(values: unknown[]): string {
 }
 
 /**
- * The NSP-13 state events (32104 / 32108 / 32110 / 32111) rebuilt from the
+ * The OSP-13 state events (32104 / 32108 / 32110 / 32111) rebuilt from the
  * current rows of every Vorhaben-enabled proposal. Stateless like every other
  * dataset: addressable events replace themselves, unchanged rows re-sign to
  * the same id.

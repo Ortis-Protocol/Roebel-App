@@ -6,7 +6,8 @@ export type PaymentProviderId = "mollie" | "stripe";
 /** Labels the app shows next to each provider; served by /api/payments/status so the app never hardcodes them. */
 export const PROVIDER_LABELS: Record<PaymentProviderId, { name: string; subtitle: string }> = {
   mollie: { name: "Mollie", subtitle: "EU-Anbieter (Niederlande)" },
-  stripe: { name: "Stripe", subtitle: "US-Anbieter" },
+  // EEA businesses contract with Stripe's Irish entity; the group is US-based.
+  stripe: { name: "Stripe", subtitle: "Vertragspartner in Irland (EU)" },
 };
 
 export type OnboardingStatus = "none" | "needs-data" | "in-review" | "completed";

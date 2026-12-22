@@ -20,7 +20,7 @@ import { isAccountOwner, fetchAccountById } from "@/lib/supabase-accounts"
 import { isVerifiedCitizen } from "@/lib/server/verify-citizen"
 import { isOrgAccount } from "@/types/account"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { listPosts, getThread, RecordUnavailableError, type RecordPost } from "@netizen-labs/record-client"
+import { listPosts, getThread, RecordUnavailableError, type RecordPost } from "@ortis-protocol/record-client"
 
 // ============================================
 // Helper: build poll results for a set of posts

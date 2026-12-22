@@ -293,7 +293,7 @@ export type ForumCategoryRecord = {
   created_at: string;
 };
 
-/** NSP-12 stage vocabulary (packages/protocol/src/decisions.ts STAGES). */
+/** OSP-12 stage vocabulary (packages/protocol/src/decisions.ts STAGES). */
 export type ForumStage =
   | 'idee'
   | 'entwurf'

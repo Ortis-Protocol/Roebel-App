@@ -9,8 +9,8 @@
  * Relative imports only: loaded by `npx tsx --test`.
  */
 import type { Address, Hex } from "viem";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import type { RegisterLog } from "@netizen-labs/credential-registry";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import type { RegisterLog } from "@ortis-protocol/credential-registry";
 import type { ActionStatus, BatchRow, CredentialStore, Kind, Policy, TypeRow } from "./store";
 import type { Notifier } from "./notify";
 import { recoverInterruptedMails } from "./delivery";

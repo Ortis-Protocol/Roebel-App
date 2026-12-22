@@ -1,7 +1,7 @@
 const { ethers } = require("hardhat");
 const { time } = require("@nomicfoundation/hardhat-network-helpers");
 
-// NSP-14 canonical id: keccak256("netizen:org:v1:" + lowercase uuid).
+// OSP-14 canonical id: keccak256("netizen:org:v1:" + lowercase uuid).
 const orgIdOf = (uuid) => ethers.id(`netizen:org:v1:${uuid.toLowerCase()}`);
 const ORG_A = orgIdOf("6f1c2c7e-0d3a-4b5e-9a51-3f7a1d2b9c10");
 const ORG_B = orgIdOf("0b9e4c55-7a1f-4e3a-8d2c-5a6b7c8d9e0f");

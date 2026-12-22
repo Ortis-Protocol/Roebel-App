@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { safeParseAction, safeParseContract, safeParseMeinungsbild, safeParsePayoutLine, safeParseTask, taskAddress, payoutLineAddress, pollAddress, contractAddress } from "@netizen-labs/protocol";
+import { safeParseAction, safeParseContract, safeParseMeinungsbild, safeParsePayoutLine, safeParseTask, taskAddress, payoutLineAddress, pollAddress, contractAddress } from "@ortis-protocol/protocol";
 import { proposalToSpec } from "../src/mappers.js";
 import { actionToSpec, buergervotumToSpec, contractToSpec, kasseNoticeToSpec, payoutLineToSpec, taskToSpec, type OutboxRow, type VorhabenContext } from "../src/vorhaben.js";
 
@@ -210,7 +210,7 @@ describe("object mappers", () => {
 });
 
 describe("proposalToSpec vorhaben tags", () => {
-  it("adds NSP-13 tags when enabled and leaves output untouched otherwise", () => {
+  it("adds OSP-13 tags when enabled and leaves output untouched otherwise", () => {
     const s = proposalToSpec(PROPOSAL, "0xgov", { townPubkey: PK, taskIds: ["t1", "t2"] })!;
     assert.deepEqual(s.tags.find((t) => t[0] === "stage"), ["stage", "beschlossen"]);
     assert.deepEqual(s.tags.find((t) => t[0] === "vorhaben"), ["vorhaben", "in_umsetzung"]);

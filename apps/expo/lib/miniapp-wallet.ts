@@ -13,7 +13,7 @@
  */
 import type { Account } from 'thirdweb/wallets';
 import { prepareTransaction, sendTransaction } from 'thirdweb';
-import { classifyWalletMethod } from '@netizen-labs/miniapp-sdk/host';
+import { classifyWalletMethod } from '@ortis-protocol/miniapp-sdk/host';
 import { client } from '@/constants/thirdweb';
 import { gnosis } from '@/constants/gnosis';
 import type { WalletConfirmRequest } from '@/components/miniapp/WalletConfirmSheet';

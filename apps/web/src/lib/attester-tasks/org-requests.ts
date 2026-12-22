@@ -1,4 +1,4 @@
-// Attester tasks: tell attesters about org registration requests waiting for their vote (NSP-14).
+// Attester tasks: tell attesters about org registration requests waiting for their vote (OSP-14).
 // The chain is the truth (OrgRegistry requests + AttesterNFT holders); the `notifications` table is
 // both the in-app inbox entry and the "already told" marker, so every attester hears about a
 // request exactly once. Later attester tasks (event submissions, transfers) add their own kind.

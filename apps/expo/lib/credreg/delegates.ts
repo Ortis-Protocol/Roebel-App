@@ -3,7 +3,7 @@
  * own DelegateSet events (the server keeps no public list), named from public profiles. Addresses
  * stay inside this module's results for the "Entziehen" request; screens render names only.
  */
-import { CREDENTIAL_REGISTRY_ABI } from '@netizen-labs/credential-registry';
+import { CREDENTIAL_REGISTRY_ABI } from '@ortis-protocol/credential-registry';
 import { createPublicClient, http, type Address, type Hex, type PublicClient } from 'viem';
 import { gnosis } from 'viem/chains';
 import { credentialRegistryDeployBlock } from '@/constants/gnosis';

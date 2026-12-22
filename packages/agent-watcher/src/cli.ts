@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { deriveAgentIdentity } from "@netizen-labs/nostr";
+import { deriveAgentIdentity } from "@ortis-protocol/nostr";
 import { DEFAULT_BOUNDS, emptyHistory } from "./bounds";
 import { announceAgentProfile } from "./profile";
 import { watchOnce } from "./watcher";

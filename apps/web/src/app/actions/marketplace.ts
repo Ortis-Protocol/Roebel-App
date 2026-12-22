@@ -16,7 +16,7 @@ import type {
 } from "@/types/marketplace"
 import { createAppNotification } from "@/app/actions/app-notifications"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { listListings, RecordUnavailableError, type ListingRow } from "@netizen-labs/record-client"
+import { listListings, RecordUnavailableError, type ListingRow } from "@ortis-protocol/record-client"
 
 /**
  * Record mode: no `users` table to join a seller profile from, no wallet

@@ -89,7 +89,7 @@ import { VOUCHER_TTL_SECONDS, issueSponsorship, requiredPrefund } from "./vouche
 import { reservationIdOf } from "./sponsor-budget";
 import { sweepExpiredReservations, type UserOpEventReader } from "./sponsor-settle";
 import { DEFAULT_SESSION_DAILY_WEI, sessionGroupKey } from "./session-key-policy";
-import type { CallRule } from "@netizen-labs/miniapp-sdk/host";
+import type { CallRule } from "@ortis-protocol/miniapp-sdk/host";
 import type { GasVerdict, MiniAppGasBudget } from "./miniapp-gas-budget";
 
 /** Mini-app sponsorship (mode "miniapp"). */

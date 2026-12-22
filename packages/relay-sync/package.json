@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/relay-sync",
+  "name": "@ortis-protocol/relay-sync",
   "version": "0.1.0",
   "private": true,
   "description": "Netizen relay allow-list syncer — verifies wallet↔npub bindings + on-chain membership, then writes the relay's write-policy allow-list.",
@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@netizen-labs/nostr": "workspace:*",
+    "@ortis-protocol/nostr": "workspace:*",
     "viem": "^2.47.6"
   },
   "devDependencies": {

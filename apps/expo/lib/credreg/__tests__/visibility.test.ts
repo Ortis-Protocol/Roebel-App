@@ -1,7 +1,7 @@
 jest.mock('@/constants/gnosis', () => ({ credentialRegistryGnosisAddress: '0x' + '11'.repeat(20), credentialRegistryDeployBlock: 0 }));
 jest.mock('@/lib/org-safe/send', () => ({ sendOrgCalls: jest.fn() }));
 
-import { renounceCall } from '@netizen-labs/credential-registry';
+import { renounceCall } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import { makePrivate } from '../visibility';
 

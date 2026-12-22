@@ -13,7 +13,7 @@
  * check and missing metadata for a valid credential throw; the screen shows "Nicht geprüft"
  * instead of a false "Nicht gültig".
  */
-import { leafHash, type CredentialRegistryReader, type Leaf, type recoverClaimSigner } from '@netizen-labs/credential-registry';
+import { leafHash, type CredentialRegistryReader, type Leaf, type recoverClaimSigner } from '@ortis-protocol/credential-registry';
 import type { Address, Hex } from 'viem';
 import type { fetchTypeMetadata } from './chain';
 import { SHOW_TTL_SECONDS, showMessage } from './show-code';

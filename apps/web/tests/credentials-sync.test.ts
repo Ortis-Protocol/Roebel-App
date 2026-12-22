@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
-import { credentialTypeId, type RegisterLog } from "@netizen-labs/credential-registry";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
+import { credentialTypeId, type RegisterLog } from "@ortis-protocol/credential-registry";
 import { keccak256, toHex, type Address, type Hex } from "viem";
 import { InMemoryCredentialStore, type ActionRow, type NewInvitation, type TypeRow } from "../src/lib/credentials/store";
 import { applyConfirmedAction, applyRegisterLogs, sweepUndelivered, syncRegister, type SyncDeps } from "../src/lib/credentials/sync";

@@ -16,7 +16,7 @@ import {
 import { CODE_ALPHABET } from "../src/lib/chat/pairing";
 import type { Caller } from "../src/lib/credentials/caller";
 import { keccak256, recoverMessageAddress, toHex } from "viem";
-import { buildTree, leafHash, signClaim, type Leaf } from "@netizen-labs/credential-registry";
+import { buildTree, leafHash, signClaim, type Leaf } from "@ortis-protocol/credential-registry";
 
 const REGISTRY = "0x00000000000000000000000000000000000000c1" as Address;
 

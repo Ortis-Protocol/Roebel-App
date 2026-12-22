@@ -1,4 +1,4 @@
-# @netizen-labs/miniapp-verify
+# @ortis-protocol/miniapp-verify
 
 Server-side verification for Netizen mini apps. Use it on your own backend to check what a mini
 app received from the host app:
@@ -12,7 +12,7 @@ app received from the host app:
 - **`holdsCredential`** — an on-chain read of the built-in credentials (`citizen`, `attester`).
 
 ```sh
-pnpm add @netizen-labs/miniapp-verify viem
+pnpm add @ortis-protocol/miniapp-verify viem
 ```
 
 `viem` (>= 2.21) is a peer dependency; `jose` comes with the package.
@@ -21,7 +21,7 @@ pnpm add @netizen-labs/miniapp-verify viem
 
 ```ts
 import express from "express";
-import { verifyUserToken, MiniAppVerifyError } from "@netizen-labs/miniapp-verify";
+import { verifyUserToken, MiniAppVerifyError } from "@ortis-protocol/miniapp-verify";
 
 const app = express();
 app.get("/api/me", async (req, res) => {
@@ -59,7 +59,7 @@ way to prove it, it cannot be read on chain.
 
 ```ts
 // Next.js route handler: app/api/sign-in/route.ts
-import { verifySignIn } from "@netizen-labs/miniapp-verify";
+import { verifySignIn } from "@ortis-protocol/miniapp-verify";
 
 export async function POST(req: Request) {
   const { token } = await req.json();
@@ -86,7 +86,7 @@ is `maxAgeSec` old (default 300 s).
 ## `verifyAccountSignature({ address, signature, message | typedData | hash })`
 
 ```ts
-import { verifyAccountSignature } from "@netizen-labs/miniapp-verify";
+import { verifyAccountSignature } from "@ortis-protocol/miniapp-verify";
 
 app.post("/api/vote", async (req, res) => {
   const { address, signature, message } = req.body;
@@ -104,7 +104,7 @@ input returns `false`; an RPC failure throws. Default RPC `https://rpc.gnosischa
 ## On-chain reads
 
 ```ts
-import { holdsCredential, ADDRESSES, ABIS, CHAIN_ID } from "@netizen-labs/miniapp-verify";
+import { holdsCredential, ADDRESSES, ABIS, CHAIN_ID } from "@ortis-protocol/miniapp-verify";
 
 const isCitizen = await holdsCredential("citizen", address);
 const isMember = await holdsCredential("type:0x…", address); // a credential register type

@@ -1,4 +1,4 @@
-import { RelayClient, isAgentEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { RelayClient, isAgentEvent, type NostrEvent } from "@ortis-protocol/nostr";
 
 /**
  * The relay → app direction: posts and interactions written by ANY Nostr

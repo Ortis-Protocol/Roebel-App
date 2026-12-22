@@ -16,7 +16,7 @@ alone.
 
 ## 2. What exists (verified in code 2026-11-17)
 
-- SDK `@netizen-labs/miniapp-sdk` 0.3.1 (npm has 0.3.0), bridge protocol 1. `MiniAppContext.user` is `{id,
+- SDK `@ortis-protocol/miniapp-sdk` 0.3.1 (npm has 0.3.0), bridge protocol 1. `MiniAppContext.user` is `{id,
   displayName, avatarUrl, isCitizen}`, explicitly untrusted. Nothing about roles, orgs or badges. Permissions:
   `wallet | rewards | notifications | circles | share`; `context.get`, `auth.*` and `data.*` are never gated and
   there is no consent prompt for identity data.
@@ -109,7 +109,7 @@ alone.
 - `sdk.auth.signIn()` is the sovereign alternative: a sign-in message signed by the account itself. Because our
   accounts are smart accounts (and migrated ones sign in a wrapped format), we publish a small verify package that
   handles all of them.
-- Published for developers: `@netizen-labs/miniapp-verify` (verify a token; verify an account signature of any of
+- Published for developers: `@ortis-protocol/miniapp-verify` (verify a token; verify an account signature of any of
   our account types; read public credentials from the chain) including the contract ABIs.
 
 ### 5.4 Credentials in the SDK

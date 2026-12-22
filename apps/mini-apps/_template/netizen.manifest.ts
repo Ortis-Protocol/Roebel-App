@@ -1,4 +1,4 @@
-import type { MiniAppManifest } from "@netizen-labs/miniapp-sdk";
+import type { MiniAppManifest } from "@ortis-protocol/miniapp-sdk";
 
 /**
  * Netizen Mini App manifest — the template's own TypeScript source for the manifest.

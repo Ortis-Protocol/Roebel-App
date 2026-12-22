@@ -1,6 +1,6 @@
 // Which credentials an AI-built app uses, read from its own code — the manifest's
 // `identity.credentials` is derived from this instead of trusting the model's draft.
-import { parseCredentialRef } from "@netizen-labs/miniapp-sdk";
+import { parseCredentialRef } from "@ortis-protocol/miniapp-sdk";
 
 const CALL_RE = /credentials\s*\.\s*(?:has|request)\s*\(\s*(\[[^\]]*\]|["'][^"']+["'])/g;
 const STR_RE = /["']([^"']+)["']/g;

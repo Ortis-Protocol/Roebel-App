@@ -2,7 +2,7 @@
  * auth.signIn for mini apps: the account signs an EIP-4361 ("Sign-In with Ethereum") message for
  * the app's own domain on Gnosis (chain id 100). The result is handed to the app as one opaque
  * token, `"nzsi1." + base64url(JSON { address, message, signature })`, which the app's server
- * verifies with @netizen-labs/miniapp-verify (plain contract signature, ERC-6492 wrapper or the
+ * verifies with @ortis-protocol/miniapp-verify (plain contract signature, ERC-6492 wrapper or the
  * Safe-admin envelope of a migrated account — the host passes on whatever the account returns).
  */
 

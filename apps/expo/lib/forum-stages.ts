@@ -1,6 +1,6 @@
 import type { ForumStage } from './types/feed';
 
-/** UI labels for the NSP-12 stage vocabulary. */
+/** UI labels for the OSP-12 stage vocabulary. */
 export const STAGE_LABELS: Record<ForumStage, string> = {
   idee: 'Idee',
   entwurf: 'Entwurf',

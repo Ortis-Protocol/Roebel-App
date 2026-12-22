@@ -8,7 +8,7 @@
  *   (RLS allows anon insert). Never throws, never blocks the caller.
  *
  * DB rows are mapped to a typed `MiniApp` that reuses the frozen SDK manifest
- * shape (`MiniAppCategory` / `MiniAppPermission` from `@netizen-labs/miniapp-sdk`).
+ * shape (`MiniAppCategory` / `MiniAppPermission` from `@ortis-protocol/miniapp-sdk`).
  */
 import { supabase } from '@/lib/supabase';
 import type {
@@ -18,7 +18,7 @@ import type {
   MiniAppCategory,
   MiniAppIdentityRequest,
   MiniAppPermission,
-} from '@netizen-labs/miniapp-sdk';
+} from '@ortis-protocol/miniapp-sdk';
 
 /** A live mini app as the Expo store consumes it (subset of the `mini_apps` row). */
 export interface MiniApp {

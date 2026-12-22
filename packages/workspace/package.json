@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/workspace",
+  "name": "@ortis-protocol/workspace",
   "version": "0.1.0",
   "private": true,
   "description": "Netizen workspace primitives — scope guard, Nextcloud WebDAV/OCS client, provisioning, WOPI host, provenance. Node-agnostic: takes configuration, never node constants.",

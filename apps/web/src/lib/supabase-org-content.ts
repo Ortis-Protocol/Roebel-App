@@ -7,7 +7,7 @@
  * the `accountId` parameter instead — `getOrgBySlug` resolves it back to the
  * org's signing pubkey, which is the actual join key events/posts/listings
  * carry on the wire (see `EventRow.pubkey` / `RecordPost.author_pubkey` /
- * `ListingRow.pubkey` doc comments in @netizen-labs/record-client).
+ * `ListingRow.pubkey` doc comments in @ortis-protocol/record-client).
  */
 
 import { supabase } from "./supabase";
@@ -26,7 +26,7 @@ import {
   listListings,
   listPosts,
   RecordUnavailableError,
-} from "@netizen-labs/record-client";
+} from "@ortis-protocol/record-client";
 
 export interface EventRecord {
   id: string;

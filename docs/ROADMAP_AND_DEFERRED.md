@@ -33,7 +33,7 @@ absence there is the finding.
 Node #2 now runs on a genuinely minimal manifest — no chain, no contracts, no identity, no
 governance, no treasury — and it federates. It is the template a contributor copies.
 
-### 2. Extract the `@netizen-labs/*` packages into their own repo
+### 2. Extract the `@ortis-protocol/*` packages into their own repo
 
 Netizen gets its own repo; Röbel is the proof of concept. The packages live in the Röbel
 monorepo as a strangler fig, so the tooling was built against a real town.
@@ -57,7 +57,7 @@ recommends.
 
 ### 4. ~~Indexer (slice 2 of 4)~~ — DONE 2026-07-28
 
-`@netizen-labs/indexer`. Its trigger fired the moment federation shipped: a node now has
+`@ortis-protocol/indexer`. Its trigger fired the moment federation shipped: a node now has
 **two stores** (its own relay and its peers' mirror) and relay filters cannot ask a question
 across them.
 
@@ -109,7 +109,7 @@ Tag Mecky in the app's Nostr test section and it answers in place.
   to any Nostr client — an agent on another node could answer it too.
 - The reply is a threaded kind 1 (`e` tag on the parent, `p` tag back to the asker), and it is
   automatically labelled `netizen_agent` because it is built as an agent event.
-- `@netizen-labs/agent-watcher` runs beside the relay. Its **bounds are enforced before any
+- `@ortis-protocol/agent-watcher` runs beside the relay. Its **bounds are enforced before any
   answer is produced**, and before the model is even called: never answers itself, never answers
   another agent (two bots would talk until someone sees the bill), one answer per question,
   5/author/hour, 100/day, and a kill switch.
@@ -149,8 +149,8 @@ configuration work on the existing binary, optionally paired with NIP-70 protect
 **Decision 2026-08-05:** considered, in-session, as the mechanism for x402 metering (§11) —
 and rejected. **The civic record STAYS public.** No exclusivity on signed events (any payer
 or peer can re-serve what they fetch), EU personal-data law (consent is revocable, so
-"sold" access is undeliverable), and it would break fork-with-fallback, NSP-9 federation and
-the NSP-12 *Public* Decision Record. See the spec's [Rejected:
+"sold" access is undeliverable), and it would break fork-with-fallback, OSP-9 federation and
+the OSP-12 *Public* Decision Record. See the spec's [Rejected:
 private-by-default](superpowers/specs/2026-08-05-x402-metered-data-access-design.md#rejected-private-by-default-nip-42-walls-around-the-record)
 section. NIP-42 survives only as a possible paid *transport* for metered access — **trigger:**
 a real customer asks for raw Nostr protocol access, not just the gateway's HTTP endpoints.
@@ -161,7 +161,7 @@ suspicion — the append-only log makes GDPR erasure advisory at best.
 ### 8. Identity federation between nodes
 
 Recognising another node's members (so a Citizen of node A is known on node B) is a different
-question from mirroring content, and was explicitly out of NSP-9 slice 1.
+question from mirroring content, and was explicitly out of OSP-9 slice 1.
 `identity.federation.trustedIssuers` reserves the space. **Trigger:** a cross-node action that
 needs to know *who* someone is, not just read what they wrote.
 
@@ -175,7 +175,7 @@ not emerge by accident.
 
 The identity bridge is Expo-only. The same wallet derives the **same npub** on the web —
 the key is re-derived, never transferred — so this is a small addition:
-`@netizen-labs/nostr` is isomorphic, and only the storage differs (WebCrypto instead of
+`@ortis-protocol/nostr` is isomorphic, and only the storage differs (WebCrypto instead of
 SecureStore). **Trigger:** Citizens asking to post from desktop.
 
 ### 11. Discoverability — NIP-65 relay lists and NIP-05 names
@@ -200,7 +200,7 @@ The end state of the dual system: someone forks the Röbel web repo, configures 
 and the app still shows the whole public record by reading the node's index — same data,
 read-only. **Shipped for web**: all three Supabase client factories return a throw-on-access
 Proxy when keyless (construction never crashes SSR), every public read path branches on
-`hasSupabase` and falls back to `@netizen-labs/record-client` against the node's
+`hasSupabase` and falls back to `@ortis-protocol/record-client` against the node's
 `/events` index, and a sweep removed render-time Supabase access from every public route. A
 navy banner marks the instance as read-only and hides write affordances rather than letting
 them fail. `NEXT_PUBLIC_NODE_INDEX_URL` repoints a fork at a different community's node;
@@ -305,7 +305,7 @@ pipeline, and proposes ten versioned handover objects — `civic_topic_v1`, `civ
 `evidence_return_v1`, `decision_dossier_v1`, `impact_receipt_v1` and others — each carrying
 provenance, visibility class, review status and **authority binding**.
 
-**Netizen has nothing at this layer.** NSP-0…10 describe a *node*; nothing describes a *civic
+**Netizen has nothing at this layer.** OSP-0…10 describe a *node*; nothing describes a *civic
 process*. The proposal is the right shape (few objects, versioned, at the boundary rather than
 aligning whole internal models) and additive to what exists.
 

@@ -69,7 +69,7 @@ Locked decisions:
 - Native notes / docs / tasks / calendar (reuse via SSO instead).
 - Buzz + openDesk **embedding** (v1 links out via SSO; embedding later).
 - Membership **exit/management** UI (v1 displays the portfolio; management later).
-- The **cross-node interop protocol** (NSP-4 Node API + A2A).
+- The **cross-node interop protocol** (OSP-4 Node API + A2A).
 - A dedicated dashboard shell (v1 nests in `AppShell`).
 
 ---

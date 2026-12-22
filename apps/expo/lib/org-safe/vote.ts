@@ -1,5 +1,5 @@
 /**
- * An attester's vote on an org registration request (NSP-14), shared by the inbox and the
+ * An attester's vote on an org registration request (OSP-14), shared by the inbox and the
  * notification card. One sponsored call to the OrgRegistry.
  */
 import { encodeFunctionData, parseAbi, type Address } from 'viem';

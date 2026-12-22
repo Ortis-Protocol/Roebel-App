@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { buildEvent, deriveOrgIdentity, getPublicKeyHex, verifyEvent, type NostrEvent, type OrgIdentity } from "@netizen-labs/nostr";
-import { headAddress, safeParseAction, safeParseTransition, taskAddress } from "@netizen-labs/protocol";
+import { buildEvent, deriveOrgIdentity, getPublicKeyHex, verifyEvent, type NostrEvent, type OrgIdentity } from "@ortis-protocol/nostr";
+import { headAddress, safeParseAction, safeParseTransition, taskAddress } from "@ortis-protocol/protocol";
 import { drainOutbox, resolvePubkeys, type OutboxDeps } from "../src/outbox.js";
 import { buildSpecs, publishOnce, signSpec } from "../src/sync.js";
 import type { PublishSpec } from "../src/mappers.js";
@@ -220,7 +220,7 @@ describe("drainOutbox", () => {
     assert.deepEqual(h.published[0].tags.find((t) => t[0] === "p"), ["p", ACTOR_PK, "", "attester"]);
   });
 
-  it("publishes NSP-12 transitions exactly once along the legal path, notices first", async () => {
+  it("publishes OSP-12 transitions exactly once along the legal path, notices first", async () => {
     const tables = baseTables([
       outbox({ id: 1, object_type: "proposal", object_id: P_UUID, action: "stage_changed", from_status: "auszaehlung", to_status: "in_umsetzung", actor_role: "system" }),
     ], {

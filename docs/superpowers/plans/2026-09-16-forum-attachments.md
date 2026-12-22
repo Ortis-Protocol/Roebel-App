@@ -6,7 +6,7 @@
 
 **Architecture:** A `forum_attachments` table plus a `forum-attachments` storage bucket; uploads go through the existing `uploadMediaFile` for images and a new base64 upload for files; files are picked with a modal `react-native-webview` file input (already in the binary). Presentational components under `components/forum/`, pure helpers under `lib/` with jest.
 
-**Tech Stack:** Expo SDK 56, expo-image-picker, react-native-webview 13.16, expo-web-browser, Supabase Storage + PostgREST, `@netizen-labs/nostr`.
+**Tech Stack:** Expo SDK 56, expo-image-picker, react-native-webview 13.16, expo-web-browser, Supabase Storage + PostgREST, `@ortis-protocol/nostr`.
 
 **Spec:** `docs/superpowers/specs/2026-09-16-forum-attachments-design.md`
 

@@ -3,7 +3,7 @@
  *
  * Generalizes the proven Röbel sequence (deploy-gnosis-v2.cjs + deploy-maci-gnosis-v2.cjs —
  * same order, same ceremony params) from hardcoded constants to a DeployPlan produced by
- * @netizen-labs/protocol presets. Deploys identity (AttesterNFTv2 + CitizenNFTv2), governance
+ * @ortis-protocol/protocol presets. Deploys identity (AttesterNFTv2 + CitizenNFTv2), governance
  * (gatekeeper → MACI v2.5 stack → Timelock → MaciAttesterGovernor), registers the set in the
  * CommunityRegistry with the community's own Timelock as controller, and emits the manifest
  * `contracts` block as output. Spec: docs/superpowers/specs/2026-07-31-community-factory-design.md.

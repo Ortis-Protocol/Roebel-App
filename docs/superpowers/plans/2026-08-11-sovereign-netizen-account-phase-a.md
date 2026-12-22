@@ -880,7 +880,7 @@ test("FileEventSink appends one JSON object per line, creating the directory", a
 
 - [ ] **Step 3: Run test to verify it fails**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/signer test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/signer test`
 Expected: FAIL — cannot resolve `../src/events.js`.
 
 - [ ] **Step 4: Write the implementation**
@@ -960,7 +960,7 @@ export class NullEventSink implements EventSink {
 
 - [ ] **Step 5: Run test to verify it passes**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/signer test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/signer test`
 Expected: PASS.
 
 - [ ] **Step 6: Emit events from the three routes**
@@ -1021,7 +1021,7 @@ Add to `packages/signer/test/api.test.ts` (follow its existing server-harness pa
 
 - [ ] **Step 9: Run the signer suite**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/signer test && pnpm --filter @netizen-labs/signer exec tsc --noEmit`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/signer test && pnpm --filter @ortis-protocol/signer exec tsc --noEmit`
 Expected: PASS, no type errors. The suite was at 179 tests before this task; expect it higher, never lower.
 
 - [ ] **Step 10: Commit**
@@ -1052,7 +1052,7 @@ git commit -m "feat(signer): countable usage events alongside the audit trail"
 **Read before starting — three traps verified in the existing code:**
 
 1. `packages/cli/test/render.test.ts` uses **`node:test` + `node:assert/strict`**, run by `tsx --test test/*.test.ts`. There is no `describe`/`it`/`expect` here. Write `test("...", () => { assert.match(...) })`.
-2. A `withSigner` fixture **already exists** in that file (just below the "Node signer (NSP-1…)" comment banner). Extend it; do not invent a parallel helper.
+2. A `withSigner` fixture **already exists** in that file (just below the "Node signer (OSP-1…)" comment banner). Extend it; do not invent a parallel helper.
 3. **Adding a signer to `roebel.netizen.json` breaks three existing assertions** that use the Röbel manifest precisely *because* it has no signer. They must be repointed in the same commit, or the suite goes red for a reason unrelated to this fix.
 
 - [ ] **Step 1: Write the failing test**
@@ -1089,7 +1089,7 @@ test("a signer with no public url gets no audience, and does not crash", () => {
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/cli test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/cli test`
 Expected: FAIL on the first new test — `OIDC_AUDIENCE` appears nowhere in the rendered compose file. The second new test passes trivially (it asserts an absence); that is fine and expected.
 
 - [ ] **Step 4: Emit the audience**
@@ -1116,7 +1116,7 @@ Match the surrounding template's indentation exactly — this is a YAML heredoc,
 
 - [ ] **Step 5: Run tests to verify the audience test passes**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/cli test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/cli test`
 Expected: both new tests PASS. The CLI suite was at 150 tests; expect more, never fewer.
 
 - [ ] **Step 6: Declare the signer on the Röbel node**
@@ -1171,7 +1171,7 @@ Update their trailing comments too — "Röbel's real manifest (no signer at all
 
 - [ ] **Step 8: Run the full suite again**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/cli test && pnpm --filter @netizen-labs/protocol test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/cli test && pnpm --filter @ortis-protocol/protocol test`
 Expected: PASS. If anything else fails, it is another place that assumed Röbel has no signer — repoint it to `withoutSigner` the same way rather than weakening the assertion.
 
 - [ ] **Step 9: Verify the rendered YAML actually parses**
@@ -1180,7 +1180,7 @@ Render the Röbel manifest and parse the result, so an indentation error cannot 
 
 ```bash
 cd ~/Documents/privat/side_projects/netizen/netizen_labs
-pnpm --filter @netizen-labs/cli exec tsx -e "
+pnpm --filter @ortis-protocol/cli exec tsx -e "
 import { renderComposeYml } from './packages/cli/src/render.js';
 import { readFileSync } from 'node:fs';
 const m = JSON.parse(readFileSync('packages/protocol/examples/roebel.netizen.json','utf8'));
@@ -1193,7 +1193,7 @@ Expected: both `OIDC_ISSUER: "https://id.roebel.app"` and `OIDC_AUDIENCE: "https
 
 - [ ] **Step 10: Run doctor against the manifest**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/cli exec tsx packages/cli/src/index.ts doctor packages/protocol/examples/roebel.netizen.json`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/cli exec tsx packages/cli/src/index.ts doctor packages/protocol/examples/roebel.netizen.json`
 
 Expected: reports the signer; still warns that `authBridge.provider is 'thirdweb'`. **That warning is correct — do not silence it.** It stays true until Phase B replaces thirdweb account minting.
 
@@ -1224,7 +1224,7 @@ claims to netizen:*, so the three render tests that used Röbel as the
 - Test: `packages/signer/test/api.test.ts`, `packages/accounts/test/` (match existing file naming)
 
 **Interfaces:**
-- Consumes: `NOSTR_KEY_DERIVATION_MESSAGE` and `deriveNostrIdentity` from `@netizen-labs/nostr` (already used by `NodeAccount.nostrIdentity`); `UsageEvent` from Task 7.
+- Consumes: `NOSTR_KEY_DERIVATION_MESSAGE` and `deriveNostrIdentity` from `@ortis-protocol/nostr` (already used by `NodeAccount.nostrIdentity`); `UsageEvent` from Task 7.
 - Produces: `POST /v1/accounts` responds `{ address, created, npub, nostrPublicKey }`. `NodeAccount` gains `npub: string` and `nostrPublicKey: string` as eager properties, alongside the existing lazy `nostrIdentity()` method.
 
 **Why (Max, 2026-08-11):** creating a wallet and then separately creating a Nostr identity is two ceremonies for one act. A member should finish account creation already having both. The npub is deterministically derived from a signature over a fixed message (ECDSA signing is RFC-6979 deterministic), so this stores nothing new and cannot drift from the wallet — it is the same identity expressed twice.
@@ -1258,7 +1258,7 @@ Adapt `post(...)` / `token` to the helper names already in that file — do not 
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/signer test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/signer test`
 Expected: FAIL — `res.body.npub` is `undefined`.
 
 - [ ] **Step 3: Derive the identity in the handler**
@@ -1273,7 +1273,7 @@ In `packages/signer/src/api.ts`, in the `POST /v1/accounts` handler, after the a
       const { publicKey, npub } = deriveNostrIdentity(nostrSignature);
 ```
 
-and include `npub` and `nostrPublicKey: publicKey` in the response body. Import both symbols from `@netizen-labs/nostr` at the top of the file; add the dependency to `packages/signer/package.json` if it is not already there.
+and include `npub` and `nostrPublicKey: publicKey` in the response body. Import both symbols from `@ortis-protocol/nostr` at the top of the file; add the dependency to `packages/signer/package.json` if it is not already there.
 
 **Do not return the secret key.** `deriveNostrIdentity` returns one; it must be dropped exactly as `NodeAccount.nostrIdentity` already drops it. An nsec that reaches any response body, log, or audit line is burned.
 
@@ -1281,7 +1281,7 @@ Use `vault.signMessage` directly rather than routing through the policy engine's
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/signer test`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/signer test`
 Expected: PASS.
 
 - [ ] **Step 5: Surface it on the SDK**
@@ -1303,8 +1303,8 @@ In `packages/accounts/src/netizen.ts`, read both from the `POST /v1/accounts` re
 Run:
 ```bash
 cd ~/Documents/privat/side_projects/netizen/netizen_labs
-pnpm --filter @netizen-labs/signer test && pnpm --filter @netizen-labs/accounts test
-pnpm --filter @netizen-labs/signer exec tsc --noEmit && pnpm --filter @netizen-labs/accounts exec tsc --noEmit
+pnpm --filter @ortis-protocol/signer test && pnpm --filter @ortis-protocol/accounts test
+pnpm --filter @ortis-protocol/signer exec tsc --noEmit && pnpm --filter @ortis-protocol/accounts exec tsc --noEmit
 ```
 Expected: PASS, no type errors. Accounts was at 10 tests; expect more, never fewer.
 
@@ -1390,7 +1390,7 @@ describe("buildAuthorizeUrl", () => {
 
 - [ ] **Step 4: Run the Ortis suite and typecheck**
 
-Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @netizen-labs/ortis test && pnpm --filter @netizen-labs/ortis typecheck`
+Run: `cd ~/Documents/privat/side_projects/netizen/netizen_labs && pnpm --filter @ortis-protocol/ortis test && pnpm --filter @ortis-protocol/ortis typecheck`
 Expected: PASS.
 
 - [ ] **Step 5: Commit**

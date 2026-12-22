@@ -10,7 +10,7 @@ import {
   type MenuItemVoteSummary,
 } from "./supabase-ratings";
 import { hasSupabase, recordClient } from "@/lib/record";
-import { getMenu, getMenuBySlug, RecordUnavailableError, type MenuData } from "@netizen-labs/record-client";
+import { getMenu, getMenuBySlug, RecordUnavailableError, type MenuData } from "@ortis-protocol/record-client";
 
 export interface MenuItemWithFlags extends MenuItem {
   has_variants: boolean;

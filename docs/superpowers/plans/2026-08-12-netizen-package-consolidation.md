@@ -1,4 +1,4 @@
-# Netizen package consolidation — one source of truth for `@netizen-labs/*`
+# Netizen package consolidation — one source of truth for `@ortis-protocol/*`
 
 **Written 2026-08-12.** Executes [roadmap item 2](../../ROADMAP_AND_DEFERRED.md#2-extract-the-netizen-labs-packages-into-their-own-repo),
 whose trigger fired on 2026-07-28. Mechanism chosen by Max on 2026-08-12: **publish to npm**.
@@ -16,7 +16,7 @@ this plan just enforces it.
 
 | Owner | What |
 |---|---|
-| **netizen_labs** | every `@netizen-labs/*` package — the generic, forkable stack |
+| **netizen_labs** | every `@ortis-protocol/*` package — the generic, forkable stack |
 | **DAO_test (Röbel)** | `apps/`, `contracts/`, `@roebel/*` (blockchain, design-tokens, config), and **`roebel.netizen.json`** — one node's manifest instance |
 
 The manifest stays with Röbel deliberately. It is *data about one node*, not stack code, and
@@ -43,7 +43,7 @@ the Röbel work happened.
 
 | Package | Base (newer) | Port in from | What the other side has |
 |---|---|---|---|
-| `protocol` | **netizen_labs** 08-12 | DAO_test 08-09 | `services.buzz.acpAgents` shape, the NSP-12 `record` block, **and `publisher.datasets` (11 values vs 6)** — see §3a |
+| `protocol` | **netizen_labs** 08-12 | DAO_test 08-09 | `services.buzz.acpAgents` shape, the OSP-12 `record` block, **and `publisher.datasets` (11 values vs 6)** — see §3a |
 | `cli` | **netizen_labs** 08-11 | DAO_test 08-09 | buzz/acpAgents render; NL alone has `dns.ts` + `deploy.ts` |
 | `agent-watcher` | **netizen_labs** 08-12 | DAO_test 07-29 | route-before-answer + shape matcher are NL-only; check nothing regressed |
 | `indexer` | **DAO_test** 08-06 | netizen_labs 07-30 | metering hooks, e/p/d tag filters |
@@ -90,7 +90,7 @@ five from "a warning on an unused example" to "a warning on the manifest we depl
 ## 4. What gets published, and what must not
 
 The `@netizen-labs` npm scope **already exists and is public** —
-`@netizen-labs/miniapp-sdk@0.3.0` is live. Copy its packaging pattern verbatim
+`@ortis-protocol/miniapp-sdk@0.3.0` is live. Copy its packaging pattern verbatim
 ([`packages/miniapp-sdk/package.json`](../../../packages/miniapp-sdk/package.json)): `main:
 src/index.ts` for workspace consumers, `publishConfig` overriding to `dist/` for the registry,
 a `files` allowlist, dual CJS/ESM.
@@ -118,7 +118,7 @@ Each step ends in a state that is safe to stop at. Do not start step N+1 with N'
    *generic example*; the real one stays in DAO_test and gains the netizen_labs-only blocks that
    survive review.
 5. **Publish `0.1.0` of the public tier** from netizen_labs. Verify `npm view` for each.
-6. **Swap DAO_test's consumers.** 145 files import `@netizen-labs/*`
+6. **Swap DAO_test's consumers.** 145 files import `@ortis-protocol/*`
    (miniapp-sdk 43, nostr 35, record-client 27, workspace 16, protocol 12, publisher 9, relay-sync
    6, indexer 6, facilitator 6, cli 2, agent-watcher 2, gateway 1). Imports do **not** change —
    only `package.json` (`workspace:*` → `^0.1.0`) and the removal of `packages/<name>/`.

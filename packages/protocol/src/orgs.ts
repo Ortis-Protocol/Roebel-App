@@ -3,7 +3,7 @@ import { bytesToHex, utf8ToBytes } from "@noble/hashes/utils";
 import { z } from "zod";
 
 /**
- * NSP-14 — Org Identity.
+ * OSP-14 — Org Identity.
  *
  * An organisation is an onchain actor: a Safe holding a soulbound OrgNFT in the
  * community's OrgRegistry, approved by its attesters. The Safe alone governs

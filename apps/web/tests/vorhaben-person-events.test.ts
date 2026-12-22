@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getPublicKeyHex, signEvent, type NostrEvent } from "@netizen-labs/nostr";
-import { headAddress, payloadHash, pollAddress, taskAddress } from "@netizen-labs/protocol";
+import { getPublicKeyHex, signEvent, type NostrEvent } from "@ortis-protocol/nostr";
+import { headAddress, payloadHash, pollAddress, taskAddress } from "@ortis-protocol/protocol";
 import {
   handlePersonEvent, parseObjectAddress, type OutboxMatch, type PersonEventDeps, type PersonTaskInfo,
 } from "../src/lib/vorhaben/person-events";

@@ -6,7 +6,7 @@ import { Calendar, User, Eye, ArrowLeft, Share2 } from "lucide-react"
 import Link from "next/link"
 import { DeepLinkRedirect } from "@/components/deep-link-redirect"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { getNewsBySlug, RecordUnavailableError } from "@netizen-labs/record-client"
+import { getNewsBySlug, RecordUnavailableError } from "@ortis-protocol/record-client"
 import { MarkdownRenderer } from "@/components/proposals/MarkdownRenderer"
 
 export const dynamic = "force-dynamic"

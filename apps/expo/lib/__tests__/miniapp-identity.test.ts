@@ -1,7 +1,7 @@
 /**
  * Mini-app identity (manifest version 2): consent items, grants and the user object the app sees.
  */
-import { pendingConsentKeys } from '@netizen-labs/miniapp-sdk/host';
+import { pendingConsentKeys } from '@ortis-protocol/miniapp-sdk/host';
 import {
   buildConsentItems,
   credentialsEqual,

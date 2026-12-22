@@ -51,7 +51,7 @@ selling through Mollie for claimed organisers.
   `chat_bots` row. Claiming = status flip + owner membership, so events dashboard, analytics, map, tickets work at once.
   Risk: the live Röbel app lists accounts → central filter needed.
 - B — separate shadow-organiser table converted on claim. Rejected: duplicate screens, data move on claim, less native.
-- On-chain OrgRegistry (NSP-14) as the start: rejected, meant for verified organisations; claimed orgs can go there later.
+- On-chain OrgRegistry (OSP-14) as the start: rejected, meant for verified organisations; claimed orgs can go there later.
 
 ## Design
 

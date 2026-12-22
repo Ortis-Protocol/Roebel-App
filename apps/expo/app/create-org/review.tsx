@@ -124,7 +124,7 @@ export default function CreateOrgReviewScreen() {
         }
       }
 
-      // 5. NSP-14: the org's own Safe (owner = creator) + its registration request,
+      // 5. OSP-14: the org's own Safe (owner = creator) + its registration request,
       //    one sponsored batch. Never blocks the org: on failure the owner retries
       //    from Einstellungen → Onchain-Organisation.
       let safe: 'requested' | 'failed' | 'off' = 'off';

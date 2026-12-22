@@ -9,7 +9,7 @@ import {
   withWorkspaceRoute,
 } from "../src/lib/workspace/request";
 import { WorkspaceAuthError } from "../src/lib/workspace/context";
-import { NextcloudError, ScopeViolationError } from "@netizen-labs/workspace";
+import { NextcloudError, ScopeViolationError } from "@ortis-protocol/workspace";
 
 describe("parseScopeRequest", () => {
   it("defaults to a personal scope at the root", () => {

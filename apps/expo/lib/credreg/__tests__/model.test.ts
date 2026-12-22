@@ -1,4 +1,4 @@
-import { RESERVED_TYPE_IDS } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import type { HeldCredential } from '../held';
 import { badgeTileForEvent, buildProfile, groupBadgesByYear, isExpired, publicProfile, EXPIRED_GRACE_SEC } from '../model';

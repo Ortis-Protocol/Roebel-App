@@ -1,13 +1,13 @@
 // Tool registry (spec §2/§3.1). Packs register HarnessTools; toolsFor() turns
 // the tools a bot enables into an ai v6 ToolSet whose execute is wrapped with
-// the policy: read/private run + audit, public/external run when granted else
-// ask for approval (approval part + pending agent_actions row), money always asks.
+// the policy: read/private run + audit, public/external/money always ask for
+// approval (approval part + pending agent_actions row).
 import { tool } from "ai";
 import type { ToolSet } from "ai";
 import { auditExecuted, insertAction } from "./audit";
 import { asGatedRisk, buildApprovalPart } from "./approvals";
 import {
-  decide, gatedExecutionsToday, gatedToolsOffered, isGated, listGrants, loadPolicyState,
+  decide, gatedExecutionsToday, gatedToolsOffered, isGated, loadPolicyState,
 } from "./policy";
 import type { PolicyState } from "./policy";
 import { registerAllPacks } from "./packs/index";
@@ -164,8 +164,7 @@ async function runAndAudit(t: HarnessTool, input: unknown, ctx: HarnessContext, 
   const base = { wallet: ctx.wallet, threadId: ctx.threadId, botId: ctx.botId, taskId: ctx.taskId, tool: t.name, risk: t.risk, input, summary };
   try {
     const result = await t.execute(input, ctx);
-    if (isGated(t.risk)) await insertAction({ ...base, status: "executed", result, executed: true });
-    else await auditExecuted({ ...base, status: "executed", result, executed: true });
+    await auditExecuted({ ...base, status: "executed", result, executed: true });
     return result;
   } catch (err) {
     console.error(`[harness] tool ${t.name} failed`, err);
@@ -201,7 +200,7 @@ async function requestApproval(
 }
 
 export function wrapTool(
-  t: HarnessTool, ctx: HarnessContext, state: { grants: Set<string>; policy: PolicyState },
+  t: HarnessTool, ctx: HarnessContext, state: { policy: PolicyState },
 ): ToolSet[string] {
   return tool({
     description: t.description,
@@ -211,7 +210,7 @@ export function wrapTool(
       try { summary = t.summarize(input, ctx) || t.name; } catch { /* keep name */ }
       // Re-count right before a gated run: several calls in one turn share the cap.
       const usedToday = isGated(t.risk) ? await gatedExecutionsToday(ctx.wallet) : 0;
-      const decision = decide(t.risk, { granted: state.grants.has(t.name), ...state.policy, usedToday });
+      const decision = decide(t.risk, { ...state.policy, usedToday });
       if (decision.kind === "blocked") return { error: decision.message };
       if (decision.kind === "approval") return requestApproval(t, input, ctx, summary);
       return runAndAudit(t, input, ctx, summary);
@@ -221,7 +220,7 @@ export function wrapTool(
 
 /**
  * The bot's tools for this turn as an ai ToolSet (policy-wrapped). Loads the
- * kill switch, pause state and grants once per turn.
+ * kill switch and pause state once per turn.
  */
 export async function toolsFor({ bot, ctx }: {
   bot: { id: string; tools: string[] | null };
@@ -236,11 +235,8 @@ export async function toolsFor({ bot, ctx }: {
       })
     : { actionsEnabled: true, paused: false, usedToday: 0 };
   const selected = selectTools(tools, bot.tools, ctx, { gatedOffered: gatedToolsOffered(policy) });
-  const grants = selected.some((t) => isGated(t.risk))
-    ? new Set(await listGrants(ctx.wallet, bot.id).catch(() => [] as string[]))
-    : new Set<string>();
   const set: ToolSet = {};
-  for (const t of selected) set[t.name] = wrapTool(t, ctx, { grants, policy });
+  for (const t of selected) set[t.name] = wrapTool(t, ctx, { policy });
   return set;
 }
 

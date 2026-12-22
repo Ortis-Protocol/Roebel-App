@@ -106,7 +106,7 @@ test("rejects treasury splits that do not sum to 100", () => {
   assert.equal(safeParseManifest(bad).success, false);
 });
 
-test("the Röbel manifest adopts the NSP-12 decision record with default kinds", () => {
+test("the Röbel manifest adopts the OSP-12 decision record with default kinds", () => {
   const m = parseManifest(roebel);
   assert.ok(m.record, "roebel example must declare the record block");
   assert.equal(m.record!.decisions.kinds.transition, 2100);

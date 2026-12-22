@@ -9,7 +9,7 @@
 // Refunded or void tickets never count.
 // Relative imports only: loaded by `npx tsx --test`.
 import { randomUUID } from "node:crypto";
-import { credentialTypeId, localIdFromUuid, type RegisterStep } from "@netizen-labs/credential-registry";
+import { credentialTypeId, localIdFromUuid, type RegisterStep } from "@ortis-protocol/credential-registry";
 import type { Address, Hex } from "viem";
 import {
   configOf,

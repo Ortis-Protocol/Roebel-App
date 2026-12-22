@@ -10,7 +10,7 @@
  * device cache holds none). `makePrivate` lives in ./visibility and is re-exported here.
  * Never logs and never returns a raw error: errors can carry addresses or call data.
  */
-import { leafHash } from '@netizen-labs/credential-registry';
+import { leafHash } from '@ortis-protocol/credential-registry';
 import type { Account } from 'thirdweb/wallets';
 import type { Address, Hex } from 'viem';
 import type { ApiResult, SigningAccount } from '@/lib/signed-request';

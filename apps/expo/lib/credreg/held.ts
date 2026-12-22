@@ -7,7 +7,7 @@
  * Never logs: entries are bound to an account address.
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { RESERVED_TYPE_IDS, type CredentialRegistryReader } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS, type CredentialRegistryReader } from '@ortis-protocol/credential-registry';
 import { useCallback, useEffect, useState } from 'react';
 import { useActiveAccount } from 'thirdweb/react';
 import type { Address, Hex } from 'viem';

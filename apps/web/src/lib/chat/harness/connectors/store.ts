@@ -35,9 +35,35 @@ export interface PublicConnector {
   /** Catalogue id (mcp-services.ts, or the kind itself); null for a server added by address. */
   service: string | null;
   connectedAt: string;
+  /** Google only: the link may read mail (gmail.readonly granted). */
+  readsMail?: boolean;
+}
+
+const G = "https://www.googleapis.com/auth/";
+const GMAIL_READONLY = `${G}gmail.readonly`;
+
+/** Mirrors googleToolsFor(): one tool per granted capability. */
+function googleToolCount(scope: string | undefined): number {
+  if (scope === undefined) return 5;
+  const has = (s: string) => scope.split(/\s+/).includes(`${G}${s}`);
+  return (has("gmail.readonly") ? 1 : 0) + (has("gmail.compose") || has("gmail.send") ? 1 : 0)
+    + (has("calendar") ? 2 : 0) + (has("drive.readonly") ? 1 : 0);
+}
+
+function googleScopeOf(row: ConnectorRow): string | undefined {
+  try {
+    return secretOf<{ scope?: string }>(row)?.scope;
+  } catch {
+    return undefined;
+  }
 }
 
 export const MAX_CONNECTORS = 10;
+
+/** Links stored before scopes were recorded had the full set (same rule as hasScope). */
+export function googleReadsMail(scope: string | undefined): boolean {
+  return scope === undefined || scope.split(/\s+/).includes(GMAIL_READONLY);
+}
 
 /** Strips secrets; shows only scheme + host + path of MCP URLs (no query string). */
 export function toPublic(row: ConnectorRow): PublicConnector {
@@ -54,10 +80,11 @@ export function toPublic(row: ConnectorRow): PublicConnector {
     name: row.name,
     url,
     status: row.status,
-    toolCount: row.kind === "google" ? 5 : row.kind === "microsoft" ? 6 : Array.isArray(row.tools_cache) ? row.tools_cache.length : 0,
+    toolCount: row.kind === "google" ? googleToolCount(googleScopeOf(row)) : row.kind === "microsoft" ? 6 : Array.isArray(row.tools_cache) ? row.tools_cache.length : 0,
     lastError: row.last_error,
     service: row.kind === "mcp" ? mcpServiceForUrl(row.url)?.id ?? null : row.kind,
     connectedAt: row.created_at,
+    ...(row.kind === "google" ? { readsMail: googleReadsMail(googleScopeOf(row)) } : {}),
   };
 }
 

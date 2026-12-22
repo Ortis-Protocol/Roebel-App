@@ -3,7 +3,7 @@
  * claim-key leaf), encoded against the app's own REGISTRY. Shared by accepting (accept.ts) and the
  * waiting badges that ride along with another operation (pending.ts).
  */
-import { claimCall, type Leaf } from '@netizen-labs/credential-registry';
+import { claimCall, type Leaf } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import { REGISTRY } from './chain';
 import type { InvitationView } from './types';

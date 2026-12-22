@@ -21,7 +21,7 @@ verify against, and an RPC/contract layer. Each has different replacement risk.
 
 | Repo | Role in this task |
 |---|---|
-| `Roebel-Labs/Roebel-App` (this repo) | The **consumer**. All thirdweb call sites live here (`apps/expo`, `apps/web`, `apps/coordinator`, Supabase edge functions). |
+| `Ortis-Protocol/Roebel-App` (this repo) | The **consumer**. All thirdweb call sites live here (`apps/expo`, `apps/web`, `apps/coordinator`, Supabase edge functions). |
 | `MaxBrych/Netizen-Labs` (NOT checked out here) | The **provider**. `signer` + `accounts` packages, `NetizenVerifyingPaymaster`, Alto bundler config. Clone it separately; nothing in this repo references it yet. |
 
 Everything in §4 was verified in this repo on 2026-08-11. The Netizen-Labs side

@@ -1,8 +1,8 @@
 // apps/web/src/lib/miniapp/userTokenHandler.ts
 // Pure request handler for POST /api/mini-apps/token. Dependencies are injected so
 // node:test can load it (no `server-only`, no `@/` alias).
-import { credentialMatches } from "@netizen-labs/miniapp-sdk/host";
-import type { MiniAppIdentityRequest } from "@netizen-labs/miniapp-sdk";
+import { credentialMatches } from "@ortis-protocol/miniapp-sdk/host";
+import type { MiniAppIdentityRequest } from "@ortis-protocol/miniapp-sdk";
 import type { VerifyFail, VerifyOk } from "../signed-request/verify";
 import type { CredentialAnswer, CredentialSource } from "./credentialSource";
 import { EMPTY_GRANT, clampGrant, type GrantStore } from "./grants";

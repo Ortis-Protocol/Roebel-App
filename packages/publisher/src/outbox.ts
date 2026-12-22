@@ -1,6 +1,6 @@
 /**
- * NSP-13 outbox drain: `nostr_outbox` rows → signed 2101 actions on the relay,
- * plus the NSP-12 transitions (2100) and Gemeinschaftskasse notices (32102)
+ * OSP-13 outbox drain: `nostr_outbox` rows → signed 2101 actions on the relay,
+ * plus the OSP-12 transitions (2100) and Gemeinschaftskasse notices (32102)
  * a stage change implies — each exactly once.
  *
  * Exactly-once rests on two stores:
@@ -8,7 +8,7 @@
  *   BEFORE it is sent; a retry re-sends the stored event (same id → a relay
  *   duplicate, never a second action);
  * - every 2100 is recorded in `nostr_stage_ledger` after the relay accepted it;
- *   the ledger is the only "where is this proposal on NSP-12" state, so a hop
+ *   the ledger is the only "where is this proposal on OSP-12" state, so a hop
  *   in the ledger is never published again.
  * A stage_changed row stays unpublished (and blocks its object) until all of
  * its transitions are on the record, so a failed hop is retried next pass.
@@ -20,11 +20,11 @@
  * not, or that the relay keeps rejecting as blocked (PERSON_BLOCKED_RELEASE_AT), is released and town-signed.
  * Spec: docs/superpowers/specs/2026-10-02-nsp13-vorhaben-record-design.md §3.2
  */
-import { verifyEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { verifyEvent, type NostrEvent } from "@ortis-protocol/nostr";
 import {
-  LIFECYCLE_STAGES, kasseNoticeAddress, nsp12StageFor, nsp12TransitionsBetween,
+  LIFECYCLE_STAGES, kasseNoticeAddress, osp12StageFor, osp12TransitionsBetween,
   type KasseNotice, type LifecycleStage, type Stage,
-} from "@netizen-labs/protocol";
+} from "@ortis-protocol/protocol";
 import { TOWN_SCOPE, transitionToSpec, type PublishSpec } from "./mappers.js";
 import { actionAddresses, actionToSpec, kasseNoticeToSpec, type OutboxRow } from "./vorhaben.js";
 
@@ -113,7 +113,7 @@ export function personEventMismatch(event: NostrEvent, row: OutboxRow, townPubke
 
 const PATH: Stage[] = ["meinungsbild", "beschlussvorlage", "beschlossen", "umgesetzt"];
 
-/** Current NSP-12 stage per the ledger: abgelehnt if recorded, else the furthest path stage, else meinungsbild. */
+/** Current OSP-12 stage per the ledger: abgelehnt if recorded, else the furthest path stage, else meinungsbild. */
 function ledgerStage(stages: Set<string>): Stage {
   if (stages.has("abgelehnt")) return "abgelehnt";
   for (let i = PATH.length - 1; i > 0; i--) if (stages.has(PATH[i])) return PATH[i];
@@ -138,23 +138,23 @@ async function send(deps: OutboxDeps, ev: NostrEvent): Promise<{ ok: boolean; me
 }
 
 /**
- * Publishes the NSP-12 hops a stage change implies that the ledger does not
+ * Publishes the OSP-12 hops a stage change implies that the ledger does not
  * have yet. Notices first (a transition must cite an existing notice), then
  * the 2100s in path order. Returns how many 2100s landed and whether all did.
  */
 async function publishTransitions(deps: OutboxDeps, row: OutboxRow, proposal: Row, at: number): Promise<{ count: number; complete: boolean }> {
   if (!(LIFECYCLE_STAGES as readonly string[]).includes(row.to_status)) return { count: 0, complete: true };
-  const target = nsp12StageFor(row.to_status as LifecycleStage);
+  const target = osp12StageFor(row.to_status as LifecycleStage);
   const key = String(proposal.proposal_id ?? "");
   if (!key) { deps.log(`nostr_outbox ${row.id}: proposal ${row.proposal_id} has no proposal_id key`); return { count: 0, complete: false }; }
 
   const ledgerRows = await deps.fetchRows("nostr_stage_ledger", `select=nsp12_stage&proposal_id=eq.${row.proposal_id}`);
   const recorded = new Set(ledgerRows.map((r) => String(r.nsp12_stage)));
-  let hops: ReturnType<typeof nsp12TransitionsBetween>;
+  let hops: ReturnType<typeof osp12TransitionsBetween>;
   try {
-    hops = nsp12TransitionsBetween(ledgerStage(recorded), target).filter((h) => !recorded.has(h.to));
+    hops = osp12TransitionsBetween(ledgerStage(recorded), target).filter((h) => !recorded.has(h.to));
   } catch (e) {
-    // A backwards move (e.g. abgelehnt → beschlossen) has no legal NSP-12 path; the 2101 records it.
+    // A backwards move (e.g. abgelehnt → beschlossen) has no legal OSP-12 path; the 2101 records it.
     deps.log(`nostr_outbox ${row.id}: ${errMsg(e)} — no transition published`);
     return { count: 0, complete: true };
   }

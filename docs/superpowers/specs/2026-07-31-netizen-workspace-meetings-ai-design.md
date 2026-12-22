@@ -57,7 +57,7 @@ Most of this product already exists. The honest inventory:
 | Chat (Matrix/Synapse + MAS + Element) | Running on the node but **hand-wired; the installer renders only a scaffold that would crash-loop** — deliberately removed from the manifest |
 | Meetings | **Nothing decided.** `services.workspace.video` renders a single-container Jitsi stub that cannot work (no prosody/jicofo/jvb) |
 | AI gateway | `ai.gateway: litellm` **declared in the manifest, deployed nowhere**; cognition is rented (Claude direct); `dataEgressPolicy` is a field, not a control |
-| Agents on Nostr | **LIVE** — agent npubs, NIP-24 `bot: true` labels, watcher bounds in the manifest, NSP-9 federation, NSP-10 indexer |
+| Agents on Nostr | **LIVE** — agent npubs, NIP-24 `bot: true` labels, watcher bounds in the manifest, OSP-9 federation, OSP-10 indexer |
 | Accounts/custody | Netizen Accounts v2 spec awaiting review (node-held silent signing; per-node product) |
 | Installer | `netizen render/doctor/up` proven for relay + workspace + identity + operations; **the meta-rule stands: anything on the node not rendered from the manifest is drift** |
 
@@ -138,7 +138,7 @@ listens.**
 ### 3.4 Nostr's role around meetings
 
 - **Public/civic meetings** (council livestream, town assembly): announce and index via **NIP-53 live
-  activities** + NIP-52 calendar events on the node relay; federation mirrors them (NSP-9); Atlas can
+  activities** + NIP-52 calendar events on the node relay; federation mirrors them (OSP-9); Atlas can
   show them. The meeting itself still runs on MatrixRTC; Nostr is the *public discovery + provenance*
   rail, consistent with "the relay is sovereignty infrastructure, not a reach channel."
 - **Minutes provenance**: the two-tier split from Slice 1 — content private in Nextcloud/Matrix, the
@@ -157,8 +157,8 @@ Max's framing, adopted as the structural rule of the whole product:
 ### The public plane — the Expo app's public surface becomes Nostr-native
 
 Target state: **feed posts, events, articles, org profiles — every public thing in the app — is a
-signed Nostr event on the node's relay**, mirrored by federation (NSP-9), queryable across nodes
-(NSP-10), rendered by Atlas, and portable because the author's npub is node-independent (the
+signed Nostr event on the node's relay**, mirrored by federation (OSP-9), queryable across nodes
+(OSP-10), rendered by Atlas, and portable because the author's npub is node-independent (the
 identity bridge). Concretely, the kinds we standardize on: kind 1 (feed notes), NIP-23 `30023`
 (articles — the story engine's output), NIP-52 `31922/31923` (calendar events), NIP-53 (live
 activities, incl. public meetings from §3.4), kind 0 (profiles), NIP-05 (name mapping).
@@ -239,7 +239,7 @@ The suite, per pillar, with its source of truth:
 
 | Pillar | Provided by | Status/decision |
 |---|---|---|
-| Files | Nextcloud behind keystone (`@netizen-labs/workspace`) | live, gated |
+| Files | Nextcloud behind keystone (`@ortis-protocol/workspace`) | live, gated |
 | Documents | Collabora via our own WOPI host | live, gated |
 | Chat | Matrix/Element via MAS | on node; **installer graduation = W2** |
 | **Meetings** | **MatrixRTC: Element Call + LiveKit SFU + lk-jwt** | **this spec, W3** |
@@ -274,8 +274,8 @@ drift:
    **0 by default** — transcript survives, audio does not).
 5. **Workspace env de-drift**: the nine hand-set env vars gating the Arbeitsbereich render from
    `services.workspace` + `identity.relyingParties`.
-6. **Housekeeping while touching the schema**: fix the **NSP-9 numbering collision** (federation vs
-   operations — operations becomes NSP-11), and note `services.meet` as NSP-7 surface.
+6. **Housekeeping while touching the schema**: fix the **OSP-9 numbering collision** (federation vs
+   operations — operations becomes OSP-11), and note `services.meet` as OSP-7 surface.
 
 ## 7. Build order — strangler-fig, every step ships Röbel value
 
@@ -287,7 +287,7 @@ drift:
 | **W3 — Meetings v1** | `services.meet` rendered (LiveKit + lk-jwt + Element Call); embedded in Arbeitsbereich + Element; E2EE group calls | two orgs hold a real E2EE meeting on the node |
 | **W4 — AI plane v1** | LiteLLM on-node (frontier behind it, egress logged, per-citizen quotas); **Protokoll-Agent Tier 1** (invite → announce → Whisper local → minutes to Nextcloud with provenance) | a real Vereins-sitzung gets AI minutes, consented, all audio on-node |
 | **W5 — Live AI members** | Tier 2 captions; **Tier 3 realtime character** (Mecky in a call, voice, MCP tools, charter-bounded); first sovereign model if GPU funded (Soofi S preset) | Mecky answers a question live in a meeting; `doctor` ai layer goes green if GPU |
-| **W6 — Productize** | `roebel-id`→`netizen-id` rename + generated JWKS/RP list; `@netizen-labs/workspace` extraction; manifest presets (`verein`, `town`, `business`, `de|eu|in` AI); Netizen Cloud **Workspace SKU** priced (Community €99 / Town €299 / Institution €900+ held) | a non-Röbel node declares the workspace and `netizen up` delivers it |
+| **W6 — Productize** | `roebel-id`→`netizen-id` rename + generated JWKS/RP list; `@ortis-protocol/workspace` extraction; manifest presets (`verein`, `town`, `business`, `de|eu|in` AI); Netizen Cloud **Workspace SKU** priced (Community €99 / Town €299 / Institution €900+ held) | a non-Röbel node declares the workspace and `netizen up` delivers it |
 
 W1–W4 are justified by Röbel alone. W5 is the differentiator demo. W6 generalizes — gated, as
 always, on a real second deployment.
@@ -330,7 +330,7 @@ their documents on the node for a month without us touching the box.**
   chat decision; meetings do not change it.
 - **Local model quality/cost**: Soofi S is a preview release; frontier fallback stays, egress-logged.
   The GPU is a community purchase decision, not a prerequisite.
-- **NSP-4 (Node API) remains the unsolved protocol work** for cross-node workspace features; nothing
+- **OSP-4 (Node API) remains the unsolved protocol work** for cross-node workspace features; nothing
   here depends on it, and nothing here should accidentally invent it ad hoc.
 
 ## 10. Decisions for Max

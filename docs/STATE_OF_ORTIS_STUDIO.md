@@ -17,7 +17,7 @@ is one section, mini apps another. It ships as a macOS/Windows Electron app and 
 |---|---|
 | Desktop app source | `apps/studio` on branch **`feat/ortis-studio-desktop`** (worktree `.worktrees/ortis-studio-desktop`). **Not merged to main** — never merge unasked. |
 | Backend (chat API, pairing, keys, connectors) | `apps/web` on **main** (deployed to `www.roebel.app` by Vercel on push) |
-| Installers | GitHub releases `ortis-studio-v<version>` in `Roebel-Labs/Roebel-App`; the download page `roebel.app/studio` and the in-app update check pick the newest release with both files automatically |
+| Installers | GitHub releases `ortis-studio-v<version>` in `Ortis-Protocol/Roebel-App`; the download page `roebel.app/studio` and the in-app update check pick the newest release with both files automatically |
 | Browser version | `https://ortis-studio-web.vercel.app` — Vercel project `ortis-studio-web`, a static deploy of `apps/studio/dist` (see §7) |
 | Designs | `docs/superpowers/specs/2026-11-12-ortis-studio-workspace-design.md`, `2026-11-13-ortis-credits-subscriptions-design.md` |
 | Older studio docs | `docs/superpowers/specs/2026-10-22-roebel-studio-livestream-design.md` (on `feat/roebel-studio`) |

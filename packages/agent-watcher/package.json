@@ -1,5 +1,5 @@
 {
-  "name": "@netizen-labs/agent-watcher",
+  "name": "@ortis-protocol/agent-watcher",
   "version": "0.1.0",
   "private": true,
   "description": "Watches a Netizen relay for mentions of a node's agent and answers in place.",
@@ -15,7 +15,7 @@
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "@netizen-labs/nostr": "workspace:*" },
+  "dependencies": { "@ortis-protocol/nostr": "workspace:*" },
   "devDependencies": {
     "@types/node": "^22.7.4",
     "esbuild": "^0.27.7",

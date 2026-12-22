@@ -57,7 +57,7 @@ through rail adapters; proofs are on-chain (tx hashes, ERC-1271 signatures). Rej
 on-chain escrow per proposal (new contract + audit, awkward with Circles ERC-1155, overkill for this run);
 reusing `dev_tickets` (wrong shape: admin-only, no applicants/assignee).
 
-Lifecycle transitions may later be mirrored to Nostr via NSP-12 (`packages/protocol/src/decisions.ts`);
+Lifecycle transitions may later be mirrored to Nostr via OSP-12 (`packages/protocol/src/decisions.ts`);
 not part of this spec.
 
 ## 3. Lifecycle
@@ -295,7 +295,7 @@ contract screen (admin-only action).
 - The `safe_eurc_base` rail implementation.
 - Shamir share collection in the co-sign screen (comes with the next real 3-of-5 tally).
 - Tax/legal treatment of payouts to citizens — needs advice before a euro rail goes live.
-- NSP-12 Nostr mirroring of lifecycle transitions.
+- OSP-12 Nostr mirroring of lifecycle transitions.
 
 ## 12. Open values for Max
 

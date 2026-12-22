@@ -235,7 +235,7 @@ what closes the north-star loop (§6): the meeting produces a follow-up, the fol
 ticket is an event, and the agent acts on it. Slack-plus-Jira cannot do this cleanly; Discord cannot
 do it at all.
 
-Precedent already exists in-repo: the dev-ticket board turns tickets into PRs, and NSP-12's kind
+Precedent already exists in-repo: the dev-ticket board turns tickets into PRs, and OSP-12's kind
 registry and stage machine are the shape a kanban needs.
 
 **Hard constraint: plugin kinds require their own namespace and must not collide with Buzz's

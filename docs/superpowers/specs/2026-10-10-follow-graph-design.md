@@ -1,3 +1,5 @@
+> **Moved.** The living text of this spec is [OSP-15](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0015-follow-graph.md) in the `osps` repository. This file is the frozen design record that code comments cite by section; change the spec there, not here.
+
 # Folgen & Stummschalten — follow graph design
 
 Date: 2026-10-10 · Status: DRAFT, awaiting Max's review · App: `apps/expo`
@@ -35,7 +37,7 @@ onboarding without personal data, Prüfstelle label; 3 = account choice incl. pa
 ## 3. Data model
 
 Targets are always `accounts.id` (uuid). It covers persons (each person has a personal
-`accounts` row) and orgs, and it survives an org moving to a Safe (NSP-14 freezes
+`accounts` row) and orgs, and it survives an org moving to a Safe (OSP-14 freezes
 `orgId = keccak256("netizen:org:v1:" + uuid)`). The actor is `wallet_address`, like every
 other per-user table in this schema.
 
@@ -294,8 +296,8 @@ public-record consent, which today means citizens. Everyone else is Supabase-onl
 - `retryPendingPublications` picks up failures.
 - An empty set publishes an empty list, which is how a replaceable list is cleared.
 
-**Protocol.** Tag names and the `d` value are registered as **NSP-15 "Social lists"** in
-`packages/protocol/src/social.ts`, the next free NSP number.
+**Protocol.** Tag names and the `d` value are registered as **OSP-15 "Social lists"** in
+`packages/protocol/src/social.ts`, the next free OSP number.
 
 **Not in this slice (N2).** Read-back:
 - the app fetches its own lists at launch, decrypts them, and reconciles edits made in other

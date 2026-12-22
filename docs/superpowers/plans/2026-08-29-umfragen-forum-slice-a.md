@@ -6,7 +6,7 @@
 
 **Architecture:** Same dual-write pattern as posts: Supabase row first (source of truth for the app), best-effort Nostr publish through the `nostr_publications` ledger. New `forum_*` tables feed the existing rathaus feed assembler; new `/forum/*` expo-router screens reuse the app's presentational idioms. Event grammar: kind 32107 category definitions (builder only in this slice), kind 11 threads (NIP-7D, `title` tag + optional `t` category tag), kind 1111 replies (NIP-22 `E/K/P` + `e/k/p`).
 
-**Tech Stack:** Expo SDK 56 / RN 0.85, expo-router, TanStack Query, Supabase JS, `@netizen-labs/nostr` (@noble crypto, no NDK/nostr-tools), jest-expo, node:test + tsx (packages/nostr).
+**Tech Stack:** Expo SDK 56 / RN 0.85, expo-router, TanStack Query, Supabase JS, `@ortis-protocol/nostr` (@noble crypto, no NDK/nostr-tools), jest-expo, node:test + tsx (packages/nostr).
 
 **Spec:** `docs/superpowers/specs/2026-08-29-umfragen-forum-design.md`
 
@@ -182,7 +182,7 @@ import { buildEvent, type NostrEvent } from "./events";
  * Kind 32107 — Kategorie definition (addressable, d = "category:<slug>").
  *   Authored by the town/publisher identity, never by citizens.
  * Kind 11   — Thema (NIP-7D thread): title tag + optional t category tag.
- *   Regular immutable event: its id is a stable permalink a future NSP-12
+ *   Regular immutable event: its id is a stable permalink a future OSP-12
  *   head can cite.
  * Kind 1111 — Antwort (NIP-22 comment): uppercase E/K/P = thread root scope,
  *   lowercase e/k/p = direct parent (the root itself for top-level replies).
@@ -541,7 +541,7 @@ git push
 - Modify: `apps/expo/lib/nostr/publish.ts`
 
 **Interfaces:**
-- Consumes: `buildForumThreadEvent`, `buildForumReplyEvent`, `KIND_FORUM_REPLY` from `@netizen-labs/nostr` (Task 1); existing `publish()`, `loadStoredIdentity()`, `nostr_publications` ledger.
+- Consumes: `buildForumThreadEvent`, `buildForumReplyEvent`, `KIND_FORUM_REPLY` from `@ortis-protocol/nostr` (Task 1); existing `publish()`, `loadStoredIdentity()`, `nostr_publications` ledger.
 - Produces (used by Task 5):
   - `publishForumThread(threadId: string, title: string, body: string, categorySlug?: string, createdAtSec?: number): Promise<PublicationStatus>`
   - `publishForumReply(replyId: string, threadId: string, content: string, parentReplyId?: string | null): Promise<PublicationStatus>`
@@ -565,7 +565,7 @@ import {
   buildNoteEvent,
   buildProfileEvent,
   KIND_FORUM_REPLY,
-} from '@netizen-labs/nostr';
+} from '@ortis-protocol/nostr';
 ```
 
 Below `publishedEventIdOf(…)`, add a variant that also returns the author pubkey (needed for NIP-22 `P`/`p` tags), then the two publishers:

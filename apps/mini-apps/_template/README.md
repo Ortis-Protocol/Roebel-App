@@ -8,7 +8,7 @@ The **canonical Netizen Mini App scaffold**. This is the fresh, minimal Next.js 
 
 It renders inside the Röbel host — a native WebView (Expo) or a web iframe
 (Playground / AI-builder preview) — and talks to the host over the
-`@netizen-labs/miniapp-sdk` `postMessage` bridge. Keep it clean and idiomatic; clarity
+`@ortis-protocol/miniapp-sdk` `postMessage` bridge. Keep it clean and idiomatic; clarity
 here is what keeps every generated app on-brand and correct.
 
 > Contract: [`docs/superpowers/specs/2026-07-03-netizen-mini-apps-design.md`](../../../docs/superpowers/specs/2026-07-03-netizen-mini-apps-design.md)
@@ -43,7 +43,7 @@ balance → "—"). Inside the Röbel Playground / Expo WebView, they round-trip
 | 4 | `sdk.roebel.grantReward(...)` | Server-authorized reward *request* with full loading / granted / rejected / budget / error handling. |
 | 5 | `sdk.track('template_opened')` | Fire-and-forget analytics → `mini_app_events`. |
 | 6 | `sdk.credentials.has('citizen')` | Shows "Nur für Bürger:innen sichtbar" only to citizens who shared it (manifest version "2", consent sheet). A courtesy, not security. Guarded by `sdk.supports()`. |
-| 7 | `sdk.auth.getToken()` → `GET /api/me` | "Server fragen": the server verifies the token with `verifyUserToken` from `@netizen-labs/miniapp-verify` (`lib/me.ts`, `app/api/me/route.ts`; issuer from `ROEBEL_ISSUER`, default `https://id.roebel.app`). In mock mode it explains that it needs the Röbel app. |
+| 7 | `sdk.auth.getToken()` → `GET /api/me` | "Server fragen": the server verifies the token with `verifyUserToken` from `@ortis-protocol/miniapp-verify` (`lib/me.ts`, `app/api/me/route.ts`; issuer from `ROEBEL_ISSUER`, default `https://id.roebel.app`). In mock mode it explains that it needs the Röbel app. |
 
 Test the server helper: `npx tsx --test lib/me.test.ts`.
 
@@ -98,7 +98,7 @@ _template/
 ## Deploy
 
 Standalone-deployable (`output: 'standalone'`, `vercel.json` → `framework: nextjs`).
-Deploy from the monorepo root so the `@netizen-labs/miniapp-sdk` workspace link
+Deploy from the monorepo root so the `@ortis-protocol/miniapp-sdk` workspace link
 resolve (both packages are `workspace:*`; outside the monorepo use the published npm
 versions instead), then set the deployed URL as `homeUrl` in
 `public/.well-known/roebel-miniapp.json` (and its mirror `netizen.manifest.ts`), put your

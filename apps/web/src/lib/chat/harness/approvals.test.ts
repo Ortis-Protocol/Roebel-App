@@ -7,9 +7,9 @@ import type { ChatPart } from "../types";
 
 const card = buildApprovalPart({ actionId: "a1", tool: "note_to_team", risk: "public", summary: "Notiz senden" });
 
-test("buildApprovalPart: pending, generic preview, grantable except money", () => {
+test("buildApprovalPart: pending, generic preview, never always-allowed", () => {
   assert.equal(card.status, "pending");
-  assert.equal(card.canAlwaysAllow, true);
+  assert.equal(card.canAlwaysAllow, false);
   assert.deepEqual(card.preview, { kind: "generic", fields: [], body: "Notiz senden" });
   const money = buildApprovalPart({
     actionId: "a2", tool: "transfer_muenzen", risk: "money", summary: "5 Röbel Münzen an Anna",

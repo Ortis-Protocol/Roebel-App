@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { CATEGORY_LABELS } from '@/lib/miniapp-categories';
-import type { MiniAppCategory } from '@netizen-labs/miniapp-sdk';
+import type { MiniAppCategory } from '@ortis-protocol/miniapp-sdk';
 import type { LinkedMiniAppRef } from '@/lib/types/feed';
 
 const ICON_SIZE = 56;

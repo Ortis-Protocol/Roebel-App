@@ -3,7 +3,7 @@
  *
  * A generated mini app is ONE self-contained HTML document that
  *   • loads Tailwind (Play CDN) configured with the Röbel design tokens,
- *   • loads the REAL `@netizen-labs/miniapp-sdk` as a browser ES module (esm.sh),
+ *   • loads the REAL `@ortis-protocol/miniapp-sdk` as a browser ES module (esm.sh),
  *   • calls `sdk.actions.ready()` and talks to the host over the postMessage bridge.
  *
  * The design system below mirrors `packages/miniapp-sdk/DESIGN.md` and the SDK
@@ -13,7 +13,7 @@
  */
 
 export const SDK_VERSION = "0.5.0";
-// Self-hosted build of @netizen-labs/miniapp-sdk (synced from packages/miniapp-sdk
+// Self-hosted build of @ortis-protocol/miniapp-sdk (synced from packages/miniapp-sdk
 // via `pnpm sync-web`, served with ACAO:*). Absolute URL so the document also works
 // when saved/hosted outside roebel.app. v0.2 adds mock mode: outside the Röbel
 // host the SDK answers locally instead of hanging.
@@ -144,7 +144,7 @@ Jeder Screen, der mehr als einen sichtbaren Zustand hat, deklariert sie:
 - Baue das Zustands-Rendering deshalb als Funktion (z. B. renderState(screen, state)), die jeden deklarierten Zustand direkt herstellen kann — dieselbe Funktion nutzt auch die echte App-Logik.`;
 
 /** Condensed, accurate mirror of the NetizenSDK client surface (types.ts). */
-export const SDK_REFERENCE = `## SDK-Referenz — @netizen-labs/miniapp-sdk (Version ${SDK_VERSION})
+export const SDK_REFERENCE = `## SDK-Referenz — @ortis-protocol/miniapp-sdk (Version ${SDK_VERSION})
 
 Import (immer genau so, gepinnt):
 \`\`\`html

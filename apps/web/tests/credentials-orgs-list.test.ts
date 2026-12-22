@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orgIdFromUuid } from "@netizen-labs/protocol";
+import { orgIdFromUuid } from "@ortis-protocol/protocol";
 import type { Address, Hex } from "viem";
 import { InMemoryCredentialStore } from "../src/lib/credentials/store";
 import { listOrgs, ORG_CHAIN_CHECK_MS, type Deps } from "../src/lib/credentials/actions";

@@ -28,7 +28,7 @@
  */
 import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { RelayClient } from "@netizen-labs/nostr";
+import { RelayClient } from "@ortis-protocol/nostr";
 import {
   KIND_DELETE,
   KIND_VANISH,

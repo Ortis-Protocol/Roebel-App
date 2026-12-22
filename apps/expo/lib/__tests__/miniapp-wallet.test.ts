@@ -1,4 +1,4 @@
-import { WALLET_SIGN_METHODS } from '@netizen-labs/miniapp-sdk/host';
+import { WALLET_SIGN_METHODS } from '@ortis-protocol/miniapp-sdk/host';
 import { handleReadOnly, isSigningMethod } from '../miniapp-wallet';
 
 // jest.mock calls are hoisted above the imports.

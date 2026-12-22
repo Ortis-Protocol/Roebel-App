@@ -33,7 +33,7 @@ import { encodeFunctionData } from 'viem';
 type Props = { accountId: string; accountName: string };
 
 /**
- * "Onchain-Organisation" — NSP-14 preview. Lets an org owner:
+ * "Onchain-Organisation" — OSP-14 preview. Lets an org owner:
  *   1. create the org's Safe (owners = the org's owners) and apply for registration,
  *   2. after attester approval, carry owners/admins/members into the Safe + registry,
  *   3. hand over: remove themself from the Safe and leave the org.

@@ -39,3 +39,15 @@ export async function assertTicketsEnabled(
     .filter((entry) => entry.length > 0)
     .includes(wallet.toLowerCase());
 }
+
+/**
+ * Whether Mollie is offered to this wallet. The flag must let the wallet in, and while the Mollie
+ * rail is still in test mode (`livemode` false) only wallets named in the allowlist count: a
+ * blanket 'true' must never hand a test-mode rail to a real organisation, whose buyers would land
+ * on a test checkout.
+ */
+export async function mollieOfferedTo(admin: SupabaseClient, wallet: string, livemode: boolean): Promise<boolean> {
+  if (!(await assertTicketsEnabled(admin, "mollie_enabled", wallet))) return false;
+  if (livemode) return true;
+  return !(await assertTicketsEnabled(admin, "mollie_enabled"));
+}

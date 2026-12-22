@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   businessToSpec, contractToSpec, dealToSpec, listingToSpec, menuToSpec, noticeToSpec, orgToSpec, proposalToSpec,
-} from "@netizen-labs/publisher";
-import { deriveOrgIdentity } from "@netizen-labs/nostr";
+} from "@ortis-protocol/publisher";
+import { deriveOrgIdentity } from "@ortis-protocol/nostr";
 import { RecordClient } from "../src/index";
 import { getContract, getMenu, getMenuBySlug, listDeals, listListings, listNotices, listProposals } from "../src/civic";
 import { asRecordEvent } from "./helpers";
@@ -206,7 +206,7 @@ test("round-trip parity: Vorhaben head tags (stage, vorhaben, proposal_uuid, bud
   assert.equal(q.beneficiary, null);
 });
 
-// --- payout contract (kind 32110, NSP-13) ---
+// --- payout contract (kind 32110, OSP-13) ---
 
 test("round-trip parity: getContract reads fee, safe, totals and line addresses, town-signed only", async () => {
   const town = "a".repeat(64);

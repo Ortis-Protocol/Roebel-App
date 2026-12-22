@@ -65,7 +65,7 @@ export default function ProfileMenu({ variant }: Props) {
       <View style={styles.group}>
         <ProfileMenuItem icon={<NotificationIcon width={ICON} height={ICON} color={c} />} label="Benachrichtigungen" onPress={push('/notifications' as Href)} />
         {!isGuest && hasAttesterNFT && (
-          // Attester inbox: org registrations (NSP-14) waiting for a vote.
+          // Attester inbox: org registrations (OSP-14) waiting for a vote.
           <ProfileMenuItem icon={<ShieldUserIcon width={ICON} height={ICON} color={c} />} label="Organisationen bestätigen" onPress={push('/verification/orgs' as Href)} />
         )}
         {!isGuest && (

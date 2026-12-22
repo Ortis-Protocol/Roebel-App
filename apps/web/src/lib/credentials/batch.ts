@@ -7,7 +7,7 @@
 // Also prepares revocations of leaves or whole batches that are on chain.
 // Relative imports only: loaded by `npx tsx --test`.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { buildTree, leafHash, MAX_STEPS, type RegisterStep } from "@netizen-labs/credential-registry";
+import { buildTree, leafHash, MAX_STEPS, type RegisterStep } from "@ortis-protocol/credential-registry";
 import { bytesToHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { prepareAction, viaOf, type Deps, type Fail, type Result } from "./actions";

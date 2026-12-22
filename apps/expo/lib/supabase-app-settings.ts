@@ -195,7 +195,7 @@ export async function fetchPasskeyFlags(): Promise<Record<string, boolean>> {
 }
 
 /**
- * Gate for NSP-14 org Safes. A NEW surface: missing key = OFF, only an
+ * Gate for OSP-14 org Safes. A NEW surface: missing key = OFF, only an
  * explicit 'true' enables it (lib/org-safe/gate.ts).
  */
 export async function fetchOrgSafesEnabled(): Promise<boolean> {

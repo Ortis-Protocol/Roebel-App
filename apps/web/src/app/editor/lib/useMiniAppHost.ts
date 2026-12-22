@@ -8,9 +8,9 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useActiveAccount } from "thirdweb/react";
 import { createWebMiniAppHost } from "@/lib/miniapp-host";
-import { previewRows } from "@netizen-labs/miniapp-sdk/host";
-import type { RowsCall } from "@netizen-labs/miniapp-sdk";
-import type { MiniAppPermission, WalletAccount } from "@netizen-labs/miniapp-sdk";
+import { previewRows } from "@ortis-protocol/miniapp-sdk/host";
+import type { RowsCall } from "@ortis-protocol/miniapp-sdk";
+import type { MiniAppPermission, WalletAccount } from "@ortis-protocol/miniapp-sdk";
 
 const GNOSIS_CHAIN_ID = 100;
 const ALL_PERMISSIONS: MiniAppPermission[] = [

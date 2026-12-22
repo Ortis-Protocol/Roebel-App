@@ -3,7 +3,7 @@ import { mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { buildBindingEvent, deriveNostrIdentity } from "@netizen-labs/nostr";
+import { buildBindingEvent, deriveNostrIdentity } from "@ortis-protocol/nostr";
 import { parseAllowList, renderAllowList, writeAllowList } from "../src/allowlist.js";
 import { syncAllowList } from "../src/sync.js";
 import type { ChainVerifier, RegistryRow } from "../src/types.js";

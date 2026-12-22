@@ -5,7 +5,7 @@ jest.mock('@/constants/gnosis', () => ({ credentialRegistryGnosisAddress: '0x' +
 jest.mock('thirdweb/react', () => ({ useActiveAccount: () => undefined }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { RESERVED_TYPE_IDS } from '@netizen-labs/credential-registry';
+import { RESERVED_TYPE_IDS } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import type { InvitationView } from '../types';
 import { rememberedReady } from '../pending';

@@ -82,7 +82,7 @@ stops a griefing upsert knocking a Citizen off the allow-list.
 ## 3. Write access — membership, enforced
 
 `packages/cli/policies/nostr-citizen-write/` gates writes; reads are open to everyone.
-`@netizen-labs/relay-sync` keeps the allow-list in step with the chain: every pass it reads
+`@ortis-protocol/relay-sync` keeps the allow-list in step with the chain: every pass it reads
 the private wallet↔npub registry, verifies both halves of each binding, confirms the wallet
 still holds a **CitizenNFTv2**, and atomically rewrites `members.txt`.
 
@@ -113,7 +113,7 @@ Two rails, distinguished by **who holds the key**:
 - **Citizen-signed** (device-held keys, opt-in): kind 0 profiles and kind 1 feed posts —
   only data already public in the app. Nothing private, nothing personal, nothing paid.
 - **Node-signed** (node-held per-organisation keys, since 2026-07-30): the public CMS
-  datasets, mirrored by `@netizen-labs/publisher` (`services.publisher` in the manifest).
+  datasets, mirrored by `@ortis-protocol/publisher` (`services.publisher` in the manifest).
   Events and cinema as NIP-52 `31923`, organisation profiles as kind 0 — the cinema's
   screenings signed by the cinema's derived key, an org's events by that org's key. Three
   civic kinds round out the CMS datasets: town news as NIP-23 `30023` (`d=news:<uuid>`),
@@ -164,7 +164,7 @@ and a cutover fence keeps pre-ledger history out. Trust rules, each pinned by a 
 citizens only, agent-labelled events never enter the feed as people, unknown parents thread
 nowhere.
 
-## 5. Federation (NSP-9) — live 2026-07-28
+## 5. Federation (OSP-9) — live 2026-07-28
 
 Peers are **declared in the manifest** (`peers`: id, name, relay, kinds, why) and rendered by
 the installer, so a contributor gets federation by editing a file. Declaring a peer *is* the
@@ -208,7 +208,7 @@ other. What is deliberately still missing is listed in
 
 ## 6. The index (slice 2) — live 2026-07-28
 
-`@netizen-labs/indexer` reads this node's own relay **and** its federation mirror into
+`@ortis-protocol/indexer` reads this node's own relay **and** its federation mirror into
 Postgres, and answers what relay filters cannot: full-text search, time ranges, per-author
 history, and **provenance** — which node an event came from.
 
@@ -221,7 +221,7 @@ queryable without a full scan; `d` filters on the `d_tag` column directly — th
 replaceable-event collapse ([Roadmap §13](ROADMAP_AND_DEFERRED.md)) already maintains — so a
 client can ask for one stable record (a restaurant's menu, a proposal pointer) by its `d` tag
 alone. This is what lets
-`@netizen-labs/record-client` (and so a keyless `apps/web`) fetch a specific parameterised
+`@ortis-protocol/record-client` (and so a keyless `apps/web`) fetch a specific parameterised
 replaceable event instead of paging through everything of a kind.
 
 Public read by design. Everything in it came off world-readable relays, so publishing leaks
@@ -235,7 +235,7 @@ what keeps query efficiency from turning into lock-in.
 ## 6a. Fork-with-fallback: the web app reads the index — live 2026-08-02
 
 The other end of publishing is consuming. **`apps/web` now has a record-mode read path**: every
-public route reads through `@netizen-labs/record-client` against a node's `/events` index
+public route reads through `@ortis-protocol/record-client` against a node's `/events` index
 instead of PostgREST whenever Supabase credentials are absent, so a fork with no backend at all
 still renders the town's real public record — read-only, slightly slower, same data. This closes
 [Roadmap §13a](ROADMAP_AND_DEFERRED.md), previously the largest gap in §8/§9 below: until now,
@@ -359,5 +359,5 @@ architecture and produced a short adoption list:
 | `apps/expo/supabase/functions/nostr-identity-register/` | binding verification |
 
 Specs: [identity bridge](superpowers/specs/2026-07-27-nostr-citizen-identity-bridge-design.md),
-[NSP-9 federation](superpowers/specs/2026-07-27-nsp9-federation-design.md).
+[OSP-9 federation](superpowers/specs/2026-07-27-nsp9-federation-design.md).
 Runbook: [Nostr relay setup](NOSTR_RELAY_SETUP.md).

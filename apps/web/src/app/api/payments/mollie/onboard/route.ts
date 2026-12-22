@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { verifySignedRequest, failResponse, jsonOk, jsonFail } from "@/lib/signed-request/verify";
 import { roleInAccount, canManage } from "@/lib/tickets/authz";
-import { assertTicketsEnabled } from "@/lib/tickets/flags";
-import { isMollieConfigured } from "@/lib/payments/mollie/client";
+import { mollieOfferedTo } from "@/lib/tickets/flags";
+import { isMollieConfigured, isMollieLivemode } from "@/lib/payments/mollie/client";
 import { buildMollieOnboardingUrl, type OwnerPrefill } from "@/lib/payments/mollie/provider";
 import { isPaymentTokenKeyConfigured } from "@/lib/payments/secrets";
 import { PaymentProviderError } from "@/lib/payments/types";
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   if (!UUID_RE.test(accountId)) return jsonFail(400, "BAD_REQUEST", "account_id fehlt");
 
   const admin = createAdminClient();
-  if (!(await assertTicketsEnabled(admin, "mollie_enabled", v.wallet))) {
+  if (!(await mollieOfferedTo(admin, v.wallet, isMollieLivemode()))) {
     return jsonFail(503, "DISABLED", "Diese Funktion ist derzeit nicht verfügbar.");
   }
   if (!canManage(await roleInAccount(admin, accountId, v.wallet))) return jsonFail(403, "FORBIDDEN", "Nur Inhaber oder Admins der Organisation.");

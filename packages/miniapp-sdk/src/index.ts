@@ -1,8 +1,8 @@
 /**
- * @netizen-labs/miniapp-sdk — client entry.
+ * @ortis-protocol/miniapp-sdk — client entry.
  *
  * Usage in a mini app:
- *   import { sdk } from '@netizen-labs/miniapp-sdk';
+ *   import { sdk } from '@ortis-protocol/miniapp-sdk';
  *   useEffect(() => { sdk.actions.ready(); }, []);
  */
 import { createClient } from './client';

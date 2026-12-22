@@ -109,7 +109,7 @@ with three suggested tasks; Betrieb gets the Mini-App numbers. Trust features ar
 - **Anti-scam use of the trust graph**: any request involving money, codes or credentials from an
   unverified sender is flagged before the user acts; "Kopplung nur bestätigen, wenn der Code auf
   deinem Bildschirm steht" was the first instance of this rule. Later: a public verification check
-  other apps can call (NSP), the proof that the graph is a product.
+  other apps can call (OSP), the proof that the graph is a product.
 - This is free for every verified human. The subscription sells *work done*, never *trust*.
 
 ## 7. Gates (not code)

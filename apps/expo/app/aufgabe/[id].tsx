@@ -125,7 +125,7 @@ export default function TaskTicketScreen() {
     setActionError(null);
     setDrawerError(null);
     try {
-      // Person-signed path (NSP-13): the role this screen acts in and the status it saw.
+      // Person-signed path (OSP-13): the role this screen acts in and the status it saw.
       const role = personRoleFor(action, account.address.toLowerCase() === detail.proposal.proposer);
       const ctx = role ? { proposalKey: detail.proposal.key, role, status: detail.task.status } : undefined;
       const r = await vorhabenAction(account, action, { taskId: detail.task.id, ...payload }, ctx);

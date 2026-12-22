@@ -20,7 +20,8 @@ export interface PromptContext {
   instructions: string;
   otherBots: string[];
   files: { id: string; name: string; ext: string }[];
-  now: Date;
+  /** Leave out when the caller adds nowLine() itself, at the end, to keep the prompt cacheable. */
+  now?: Date;
   canSearch: boolean;
   /** Set for a non-Röbel place tenant (place agents): the prompt speaks as Ortis for that place. */
   place?: { name: string };
@@ -41,6 +42,10 @@ export function formatBerlinNow(now: Date): string {
   }).format(now);
 }
 
+export function nowLine(now: Date): string {
+  return `Jetzt ist ${formatBerlinNow(now)} (Zeitzone Europe/Berlin).`;
+}
+
 export function buildSystemPrompt(ctx: PromptContext): string {
   const lines: string[] = [];
   lines.push(ctx.instructions.trim() || `Du bist ${ctx.botName}, ein hilfsbereiter Assistent in der ${ctx.place ? "Ortis-App" : "Röbel-App"}.`);
@@ -51,7 +56,7 @@ export function buildSystemPrompt(ctx: PromptContext): string {
   lines.push(houseRulesFor(ctx.place));
   lines.push("");
   lines.push(`Dein Name in diesem Chat: ${ctx.botName}.`);
-  lines.push(`Jetzt ist ${formatBerlinNow(ctx.now)} (Zeitzone Europe/Berlin).`);
+  if (ctx.now) lines.push(nowLine(ctx.now));
   if (!ctx.canSearch) lines.push("Du hast in diesem Chat keine Websuche. Sag offen, wenn eine Angabe aktuell geprüft werden müsste.");
   if (ctx.otherBots.length) {
     lines.push(

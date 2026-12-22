@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { NetizenManifestSchema } from "@netizen-labs/protocol";
+import { NetizenManifestSchema } from "@ortis-protocol/protocol";
 import {
   renderBundle,
   renderComposeYml,
@@ -212,7 +212,7 @@ test("sovereignty omits layers a node never declared, rather than scoring them f
   assert.ok(layers.includes("durability"));
 });
 
-/** NSP-10 — the cross-node query layer. */
+/** OSP-10 — the cross-node query layer. */
 const baseServices = (base as { services: Record<string, unknown> }).services;
 const WITH_INDEXER = {
   ...base,

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import pg from "pg";
-import { RelayClient, verifyEvent, type NostrEvent } from "@netizen-labs/nostr";
+import { RelayClient, verifyEvent, type NostrEvent } from "@ortis-protocol/nostr";
 import { createApi } from "./api.js";
 import { ingestAll, type Source } from "./ingest.js";
 import { SCHEMA_SQL } from "./schema.js";

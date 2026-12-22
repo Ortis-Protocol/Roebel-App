@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { NetizenManifestSchema } from "@netizen-labs/protocol";
+import { NetizenManifestSchema } from "@ortis-protocol/protocol";
 import { renderBundle, renderComposeYml, renderVanishExecutor } from "../src/render.js";
 
 const base = JSON.parse(

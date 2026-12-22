@@ -1,4 +1,4 @@
-import { orgRoleFromIndex, type OrgRole } from "@netizen-labs/protocol";
+import { orgRoleFromIndex, type OrgRole } from "@ortis-protocol/protocol";
 import type { DirectoryEventName } from "./abi.js";
 
 /**

@@ -48,7 +48,7 @@ sell, not "another enterprise chat".
 
 A Studio section **Apps** where a Verein, a business or the Amt builds an app in chat, sees it live,
 gives it data, connections, AI and schedules, and publishes it to its members or the public. Same
-contract as the web editor (single-file HTML + `@netizen-labs/miniapp-sdk`), so apps stay portable to
+contract as the web editor (single-file HTML + `@ortis-protocol/miniapp-sdk`), so apps stay portable to
 the Röbel App host, the web host and `<slug>.roebel.site`.
 
 ### 3.2 What exists and is reused

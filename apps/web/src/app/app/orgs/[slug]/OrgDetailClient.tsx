@@ -34,7 +34,7 @@ import { useGastroData } from "@/hooks/useGastroData";
 
 import { supabase } from "@/lib/supabase";
 import { hasSupabase, recordClient } from "@/lib/record";
-import { getOrgBySlug, listArticles, listPosts, RecordUnavailableError } from "@netizen-labs/record-client";
+import { getOrgBySlug, listArticles, listPosts, RecordUnavailableError } from "@ortis-protocol/record-client";
 import { fetchMembersWithProfiles } from "@/lib/supabase-member-management";
 import {
   fetchEventsByAccount,

@@ -3,7 +3,7 @@
 **Date:** 2026-08-05
 **Status:** APPROVED — slice 1 implemented (see docs/superpowers/plans/2026-08-05-x402-metering-slice1.md)
 **Scope:** Netizen stack feature, dogfooded on the Röbel node
-**Related:** `docs/ROADMAP_AND_DEFERRED.md` §7 (gated reads), §11 (x402 facilitator), §12 (data-sale legality); `docs/STATE_OF_NOSTR.md`; `docs/future-research/2026-07-27_DATA_SOVEREIGNTY_AND_MARKETPLACE.md`; NSP-9 federation spec; NSP-12 decision record spec
+**Related:** `docs/ROADMAP_AND_DEFERRED.md` §7 (gated reads), §11 (x402 facilitator), §12 (data-sale legality); `docs/STATE_OF_NOSTR.md`; `docs/future-research/2026-07-27_DATA_SOVEREIGNTY_AND_MARKETPLACE.md`; OSP-9 federation spec; OSP-12 decision record spec
 
 ## 1. Vision and decision trail
 
@@ -34,8 +34,8 @@ this repo:
    authors as beneficiaries — is the defensible position; a paywall around
    citizens' posts is not.
 3. **It breaks the stack's own architecture:** fork-with-fallback (keyless
-   apps read the public index), NSP-9 federation (declared peers pull
-   freely), and the NSP-12 *Public* Decision Record.
+   apps read the public index), OSP-9 federation (declared peers pull
+   freely), and the OSP-12 *Public* Decision Record.
 
 The roadmap's standing note — "gated reads: treat with suspicion" — survives
 this design intact. NIP-42 appears only in a deferred, additive role (§7).
@@ -80,7 +80,7 @@ demand trigger.
   observed (Caddy has no built-in rate limiter — it needs a plugin or a
   gateway proxy, neither worth building speculatively; P2 wants the free tier
   generous anyway).
-- NSP-9 federation sync for declared peers — untouched, free.
+- OSP-9 federation sync for declared peers — untouched, free.
 - Backfeed, agent-watcher, publisher — untouched.
 
 ### Paid tier — three gateway endpoints

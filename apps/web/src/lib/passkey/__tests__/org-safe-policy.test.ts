@@ -1,5 +1,5 @@
 /**
- * Sponsor policy × NSP-14 org Safes: the EXACT calldata the Expo "Onchain-Organisation"
+ * Sponsor policy × OSP-14 org Safes: the EXACT calldata the Expo "Onchain-Organisation"
  * section builds (apps/expo/lib/org-safe/ops.ts), sent through legacy.execute /
  * executeBatch, must be sponsored — and nothing wider.
  * Run: cd apps/web && npx tsx --test src/lib/passkey/__tests__/org-safe-policy.test.ts

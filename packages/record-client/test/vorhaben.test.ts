@@ -1,13 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isTrustedAction, PERSON_ACTION_ROLES } from "@netizen-labs/protocol";
-import { actionToSpec, payoutLineToSpec, taskToSpec, type OutboxRow } from "@netizen-labs/publisher";
+import { isTrustedAction, PERSON_ACTION_ROLES } from "@ortis-protocol/protocol";
+import { actionToSpec, payoutLineToSpec, taskToSpec, type OutboxRow } from "@ortis-protocol/publisher";
 import { actionTrustLevel, getActions, getContractLines, listTasks } from "../src/vorhaben";
 import { asRecordEvent, filteringClient } from "./helpers";
 
 const town = "a".repeat(64);
 const proposalKey = "b".repeat(64);
-// Addresses per NSP-13 (protocol is not a record-client dependency).
+// Addresses per OSP-13 (protocol is not a record-client dependency).
 const headAddress = (pk: string, key: string) => `32100:${pk}:proposal:${key}`;
 const taskAddress = (pk: string, id: string) => `32108:${pk}:task:${id}`;
 const contractAddress = (pk: string, id: string) => `32110:${pk}:contract:${id}`;

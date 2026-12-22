@@ -6,11 +6,11 @@
 
 **Architecture:** The gateway (LiteLLM + its config + virtual keys) lives on the existing Röbel node box; a new GPU box (Hetzner GEX44) is a dumb, replaceable model server (vLLM + TEI behind Caddy/TLS, firewalled to the node). Both are rendered from the manifest by `netizen render` and deployed by `netizen up` — nothing hand-wired (the "everything into the installer" rule). RAG corpus lives in Supabase pgvector; both Mecky surfaces (web route, expo client) talk only to the gateway.
 
-**Tech Stack:** zod (NSP-8), vitest, LiteLLM (`ghcr.io/berriai/litellm`), vLLM (`vllm/vllm-openai`), TEI (`text-embeddings-inference:cpu`) with BAAI/bge-m3 (1024-dim), Caddy, Supabase pgvector, Vercel AI SDK (`@ai-sdk/openai-compatible`), Expo.
+**Tech Stack:** zod (OSP-8), vitest, LiteLLM (`ghcr.io/berriai/litellm`), vLLM (`vllm/vllm-openai`), TEI (`text-embeddings-inference:cpu`) with BAAI/bge-m3 (1024-dim), Caddy, Supabase pgvector, Vercel AI SDK (`@ai-sdk/openai-compatible`), Expo.
 
 ## Global Constraints
 
-- Spec of record: `docs/superpowers/specs/2026-07-31-sovereign-ai-product-design.md` (§4.2 tiers, §5 NSP-8 extensions, §9 Proof 0, §10 honesty).
+- Spec of record: `docs/superpowers/specs/2026-07-31-sovereign-ai-product-design.md` (§4.2 tiers, §5 OSP-8 extensions, §9 Proof 0, §10 honesty).
 - Two repos: **N** = `/Users/maxbrych/Documents/privat/side_projects/netizen_labs`, **R** = `/Users/maxbrych/Documents/privat/side_projects/DAO_test`. Every task names its repo.
 - **Parallel sessions are active in BOTH repos** (Accounts/signer plane touches `packages/protocol`). Always `git pull --rebase` before push; commit with **explicit pathspecs only**, never `git add .`.
 - pnpm only. All UI text German. Supabase operations via the Supabase MCP (never raw CLI). Never commit secrets; `.env.example` placeholders only.
@@ -35,7 +35,7 @@ No code. The human operator must:
 
 ## Phase A — repo N: the sovereign AI plane in the installer
 
-### Task A1: NSP-8 schema — `corpus`, `sovereignty.pinnedRoles`
+### Task A1: OSP-8 schema — `corpus`, `sovereignty.pinnedRoles`
 
 **Files:**
 - Modify: `packages/protocol/src/manifest.ts` (the `Ai` object, near line 247)
@@ -47,7 +47,7 @@ No code. The human operator must:
 - [ ] **Step 1: Write the failing tests** (append to `packages/protocol/test/manifest.test.ts`, following that file's existing describe/it style):
 
 ```ts
-describe("NSP-8 corpus + pinnedRoles", () => {
+describe("OSP-8 corpus + pinnedRoles", () => {
   const base = {
     // reuse the file's existing minimal-valid-manifest fixture; spread and extend:
     ai: {
@@ -89,7 +89,7 @@ describe("NSP-8 corpus + pinnedRoles", () => {
 
 - [ ] **Step 2: Run to verify failure**
 
-Run: `cd packages/protocol && pnpm vitest run test/manifest.test.ts -t "NSP-8 corpus"`
+Run: `cd packages/protocol && pnpm vitest run test/manifest.test.ts -t "OSP-8 corpus"`
 Expected: FAIL (unknown keys stripped or refine missing).
 
 - [ ] **Step 3: Implement** — inside the `Ai` z.object, add:
@@ -133,7 +133,7 @@ const Ai = z
 ```bash
 git pull --rebase
 git add packages/protocol/src/manifest.ts packages/protocol/test/manifest.test.ts
-git commit -m "feat(protocol): NSP-8 grows corpus declarations and pinned roles — the egress policy becomes checkable"
+git commit -m "feat(protocol): OSP-8 grows corpus declarations and pinned roles — the egress policy becomes checkable"
 git push
 ```
 
@@ -378,7 +378,7 @@ describe("doctor: sovereign AI", () => {
 }
 ```
 
-- [ ] **Step 2: Render + static doctor**: `pnpm --filter @netizen-labs/cli exec netizen render packages/protocol/examples/roebel.netizen.json && … netizen doctor …` — render clean, doctor: no AI errors, egress warning gone.
+- [ ] **Step 2: Render + static doctor**: `pnpm --filter @ortis-protocol/cli exec netizen render packages/protocol/examples/roebel.netizen.json && … netizen doctor …` — render clean, doctor: no AI errors, egress warning gone.
 - [ ] **Step 3: Deploy (operator, with user's ssh key):** `netizen up <manifest> --host <node> --ai-host root@<gex44-ip>`; first vLLM start downloads ~18 GB of weights — wait, then `netizen doctor <manifest> --live` → all AI probes green. **If fp8 quantization fails on the Ada card** (vLLM error at startup): fall back by editing the rendered compose to `--quantization awq` IF a community AWQ of EuroLLM-9B-Instruct exists on HF; otherwise switch `sovereignty.model` to `google/gemma-3-12b-it` (documented sovereignty trade, spec §4.2) and re-render. Record whichever happened in the commit message.
 - [ ] **Step 4: Generate the two virtual keys** (operator, on the node box):
 

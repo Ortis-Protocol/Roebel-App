@@ -1,4 +1,4 @@
-import { orgRoleFromIndex, pubkeyToBytes32, type OrgKeyLookup, type OrgRole } from "@netizen-labs/protocol";
+import { orgRoleFromIndex, pubkeyToBytes32, type OrgKeyLookup, type OrgRole } from "@ortis-protocol/protocol";
 import type { PublicClient } from "viem";
 import { DIRECTORY_EVENTS, ORG_REGISTRY_ABI } from "./abi.js";
 import { replayOrgEvents, type DirectoryLog, type OrgDirectory } from "./replay.js";
@@ -13,7 +13,7 @@ export interface OrgRegistryReaderOptions {
 }
 
 export interface OrgRegistryReader {
-  /** Plugs straight into `verifyOrgEvent` from @netizen-labs/protocol. */
+  /** Plugs straight into `verifyOrgEvent` from @ortis-protocol/protocol. */
   isNostrKeyAuthorized: OrgKeyLookup;
   isRegistered(orgId: `0x${string}`): Promise<boolean>;
   roleOf(orgId: `0x${string}`, account: `0x${string}`): Promise<OrgRole>;

@@ -17,7 +17,7 @@ import {
   type RegisterLog,
   type RegisterStep,
   type TypeConfigInput,
-} from "@netizen-labs/credential-registry";
+} from "@ortis-protocol/credential-registry";
 import { decodeEventLog, isAddress, type Address, type Hex } from "viem";
 import type { Caller } from "./caller";
 import { ACTION_TTL_MS } from "./config";

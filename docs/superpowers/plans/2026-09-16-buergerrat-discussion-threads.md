@@ -6,7 +6,7 @@
 
 **Architecture:** Supabase stays the app's read model (`forum_threads` gains `source`/`stage` columns plus a `forum_thread_stage_events` history table, admin-only through triggers); the app dual-writes kind 11/1111/7 events to the relay under the citizen's device key and a widened ledger sweep republishes anything unmirrored. New presentational components under `components/forum/` replace the inline reply rendering; pure helpers under `lib/` carry all logic that jest can reach.
 
-**Tech Stack:** Expo SDK 56 / React Native 0.85, expo-router, `StyleSheet` + `useTheme()` (no NativeWind), `@tanstack/react-query`, Supabase (PostgREST + RLS, applied through the Supabase MCP), `@netizen-labs/nostr` (node:test), jest-expo.
+**Tech Stack:** Expo SDK 56 / React Native 0.85, expo-router, `StyleSheet` + `useTheme()` (no NativeWind), `@tanstack/react-query`, Supabase (PostgREST + RLS, applied through the Supabase MCP), `@ortis-protocol/nostr` (node:test), jest-expo.
 
 **Spec:** `docs/superpowers/specs/2026-09-16-buergerrat-discussion-threads-design.md` (content source: `docs/buergerrat/2026-empfehlungen.md`)
 
@@ -14,7 +14,7 @@
 
 - Styling: `StyleSheet.create()` + `useTheme()`; fonts via `fontFamily` tokens from `apps/expo/constants/theme.ts`. No NativeWind.
 - Code identifiers and comments in English; UI copy in German. Never render a raw `0x` wallet address.
-- Stage vocabulary is exactly `idee, entwurf, diskussion, meinungsbild, beschlussvorlage, beschlossen, abgelehnt, umgesetzt, ruhend, zurueckgezogen` (NSP-12 `STAGES`).
+- Stage vocabulary is exactly `idee, entwurf, diskussion, meinungsbild, beschlussvorlage, beschlossen, abgelehnt, umgesetzt, ruhend, zurueckgezogen` (OSP-12 `STAGES`).
 - Migrations live in `apps/expo/supabase/migrations/` and are applied to production through the Supabase MCP (`apply_migration`), project `wwbeqhkslxdxhktqzqti`. Verify `get_project_url` first.
 - Stage the exact files you changed (`git add <paths>`), never `git add .`. Commit after every task; push at the end of each task (`git push -u origin feat/buergerrat-diskussion`).
 - Full-project type check: `cd apps/expo && NODE_OPTIONS=--max-old-space-size=8192 npx tsc --noEmit` — the baseline has ~1235 pre-existing errors; judge only the files this plan touches (`grep` the output for them). Per-file `tsc` false-passes under TS 6.
@@ -367,7 +367,7 @@ In `apps/expo/lib/types/feed.ts`, inside the `// ─── Forum (Umfragen-Disku
 
 Add before `ForumThreadRecord`:
 ```ts
-/** NSP-12 stage vocabulary (packages/protocol/src/decisions.ts STAGES). */
+/** OSP-12 stage vocabulary (packages/protocol/src/decisions.ts STAGES). */
 export type ForumStage =
   | 'idee'
   | 'entwurf'
@@ -907,7 +907,7 @@ export function isCollapsed(childCount: number, expanded: boolean): boolean {
 ```ts
 import type { ForumStage } from './types/feed';
 
-/** UI labels for the NSP-12 stage vocabulary. */
+/** UI labels for the OSP-12 stage vocabulary. */
 export const STAGE_LABELS: Record<ForumStage, string> = {
   idee: 'Idee',
   entwurf: 'Entwurf',
@@ -3104,7 +3104,7 @@ cd packages/protocol && pnpm test
 cd ../cli && pnpm test
 cd ../indexer && pnpm test
 ```
-Expected: all green (rule from the NSP-12 work: whenever `examples/roebel.netizen.json` changes, the CLI suite runs too). If a snapshot of the kinds list fails, update it to include 11, 1111, 32107.
+Expected: all green (rule from the OSP-12 work: whenever `examples/roebel.netizen.json` changes, the CLI suite runs too). If a snapshot of the kinds list fails, update it to include 11, 1111, 32107.
 
 - [ ] **Step 4: Commit — and STOP here for the node**
 

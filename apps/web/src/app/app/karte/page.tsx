@@ -2,7 +2,7 @@ import { createClient } from "@/lib/supabase/server"
 import { MapView } from "@/components/maps/MapView"
 import type { MapEvent, MapBusiness, MapRestaurant, MapCheckpoint } from "@/components/maps/MapView"
 import { hasSupabase, recordClient } from "@/lib/record"
-import { listEvents, RecordUnavailableError } from "@netizen-labs/record-client"
+import { listEvents, RecordUnavailableError } from "@ortis-protocol/record-client"
 
 export const dynamic = "force-dynamic"
 

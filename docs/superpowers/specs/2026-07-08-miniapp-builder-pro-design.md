@@ -14,9 +14,9 @@ instead of interactively approved.
 
 ## 1. Verified facts driving the design
 
-- `@netizen-labs/miniapp-sdk@0.1.0` **is on npm** (2026-07-04), but this machine has
+- `@ortis-protocol/miniapp-sdk@0.1.0` **is on npm** (2026-07-04), but this machine has
   no npm auth → we cannot publish 0.2.0 here. Generated HTML apps import
-  `esm.sh/@netizen-labs/miniapp-sdk@0.1.0` — improvements would be stuck behind a
+  `esm.sh/@ortis-protocol/miniapp-sdk@0.1.0` — improvements would be stuck behind a
   publish. **Fix: self-host the built SDK bundle on the web origin.**
 - z.ai coding-plan key: `glm-5.2` is **text-only** (`messages.content.type` rejects
   image parts — verified live), but **`glm-4.6v` accepts image_url parts on the same
@@ -51,7 +51,7 @@ instead of interactively approved.
    bundle: build → copy `dist/index.js` (ESM) to
    `apps/web/public/sdk/miniapp-sdk-0.2.0.mjs` + alias `miniapp-sdk.mjs`
    (checked in; regenerated via `packages/miniapp-sdk/scripts/sync-web.mjs`,
-   wired as `pnpm --filter @netizen-labs/miniapp-sdk run sync-web`).
+   wired as `pnpm --filter @ortis-protocol/miniapp-sdk run sync-web`).
    `next.config` headers: `/sdk/*` gets `Access-Control-Allow-Origin: *` +
    immutable cache (same pattern as `/fonts`). `htmlPrompt.ts` switches the import
    to `https://www.roebel.app/sdk/miniapp-sdk.mjs` (absolute — works in srcdoc

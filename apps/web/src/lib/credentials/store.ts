@@ -14,7 +14,7 @@
  */
 import { randomUUID } from "node:crypto";
 import type { Hex } from "viem";
-import type { RegisterStep } from "@netizen-labs/credential-registry";
+import type { RegisterStep } from "@ortis-protocol/credential-registry";
 
 export type Kind = "role" | "membership" | "badge";
 export type Policy = "issuer_batch" | "self_claim" | "external";

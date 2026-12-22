@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { buildAction } from "@netizen-labs/workspace";
+import { buildAction } from "@ortis-protocol/workspace";
 import { requireWorkspace, resolveScope } from "@/lib/workspace/context";
 import {
   errorResponse,

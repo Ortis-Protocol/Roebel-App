@@ -1,26 +1,26 @@
-# NSP-13 Vorhaben record on Nostr — Implementation Plan
+# OSP-13 Vorhaben record on Nostr — Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Publish the full post-vote lifecycle of a proposal (Bürgervotum result, Wahlhelfer co-signatures, tasks and every task step, payout contract and payouts, NSP-12 stage moves) to `relay.roebel.app` → `index.roebel.app` as a verifiable, replayable event record.
+**Goal:** Publish the full post-vote lifecycle of a proposal (Bürgervotum result, Wahlhelfer co-signatures, tasks and every task step, payout contract and payouts, OSP-12 stage moves) to `relay.roebel.app` → `index.roebel.app` as a verifiable, replayable event record.
 
-**Architecture:** Postgres triggers append one row per meaningful change to `nostr_outbox`. The existing node publisher (`packages/publisher`, runs every 300 s on the Röbel node) drains the outbox in order — sign once, store, publish — as immutable kind-2101 actions, emits NSP-12 2100 transitions + Gemeinschaftskasse notices, and rebuilds addressable state events (32108 task, 32110 contract, 32111 payout line, 32104 Bürgervotum, 32100 head tags) from Supabase. `packages/protocol` defines the grammar, validators, `replayVorhaben` and verifiers; `packages/record-client` gets typed readers; the indexer gets an `a`-tag filter.
+**Architecture:** Postgres triggers append one row per meaningful change to `nostr_outbox`. The existing node publisher (`packages/publisher`, runs every 300 s on the Röbel node) drains the outbox in order — sign once, store, publish — as immutable kind-2101 actions, emits OSP-12 2100 transitions + Gemeinschaftskasse notices, and rebuilds addressable state events (32108 task, 32110 contract, 32111 payout line, 32104 Bürgervotum, 32100 head tags) from Supabase. `packages/protocol` defines the grammar, validators, `replayVorhaben` and verifiers; `packages/record-client` gets typed readers; the indexer gets an `a`-tag filter.
 
-**Tech Stack:** TypeScript ESM packages (`@netizen-labs/protocol|nostr|publisher|record-client|indexer`), zod, `node:test` via `tsx --test`, Postgres (Supabase), viem (verifiers, injected client only).
+**Tech Stack:** TypeScript ESM packages (`@ortis-protocol/protocol|nostr|publisher|record-client|indexer`), zod, `node:test` via `tsx --test`, Postgres (Supabase), viem (verifiers, injected client only).
 
-**Spec:** [`docs/superpowers/specs/2026-10-02-nsp13-vorhaben-record-design.md`](../specs/2026-10-02-nsp13-vorhaben-record-design.md) — read it first (incl. the 2026-10-02 revision: Gemeinschaftskasse body, legal NSP-12 path, `poll:<id>`).
+**Spec:** [`docs/superpowers/specs/2026-10-02-nsp13-vorhaben-record-design.md`](../specs/2026-10-02-nsp13-vorhaben-record-design.md) — read it first (incl. the 2026-10-02 revision: Gemeinschaftskasse body, legal OSP-12 path, `poll:<id>`).
 
 ## Global Constraints
 
 - Package manager **pnpm**; run package tests with `cd packages/<name> && pnpm test` (`tsx --test test/*.test.ts`).
 - Package source uses ESM imports **with `.js` suffix** (e.g. `from "./decisions.js"`), like existing files.
-- Kinds: action **2101**, task **32108**, contract **32110**, payout line **32111**; reuse NSP-12 head 32100, transition 2100, notice 32102, Bürgervotum 32104. Never 32107 (forum).
+- Kinds: action **2101**, task **32108**, contract **32110**, payout line **32111**; reuse OSP-12 head 32100, transition 2100, notice 32102, Bürgervotum 32104. Never 32107 (forum).
 - Signing scope for everything in this plan: **`"town"`** (`TOWN_SCOPE`), via the existing `signSpec`.
 - Addresses: head `32100:<pk>:proposal:<proposal_id>`; task `32108:<pk>:task:<task uuid>`; contract `32110:<pk>:contract:<proposal uuid>`; line `32111:<pk>:payout:<line uuid>`; Bürgervotum `32104:<pk>:poll:<proposal_id>`; notice `32102:<pk>:gemeinschaftskasse:<proposal_id>:<beschluss|ablehnung|ausgefuehrt>`. `<proposal_id>` = `proposals.proposal_id` (hex key).
 - **2101 `created_at` = signing time** (not the DB time) so the indexer's `since` watermark never skips a late-published action; the DB time goes in `["occurred_at", "<unix>"]`.
 - Identities: actors as `["p", <pubkey hex>, "", <role>]` resolved via `nostr_identities` (`wallet_address` → `pubkey_hex`, `revoked_at is null`); no display names, no wallet addresses — **only exception** `tally_confirmed` carries `signer_account`.
 - Applications and task comments (`task_activity.kind='comment'`) are never published.
-- NSP-12 transitions only via `isLegalTransition`; `beschlossen`/`abgelehnt` always cite a Gemeinschaftskasse notice address.
+- OSP-12 transitions only via `isLegalTransition`; `beschlossen`/`abgelehnt` always cite a Gemeinschaftskasse notice address.
 - User-facing German: the voting phase is **"Bürgerabstimmung"**, its result **"Bürgervotum"**; never "Bürgerentscheid", never "beschlossen von der Stadt". Notice texts speak of the Gemeinschaftskasse deciding about **its own funds**. Protocol identifiers stay `meinungsbild`.
 - Commits: `feat(protocol|publisher|record-client|indexer|db): …`, stage by path, end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, push after each; check `git branch --show-current` = `main` before committing.
 - Supabase: migrations go to `supabase/migrations/`; `apply_migration` over MCP is **declined by the permission layer** — the implementer writes the file, the controller asks Max to paste it in the SQL editor, then verifies read-only with `execute_sql`.
@@ -33,7 +33,7 @@
 2. **Re-publish after a crash between sign and mark** — must re-send the identical stored event (same id), never re-sign. Pinned in Task 5.
 3. **Comment rows and intermediate payout states leak into the record** — must be skipped by the triggers. Pinned in Task 3 (SQL checks).
 4. **A citizen without a Nostr identity (or revoked)** — action carries role only, no `p` tag, no wallet. Pinned in Task 4 + Task 5.
-5. **Illegal NSP-12 hop or double transition** — e.g. a proposal going `angenommen → in_umsetzung → umgesetzt` must emit each NSP-12 transition exactly once in legal order. Pinned in Task 5 (transition-ledger test).
+5. **Illegal OSP-12 hop or double transition** — e.g. a proposal going `angenommen → in_umsetzung → umgesetzt` must emit each OSP-12 transition exactly once in legal order. Pinned in Task 5 (transition-ledger test).
 
 ---
 
@@ -78,8 +78,8 @@ export function payoutLineAddress(pk: string, lineId: string): string;
 export function pollAddress(pk: string, proposalId: string): string;          // 32104:<pk>:poll:<id>
 export function kasseNoticeD(proposalId: string, kind: "beschluss"|"ablehnung"|"ausgefuehrt"): string;
 export function kasseNoticeAddress(pk: string, proposalId: string, kind: "beschluss"|"ablehnung"|"ausgefuehrt"): string;
-export function nsp12StageFor(stage: LifecycleStage): Stage;                  // see code
-export function nsp12TransitionsBetween(from: Stage, to: Stage): Array<{ from: Stage; to: Stage; notice?: "beschluss"|"ablehnung" }>;
+export function osp12StageFor(stage: LifecycleStage): Stage;                  // see code
+export function osp12TransitionsBetween(from: Stage, to: Stage): Array<{ from: Stage; to: Stage; notice?: "beschluss"|"ablehnung" }>;
 export interface ParsedAction { object: string; proposal: string; action: ActionName; from: string|null; to: string;
   role: ActorRole; actor: string|null; prior: string|null; occurredAt: number; content: string; tags: string[][]; }
 export function safeParseAction(ev: DecisionEventLike): { ok: true; value: ParsedAction } | { ok: false; error: string };
@@ -96,7 +96,7 @@ export function validateActionChain(events: Array<DecisionEventLike & { id: stri
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
-  ACTION_NAMES, VORHABEN_KINDS, contractAddress, kasseNoticeAddress, nsp12StageFor, nsp12TransitionsBetween,
+  ACTION_NAMES, VORHABEN_KINDS, contractAddress, kasseNoticeAddress, osp12StageFor, osp12TransitionsBetween,
   payoutLineAddress, pollAddress, safeParseAction, safeParseContract, safeParsePayoutLine, safeParseTask,
   taskAddress, validateActionChain,
 } from "../src/vorhaben.js";
@@ -117,27 +117,27 @@ test("kinds and addresses", () => {
   assert.equal(ACTION_NAMES.length, 17);
 });
 
-test("lifecycle → NSP-12 stage", () => {
-  assert.equal(nsp12StageFor("abstimmung"), "meinungsbild");
-  assert.equal(nsp12StageFor("auszaehlung"), "meinungsbild");
-  assert.equal(nsp12StageFor("angenommen"), "beschlossen");
-  assert.equal(nsp12StageFor("in_umsetzung"), "beschlossen");
-  assert.equal(nsp12StageFor("abgelehnt"), "abgelehnt");
-  assert.equal(nsp12StageFor("umgesetzt"), "umgesetzt");
+test("lifecycle → OSP-12 stage", () => {
+  assert.equal(osp12StageFor("abstimmung"), "meinungsbild");
+  assert.equal(osp12StageFor("auszaehlung"), "meinungsbild");
+  assert.equal(osp12StageFor("angenommen"), "beschlossen");
+  assert.equal(osp12StageFor("in_umsetzung"), "beschlossen");
+  assert.equal(osp12StageFor("abgelehnt"), "abgelehnt");
+  assert.equal(osp12StageFor("umgesetzt"), "umgesetzt");
 });
 
-test("transition paths are legal NSP-12 hops with notices where required", () => {
-  const won = nsp12TransitionsBetween("meinungsbild", "beschlossen");
+test("transition paths are legal OSP-12 hops with notices where required", () => {
+  const won = osp12TransitionsBetween("meinungsbild", "beschlossen");
   assert.deepEqual(won, [
     { from: "meinungsbild", to: "beschlussvorlage" },
     { from: "beschlussvorlage", to: "beschlossen", notice: "beschluss" },
   ]);
-  assert.deepEqual(nsp12TransitionsBetween("meinungsbild", "abgelehnt").at(-1), { from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" });
-  assert.deepEqual(nsp12TransitionsBetween("meinungsbild", "umgesetzt").map((t) => t.to), ["beschlussvorlage", "beschlossen", "umgesetzt"]);
-  assert.deepEqual(nsp12TransitionsBetween("beschlossen", "umgesetzt"), [{ from: "beschlossen", to: "umgesetzt" }]);
-  assert.deepEqual(nsp12TransitionsBetween("beschlossen", "beschlossen"), []);
-  for (const t of nsp12TransitionsBetween("meinungsbild", "umgesetzt")) assert.ok(isLegalTransition(t.from, t.to));
-  assert.throws(() => nsp12TransitionsBetween("umgesetzt", "meinungsbild"));
+  assert.deepEqual(osp12TransitionsBetween("meinungsbild", "abgelehnt").at(-1), { from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" });
+  assert.deepEqual(osp12TransitionsBetween("meinungsbild", "umgesetzt").map((t) => t.to), ["beschlussvorlage", "beschlossen", "umgesetzt"]);
+  assert.deepEqual(osp12TransitionsBetween("beschlossen", "umgesetzt"), [{ from: "beschlossen", to: "umgesetzt" }]);
+  assert.deepEqual(osp12TransitionsBetween("beschlossen", "beschlossen"), []);
+  for (const t of osp12TransitionsBetween("meinungsbild", "umgesetzt")) assert.ok(isLegalTransition(t.from, t.to));
+  assert.throws(() => osp12TransitionsBetween("umgesetzt", "meinungsbild"));
 });
 
 const action = (over: Partial<{ tags: string[][]; content: string; kind: number }> = {}) => ({
@@ -200,7 +200,7 @@ test("validateActionChain detects a broken prior link", () => {
   assert.equal(validateActionChain([a1, orphan]).ok, false);
 });
 
-test("Bürgervotum d-tag is NSP-12 compliant", () => {
+test("Bürgervotum d-tag is OSP-12 compliant", () => {
   assert.equal(safeParseMeinungsbild({ kind: 32104, content: "", created_at: 1, tags: [["d", "poll:0xabc"], ["advisory", "true"]] }).ok, true);
 });
 
@@ -219,7 +219,7 @@ If the JSON import attribute syntax is not supported by the repo's tsx version, 
 - [ ] **Step 3: Implement `packages/protocol/src/vorhaben.ts`:**
 
 ```ts
-// NSP-13 "Vorhaben" record: the post-vote lifecycle of a proposal on Nostr.
+// OSP-13 "Vorhaben" record: the post-vote lifecycle of a proposal on Nostr.
 // Spec: docs/superpowers/specs/2026-10-02-nsp13-vorhaben-record-design.md
 import { DECISION_KINDS, isLegalTransition, type DecisionEventLike, type Stage } from "./decisions.js";
 
@@ -250,8 +250,8 @@ export const pollAddress = (pk: string, proposalId: string) => `${DECISION_KINDS
 export const kasseNoticeD = (proposalId: string, kind: KasseNotice) => `gemeinschaftskasse:${proposalId}:${kind}`;
 export const kasseNoticeAddress = (pk: string, proposalId: string, kind: KasseNotice) => `32102:${pk}:${kasseNoticeD(proposalId, kind)}`;
 
-/** The NSP-12 stage a Vorhaben lifecycle stage corresponds to (spec §2.1). */
-export function nsp12StageFor(stage: LifecycleStage): Stage {
+/** The OSP-12 stage a Vorhaben lifecycle stage corresponds to (spec §2.1). */
+export function osp12StageFor(stage: LifecycleStage): Stage {
   switch (stage) {
     case "abstimmung": case "auszaehlung": return "meinungsbild";
     case "angenommen": case "in_umsetzung": return "beschlossen";
@@ -261,18 +261,18 @@ export function nsp12StageFor(stage: LifecycleStage): Stage {
 }
 
 const PATH: Stage[] = ["meinungsbild", "beschlussvorlage", "beschlossen", "umgesetzt"];
-/** Legal NSP-12 hops from `from` to `to` along the Gemeinschaftskasse path; [] when equal; throws when backwards. */
-export function nsp12TransitionsBetween(from: Stage, to: Stage): Array<{ from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" }> {
+/** Legal OSP-12 hops from `from` to `to` along the Gemeinschaftskasse path; [] when equal; throws when backwards. */
+export function osp12TransitionsBetween(from: Stage, to: Stage): Array<{ from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" }> {
   if (from === to) return [];
   if (to === "abgelehnt") {
     const hops: Array<{ from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" }> = [];
     if (from === "meinungsbild") hops.push({ from: "meinungsbild", to: "beschlussvorlage" });
-    else if (from !== "beschlussvorlage") throw new Error(`no NSP-12 path ${from} → abgelehnt`);
+    else if (from !== "beschlussvorlage") throw new Error(`no OSP-12 path ${from} → abgelehnt`);
     hops.push({ from: "beschlussvorlage", to: "abgelehnt", notice: "ablehnung" });
     return hops;
   }
   const i = PATH.indexOf(from), j = PATH.indexOf(to);
-  if (i < 0 || j < 0 || j < i) throw new Error(`no NSP-12 path ${from} → ${to}`);
+  if (i < 0 || j < 0 || j < i) throw new Error(`no OSP-12 path ${from} → ${to}`);
   const hops = [];
   for (let k = i; k < j; k++) {
     const hop: { from: Stage; to: Stage; notice?: "beschluss" | "ablehnung" } = { from: PATH[k], to: PATH[k + 1] };
@@ -389,7 +389,7 @@ Add to `src/index.ts`:
 ```ts
 export {
   ACTION_NAMES, ACTOR_ROLES, LIFECYCLE_STAGES, LINE_ROLES, PUBLISHED_LINE_STATUSES, TASK_STATUSES, VORHABEN_KINDS,
-  contractAddress, kasseNoticeAddress, kasseNoticeD, nsp12StageFor, nsp12TransitionsBetween, payoutLineAddress, pollAddress,
+  contractAddress, kasseNoticeAddress, kasseNoticeD, osp12StageFor, osp12TransitionsBetween, payoutLineAddress, pollAddress,
   safeParseAction, safeParseContract, safeParsePayoutLine, safeParseTask, taskAddress, validateActionChain,
   type ActionName, type ActorRole, type KasseNotice, type LifecycleStage, type ParsedAction, type TaskStatus,
 } from "./vorhaben.js";
@@ -403,7 +403,7 @@ export {
 - `record.decisions.bodies`: append `{ "id": "gemeinschaftskasse", "noticeScope": "town" }`.
 
 - [ ] **Step 4: Run** `cd packages/protocol && pnpm test` → PASS (all existing tests too). Also `cd packages/cli && pnpm test` (render tests read the example manifest) → PASS; if a render snapshot lists the kinds/datasets, update the expectation to the new values.
-- [ ] **Step 5: Commit** — `feat(protocol): NSP-13 Vorhaben grammar, validators and Gemeinschaftskasse body`.
+- [ ] **Step 5: Commit** — `feat(protocol): OSP-13 Vorhaben grammar, validators and Gemeinschaftskasse body`.
 
 ---
 
@@ -510,12 +510,12 @@ test("verifyPayoutTx matches token + amount in a Transfer log", async () => {
 **Files:** Create `supabase/migrations/20261002_nostr_outbox.sql`.
 
 **Interfaces — Produces:** table `public.nostr_outbox` with columns exactly:
-`id bigserial PK, object_type text CHECK in ('proposal','task','tally','payout'), object_id uuid NOT NULL, proposal_id uuid NOT NULL, action text NOT NULL, from_status text, to_status text NOT NULL, actor_wallet text, actor_role text NOT NULL, body text, extra jsonb NOT NULL DEFAULT '{}', occurred_at timestamptz NOT NULL DEFAULT now(), signed_event jsonb, event_id text, published_at timestamptz, attempts int NOT NULL DEFAULT 0, last_error text`; index on `(published_at) WHERE published_at IS NULL` and on `(object_type, object_id, id)`. Plus `public.nostr_stage_ledger(proposal_id uuid, nsp12_stage text, event_id text, published_at timestamptz, PRIMARY KEY (proposal_id, nsp12_stage))` — records which NSP-12 transitions/notices were emitted (Task 5 uses it).
+`id bigserial PK, object_type text CHECK in ('proposal','task','tally','payout'), object_id uuid NOT NULL, proposal_id uuid NOT NULL, action text NOT NULL, from_status text, to_status text NOT NULL, actor_wallet text, actor_role text NOT NULL, body text, extra jsonb NOT NULL DEFAULT '{}', occurred_at timestamptz NOT NULL DEFAULT now(), signed_event jsonb, event_id text, published_at timestamptz, attempts int NOT NULL DEFAULT 0, last_error text`; index on `(published_at) WHERE published_at IS NULL` and on `(object_type, object_id, id)`. Plus `public.nostr_stage_ledger(proposal_id uuid, nsp12_stage text, event_id text, published_at timestamptz, PRIMARY KEY (proposal_id, nsp12_stage))` — records which OSP-12 transitions/notices were emitted (Task 5 uses it).
 
 - [ ] **Step 1: Write the migration.**
 
 ```sql
--- NSP-13 Vorhaben record: an outbox the node publisher drains to Nostr.
+-- OSP-13 Vorhaben record: an outbox the node publisher drains to Nostr.
 -- Spec: docs/superpowers/specs/2026-10-02-nsp13-vorhaben-record-design.md §3.1
 CREATE TABLE IF NOT EXISTS public.nostr_outbox (
   id            bigserial PRIMARY KEY,
@@ -700,7 +700,7 @@ rollback;
 
 **Files:** Create `packages/publisher/src/vorhaben.ts`, `packages/publisher/test/vorhaben.test.ts`; modify `src/mappers.ts` (`proposalToSpec` optional vorhaben tags), `src/index.ts`.
 
-**Interfaces — Consumes:** Task 1 exports from `@netizen-labs/protocol`. **Produces:**
+**Interfaces — Consumes:** Task 1 exports from `@ortis-protocol/protocol`. **Produces:**
 ```ts
 export interface OutboxRow { id: number; object_type: "proposal"|"task"|"tally"|"payout"; object_id: string; proposal_id: string;
   action: string; from_status: string|null; to_status: string; actor_wallet: string|null; actor_role: string; body: string|null;
@@ -737,11 +737,11 @@ export function proposalVorhabenTags(proposal: Row, townPubkey: string, taskIds:
 - [ ] **Step 2: Run** `cd packages/publisher && pnpm test` → FAIL.
 - [ ] **Step 3: Implement** `src/vorhaben.ts` per the interfaces/rules above, reusing `str()`/`unixFromUpdatedAt` from `mappers.ts` (export them from mappers if needed) and `TOWN_SCOPE`. In `proposalToSpec`, when `row.vorhaben_enabled === true`, append `proposalVorhabenTags(row, townPubkey, taskIds)` — `proposalToSpec` gains an optional third parameter `vorhaben?: { townPubkey: string; taskIds: string[] }`. Export the new mappers from `src/index.ts`.
 - [ ] **Step 4: Run** → PASS (incl. all old mapper tests).
-- [ ] **Step 5: Commit** — `feat(publisher): NSP-13 Vorhaben mappers`.
+- [ ] **Step 5: Commit** — `feat(publisher): OSP-13 Vorhaben mappers`.
 
 ---
 
-### Task 5: Publisher — outbox drain, NSP-12 transitions, state rebuild, CLI wiring
+### Task 5: Publisher — outbox drain, OSP-12 transitions, state rebuild, CLI wiring
 
 **Files:** Create `packages/publisher/src/outbox.ts`, `packages/publisher/test/outbox.test.ts`; modify `src/sync.ts` (dataset `vorhaben`, `PublisherDeps.updateRow`, state rebuild in `buildSpecs`), `src/cli.ts` (`VALID_DATASETS`, error message, pass `updateRow`), `src/index.ts`.
 
@@ -766,7 +766,7 @@ export async function drainOutbox(deps: OutboxDeps, batch?: number): Promise<Dra
 3. Process rows in id order. Keep `blocked = Set<"type:id">`: if a row's object is blocked (an earlier row on it failed or is unpublished in this batch), increment `waiting` and skip.
 4. For a row without `signed_event`: `prior` = `event_id` of the latest **published** row for the same object (`fetchRows("nostr_outbox", "select=event_id&object_type=eq.X&object_id=eq.Y&published_at=not.is.null&order=id.desc&limit=1")`); build spec with `actionToSpec`; if null → `updateRow` `last_error='unmappable'`, `attempts+1`, block object, continue. Sign with `deps.sign(spec)`, then **`updateRow("nostr_outbox","id=eq.N",{ signed_event: ev, event_id: ev.id })` before publishing**.
 5. Publish `signed_event` (stored or fresh). OK (incl. duplicate) → `updateRow published_at=now`; not OK → `attempts+1`, `last_error=message`, block object, `failed++`; from `attempts >= 10` log `ALARM nostr_outbox <id> …`.
-6. For `stage_changed` rows that published OK: compute `target = nsp12StageFor(to_status)`; read `nostr_stage_ledger` for the proposal; the current NSP-12 stage = highest of `meinungsbild` + ledger stages along the path; for each hop in `nsp12TransitionsBetween(current, target)` not yet in the ledger: if the hop has a `notice`, publish `kasseNoticeToSpec(...)` first, then the 2100 via `transitionToSpec({ scope: TOWN_SCOPE, proposalId: proposal_id, headPubkey: townPubkey, from, to, reason, noticeAddress, at: now })`; on OK insert ledger row `{proposal_id, nsp12_stage: hop.to, event_id}`; on failure stop (next pass retries — the ledger makes it exactly-once). When target is `umgesetzt`, also publish `kasseNoticeToSpec(..., "ausgefuehrt", txs)` with the tx hashes of all `bestaetigt` lines of the proposal (`fetchRows("proposal_payout_lines","select=tx_hash&proposal_id=eq.X&status=eq.bestaetigt")`).
+6. For `stage_changed` rows that published OK: compute `target = osp12StageFor(to_status)`; read `nostr_stage_ledger` for the proposal; the current OSP-12 stage = highest of `meinungsbild` + ledger stages along the path; for each hop in `osp12TransitionsBetween(current, target)` not yet in the ledger: if the hop has a `notice`, publish `kasseNoticeToSpec(...)` first, then the 2100 via `transitionToSpec({ scope: TOWN_SCOPE, proposalId: proposal_id, headPubkey: townPubkey, from, to, reason, noticeAddress, at: now })`; on OK insert ledger row `{proposal_id, nsp12_stage: hop.to, event_id}`; on failure stop (next pass retries — the ledger makes it exactly-once). When target is `umgesetzt`, also publish `kasseNoticeToSpec(..., "ausgefuehrt", txs)` with the tx hashes of all `bestaetigt` lines of the proposal (`fetchRows("proposal_payout_lines","select=tx_hash&proposal_id=eq.X&status=eq.bestaetigt")`).
 
 State rebuild (in `buildSpecs`, dataset `vorhaben`, stateless like the others): for proposals with `vorhaben_enabled=is.true` → `buergervotumToSpec` (when published), tasks (`proposal_tasks`) → `taskToSpec`, contracts + lines (`proposal_contracts`, `proposal_payout_lines` with `status=in.(geplant,vorgeschlagen,bestaetigt,fehlgeschlagen,unklar)`) → `contractToSpec`/`payoutLineToSpec`, and the `proposals` dataset passes `vorhaben` context so heads get the extra tags. Pubkeys for assignees/recipients via the same identity lookup (a helper `resolvePubkeys(fetchRows, wallets) → Map<lowercase wallet, pubkey_hex>` in `outbox.ts`, exported and reused).
 
@@ -785,7 +785,7 @@ State rebuild (in `buildSpecs`, dataset `vorhaben`, stateless like the others): 
 - [ ] **Step 2: Run** `cd packages/publisher && pnpm test` → FAIL.
 - [ ] **Step 3: Implement** `outbox.ts`, the `sync.ts` changes and the CLI wiring as specified.
 - [ ] **Step 4: Run** → PASS (all publisher tests). Also `cd packages/record-client && pnpm test` (it imports publisher mappers for parity) → PASS.
-- [ ] **Step 5: Commit** — `feat(publisher): drain the Vorhaben outbox to Nostr with NSP-12 transitions`.
+- [ ] **Step 5: Commit** — `feat(publisher): drain the Vorhaben outbox to Nostr with OSP-12 transitions`.
 
 ---
 
@@ -837,7 +837,7 @@ Changes (user-facing text only; identifiers like `meinungsbild` stay):
 
 ### Task 8: Rollout (controller + Max)
 
-- [ ] **Step 1:** Build the artifacts: `pnpm --filter @netizen-labs/publisher build` and `pnpm --filter @netizen-labs/indexer build` (check the indexer's build script name in its package.json). Confirm `packages/publisher/dist/publisher.cjs` exists and `grep -c "nostr_outbox" packages/publisher/dist/publisher.cjs` ≥ 1.
+- [ ] **Step 1:** Build the artifacts: `pnpm --filter @ortis-protocol/publisher build` and `pnpm --filter @ortis-protocol/indexer build` (check the indexer's build script name in its package.json). Confirm `packages/publisher/dist/publisher.cjs` exists and `grep -c "nostr_outbox" packages/publisher/dist/publisher.cjs` ≥ 1.
 - [ ] **Step 2: Handover to Max** (operator-run; never from a subagent). Exact commands from `docs/RELAY_NODE_REBUILD.md`, run from **this repo (DAO_test) on main**:
 ```bash
 cd packages/cli
@@ -849,4 +849,4 @@ Before running: `doctor` must be green, and Max confirms the node IP (CX23 `roeb
   - Wait one publisher pass (≤ 5 min), then `select count(*) filter (where published_at is not null), count(*) from nostr_outbox;` → all published, `max(attempts)` < 10.
   - `curl -s "https://index.roebel.app/events?kinds=32108&limit=5"` → the #3 task; `curl -s "https://index.roebel.app/events?kinds=2101&limit=20"` → the `task_created` action; `curl -s "https://index.roebel.app/events?kinds=32100&d=proposal:0x8be2…6fe7"` → head with `stage`/`vorhaben` tags.
   - Run `replayVorhaben` over the fetched 2101s (tiny `npx tsx -e` script in the scratchpad) and compare the task status with Supabase `proposal_tasks.status`.
-- [ ] **Step 4:** Update memory (`project_proposal_tasks_payouts.md` → NSP-13 live) and report to Max.
+- [ ] **Step 4:** Update memory (`project_proposal_tasks_payouts.md` → OSP-13 live) and report to Max.

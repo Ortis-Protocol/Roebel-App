@@ -1,5 +1,5 @@
 {
-  "$comment": "Community Factory input. deployPlan = getPreset(id).deploy from @netizen-labs/protocol, verbatim. Run: COMMUNITY_CONFIG=path/to/this.json npx hardhat run scripts/community-factory.cjs --network gnosis  (dry-run: --network hardhat with skipVk true). Docs: docs/superpowers/specs/2026-07-31-community-factory-design.md",
+  "$comment": "Community Factory input. deployPlan = getPreset(id).deploy from @ortis-protocol/protocol, verbatim. Run: COMMUNITY_CONFIG=path/to/this.json npx hardhat run scripts/community-factory.cjs --network gnosis  (dry-run: --network hardhat with skipVk true). Docs: docs/superpowers/specs/2026-07-31-community-factory-design.md",
   "slug": "example-town",
   "name": "Example Town",
   "manifestURI": "https://example-town.example/.well-known/netizen.json",

@@ -6,7 +6,7 @@
 
 **Architecture:** The node (apps/web) issues a short-lived signed user token for one user and one mini app, after authenticating the user with the session the app already has (passkey API session, or a silent signed request on the old sign-in). The Expo and web hosts attach that token to every user-scoped mini-app route; the routes accept a bare wallet only while a switch is off. Wallet method classification and its tests move into the SDK's host half so both hosts share one default-deny rule.
 
-**Tech Stack:** Next.js 15 route handlers, `jose` 6 (already a dependency of apps/web), node:test via tsx, Expo SDK 56 / react-native-webview 13.16, jest-expo, `@netizen-labs/miniapp-sdk` (workspace).
+**Tech Stack:** Next.js 15 route handlers, `jose` 6 (already a dependency of apps/web), node:test via tsx, Expo SDK 56 / react-native-webview 13.16, jest-expo, `@ortis-protocol/miniapp-sdk` (workspace).
 
 **Spec:** `docs/superpowers/specs/2026-11-17-miniapp-identity-wallet-design.md` (sections 5.1, 5.3 first bullet, 5.7 "SDK tests", 6, 8). Constraints also come from `docs/superpowers/specs/2026-11-17-sovereign-signup-design.md` section 6.
 
@@ -62,7 +62,7 @@ Tasks are written against the recommended default.
 - Create: `packages/miniapp-sdk/test/host-router.test.ts`, `test/wallet-methods.test.ts`, `test/mock.test.ts`, `test/bridge.test.ts`, `test/fake-window.ts`
 
 **Interfaces:**
-- Produces (`@netizen-labs/miniapp-sdk/host`):
+- Produces (`@ortis-protocol/miniapp-sdk/host`):
   - `type WalletMethodClass = 'read' | 'sign' | 'unsupported'`
   - `classifyWalletMethod(method: string): WalletMethodClass`
   - `WALLET_READ_METHODS: readonly string[]` = `eth_chainId`, `net_version`, `eth_accounts`, `eth_requestAccounts`, `wallet_switchEthereumChain`, `wallet_addEthereumChain`
@@ -70,7 +70,7 @@ Tasks are written against the recommended default.
   - Plan 3 extends both lists; nothing else may decide what needs a confirmation.
 - Produces (`test/fake-window.ts`): `installFakeWindow(opts?: { reactNative?: boolean }): { posted: string[]; deliver(msg: unknown): void; restore(): void }` — sets `globalThis.window` with `addEventListener`, `location.search = ''`, and either `ReactNativeWebView.postMessage` or a `parent` that records.
 
-- [ ] **Step 1: Add the runner.** `pnpm --filter @netizen-labs/miniapp-sdk add -D tsx` and the `test` script. Commit nothing yet.
+- [ ] **Step 1: Add the runner.** `pnpm --filter @ortis-protocol/miniapp-sdk add -D tsx` and the `test` script. Commit nothing yet.
 
 - [ ] **Step 2: Write the failing tests**
 
@@ -116,7 +116,7 @@ test('events reach on() subscribers and unsubscribe stops them', …);
 
 - [ ] **Step 4: Implement `wallet-methods.ts`** with the two lists above and `classifyWalletMethod`, export from `src/host/index.ts`, and write `test/fake-window.ts`. Do not change `bridge.ts`, `mock.ts` or the router: these tests pin today's behaviour. If one of them fails against unchanged code, the test is wrong; fix the test and note the real behaviour in a comment.
 
-- [ ] **Step 5: Run to verify they pass.** Same command → PASS. Also `pnpm --filter @netizen-labs/miniapp-sdk typecheck` → exit 0.
+- [ ] **Step 5: Run to verify they pass.** Same command → PASS. Also `pnpm --filter @ortis-protocol/miniapp-sdk typecheck` → exit 0.
 
 - [ ] **Step 6: Commit**
 

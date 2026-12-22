@@ -14,7 +14,7 @@ import { fontFamily } from '@/constants/theme';
 import { CredentialScreenFrame, CredentialStatus, frameStyles } from '@/components/credentials/CredentialScreenFrame';
 import { OrgChainNotice } from '@/components/credentials/OrgCredentialParts';
 import { cancelAction, fetchAction, fetchActions, fetchOrgs, fetchTypes } from '@/lib/credreg/api';
-import { parseSteps } from '@netizen-labs/credential-registry';
+import { parseSteps } from '@ortis-protocol/credential-registry';
 import { readBatchType, readTypeOrg } from '@/lib/credreg/chain';
 import { nameAccounts } from '@/lib/credreg/delegates';
 import { useCredentialsGate } from '@/lib/credreg/gate';

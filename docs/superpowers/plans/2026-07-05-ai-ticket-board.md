@@ -20,7 +20,7 @@
 - Next.js 15: route-handler `params` is a Promise — signature `{ params }: { params: Promise<{ id: string }> }`, then `const { id } = await params`.
 - `@ai-sdk/anthropic` v3 structured outputs reject `minimum`/`maximum` JSON-schema keywords → NO `.min()`/`.max()` in zod schemas passed to `generateObject`; validate ranges in code (see `apps/web/src/app/api/cron/mecky/prompt.ts:13`).
 - apps/web has NO test framework and ~431 pre-existing tsc errors. Verification = run the dev server / curl and observe behavior, per task. Do not add a test framework. Do not run repo-wide `tsc`.
-- Env additions (document only in `.env.example`, never real values): `GITHUB_TICKETS_TOKEN`, `GITHUB_TICKETS_REPO` (default `Roebel-Labs/Roebel-App`). `CRON_SECRET` and `ANTHROPIC_API_KEY` already exist.
+- Env additions (document only in `.env.example`, never real values): `GITHUB_TICKETS_TOKEN`, `GITHUB_TICKETS_REPO` (default `Ortis-Protocol/Roebel-App`). `CRON_SECRET` and `ANTHROPIC_API_KEY` already exist.
 - Supabase changes go in `supabase/migrations/` (root, timestamped). Applying them requires the Supabase MCP (may need interactive auth) or the Supabase dashboard SQL editor — flag to the user if neither is available; code tasks may proceed before the migration is applied, but e2e verification (Task 11) cannot.
 
 ---
@@ -651,7 +651,7 @@ import "server-only";
 const GH = "https://api.github.com";
 
 export function repoSlug(): string {
-  return process.env.GITHUB_TICKETS_REPO || "Roebel-Labs/Roebel-App";
+  return process.env.GITHUB_TICKETS_REPO || "Ortis-Protocol/Roebel-App";
 }
 
 function ghHeaders(): Record<string, string> {
@@ -821,7 +821,7 @@ export async function mergePr(prNumber: number): Promise<void> {
 # Dev-Ticket-Board — GitHub-Integration (Fix-Dispatch, PR-Status, Merge)
 # Fine-grained PAT: Actions RW + Contents RW + Pull requests RW auf das Repo
 GITHUB_TICKETS_TOKEN=github_pat_xxx
-GITHUB_TICKETS_REPO=Roebel-Labs/Roebel-App
+GITHUB_TICKETS_REPO=Ortis-Protocol/Roebel-App
 ```
 
 - [ ] **Step 3: Verify** — `buildBranchName` sanity via node:
@@ -2753,7 +2753,7 @@ git push
 **Files:** none new (fixes only, if verification finds issues)
 
 **Manual setup required first (user):**
-1. Fine-grained PAT on `Roebel-Labs/Roebel-App`: Actions RW, Contents RW, Pull requests RW.
+1. Fine-grained PAT on `Ortis-Protocol/Roebel-App`: Actions RW, Contents RW, Pull requests RW.
 2. Vercel env (apps/web project): `GITHUB_TICKETS_TOKEN` = that PAT (+ optionally `GITHUB_TICKETS_REPO`). Also add to local `apps/web/.env.local` for testing.
 3. GitHub repo → Settings → Secrets → Actions: add `TICKET_FIX_PAT` = the same PAT.
 4. Confirm `ANTHROPIC_API_KEY` exists as a repo Actions secret (it does — used by pr-triage) and in Vercel env.

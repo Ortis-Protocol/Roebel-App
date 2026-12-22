@@ -1,4 +1,4 @@
-import type { EventQuery } from "@netizen-labs/indexer";
+import type { EventQuery } from "@ortis-protocol/indexer";
 
 /**
  * The paid twin of the indexer's /events: same filter grammar, 50× the limit,

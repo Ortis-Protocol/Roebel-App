@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-26
 **Status:** Design — shape approved ("CLI that renders + runs, hybrid"). Brainstorming output.
-**Consumes:** the [Netizen Node Manifest](2026-07-26-netizen-node-manifest.md) (`@netizen-labs/protocol`).
+**Consumes:** the [Netizen Node Manifest](2026-07-26-netizen-node-manifest.md) (`@ortis-protocol/protocol`).
 **Automates:** [WORKSPACE_SSO_SETUP.md](../../WORKSPACE_SSO_SETUP.md) + the app backend, from one manifest.
 
 ## Goal
@@ -68,7 +68,7 @@ packages/cli/
   test/                  node:test over the pure renderers + plan
 ```
 
-`import type { NetizenManifest } from "@netizen-labs/protocol"` (type-only; the CLI calls
+`import type { NetizenManifest } from "@ortis-protocol/protocol"` (type-only; the CLI calls
 `parseManifest` once at entry, then renders from the typed object).
 
 ## Phased build
@@ -81,7 +81,7 @@ packages/cli/
 | P3 — provisioning | box + DNS creation (Hetzner API) from the manifest; backups | box + e2e |
 | P4 — Cloud | managed `up` behind a control plane (the business) | later |
 
-**Coverage note:** the manifest (NSP-0 v2) now *models* the full sovereign stack —
+**Coverage note:** the manifest (OSP-0 v2) now *models* the full sovereign stack —
 openDesk suite (mail/wiki/video/project/portal), sovereign-AI runtime (gateway, GPU,
 MCP, agent workers), ERC-4337 wallet infra (bundler/paymaster/factory), and the data
 backend. The installer *provisions* the identity + core-workspace + Nostr subset today
@@ -100,5 +100,5 @@ OpenProject + the AI gateway is roadmap.
 
 - The executor / real provisioning (P2/P3) — designed here, built next (needs a target box;
   and this machine is out of disk).
-- Manifest signing/verification (lives in `@netizen-labs/protocol` follow-ups).
+- Manifest signing/verification (lives in `@ortis-protocol/protocol` follow-ups).
 - Netizen Cloud control plane (P4).

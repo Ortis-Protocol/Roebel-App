@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Account, OrgSubType } from "@/types/account";
 import { SUB_TYPE_LABELS } from "@/types/account";
 import { hasSupabase, recordClient } from "@/lib/record";
-import { getOrgBySlug, RecordUnavailableError } from "@netizen-labs/record-client";
+import { getOrgBySlug, RecordUnavailableError } from "@ortis-protocol/record-client";
 import { OrgDetailClient } from "./OrgDetailClient";
 
 export const dynamic = "force-dynamic";

@@ -28,12 +28,12 @@ const nextConfig = {
   experimental: { webpackMemoryOptimizations: true, webpackBuildWorker: true },
   // The Netizen packages ship untranspiled TS source (main: src/index.ts), so
   // they must be transpiled by the app that consumes them.
-  // @netizen-labs/workspace happens to be transpiled today even without being
+  // @ortis-protocol/workspace happens to be transpiled today even without being
   // listed — but only as a side effect of this array being non-empty for an
   // unrelated package. Naming it removes that dependency on a coincidence.
   transpilePackages: [
-    "@netizen-labs/miniapp-sdk", "@netizen-labs/workspace", "@netizen-labs/record-client",
-    "@netizen-labs/nostr", "@netizen-labs/protocol", "@netizen-labs/credential-registry",
+    "@ortis-protocol/miniapp-sdk", "@ortis-protocol/workspace", "@ortis-protocol/record-client",
+    "@ortis-protocol/nostr", "@ortis-protocol/protocol", "@ortis-protocol/credential-registry",
     "@roebel/card-design",
   ],
   // Keep heavy server-only packages OUT of the webpack bundle (loaded from
@@ -103,7 +103,7 @@ const nextConfig = {
     // optimizations alone no longer cover. If OOM recurs, enable Vercel Enhanced
     // Builds (larger machine) — code levers are exhausted at this point.
     config.parallelism = 1;
-    // @netizen-labs/protocol is ESM TS source with `.js` import suffixes
+    // @ortis-protocol/protocol is ESM TS source with `.js` import suffixes
     // (`./vorhaben.js` → vorhaben.ts). A real .js file still wins; only a
     // missing one falls back to the TS source.
     config.resolve.extensionAlias = {
@@ -216,7 +216,7 @@ const nextConfig = {
         ],
       },
       {
-        // Self-hosted @netizen-labs/miniapp-sdk bundle (synced from
+        // Self-hosted @ortis-protocol/miniapp-sdk bundle (synced from
         // packages/miniapp-sdk via `pnpm sync-web`). Imported as an ES module
         // by sandboxed /mini/[slug] apps (opaque origin) and by externally
         // hosted mini apps — must be CORS-readable everywhere.

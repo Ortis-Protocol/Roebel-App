@@ -3,7 +3,7 @@
 // takes a `wallet` scopes by owner — callers never pass unchecked ids through.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "../supabase/admin";
-import { BOT_EYES, BOT_SHAPES } from "./types";
+import { BOT_EYES, BOT_SHAPES, CARD_KIND_LABEL } from "./types";
 import { PERSONALITY_KEYS, characterById } from "./agent/characters";
 import { isAllowedAvatarUrl } from "./agent/avatar-image";
 import type {
@@ -160,6 +160,7 @@ export function previewOfParts(parts: ChatPart[], max = 120): string {
     if (p.type === "task") return clip(`🗂️ ${p.title}`, max);
     if (p.type === "generated_image") return p.status === "failed" ? "🖼️ Bild fehlgeschlagen" : "🖼️ Bild";
     if (p.type === "schedule") return clip(`🗓️ ${p.title}`, max);
+    if (p.type === "cards") return CARD_KIND_LABEL[p.kind] ?? "Karten";
     if (p.type === "live_card") return p.card === "waste" ? "Nächste Müllabfuhr" : "Bürgerumfrage";
   }
   return "";

@@ -6,7 +6,7 @@ jest.mock('@/lib/org-safe/send', () => ({ sendOrgCalls: jest.fn() }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { credentialTypeId, encodeSteps, type RegisterStep } from '@netizen-labs/credential-registry';
+import { credentialTypeId, encodeSteps, type RegisterStep } from '@ortis-protocol/credential-registry';
 import type { Hex } from 'viem';
 import type { PhoneAction } from '../types';
 import { orgIdFromUuid } from '@/lib/org-safe/ops';

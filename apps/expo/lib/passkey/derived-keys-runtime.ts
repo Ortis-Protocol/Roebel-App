@@ -18,7 +18,7 @@ import { bytesToHex, hashMessage, type Address, type Hex } from 'viem';
 import { WHEN_UNLOCKED_THIS_DEVICE_ONLY } from 'expo-secure-store';
 import * as SecureStore from '@/lib/storage/secureStorage';
 import { deriveMaciKeypairFromSeed } from '@/lib/maci';
-import { deriveNostrIdentity } from '@netizen-labs/nostr';
+import { deriveNostrIdentity } from '@ortis-protocol/nostr';
 import { loadCitizenPreimage, passkeySaltKey, saltFromSignature } from '@/lib/citizen-commitment';
 import { loadStoredIdentity, storeIdentitySecret } from '@/lib/nostr/identity';
 import { passkeySessionOf } from './active';

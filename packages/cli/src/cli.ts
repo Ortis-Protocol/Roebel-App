@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync, existsSync } from
 import { dirname, join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
-import { parseManifest, type NetizenManifest } from "@netizen-labs/protocol";
+import { parseManifest, type NetizenManifest } from "@ortis-protocol/protocol";
 import { renderBundle, type Bundle } from "./render.js";
 import { doctor, formatDoctorReport, checkIdpDrift } from "./doctor.js";
 import { applyOverSsh } from "./executor.js";
@@ -47,7 +47,7 @@ function copyBuiltArtifact(
   if (!existsSync(built)) {
     console.warn(
       `warning: ${composeMarker.replace(":", "")} is declared but ${builtRelPath} is missing — ${consequence}.\n` +
-        `         build it first: pnpm --filter @netizen-labs/${composeMarker.replace(":", "")} build`,
+        `         build it first: pnpm --filter @ortis-protocol/${composeMarker.replace(":", "")} build`,
     );
     return;
   }
@@ -72,7 +72,7 @@ function copyRelaySyncBundle(bundle: Bundle, outDir: string): void {
   if (!existsSync(built)) {
     console.warn(
       "warning: relay-sync is declared but dist/relay-sync.cjs is missing — membership will NOT sync.\n" +
-        "         build it first: pnpm --filter @netizen-labs/relay-sync build",
+        "         build it first: pnpm --filter @ortis-protocol/relay-sync build",
     );
     return;
   }
@@ -94,7 +94,7 @@ function copyVanishScanBundle(bundle: Bundle, outDir: string): void {
   if (!existsSync(built)) {
     console.warn(
       "warning: vanish-scan is declared but dist/vanish-scan.cjs is missing — NIP-62/NIP-09 deletion requests will NOT be honoured.\n" +
-        "         build it first: pnpm --filter @netizen-labs/relay-sync build",
+        "         build it first: pnpm --filter @ortis-protocol/relay-sync build",
     );
     return;
   }

@@ -13,7 +13,7 @@ export const CONTRACTS = {
   attesterNFT: "0xC587F383696D3c9DF7A6eE03A9160E40Ae1cdb82",
   citizenNFT: "0x59aA26f499D7C2B3EC2c8524Ed06F54fc4E85dE5",
 
-  // NSP-14 OrgRegistry (2026-09-27, deploy block 48464904): orgs as attester-approved
+  // OSP-14 OrgRegistry (2026-09-27, deploy block 48464904): orgs as attester-approved
   // Safes. Owner = Attester Safe (bands + one-time migrationRegister only).
   orgRegistry: "0x320b4ea2f4E31b81245e684D08AF593DE05E9919",
 
@@ -111,5 +111,5 @@ export type MaciVoteOption = (typeof MACI_VOTE_OPTIONS)[keyof typeof MACI_VOTE_O
 export const CHAIN_ID = 100;
 
 // CredentialRegistry deploy block. The ABI is exported from
-// @netizen-labs/credential-registry, not from this package.
+// @ortis-protocol/credential-registry, not from this package.
 export const CREDENTIAL_REGISTRY_DEPLOY_BLOCK = 49374195;
