@@ -55,8 +55,10 @@ export default function InterestButton({
 
   // Fetch count + users on mount
   useEffect(() => {
-    refreshCount(eventId);
+    // Icon-only hearts never show the count. Fetching it per heart meant one request
+    // plus one app-wide InterestContext re-render per mounted card (janky long lists).
     if (!iconOnly) {
+      refreshCount(eventId);
       getInterestedUsers(eventId, compact ? 2 : 3).then(setUsers);
     }
   }, [eventId, iconOnly]);

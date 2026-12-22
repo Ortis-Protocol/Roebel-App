@@ -8,7 +8,7 @@ import { fontFamily } from '@/constants/theme';
 import type { EventRecord } from '@/lib/types';
 import { EVENT_WHEN_LABELS, filterEventsByWhen, type EventWhen } from '@/lib/explore-events';
 import { useInterestPreviews } from '@/hooks/useInterestPreviews';
-import { RailSectionSkeleton } from '@/components/skeleton/EntrySkeletons';
+import { ListCardSkeleton } from '@/components/skeleton/EntrySkeletons';
 import ExploreEventListCard from './ExploreEventListCard';
 
 const WHENS = Object.keys(EVENT_WHEN_LABELS) as EventWhen[];
@@ -67,19 +67,22 @@ type ListProps = {
   when: EventWhen;
   loading: boolean;
   onShowAll: () => void;
+  /** Cards mounted so far; grows in batches while scrolling (explore.tsx). */
+  limit: number;
 };
 
 /** The Events tab of Erkunden: one long list of big event cards. */
-export function ExploreEventsList({ events, when, loading, onShowAll }: ListProps) {
+export function ExploreEventsList({ events, when, loading, onShowAll, limit }: ListProps) {
   const router = useRouter();
   const { colors } = useTheme();
-  const list = useMemo(() => filterEventsByWhen(events, when), [events, when]);
+  const all = useMemo(() => filterEventsByWhen(events, when), [events, when]);
+  const list = useMemo(() => all.slice(0, limit), [all, limit]);
   useInterestPreviews(list);
 
   if (loading) {
     return (
       <View style={styles.top}>
-        <RailSectionSkeleton titleWidth="40%" />
+        <ListCardSkeleton />
       </View>
     );
   }

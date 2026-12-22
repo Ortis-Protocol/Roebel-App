@@ -18,7 +18,7 @@ import type {
   RestaurantRecord,
 } from '@/lib/types';
 import { ORG_ACCOUNTS_QUERY_KEY, fetchOrgAccountsSection } from '@/components/NearbyOrgAccountsSection';
-import { RailSectionSkeleton } from '@/components/skeleton/EntrySkeletons';
+import { GridCardSkeleton, ListCardSkeleton } from '@/components/skeleton/EntrySkeletons';
 import MarketplaceCard from '@/components/MarketplaceCard';
 import BusinessDealCard from '@/components/BusinessDealCard';
 import ExploreListCard from './ExploreListCard';
@@ -60,18 +60,18 @@ export type ExploreListData = {
  * One Erkunden category, in place under the tabs: big cards (News, Gastro, Kino,
  * Shops) or a two-column grid (Angebote, Marktplatz), then a link to the full page.
  */
-export function ExploreCategoryList({ mode, data }: { mode: ExploreListMode; data: ExploreListData }) {
+export function ExploreCategoryList({ mode, data, limit }: { mode: ExploreListMode; data: ExploreListData; limit: number }) {
   const router = useRouter();
   const { colors } = useTheme();
 
   let body: React.ReactNode;
   let count = 0;
   if (data.loading[mode]) {
-    body = <RailSectionSkeleton titleWidth="40%" />;
+    body = mode === 'deals' || mode === 'marketplace' ? <GridCardSkeleton /> : <ListCardSkeleton />;
     count = -1;
   } else if (mode === 'news') {
     count = data.news.length;
-    body = data.news.map((a) => (
+    body = data.news.slice(0, limit).map((a) => (
       <ExploreListCard
         key={a.id}
         title={a.title}
@@ -84,10 +84,10 @@ export function ExploreCategoryList({ mode, data }: { mode: ExploreListMode; dat
     ));
   } else if (mode === 'restaurants') {
     count = data.restaurants.length;
-    body = <GastroList restaurants={data.restaurants} />;
+    body = <GastroList restaurants={data.restaurants} limit={limit} />;
   } else if (mode === 'movies') {
     count = data.movies.length;
-    body = data.movies.map((m) => {
+    body = data.movies.slice(0, limit).map((m) => {
       const t = formatTime(m.time);
       return (
         <ExploreListCard
@@ -102,7 +102,7 @@ export function ExploreCategoryList({ mode, data }: { mode: ExploreListMode; dat
       );
     });
   } else if (mode === 'businesses') {
-    body = <ShopsList />;
+    body = <ShopsList limit={limit} />;
     count = -1; // ShopsList shows its own empty state
   } else if (mode === 'deals') {
     count = data.deals.length;
@@ -136,7 +136,7 @@ function Empty({ text }: { text: string }) {
   );
 }
 
-function GastroList({ restaurants }: { restaurants: RestaurantRecord[] }) {
+function GastroList({ restaurants, limit }: { restaurants: RestaurantRecord[]; limit: number }) {
   const router = useRouter();
   // Same key as the Gastro rail on Alles, so it comes from the cache.
   const accountIds = useMemo(
@@ -152,7 +152,7 @@ function GastroList({ restaurants }: { restaurants: RestaurantRecord[] }) {
 
   return (
     <>
-      {restaurants.map((r) => {
+      {restaurants.slice(0, limit).map((r) => {
         const account = r.account;
         const open = describeOpenState(account?.opening_hours ?? r.opening_hours ?? null);
         const rating = r.account_id ? ratings?.[r.account_id] : null;
@@ -175,19 +175,19 @@ function GastroList({ restaurants }: { restaurants: RestaurantRecord[] }) {
   );
 }
 
-function ShopsList() {
+function ShopsList({ limit }: { limit: number }) {
   const router = useRouter();
   const { data, isLoading } = useQuery({
     queryKey: ORG_ACCOUNTS_QUERY_KEY,
     queryFn: fetchOrgAccountsSection,
     meta: { persist: true },
   });
-  if (isLoading) return <RailSectionSkeleton titleWidth="40%" />;
+  if (isLoading) return <ListCardSkeleton />;
   const accounts = data?.accounts ?? [];
   if (accounts.length === 0) return <Empty text={EMPTY_TEXT.businesses} />;
   return (
     <>
-      {accounts.map((a) => {
+      {accounts.slice(0, limit).map((a) => {
         const rating = data?.ratings?.[a.id];
         const stars = rating && rating.rating_count > 0 ? `★ ${formatRating(rating.avg_stars)} (${rating.rating_count})` : null;
         const ups = data?.summaries?.[a.id]?.up_count ?? 0;

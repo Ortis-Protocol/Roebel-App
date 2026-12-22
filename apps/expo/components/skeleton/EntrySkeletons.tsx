@@ -51,6 +51,46 @@ export function RailSectionSkeleton({ titleWidth = '40%' }: { titleWidth?: `${nu
   );
 }
 
+/**
+ * Erkunden list cards (ExploreEventListCard / ExploreListCard): 16:9 picture,
+ * title, date line, one grey line. Same margins, so nothing jumps on load.
+ */
+export function ListCardSkeleton({ count = 2 }: { count?: number }) {
+  return (
+    <SkeletonScope>
+      {Array.from({ length: count }, (_, i) => (
+        <View key={i} style={listCard.card}>
+          <Bone width="100%" style={listCard.media} radius={20} />
+          <View style={listCard.caption}>
+            <TextBone textStyle={listCard.title} width={i % 2 ? '58%' : '74%'} />
+            <TextBone textStyle={listCard.eyebrow} width="38%" />
+            <TextBone textStyle={listCard.meta} width="62%" />
+          </View>
+        </View>
+      ))}
+    </SkeletonScope>
+  );
+}
+
+/** Erkunden Angebote / Marktplatz: the two-column grid of square product cards. */
+export function GridCardSkeleton({ rows = 2 }: { rows?: number }) {
+  const { width } = useWindowDimensions();
+  const cell = (width - 16 * 2 - 12) / 2;
+  return (
+    <SkeletonScope style={grid.wrap}>
+      {Array.from({ length: rows * 2 }, (_, i) => (
+        <View key={i} style={{ width: cell }}>
+          <Bone width={cell} height={cell} radius={12} />
+          <View style={grid.caption}>
+            <TextBone textStyle={grid.title} width={i % 2 ? '64%' : '80%'} />
+            <TextBone textStyle={grid.price} width="36%" />
+          </View>
+        </View>
+      ))}
+    </SkeletonScope>
+  );
+}
+
 /** Erkunden: real search bar + category row, then hero block and the first rail. */
 export function ExploreEntrySkeleton() {
   return (
@@ -153,7 +193,26 @@ const rail = StyleSheet.create({
 
 /** app/explore.tsx `styles.hero` around HeroCarousel. */
 const explore = StyleSheet.create({
-  hero: {},
+  // = explore.tsx `styles.allesBody` paddingTop between the category row and the first block.
+  hero: { paddingTop: 16 },
+});
+
+/** components/explore/ExploreEventListCard + ExploreListCard. */
+const listCard = StyleSheet.create({
+  card: { marginHorizontal: 16, marginBottom: 28 },
+  media: { aspectRatio: 16 / 9 },
+  caption: { paddingTop: 12, gap: 3 },
+  title: { fontSize: 21, lineHeight: 26, fontFamily: 'MonaSansSemiCondensed-Bold', marginBottom: 2 },
+  eyebrow: { fontSize: 13, fontFamily: 'MonaSans-Medium' },
+  meta: { fontSize: 14, lineHeight: 19, fontFamily: 'MonaSans-Regular' },
+});
+
+/** ExploreCategoryLists Grid with MarketplaceCard / BusinessDealCard compact. */
+const grid = StyleSheet.create({
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 16, columnGap: 12, rowGap: 20, marginBottom: 12 },
+  caption: { paddingTop: 10, gap: 4 },
+  title: { fontSize: 15, lineHeight: 20, fontFamily: 'MonaSans-SemiBold' },
+  price: { fontSize: 13, fontFamily: 'MonaSans-Regular' },
 });
 
 /** ProfileSheet, IdentityRow, ProfileMenu/ProfileMenuItem. */

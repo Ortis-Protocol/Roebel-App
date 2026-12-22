@@ -33,7 +33,9 @@ type Props = {
 function ExploreListCard({ title, eyebrow, meta, image, fallbackLogo, fallbackText, badge, onPress, onPressIn }: Props) {
   const { colors } = useTheme();
   const [portrait, setPortrait] = useState(false);
-  const uri = image ? transformedImageUrl(image, { width: 900 }) ?? undefined : undefined;
+  const uri = image ? transformedImageUrl(image, { width: 720 }) ?? undefined : undefined;
+  // Tiny blurred thumbnail behind portrait pictures (cheap, unlike blurring the full one).
+  const thumb = image ? transformedImageUrl(image, { width: 48 }) ?? undefined : undefined;
   const logo = !uri && fallbackLogo ? transformedImageUrl(fallbackLogo, { width: 240 }) ?? undefined : undefined;
   const lines = (meta ?? []).filter((l): l is string => !!l);
 
@@ -46,8 +48,8 @@ function ExploreListCard({ title, eyebrow, meta, image, fallbackLogo, fallbackTe
       accessibilityLabel={title}
     >
       <View style={[styles.media, { backgroundColor: colors.cardPlaceholder }]}>
-        {uri && portrait ? (
-          <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={24} />
+        {thumb && portrait ? (
+          <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={6} cachePolicy="memory-disk" />
         ) : null}
         {uri ? (
           <Image

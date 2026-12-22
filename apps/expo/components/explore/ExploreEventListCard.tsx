@@ -50,7 +50,9 @@ function ExploreEventListCard({ event }: { event: EventRecord }) {
   const [portrait, setPortrait] = useState(false);
   const reactId = useId();
   const sharedTag = Platform.OS === 'android' ? `event-poster-${event.id}-${reactId}` : undefined;
-  const uri = event.image_url ? transformedImageUrl(event.image_url, { width: 900 }) ?? undefined : undefined;
+  const uri = event.image_url ? transformedImageUrl(event.image_url, { width: 720 }) ?? undefined : undefined;
+  // Backdrop for portrait flyers: a tiny thumbnail blurred a little is far cheaper than blurring the full picture.
+  const thumb = event.image_url ? transformedImageUrl(event.image_url, { width: 48 }) ?? undefined : undefined;
   const place = formatLocation(event.location);
   const meta = [place, event.organizer_name ? `von ${event.organizer_name}` : null].filter(Boolean).join(' · ');
 
@@ -75,8 +77,8 @@ function ExploreEventListCard({ event }: { event: EventRecord }) {
                   sharedTransitionStyle={sharedTag ? EVENT_SHARED_TRANSITION : undefined}
                   style={StyleSheet.flatten([styles.media, { backgroundColor: colors.cardPlaceholder }])}
                 >
-                  {uri && portrait ? (
-                    <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={24} />
+                  {thumb && portrait ? (
+                    <Image source={{ uri: thumb }} style={StyleSheet.absoluteFill} contentFit="cover" blurRadius={6} cachePolicy="memory-disk" />
                   ) : null}
                   {uri ? (
                     <Image

@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import ChristmasGarland from '@/components/christmas/ChristmasGarland';
 import SupportBanner from '@/components/christmas/SupportBanner';
 import { useChristmasSeason } from '@/lib/christmas';
@@ -84,6 +84,9 @@ const EMPTY_RESTAURANTS: RestaurantRecord[] = [];
 const ROEBEL_ONLY_BLOCKS = new Set(['movies', 'audio', 'marketplace', 'special_menu', 'vacation_rentals', 'businesses']);
 
 const todayISO = () => new Date().toISOString().split('T')[0];
+
+// Cards per batch in the in-place category lists.
+const LIST_BATCH = 8;
 
 // Hero + the first four rails, matching the old fixed first paint.
 const ABOVE_FOLD_BLOCKS = 5;
@@ -310,6 +313,16 @@ export default function ExploreScreen() {
   // (scroll down 10px -> hide, scroll up 10px -> show), just running as a
   // worklet on the UI thread instead of via setState on every frame. The
   // translateY/opacity tween itself lives in MapFAB's useAnimatedStyle.
+  // Long lists (Events, News, Gastro …) mount LIST_BATCH cards and add the next
+  // batch when the scroll nears the end, instead of mounting up to 60 at once.
+  const [listLimit, setListLimit] = useState(LIST_BATCH);
+  const listActive = useSharedValue(false);
+  const growPending = useSharedValue(false);
+  const growList = useCallback(() => setListLimit((l) => l + LIST_BATCH), []);
+  useEffect(() => {
+    growPending.value = false;
+  }, [listLimit, growPending]);
+
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       const currentY = event.contentOffset.y;
@@ -321,6 +334,14 @@ export default function ExploreScreen() {
         fabVisible.value = true;
       }
       lastScrollY.value = currentY;
+      if (
+        listActive.value &&
+        !growPending.value &&
+        currentY + event.layoutMeasurement.height > event.contentSize.height - 1600
+      ) {
+        growPending.value = true;
+        runOnJS(growList)();
+      }
     },
   });
 
@@ -371,6 +392,12 @@ export default function ExploreScreen() {
   const [mode, setMode] = useState<ExploreMode>('alles');
   const [when, setWhen] = useState<EventWhen>('upcoming');
   const stickyY = useRef(0);
+
+  // New category or date pill: start again with the first batch.
+  useEffect(() => {
+    setListLimit(LIST_BATCH);
+    listActive.value = mode !== 'alles';
+  }, [mode, when, listActive]);
   // The in-place category lists reuse the Alles queries (isLoading, not isPending:
   // Röbel-only queries are disabled elsewhere and would stay pending forever).
   const listData: ExploreListData = useMemo(
@@ -546,13 +573,14 @@ export default function ExploreScreen() {
         </View>
 
         {mode !== 'alles' && mode !== 'events' ? (
-          <ExploreCategoryList mode={mode} data={listData} />
+          <ExploreCategoryList mode={mode} data={listData} limit={listLimit} />
         ) : mode === 'events' ? (
           <ExploreEventsList
             events={events}
             when={when}
             loading={eventsQuery.isPending}
             onShowAll={() => setWhen('upcoming')}
+            limit={listLimit}
           />
         ) : editing ? (
           // iOS-style edit mode: every section as a wiggling card
