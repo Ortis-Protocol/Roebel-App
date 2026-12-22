@@ -1,7 +1,7 @@
 /**
  * Search everything, as a floating dialog over a blurred page (not a separate screen).
  *
- *   ┌ ✕                                                   (●) ┐  ← close + search button
+ *   ┌ ✕                                                       ┐  ← close
  *   │ ┌───────────────────────────────────────────────┐   │
  *   │ │ ( 🔍 Suchen …                              ✕ ) │   │  ← query field
  *   │ │ ( 📍 Mein Gebiet · Röbel/Müritz             )  │   │  ← where (Ortis place scope)
@@ -320,19 +320,10 @@ export default function SearchDialog({ visible, onClose, onNavigate }: Props) {
         pointerEvents="box-none"
         onLayout={(e) => setLayerHeight(e.nativeEvent.layout.height)}
       >
-        {/* Close · search button */}
+        {/* Close */}
         <Animated.View style={[styles.header, headerStyle]}>
           <Pressable onPress={close} hitSlop={10} style={styles.headerIcon} accessibilityRole="button" accessibilityLabel="Schließen">
             <Feather name="x" size={24} color={colors.textPrimary} />
-          </Pressable>
-          <View style={styles.headerSpacer} />
-          <Pressable
-            onPress={submit}
-            style={({ pressed }) => [styles.searchButton, { backgroundColor: colors.primary }, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityLabel="Suchen"
-          >
-            <Feather name="search" size={22} color={colors.primaryForeground} />
           </Pressable>
         </Animated.View>
 
@@ -661,21 +652,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingLeft: 12,
     paddingRight: 16,
-    height: 64,
-  },
-  headerSpacer: {
-    flex: 1,
+    height: 52,
   },
   headerIcon: {
     width: 40,
     height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
