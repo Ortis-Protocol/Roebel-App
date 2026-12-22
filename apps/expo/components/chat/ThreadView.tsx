@@ -57,6 +57,7 @@ import {
   type MentionCandidate,
 } from '@/components/chat';
 import { useComposerMedia } from '@/components/chat/useComposerMedia';
+import ImageZoomModal from '@/components/ImageZoomModal';
 
 type FilePart = Extract<ChatPart, { type: 'file' }>;
 type ApprovalPart = Extract<ChatPart, { type: 'approval' }>;
@@ -335,6 +336,10 @@ export function ThreadView({
     if (!/^https?:\/\//i.test(url)) return;
     WebBrowser.openBrowserAsync(url).catch(() => {});
   }, []);
+
+  /** Pictures sent in a message open in the app's lightbox, with a thumbnail strip for several. */
+  const [gallery, setGallery] = useState<{ urls: string[]; index: number } | null>(null);
+  const openGallery = useCallback((urls: string[], index: number) => setGallery({ urls, index }), []);
 
   const openFile = useCallback(
     async (part: FilePart) => {
@@ -626,6 +631,7 @@ export function ThreadView({
                 onTaskCancel={onTaskCancel}
                 approvalsDisabled={isStreamingNow}
                 onImagePress={openLink}
+                onImagesPress={openGallery}
                 onLinkPress={openLink}
                 onReactionPress={(emoji) => {
                   if (!isTempId(item.message.id)) react(item.message.id, emoji).catch(() => {});
@@ -644,6 +650,7 @@ export function ThreadView({
       onOptionSelect,
       openFile,
       openLink,
+      openGallery,
       react,
       onIntegrationAuthorize,
       onCalendarAdd,
@@ -861,6 +868,14 @@ export function ThreadView({
             .then(() => showSnackbar({ message: 'Kopiert', duration: 1500 }))
             .catch(() => {});
         }}
+      />
+      <ImageZoomModal
+        visible={!!gallery}
+        images={gallery?.urls ?? []}
+        initialIndex={gallery?.index ?? 0}
+        title={gallery && gallery.urls.length > 1 ? 'Bilder' : 'Bild'}
+        thumbnails
+        onClose={() => setGallery(null)}
       />
       <FileSheet
         visible={!!file}

@@ -11,7 +11,7 @@
  * All motion runs on the UI thread from one scroll shared value.
  */
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, StatusBar, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
 import Animated, {
@@ -33,6 +33,9 @@ import { fontFamily } from '@/constants/theme';
 const GUTTER = 16;
 const RADIUS = 28;
 const HEADER_HEIGHT = 64;
+/** Thumbnail strip at the bottom (chat pictures): size of one thumb and the strip's height. */
+const THUMB = 56;
+const STRIP_HEIGHT = THUMB + 24;
 /** Zoom / pan / snap-back: an eased glide, no spring overshoot. */
 const ZOOM_TIMING = { duration: 220, easing: Easing.out(Easing.cubic) };
 const DEFAULT_ASPECT = 4 / 3;
@@ -51,6 +54,8 @@ type Props = {
   title?: string;
   /** Shows the grid button top-left; called to go back to a photo overview. */
   onShowOverview?: () => void;
+  /** Shows a strip of small pictures at the bottom to jump between them (only with 2+). */
+  thumbnails?: boolean;
   onClose: () => void;
 };
 
@@ -61,6 +66,7 @@ export default function ImageZoomModal({
   initialIndex,
   title = 'Fotos',
   onShowOverview,
+  thumbnails = false,
   onClose,
 }: Props) {
   const urls = useMemo(() => {
@@ -85,6 +91,7 @@ export default function ImageZoomModal({
         startIndex={startIndex}
         title={title}
         onShowOverview={onShowOverview}
+        thumbnails={thumbnails && urls.length > 1}
         onClose={onClose}
       />
     </Modal>
@@ -96,12 +103,14 @@ function Lightbox({
   startIndex,
   title,
   onShowOverview,
+  thumbnails,
   onClose,
 }: {
   urls: string[];
   startIndex: number;
   title: string;
   onShowOverview?: () => void;
+  thumbnails: boolean;
   onClose: () => void;
 }) {
   const { colors, isDark } = useTheme();
@@ -115,7 +124,16 @@ function Lightbox({
   const dismissY = useSharedValue(0);
 
   const maxFrameWidth = pageWidth - GUTTER * 2;
-  const maxFrameHeight = screenHeight - insets.top - HEADER_HEIGHT - insets.bottom - 56;
+  const maxFrameHeight =
+    screenHeight - insets.top - HEADER_HEIGHT - insets.bottom - 56 - (thumbnails ? STRIP_HEIGHT : 0);
+
+  const jumpTo = useCallback(
+    (i: number) => {
+      setIndex(i);
+      listRef.current?.scrollToIndex({ index: i, animated: true });
+    },
+    [],
+  );
 
   useEffect(() => {
     scrollX.set(startIndex * pageWidth);
@@ -231,7 +249,9 @@ function Lightbox({
       </View>
 
       <GestureDetector gesture={dismissPan}>
-        <Animated.View style={[styles.flex, contentStyle]}>
+        <Animated.View
+          style={[styles.flex, thumbnails ? { marginBottom: STRIP_HEIGHT + insets.bottom } : null, contentStyle]}
+        >
           <Animated.FlatList
             ref={listRef}
             data={urls}
@@ -256,6 +276,29 @@ function Lightbox({
           />
         </Animated.View>
       </GestureDetector>
+
+      {thumbnails ? (
+        <Animated.View style={[styles.strip, { paddingBottom: insets.bottom + 12 }, backdropStyle]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.stripRow}>
+            {urls.map((u, i) => (
+              <Pressable
+                key={`${i}-${u}`}
+                onPress={() => jumpTo(i)}
+                accessibilityRole="button"
+                accessibilityLabel={`Bild ${i + 1} von ${urls.length}`}
+                accessibilityState={{ selected: i === index }}
+                style={[
+                  styles.thumb,
+                  { backgroundColor: colors.surfaceSecondary },
+                  i === index ? { borderColor: colors.textPrimary } : styles.thumbIdle,
+                ]}
+              >
+                <Image source={{ uri: u }} style={StyleSheet.absoluteFill} contentFit="cover" cachePolicy="memory-disk" />
+              </Pressable>
+            ))}
+          </ScrollView>
+        </Animated.View>
+      ) : null}
     </GestureHandlerRootView>
   );
 }
@@ -414,4 +457,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   page: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   frame: { borderRadius: RADIUS, overflow: 'hidden' },
+  strip: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
+  stripRow: { gap: 8, paddingHorizontal: GUTTER },
+  thumb: { width: THUMB, height: THUMB, borderRadius: 12, borderWidth: 2, overflow: 'hidden' },
+  thumbIdle: { borderColor: 'transparent', opacity: 0.6 },
 });

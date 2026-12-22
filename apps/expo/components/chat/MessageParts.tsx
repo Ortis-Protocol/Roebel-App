@@ -14,6 +14,7 @@ import { splitSources } from '@/lib/chat/media-links';
 import { ApprovalCard, type ApprovalPart } from './ApprovalCard';
 import { TaskCard } from './TaskCard';
 import { GeneratedImageCard } from './GeneratedImageCard';
+import { ImageStack } from './ImageStack';
 import { ScheduleCard } from './ScheduleCard';
 import { SurveyCard, WasteCard } from '@/components/assistant/LiveCards';
 import { ContentCards } from './ContentCards';
@@ -44,6 +45,8 @@ export type MessagePartsProps = {
   /** A turn is streaming in this thread: approval buttons are inactive. */
   approvalsDisabled?: boolean;
   onImagePress?: (url: string) => void;
+  /** Pictures sent with a message: opens the viewer over all of them at `index`. */
+  onImagesPress?: (urls: string[], index: number) => void;
   onLinkPress?: (url: string) => void;
   /** Reaction chips below the message. */
   onReactionPress?: (emoji: string) => void;
@@ -138,6 +141,7 @@ export function MessageParts({
   onTaskCancel,
   approvalsDisabled,
   onImagePress,
+  onImagesPress,
   onLinkPress,
   onReactionPress,
   style,
@@ -192,13 +196,31 @@ export function MessageParts({
               />
             );
           case 'image': {
+            // Pictures sent together become one fanned pile; the first one of a run draws it.
+            if (parts[i - 1]?.type === 'image') return null;
+            let end = i;
+            while (parts[end + 1]?.type === 'image') end++;
+            const run = parts.slice(i, end + 1) as Extract<ChatPart, { type: 'image' }>[];
+            const open = (index: number) =>
+              onImagesPress ? onImagesPress(run.map((r) => r.url), index) : onImagePress?.(run[index].url);
+            if (run.length > 1) {
+              return (
+                <ImageStack
+                  key={key}
+                  images={run}
+                  align={role === 'user' ? 'right' : 'left'}
+                  onPress={open}
+                  onLongPress={lp}
+                />
+              );
+            }
             const w = 224;
             const ratio = part.width && part.height ? part.height / part.width : 4 / 3;
             const h = Math.max(120, Math.min(320, Math.round(w * ratio)));
             return (
               <Pressable
                 key={key}
-                onPress={() => onImagePress?.(part.url)}
+                onPress={() => open(0)}
                 onLongPress={lp}
                 style={[styles.image, role === 'user' ? styles.right : styles.left]}
               >
