@@ -78,7 +78,8 @@ export default function OrgManageScreen() {
   }, [user?.wallet_address]);
 
   // The org's tools as a 2-column grid of illustrated tiles (only the ones switched on for this person).
-  const tiles = [
+  const isOrg = activeAccount?.account_type === 'organisation';
+  const tiles = !isOrg ? [] : [
     canManage && membershipOpen && { key: 'members', href: '/org/memberships', title: 'Mitgliedschaften', text: 'Anfragen, Mitgliederliste und wer beitreten kann', image: TILE_IMAGES.members },
     canManage && fundOpen && { key: 'fund', href: '/org/fund', title: 'Kasse', text: 'Einnahmen, Ausgaben und Kassenstand', image: TILE_IMAGES.fund },
     canManage && campaignsOpen && { key: 'campaigns', href: '/org/campaigns', title: 'Aktionen', text: 'Gemeinsam für ein Ziel sammeln', image: TILE_IMAGES.campaigns },
