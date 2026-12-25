@@ -3,7 +3,7 @@ import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { uploadMediaFile } from '@/lib/upload-media';
 import { probeStreamConfigured, uploadVideoToStream } from '@/lib/stream-upload';
-import type { PostCategory, FeedType, PostType, StadtkasseSnapshot, PostRecord, LinkedMiniAppRef, LinkedDealRef } from '@/lib/types/feed';
+import type { PostCategory, FeedType, PostType, ReplyAudience, StadtkasseSnapshot, PostRecord, LinkedMiniAppRef, LinkedDealRef } from '@/lib/types/feed';
 import type { EventRecord, MarketplaceListingRecord } from '@/lib/types';
 import type { LootboxReward } from '@/lib/supabase-rewards';
 import type { PostMediaItem } from '@/lib/utils/post-media';
@@ -48,7 +48,13 @@ type CreatePostState = {
   /** Quote mode: id + preview data of the post being quoted. */
   quotedPostId: string | null;
   quotedPostData: PostRecord | null;
+  /** Who may comment on the post. */
+  replyAudience: ReplyAudience;
+  /** Set = publish later at this time instead of now. */
+  scheduledAt: Date | null;
 };
+
+export type CreatePostDraft = CreatePostState;
 
 type CreatePostActions = {
   setContent: (content: string) => void;
@@ -68,6 +74,10 @@ type CreatePostActions = {
   setSticker: (reward: LootboxReward | null) => void;
   setStadtkasseSnapshot: (snapshot: StadtkasseSnapshot | null) => void;
   setQuotedPost: (id: string, data: PostRecord | null) => void;
+  setReplyAudience: (audience: ReplyAudience) => void;
+  setScheduledAt: (date: Date | null) => void;
+  /** Put a whole draft back (posting failed after the sheet closed). */
+  restore: (draft: CreatePostDraft) => void;
   reset: () => void;
 };
 
@@ -77,6 +87,8 @@ type CreatePostDerived = {
   /** Uploaded image URLs only (zoom modal). */
   images: string[];
   isUploading: boolean;
+  /** The plain draft, for handing to the background posting job. */
+  draftState: CreatePostDraft;
 };
 
 type CreatePostContextType = CreatePostState & CreatePostDerived & CreatePostActions;
@@ -104,6 +116,8 @@ const initialState: CreatePostState = {
   stadtkasseSnapshot: null,
   quotedPostId: null,
   quotedPostData: null,
+  replyAudience: 'everyone',
+  scheduledAt: null,
 };
 
 export function CreatePostProvider({ children }: { children: React.ReactNode }) {
@@ -312,6 +326,18 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
     setState((prev) => ({ ...prev, quotedPostId: id, quotedPostData: data, feedType: 'main' }));
   }, []);
 
+  const setReplyAudience = useCallback((replyAudience: ReplyAudience) => {
+    setState((prev) => ({ ...prev, replyAudience }));
+  }, []);
+
+  const setScheduledAt = useCallback((scheduledAt: Date | null) => {
+    setState((prev) => ({ ...prev, scheduledAt }));
+  }, []);
+
+  const restore = useCallback((draft: CreatePostDraft) => {
+    setState(draft);
+  }, []);
+
   const reset = useCallback(() => {
     setState(initialState);
   }, []);
@@ -346,6 +372,10 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       setSticker,
       setStadtkasseSnapshot,
       setQuotedPost,
+      setReplyAudience,
+      setScheduledAt,
+      restore,
+      draftState: state,
       reset,
     }),
     [
@@ -367,6 +397,9 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       setSticker,
       setStadtkasseSnapshot,
       setQuotedPost,
+      setReplyAudience,
+      setScheduledAt,
+      restore,
       reset,
     ]
   );

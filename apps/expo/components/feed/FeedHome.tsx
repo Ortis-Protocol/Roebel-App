@@ -47,6 +47,7 @@ import PostOptionsDrawer from './PostOptionsDrawer';
 import { usePostAuthorActions } from '@/hooks/usePostAuthorActions';
 import RepostDrawer from './RepostDrawer';
 import ReportDrawer from './ReportDrawer';
+import PostInsightsDrawer from './PostInsightsDrawer';
 import ConfirmationDrawer from '@/components/ConfirmationDrawer';
 import FeedFAB from './FeedFAB';
 import FollowIntroSheet from '@/components/follow/FollowIntroSheet';
@@ -62,6 +63,7 @@ import { usePostActions } from '@/hooks/usePostActions';
 import { useActiveProfileImage } from '@/hooks/useActiveProfileImage';
 import { useFeedTabSeen } from '@/hooks/useFeedTabSeen';
 import { usePendingPostFeedback } from '@/context/PendingPostFeedbackContext';
+import { useComposer } from '@/context/ComposerContext';
 
 const HANDWRITTEN_LIGHT = require('@/assets/handwritten/light-mode.png');
 const HANDWRITTEN_DARK = require('@/assets/handwritten/dark-mode.png');
@@ -261,6 +263,7 @@ export default function FeedHome() {
   const homeShortName = (placeScope.label.split(/[/,(]/)[0] ?? placeScope.label).trim() || 'Mein Ort';
   const [reportDrawerVisible, setReportDrawerVisible] = useState(false);
   const [reportingPostId, setReportingPostId] = useState<string | null>(null);
+  const [insightsVisible, setInsightsVisible] = useState(false);
   const [optionsDrawerVisible, setOptionsDrawerVisible] = useState(false);
   const [selectedPost, setSelectedPost] = useState<PostRecord | null>(null);
   const authorActions = usePostAuthorActions(selectedPost);
@@ -293,17 +296,19 @@ export default function FeedHome() {
     appListRef.current?.refresh();
   }, []);
 
-  const { consume: consumePostFeedback } = usePendingPostFeedback();
+  const { pending: pendingPostFeedback, consume: consumePostFeedback } = usePendingPostFeedback();
+  const { openComposer } = useComposer();
 
-  useFocusEffect(
-    useCallback(() => {
-      const pending = consumePostFeedback();
-      if (pending) {
-        refreshAll();
-        showSnackbar({ message: pending.message });
-      }
-    }, [consumePostFeedback, refreshAll, showSnackbar])
-  );
+  // A post went live (the composer is a sheet over this screen, so there is
+  // no focus change to wait for): refresh the lists.
+  useEffect(() => {
+    if (!pendingPostFeedback) return;
+    const pending = consumePostFeedback();
+    if (pending) {
+      refreshAll();
+      if (!pending.silent) showSnackbar({ message: pending.message });
+    }
+  }, [pendingPostFeedback, consumePostFeedback, refreshAll, showSnackbar]);
 
   // Track whether the home screen is focused so feed videos pause (audio +
   // video) when the user navigates to another screen — otherwise an unmuted
@@ -394,9 +399,7 @@ export default function FeedHome() {
   };
 
   const handleCompose = () => {
-    requireAuth(() => {
-      router.push({ pathname: '/create', params: { feedType: effectiveTab } } as any);
-    });
+    openComposer({ feedType: effectiveTab });
   };
 
   const handleMore = (post: PostRecord) => {
@@ -434,9 +437,7 @@ export default function FeedHome() {
     if (!repostTarget) return;
     const id = repostTarget.post.id;
     setRepostTarget(null);
-    requireAuth(() => {
-      router.push({ pathname: '/create', params: { quotedPostId: id } } as any);
-    });
+    openComposer({ quotedPostId: id });
   };
 
   const handleEditPost = () => {
@@ -719,10 +720,18 @@ export default function FeedHome() {
         onEdit={handleEditPost}
         onDelete={handleDeletePost}
         onReport={handleOpenReport}
+        onInsights={selectedPost?.post_type === 'repost' ? undefined : () => setInsightsVisible(true)}
         author={authorActions.author}
         isFollowing={authorActions.isFollowing}
         onToggleFollow={authorActions.onToggleFollow}
         onMute={authorActions.onMute}
+      />
+
+      <PostInsightsDrawer
+        visible={insightsVisible}
+        onClose={() => setInsightsVisible(false)}
+        post={selectedPost}
+        walletAddress={walletAddress || ''}
       />
 
       <ReportDrawer

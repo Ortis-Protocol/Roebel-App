@@ -91,6 +91,15 @@ export type StadtkasseSnapshot = {
   captured_at: string;
 };
 
+/** Who may comment on a post. */
+export type ReplyAudience = 'everyone' | 'followers' | 'following';
+
+export const REPLY_AUDIENCE_LABELS: Record<ReplyAudience, string> = {
+  everyone: 'Alle',
+  followers: 'Deine Follower',
+  following: 'Profile, denen du folgst',
+};
+
 export type PostRecord = {
   id: string;
   wallet_address: string;
@@ -116,6 +125,8 @@ export type PostRecord = {
   /** Denormalized totals — undefined until the feed_views_reposts migration is applied. */
   views_count?: number;
   reposts_count?: number;
+  /** Undefined until the post_composer_sheet migration is applied. */
+  reply_audience?: ReplyAudience;
   /** Set on repost/quote rows: the original post being referenced. */
   quoted_post_id?: string | null;
   /** When set and in the future, the post is pinned to the top of its feed. */
@@ -181,6 +192,7 @@ export type CreatePostInput = {
   quoted_post_id?: string;
   sticker_reward_id?: string | null;
   stadtkasse_snapshot?: StadtkasseSnapshot | null;
+  reply_audience?: ReplyAudience;
 };
 
 export type CreateCommentInput = {

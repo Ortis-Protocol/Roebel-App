@@ -20,12 +20,15 @@ import { useUser } from '@/context/UserContext';
 import { useAccount } from '@/context/AccountContext';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useRequireAuth } from '@/context/AuthGateContext';
+import { useComposer } from '@/context/ComposerContext';
 import { usePostActions } from '@/hooks/usePostActions';
 import {
   fetchPostById,
   fetchPostComments,
   fetchCommentReplies,
   createComment,
+  RepliesRestrictedError,
+  repliesRestrictedMessage,
   deletePost,
   pinPost,
   deleteComment,
@@ -75,6 +78,7 @@ import { useRelations } from '@/context/RelationsContext';
 import { filterMutedComments } from '@/lib/inbox-visibility';
 import PostComposer from '@/components/feed/PostComposer';
 import ReportDrawer from '@/components/feed/ReportDrawer';
+import PostInsightsDrawer from '@/components/feed/PostInsightsDrawer';
 import ConfirmationDrawer from '@/components/ConfirmationDrawer';
 import MuenzenSendSheet from '@/components/messages/MuenzenSendSheet';
 import { useRoebelTaler } from '@/hooks/useRoebelTaler';
@@ -92,6 +96,7 @@ export default function PostDetailScreen() {
   const walletAddress = user?.wallet_address;
   const { showSnackbar } = useSnackbar();
   const requireAuth = useRequireAuth();
+  const { openComposer } = useComposer();
   const { send: sendTaler } = useRoebelTaler();
   // Comment the viewer is about to thank with Röbel Münzen.
   const [tipTarget, setTipTarget] = useState<PostCommentRecord | null>(null);
@@ -110,6 +115,7 @@ export default function PostDetailScreen() {
   const [commentPage, setCommentPage] = useState(0);
   const [isSubmittingComment, setIsSubmittingComment] = useState(false);
   const [reportDrawerVisible, setReportDrawerVisible] = useState(false);
+  const [insightsVisible, setInsightsVisible] = useState(false);
   const [optionsDrawerVisible, setOptionsDrawerVisible] = useState(false);
   const [deleteConfirmVisible, setDeleteConfirmVisible] = useState(false);
   const [editComposerVisible, setEditComposerVisible] = useState(false);
@@ -262,9 +268,7 @@ export default function PostDetailScreen() {
 
   const handleQuote = () => {
     if (!post) return;
-    requireAuth(() => {
-      router.push({ pathname: '/create', params: { quotedPostId: post.id } } as any);
-    });
+    openComposer({ quotedPostId: post.id });
   };
 
   const loadMoreComments = useCallback(async () => {
@@ -312,6 +316,10 @@ export default function PostDetailScreen() {
         if (mentionsMecky(content)) awaitMeckyAnswer(newComment.id, newComment.created_at);
       }
     } catch (err) {
+      if (err instanceof RepliesRestrictedError) {
+        showSnackbar({ message: repliesRestrictedMessage(err.audience) });
+        return;
+      }
       console.error('Error submitting comment:', err);
     } finally {
       setIsSubmittingComment(false);
@@ -520,6 +528,10 @@ export default function PostDetailScreen() {
         if (mentionsMecky(content)) awaitMeckyAnswer(parentId, newReply.created_at);
       }
     } catch (err) {
+      if (err instanceof RepliesRestrictedError) {
+        showSnackbar({ message: repliesRestrictedMessage(err.audience) });
+        return;
+      }
       console.error('Error submitting reply:', err);
     } finally {
       setIsSubmittingComment(false);
@@ -916,6 +928,7 @@ export default function PostDetailScreen() {
         onEdit={handleEditPost}
         onDelete={handleDeletePost}
         onReport={() => setReportDrawerVisible(true)}
+        onInsights={() => setInsightsVisible(true)}
         author={authorActions.author}
         isFollowing={authorActions.isFollowing}
         onToggleFollow={authorActions.onToggleFollow}
@@ -928,6 +941,13 @@ export default function PostDetailScreen() {
         title="Mit Röbel Münzen danken"
         peerName={tipTarget?.author?.username || 'Unbekannt'}
         onSend={handleSendTip}
+      />
+
+      <PostInsightsDrawer
+        visible={insightsVisible}
+        onClose={() => setInsightsVisible(false)}
+        post={post}
+        walletAddress={walletAddress || ''}
       />
 
       <ReportDrawer

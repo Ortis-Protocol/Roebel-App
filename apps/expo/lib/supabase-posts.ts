@@ -15,6 +15,7 @@ import type {
   CreatePostLinkInput,
   PollVoteRecord,
   LinkedMiniAppRef,
+  ReplyAudience,
 } from './types/feed';
 
 const PAGE_SIZE = 15;
@@ -460,6 +461,10 @@ export async function createPost(input: CreatePostInput): Promise<PostRecord | n
       // before the add_mini_app_share migration is applied.
       ...(input.linked_mini_app_id ? { linked_mini_app_id: input.linked_mini_app_id } : {}),
       ...(input.linked_deal_id ? { linked_deal_id: input.linked_deal_id } : {}),
+      // Only sent when restricted, so older databases keep accepting posts.
+      ...(input.reply_audience && input.reply_audience !== 'everyone'
+        ? { reply_audience: input.reply_audience }
+        : {}),
       status: 'published',
     })
     .select(`
@@ -902,6 +907,23 @@ async function hydrateCommentLikes(
   return comments.map((c) => ({ ...c, liked_by_me: likedIds.has(c.id) }));
 }
 
+/** The post's author limited who may comment (see posts.reply_audience). */
+export class RepliesRestrictedError extends Error {
+  audience: ReplyAudience;
+  constructor(audience: ReplyAudience) {
+    super('REPLIES_RESTRICTED');
+    this.name = 'RepliesRestrictedError';
+    this.audience = audience;
+  }
+}
+
+/** Text for the reader who may not comment. */
+export function repliesRestrictedMessage(audience?: ReplyAudience): string {
+  if (audience === 'followers') return 'Hier können nur Follower antworten.';
+  if (audience === 'following') return 'Hier können nur Profile antworten, denen die Person folgt.';
+  return 'Antworten sind bei diesem Beitrag eingeschränkt.';
+}
+
 /**
  * Create a comment on a post
  */
@@ -929,6 +951,9 @@ export async function createComment(input: CreateCommentInput): Promise<PostComm
     .single();
 
   if (error) {
+    // Raised by the enforce_reply_audience trigger on posts with restricted replies.
+    const restricted = error.message?.match(/REPLIES_RESTRICTED:(\w+)/);
+    if (restricted) throw new RepliesRestrictedError(restricted[1] as ReplyAudience);
     console.error('Error creating comment:', error);
     return null;
   }
@@ -1415,4 +1440,90 @@ export async function resolveEventAuthors(events: any[]): Promise<void> {
 
     event.author = { name: name || 'Veranstalter', avatarUrl };
   }
+}
+
+// ─── Scheduled posts ────────────────────────────────────────
+
+/** What a scheduled post will contain; the server turns it into a posts row when due. */
+export type ScheduledPostPayload = Omit<CreatePostInput, 'wallet_address'> & {
+  poll?: { poll_type: 'single' | 'multi'; options: string[] };
+};
+
+export type ScheduledPostRecord = {
+  id: string;
+  account_id: string | null;
+  payload: ScheduledPostPayload;
+  scheduled_at: string;
+  status: 'scheduled' | 'failed';
+  error: string | null;
+};
+
+/** Queue a post for later. Throws on failure (invalid time, limit of 20 reached). */
+export async function schedulePost(
+  walletAddress: string,
+  payload: ScheduledPostPayload,
+  scheduledAt: Date,
+): Promise<string> {
+  const { data, error } = await supabase.rpc('schedule_post', {
+    p_wallet: walletAddress,
+    p_payload: payload,
+    p_scheduled_at: scheduledAt.toISOString(),
+  });
+  if (error) throw error;
+  return data as string;
+}
+
+export async function listScheduledPosts(walletAddress: string): Promise<ScheduledPostRecord[]> {
+  const { data, error } = await supabase.rpc('list_scheduled_posts', { p_wallet: walletAddress });
+  if (error) throw error;
+  return (data ?? []) as ScheduledPostRecord[];
+}
+
+export async function cancelScheduledPost(id: string, walletAddress: string): Promise<void> {
+  const { error } = await supabase.rpc('cancel_scheduled_post', { p_id: id, p_wallet: walletAddress });
+  if (error) throw error;
+}
+
+/**
+ * Scheduled posts are published by the server, which cannot sign for the
+ * author. On the next app start the author's device signs them onto the
+ * public record. Best-effort, never throws.
+ */
+export async function mirrorPublishedScheduledPosts(walletAddress: string): Promise<void> {
+  try {
+    const { data, error } = await supabase.rpc('claim_scheduled_post_mirrors', { p_wallet: walletAddress });
+    if (error || !Array.isArray(data)) return;
+    for (const id of data as string[]) {
+      const post = await fetchPostById(id);
+      if (post && (post.post_type === 'user' || post.post_type === 'repost') && post.feed_type === 'main') {
+        await mirrorPostToNostr(post);
+      }
+    }
+  } catch {
+    // Signing is a bonus; the post itself is already live.
+  }
+}
+
+// ─── Post insights ──────────────────────────────────────────
+
+export type PostInsights = {
+  created_at: string;
+  views: number;
+  viewers: number;
+  likes: number;
+  comments: number;
+  reposts: number;
+  quotes: number;
+  /** Views per hour, oldest first. Hours without views are missing. */
+  series: { t: string; v: number }[];
+};
+
+/** Numbers for the author's own post; null when not the author or on error. */
+export async function fetchPostInsights(postId: string, walletAddress: string): Promise<PostInsights | null> {
+  const { data, error } = await supabase.rpc('get_post_insights', {
+    p_post_id: postId,
+    p_wallet: walletAddress,
+  });
+  if (error || !data) return null;
+  return data as PostInsights;
 }

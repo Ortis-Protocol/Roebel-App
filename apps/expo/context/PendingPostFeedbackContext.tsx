@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useMemo, useRef, useStat
 
 export type PendingPostFeedback = {
   message: string;
+  /** The sender already told the person; the feed only refreshes. */
+  silent?: boolean;
 };
 
 type PendingPostFeedbackContextValue = {
@@ -15,9 +17,8 @@ const PendingPostFeedbackContext = createContext<PendingPostFeedbackContextValue
 
 /**
  * Carries a one-shot "post successfully created" signal across navigation —
- * `CreatePostProvider` is scoped to /create/_layout.tsx and unmounts when we
- * `router.dismissAll()` back to the feed, so we need a root-mounted context
- * to hand off the snackbar message + refresh trigger to FeedHome.
+ * the composer (ComposerContext) signals here after a post went live and
+ * FeedHome refreshes its lists.
  */
 export function PendingPostFeedbackProvider({ children }: { children: React.ReactNode }) {
   const [pending, setPending] = useState<PendingPostFeedback | null>(null);
