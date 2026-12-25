@@ -18,7 +18,8 @@ import useOrgMembers from '@/hooks/useOrgMembers';
 import { useOrgCredentialsVisible } from '@/lib/credreg/org-visibility';
 import { useDesignerOpen } from '@/lib/card-design/designer-status';
 import { useUser } from '@/context/UserContext';
-import { isOrgMembershipEnabled, isOrgFundEnabled, isOrgCampaignsEnabled, isOrgSponsorsEnabled, isOrgHandoverEnabled } from '@/lib/supabase-app-settings';
+import { isOrgMembershipEnabled, isOrgFundEnabled, isOrgCampaignsEnabled, isOrgSponsorsEnabled, isOrgHandoverEnabled, isOrgChatEnabled } from '@/lib/supabase-app-settings';
+import { GroupChatStack, useOrgChatFaces } from '@/components/org/GroupChatStack';
 import OrgRoleBadge from '@/components/OrgRoleBadge';
 import ConfirmationDrawer from '@/components/ConfirmationDrawer';
 import InviteDrawer from '@/components/InviteDrawer';
@@ -67,6 +68,7 @@ export default function OrgManageScreen() {
   const [campaignsOpen, setCampaignsOpen] = useState(false);
   const [sponsorsOpen, setSponsorsOpen] = useState(false);
   const [handoverOpen, setHandoverOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   useEffect(() => {
     let cancelled = false;
     void isOrgMembershipEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setMembershipOpen(on); });
@@ -74,13 +76,16 @@ export default function OrgManageScreen() {
     void isOrgCampaignsEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setCampaignsOpen(on); });
     void isOrgSponsorsEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setSponsorsOpen(on); });
     void isOrgHandoverEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setHandoverOpen(on); });
+    void isOrgChatEnabled({ walletAddress: user?.wallet_address }).then((on) => { if (!cancelled) setChatOpen(on); });
     return () => { cancelled = true; };
   }, [user?.wallet_address]);
 
   // The org's tools as a 2-column grid of illustrated tiles (only the ones switched on for this person).
   const isOrg = activeAccount?.account_type === 'organisation';
+  const chatFaces = useOrgChatFaces(accountId, isOrg && chatOpen);
   const tiles = !isOrg ? [] : [
     canManage && membershipOpen && { key: 'members', href: '/org/memberships', title: 'Mitgliedschaften', text: 'Anfragen, Mitgliederliste und wer beitreten kann', image: TILE_IMAGES.members },
+    isOrg && chatOpen && accountId && { key: 'chat', href: `/event/org-${accountId}/chat`, title: 'Gruppenchat', text: 'Alle Mitglieder und das Team in einem Chat', image: 0, stack: true },
     canManage && fundOpen && { key: 'fund', href: '/org/fund', title: 'Kasse', text: 'Einnahmen, Ausgaben und Kassenstand', image: TILE_IMAGES.fund },
     canManage && campaignsOpen && { key: 'campaigns', href: '/org/campaigns', title: 'Aktionen', text: 'Gemeinsam für ein Ziel sammeln', image: TILE_IMAGES.campaigns },
     canManage && sponsorsOpen && { key: 'sponsors', href: '/org/sponsors', title: 'Sponsoren', text: 'Wer euch unterstützt, auf eurem Profil', image: TILE_IMAGES.sponsors },
@@ -88,7 +93,7 @@ export default function OrgManageScreen() {
     canManage && credentialsVisible
       ? { key: 'credentials', href: '/org/credentials', title: 'Mitglieder & Ausweise', text: 'Ausweise ausstellen, erneuern, widerrufen', image: TILE_IMAGES.credentials }
       : canManage && designerOpen && { key: 'designer', href: '/org/credentials/designer', title: 'Ausweise gestalten', text: 'Euren Ausweis entwerfen und testen', image: TILE_IMAGES.credentials },
-  ].filter(Boolean) as { key: string; href: string; title: string; text: string; image: number }[];
+  ].filter(Boolean) as { key: string; href: string; title: string; text: string; image: number; stack?: boolean }[];
 
   const [showInviteDrawer, setShowInviteDrawer] = useState(false);
   const [confirmAction, setConfirmAction] = useState<{
@@ -379,7 +384,13 @@ export default function OrgManageScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={t.title}
                 >
-                  <Image source={t.image} style={styles.tileImage} contentFit="contain" />
+                  {t.stack ? (
+                    <View style={styles.tileStack}>
+                      <GroupChatStack faces={chatFaces.faces} total={chatFaces.total} size={40} />
+                    </View>
+                  ) : (
+                    <Image source={t.image} style={styles.tileImage} contentFit="contain" />
+                  )}
                   <Text style={[styles.tileTitle, { color: colors.textPrimary }]} numberOfLines={2}>{t.title}</Text>
                   <Text style={[styles.tileText, { color: colors.textSecondary }]} numberOfLines={3}>{t.text}</Text>
                 </Pressable>
@@ -426,6 +437,7 @@ const styles = StyleSheet.create({
   tileGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12, marginBottom: 20 },
   tile: { width: '48.5%', borderRadius: 16, padding: 14, gap: 4 },
   tileImage: { width: 64, height: 64, marginBottom: 8 },
+  tileStack: { height: 64, justifyContent: 'center', marginBottom: 8 },
   tileTitle: { fontSize: 15, lineHeight: 19, fontFamily: 'MonaSans-SemiBold' },
   tileText: { fontSize: 13, lineHeight: 17, fontFamily: 'MonaSans-Regular' },
   container: { flex: 1 },

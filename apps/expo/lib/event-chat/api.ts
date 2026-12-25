@@ -123,6 +123,13 @@ export async function fetchPeople(account: SigningAccount, eventId: string): Pro
   return call(account, { action: 'members', event_id: eventId }, { background: true });
 }
 
+export type OrgChatFace = { id: string; name: string; avatar_url: string | null };
+
+/** Up to three people in an org's group chat (photos first) for the stacked preview. Never prompts. */
+export function fetchOrgChatFaces(account: SigningAccount, orgId: string) {
+  return call<{ faces: OrgChatFace[]; total: number }>(account, { action: 'faces', event_id: orgChatId(orgId) }, { background: true });
+}
+
 export async function fetchInbox(account: SigningAccount): Promise<EventChatInboxRow[]> {
   const [events, orgs] = await Promise.all([
     call<{ chats: EventChatInboxRow[] }>(account, { action: 'inbox' }, { background: true }),

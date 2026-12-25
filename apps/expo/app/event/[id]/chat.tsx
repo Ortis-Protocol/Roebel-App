@@ -16,6 +16,7 @@ import { GlassCircleButton } from '@/components/chat/GlassCircleButton';
 import { MessageActionSheet } from '@/components/chat/MessageActionSheet';
 import { chatFont, chatSize, haloShadow, useChatTokens } from '@/components/chat/tokens';
 import ImageZoomModal from '@/components/ImageZoomModal';
+import { GroupChatStack, useOrgChatFaces } from '@/components/org/GroupChatStack';
 import { useRequireAuth } from '@/context/AuthGateContext';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { useEventChat } from '@/hooks/useEventChat';
@@ -67,6 +68,7 @@ function EventChat() {
   // Org member chats (id `org-<account>`) use this screen too; only words and links differ.
   const isOrg = isOrgChatId(id);
   const orgId = isOrg ? id.slice(ORG_CHAT_PREFIX.length) : '';
+  const orgFaces = useOrgChatFaces(orgId, isOrg);
   const { status, state, messages, join } = chat;
 
   const [joining, setJoining] = useState(false);
@@ -237,7 +239,9 @@ function EventChat() {
         </View>
       ) : status === 'join' ? (
         <View style={[styles.center, { paddingBottom: insets.bottom + 24 }]}>
-          {event?.image_url ? (
+          {isOrg ? (
+            <View style={styles.stack}><GroupChatStack faces={orgFaces.faces} total={orgFaces.total} size={64} /></View>
+          ) : event?.image_url ? (
             <Image source={{ uri: event.image_url }} style={[styles.cover, { backgroundColor: t.skeleton }]} contentFit="cover" />
           ) : null}
           {state?.removed ? (
@@ -264,6 +268,9 @@ function EventChat() {
         <>
           {messages.length === 0 ? (
             <View style={styles.center}>
+              {isOrg ? (
+                <View style={styles.stack}><GroupChatStack faces={orgFaces.faces} total={orgFaces.total} size={64} /></View>
+              ) : null}
               <Text style={[styles.title, { color: t.textPrimary }]}>Schreib die erste Nachricht</Text>
               <Text style={[styles.text, { color: t.textSecondary }]}>{isOrg ? ORG_HINT : PHASE_HINT[eventPhase(event?.date)]}</Text>
             </View>
@@ -353,6 +360,7 @@ const styles = StyleSheet.create({
   header: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: chatSize.controlInset },
   headerSpacer: { width: chatSize.control },
   pill: { flex: 1, height: chatSize.control, borderRadius: chatSize.control / 2, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 7, paddingRight: 16 },
+  stack: { marginBottom: 20 },
   pillImage: { width: 30, height: 30, borderRadius: 15 },
   pillText: { flex: 1, paddingLeft: 2 },
   pillTitle: { fontFamily: chatFont.semiBold, fontSize: 15 },

@@ -17,6 +17,7 @@ import {
   cancelDues, formatDuesAmount, membershipStatus, openDuesCheckout, startDues, type OwnDues,
 } from '@/lib/org-members';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
+import { GroupChatStack, useOrgChatFaces } from '@/components/org/GroupChatStack';
 
 const ILLUSTRATION = require('@/assets/illustration/membership-welcome.webp');
 type EventRow = { id: string; title: string; date: string; time: string | null };
@@ -44,6 +45,7 @@ export default function MembershipWelcomeScreen() {
   const [isActive, setIsActive] = useState(false);
   const [spaceOn, setSpaceOn] = useState(false);
   const [chatOn, setChatOn] = useState(false);
+  const chatFaces = useOrgChatFaces(id, isActive && chatOn);
 
   // Silent reads only: a screen that opens should never ask for Face ID.
   const loadStatus = useCallback(async () => {
@@ -144,6 +146,9 @@ export default function MembershipWelcomeScreen() {
             accessibilityRole="button"
             style={[styles.card, { backgroundColor: colors.surface }]}
           >
+            <View style={styles.chatStack}>
+              <GroupChatStack faces={chatFaces.faces} total={chatFaces.total} size={36} />
+            </View>
             <Text style={[styles.cardLabel, { color: colors.textTertiary }]}>🔒 Nur für Mitglieder</Text>
             <Text style={[styles.duesAmount, { color: colors.textPrimary }]}>Gruppenchat</Text>
             <Text style={[styles.cardBody, { color: colors.textSecondary }]}>Schreib mit allen Mitgliedern und dem Team.</Text>
@@ -223,6 +228,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { paddingHorizontal: 16, paddingVertical: 12 },
   content: { paddingHorizontal: 24, paddingBottom: 32, alignItems: 'center' },
+  chatStack: { marginBottom: 10 },
   illustration: { width: 220, height: 220, marginTop: 8, marginBottom: 16 },
   title: { fontSize: 26, lineHeight: 30, textAlign: 'center', fontFamily: 'MonaSansSemiCondensed-Bold' },
   subtitle: { fontSize: 16, marginTop: 6, textAlign: 'center', fontFamily: 'MonaSans-Regular' },
