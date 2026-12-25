@@ -16,14 +16,19 @@ const PING_DEBOUNCE_MS = 350;
 
 type Draft = { body: string; picked: api.PickedPhoto[]; replyToId?: string; uploaded?: api.SentPhoto[] };
 
+// Last known state per chat for this app start: reopening a chat shows it at once and refreshes
+// behind it. Memory only, so no messages are written to the device.
+const lastState = new Map<string, EventChatState>();
+
 /**
  * One event chat. `status`: 'loading' → 'ready' (member) | 'join' (not a member, or not signed in to
  * the chat yet) | 'error'. Messages are newest first, unsent ones included.
  */
 export function useEventChat(eventId: string) {
   const account = useActiveAccount() as SigningAccount | undefined;
-  const [state, setState] = useState<EventChatState | null>(null);
-  const [loaded, setStatus] = useState<'loading' | 'ready' | 'join' | 'error'>('loading');
+  const cached = lastState.get(eventId) ?? null;
+  const [state, setState] = useState<EventChatState | null>(cached);
+  const [loaded, setStatus] = useState<'loading' | 'ready' | 'join' | 'error'>(cached ? (cached.member ? 'ready' : 'join') : 'loading');
   const status = account ? loaded : 'join';
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<EventChatMessage[]>([]);
@@ -43,7 +48,9 @@ export function useEventChat(eventId: string) {
     } catch (err) {
       // A passkey person who never opened a chat: joining asks for the fingerprint once.
       if (err instanceof api.EventChatError && err.code === 'NOT_SIGNED_IN') setStatus('join');
-      else {
+      else if (lastState.has(eventId)) {
+        // Offline with a known chat: keep showing it; the next ping or poll tries again.
+      } else {
         setError(api.eventChatErrorText(err));
         setStatus('error');
       }
@@ -109,6 +116,7 @@ export function useEventChat(eventId: string) {
   const leave = useCallback(async () => {
     if (!account) return;
     await api.leaveChat(account, eventId);
+    lastState.delete(eventId);
     dropEventChat(eventId);
   }, [account, eventId]);
 
@@ -175,8 +183,21 @@ export function useEventChat(eventId: string) {
 
   const remove = useCallback(async (messageId: string) => {
     if (!account) return;
-    await api.deleteMessage(account, eventId, messageId);
-    await refresh();
+    let before: EventChatMessage | undefined;
+    setState((s) => s && {
+      ...s, messages: s.messages.map((m) => {
+        if (m.id !== messageId) return m;
+        before = m;
+        return { ...m, deleted: true, body: '', photos: [], reactions: [] };
+      }),
+    });
+    try {
+      await api.deleteMessage(account, eventId, messageId);
+    } catch (err) {
+      if (before) { const back = before; setState((s) => s && { ...s, messages: s.messages.map((m) => (m.id === messageId ? back : m)) }); }
+      throw err;
+    }
+    void refresh();
   }, [account, eventId, refresh]);
 
   const report = useCallback(async (messageId: string) => {
@@ -185,9 +206,18 @@ export function useEventChat(eventId: string) {
 
   const mute = useCallback(async (on: boolean) => {
     if (!account) return;
-    await api.setMuted(account, eventId, on);
     setState((s) => s && { ...s, muted: on });
+    try {
+      await api.setMuted(account, eventId, on);
+    } catch (err) {
+      setState((s) => s && { ...s, muted: !on });
+      throw err;
+    }
   }, [account, eventId]);
+
+  useEffect(() => {
+    if (state) lastState.set(eventId, state);
+  }, [eventId, state]);
 
   const messages = useMemo(() => withPending(pending, state?.messages ?? []), [pending, state?.messages]);
 

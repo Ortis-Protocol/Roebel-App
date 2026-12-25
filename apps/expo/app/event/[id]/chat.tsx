@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Dimensions, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Dimensions, FlatList, Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
@@ -16,6 +16,7 @@ import { GlassCircleButton } from '@/components/chat/GlassCircleButton';
 import { MessageActionSheet } from '@/components/chat/MessageActionSheet';
 import { chatFont, chatSize, haloShadow, useChatTokens } from '@/components/chat/tokens';
 import ImageZoomModal from '@/components/ImageZoomModal';
+import { ChatSkeleton } from '@/components/event-chat/ChatSkeleton';
 import { GroupChatStack, useOrgChatFaces } from '@/components/org/GroupChatStack';
 import { useRequireAuth } from '@/context/AuthGateContext';
 import { useSnackbar } from '@/context/SnackbarContext';
@@ -228,9 +229,7 @@ function EventChat() {
   return (
     <View style={[styles.fill, { backgroundColor: t.background }]}>
       {status === 'loading' ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={t.textSecondary} accessibilityLabel="Chat wird geladen" />
-        </View>
+        <ChatSkeleton paddingTop={headerHeight + 12} paddingBottom={insets.bottom + 76} />
       ) : status === 'error' ? (
         <View style={styles.center}>
           <Text style={[styles.title, { color: t.textPrimary }]}>Der Chat lädt gerade nicht</Text>
@@ -240,7 +239,7 @@ function EventChat() {
       ) : status === 'join' ? (
         <View style={[styles.center, { paddingBottom: insets.bottom + 24 }]}>
           {isOrg ? (
-            <View style={styles.stack}><GroupChatStack faces={orgFaces.faces} total={orgFaces.total} size={64} /></View>
+            <View style={styles.stack}><GroupChatStack faces={orgFaces.faces} total={orgFaces.total} loading={orgFaces.loading} size={64} /></View>
           ) : event?.image_url ? (
             <Image source={{ uri: event.image_url }} style={[styles.cover, { backgroundColor: t.skeleton }]} contentFit="cover" />
           ) : null}
@@ -269,7 +268,7 @@ function EventChat() {
           {messages.length === 0 ? (
             <View style={styles.center}>
               {isOrg ? (
-                <View style={styles.stack}><GroupChatStack faces={orgFaces.faces} total={orgFaces.total} size={64} /></View>
+                <View style={styles.stack}><GroupChatStack faces={orgFaces.faces} total={orgFaces.total} loading={orgFaces.loading} size={64} /></View>
               ) : null}
               <Text style={[styles.title, { color: t.textPrimary }]}>Schreib die erste Nachricht</Text>
               <Text style={[styles.text, { color: t.textSecondary }]}>{isOrg ? ORG_HINT : PHASE_HINT[eventPhase(event?.date)]}</Text>

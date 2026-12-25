@@ -10,13 +10,25 @@ import { useTheme } from '@/context/ThemeContext';
 import { AvatarFallback } from '@/components/profile/AvatarFallback';
 import { fetchOrgChatFaces, type OrgChatFace } from '@/lib/event-chat/api';
 import { fontFamily } from '@/constants/theme';
+import Skeleton from '@/components/ui/Skeleton';
 
 const TILT = [-8, 0, 8];
 
-export function GroupChatStack({ faces, total = 0, size = 40 }: { faces: OrgChatFace[]; total?: number; size?: number }) {
+export function GroupChatStack({ faces, total = 0, size = 40, loading = false }: { faces: OrgChatFace[]; total?: number; size?: number; loading?: boolean }) {
   const { colors } = useTheme();
   const ring = Math.max(2, Math.round(size / 16));
   const overlap = Math.round(size * 0.3);
+  if (loading) {
+    return (
+      <View style={styles.row} accessibilityLabel="Wird geladen">
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={{ marginLeft: i === 0 ? 0 : -overlap, borderRadius: size / 2, borderWidth: ring, borderColor: colors.background, zIndex: 3 - i }}>
+            <Skeleton width={size - ring * 2} height={size - ring * 2} radius={size / 2} />
+          </View>
+        ))}
+      </View>
+    );
+  }
   const shown = faces.slice(0, 3);
   const more = total - shown.length;
   const slots: (OrgChatFace | null)[] = shown.length ? shown : [null, null, null];
@@ -65,13 +77,21 @@ export function GroupChatStack({ faces, total = 0, size = 40 }: { faces: OrgChat
 }
 
 /** Loads the faces of an org's group chat (silently; nothing when signed out or not eligible). */
+// Faces seen this app start, so the stack appears at once on the next screen.
+const seen = new Map<string, { faces: OrgChatFace[]; total: number }>();
+
 export function useOrgChatFaces(orgId: string | null | undefined, enabled = true) {
   const signer = useActiveAccount();
-  const [data, setData] = useState<{ faces: OrgChatFace[]; total: number }>({ faces: [], total: 0 });
+  const known = orgId ? seen.get(orgId) : undefined;
+  const [data, setData] = useState<{ faces: OrgChatFace[]; total: number; loading: boolean }>(
+    known ? { ...known, loading: false } : { faces: [], total: 0, loading: true },
+  );
   useEffect(() => {
     if (!orgId || !signer || !enabled) return;
     let cancelled = false;
-    fetchOrgChatFaces(signer, orgId).then((d) => { if (!cancelled) setData(d); }).catch(() => {});
+    fetchOrgChatFaces(signer, orgId)
+      .then((d) => { seen.set(orgId, d); if (!cancelled) setData({ ...d, loading: false }); })
+      .catch(() => { if (!cancelled) setData((p) => ({ ...p, loading: false })); });
     return () => { cancelled = true; };
   }, [orgId, signer, enabled]);
   return data;

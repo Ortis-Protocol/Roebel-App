@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
@@ -9,6 +9,7 @@ import ImageZoomModal from '@/components/ImageZoomModal';
 import { eventChatErrorText, fetchPhotos } from '@/lib/event-chat/api';
 import type { EventChatGalleryPhoto } from '@/lib/event-chat/types';
 import type { SigningAccount } from '@/lib/signed-request';
+import Skeleton from '@/components/ui/Skeleton';
 
 const COLUMNS = 3;
 const GAP = 2;
@@ -55,7 +56,9 @@ export default function EventChatPhotos() {
       <Stack.Screen options={{ headerShown: false }} />
       <EventChatSubHeader title="Fotos" />
       {loading ? (
-        <ActivityIndicator style={styles.loading} color={t.textSecondary} accessibilityLabel="Fotos werden geladen" />
+        <View style={styles.skeletonGrid} accessibilityLabel="Fotos werden geladen">
+          {Array.from({ length: COLUMNS * 4 }, (_, i) => <Skeleton key={i} width={size} height={size} radius={0} />)}
+        </View>
       ) : (
         <FlatList
           data={photos}
@@ -88,7 +91,7 @@ export default function EventChatPhotos() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  loading: { marginTop: 48 },
+  skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: GAP },
   columns: { gap: GAP },
   list: { gap: GAP, paddingBottom: 40 },
   empty: { fontFamily: chatFont.regular, fontSize: 16, lineHeight: 22, textAlign: 'center', marginTop: 48, paddingHorizontal: 32 },

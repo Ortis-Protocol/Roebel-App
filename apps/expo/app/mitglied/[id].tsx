@@ -147,7 +147,7 @@ export default function MembershipWelcomeScreen() {
             style={[styles.card, { backgroundColor: colors.surface }]}
           >
             <View style={styles.chatStack}>
-              <GroupChatStack faces={chatFaces.faces} total={chatFaces.total} size={36} />
+              <GroupChatStack faces={chatFaces.faces} total={chatFaces.total} loading={chatFaces.loading} size={36} />
             </View>
             <Text style={[styles.cardLabel, { color: colors.textTertiary }]}>🔒 Nur für Mitglieder</Text>
             <Text style={[styles.duesAmount, { color: colors.textPrimary }]}>Gruppenchat</Text>

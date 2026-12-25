@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import { useSnackbar } from '@/context/SnackbarContext';
 import { eventChatErrorText, fetchPeople, removePerson } from '@/lib/event-chat/api';
 import type { EventChatPerson } from '@/lib/event-chat/types';
 import type { SigningAccount } from '@/lib/signed-request';
+import Skeleton from '@/components/ui/Skeleton';
 
 export default function EventChatPeopleScreen() {
   return (
@@ -70,7 +71,14 @@ function EventChatPeople() {
         error ? (
           <Text style={[styles.empty, { color: t.textSecondary }]}>{error}</Text>
         ) : (
-          <ActivityIndicator style={styles.loading} color={t.textSecondary} accessibilityLabel="Personen werden geladen" />
+          <View style={styles.skeletonList} accessibilityLabel="Personen werden geladen">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <View key={i} style={styles.row}>
+                <Skeleton width={44} height={44} radius={22} />
+                <Skeleton width={`${40 + ((i * 17) % 30)}%`} height={14} />
+              </View>
+            ))}
+          </View>
         )
       ) : (
         <FlatList
@@ -106,7 +114,7 @@ function EventChatPeople() {
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  loading: { marginTop: 48 },
+  skeletonList: { paddingTop: 12, gap: 16 },
   row: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, gap: 12 },
   person: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   pressed: { opacity: 0.6 },

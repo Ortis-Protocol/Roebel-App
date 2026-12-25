@@ -386,7 +386,7 @@ export default function OrgManageScreen() {
                 >
                   {t.stack ? (
                     <View style={styles.tileStack}>
-                      <GroupChatStack faces={chatFaces.faces} total={chatFaces.total} size={40} />
+                      <GroupChatStack faces={chatFaces.faces} total={chatFaces.total} loading={chatFaces.loading} size={40} />
                     </View>
                   ) : (
                     <Image source={t.image} style={styles.tileImage} contentFit="contain" />
