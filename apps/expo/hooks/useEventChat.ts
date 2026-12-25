@@ -16,6 +16,9 @@ const PING_DEBOUNCE_MS = 350;
 
 type Draft = { body: string; picked: api.PickedPhoto[]; replyToId?: string; uploaded?: api.SentPhoto[] };
 
+/** Quiet resend delays (ms) before a message counts as not sent. */
+const SEND_RETRIES = [1500, 4000, 10000];
+
 // Last known state per chat for this app start: reopening a chat shows it at once and refreshes
 // behind it. Memory only, so no messages are written to the device.
 const lastState = new Map<string, EventChatState>();
@@ -138,14 +141,24 @@ export function useEventChat(eventId: string) {
     if (!account || !draft) return;
     const mark = (delivery: 'sending' | 'failed') => setPending((p) => p.map((m) => (m.id === id ? { ...m, delivery } : m)));
     mark('sending');
-    try {
-      // A retry keeps the photos that are already uploaded.
-      draft.uploaded ??= await api.uploadPhotos(account, eventId, draft.picked);
-      await api.sendMessage(account, eventId, { id, body: draft.body, photos: draft.uploaded, replyToId: draft.replyToId });
-      drafts.current.delete(id);
-    } catch (err) {
-      mark('failed');
-      throw err;
+    // The message is already on screen like a sent one; delivery happens out of sight. Short
+    // hiccups (network, server) are retried quietly; only a lasting failure shows "Nicht gesendet".
+    // The server ignores a repeated id, so a retry after a lost answer never doubles the message.
+    for (let attempt = 0; ; attempt++) {
+      try {
+        // A retry keeps the photos that are already uploaded.
+        draft.uploaded ??= await api.uploadPhotos(account, eventId, draft.picked);
+        await api.sendMessage(account, eventId, { id, body: draft.body, photos: draft.uploaded, replyToId: draft.replyToId });
+        drafts.current.delete(id);
+        break;
+      } catch (err) {
+        const lasting = err instanceof api.EventChatError && !['NETWORK', 'INTERNAL'].includes(err.code) && !err.code.startsWith('HTTP_5');
+        if (lasting || attempt >= SEND_RETRIES.length) {
+          mark('failed');
+          throw err;
+        }
+        await new Promise((r) => setTimeout(r, SEND_RETRIES[attempt]));
+      }
     }
     await refresh();
   }, [account, eventId, refresh]);

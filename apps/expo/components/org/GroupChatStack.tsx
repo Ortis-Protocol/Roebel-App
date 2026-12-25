@@ -87,11 +87,18 @@ export function useOrgChatFaces(orgId: string | null | undefined, enabled = true
     known ? { ...known, loading: false } : { faces: [], total: 0, loading: true },
   );
   useEffect(() => {
-    if (!orgId || !signer || !enabled) return;
+    if (!orgId || !signer || !enabled) {
+      setData((p) => (p.loading ? { ...p, loading: false } : p));
+      return;
+    }
     let cancelled = false;
+    if (!seen.has(orgId)) setData((p) => (p.loading ? p : { ...p, loading: true }));
     fetchOrgChatFaces(signer, orgId)
       .then((d) => { seen.set(orgId, d); if (!cancelled) setData({ ...d, loading: false }); })
-      .catch(() => { if (!cancelled) setData((p) => ({ ...p, loading: false })); });
+      .catch((err) => {
+        console.warn('[org-chat] faces', err instanceof Error ? err.message : err);
+        if (!cancelled) setData((p) => ({ ...p, loading: false }));
+      });
     return () => { cancelled = true; };
   }, [orgId, signer, enabled]);
   return data;

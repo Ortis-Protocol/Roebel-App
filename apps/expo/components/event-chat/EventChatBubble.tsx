@@ -68,7 +68,7 @@ function EventChatBubble({ message: m, first, last, onLongPress, onToggleReactio
         ) : (
           <>
             {m.photos.length > 0 ? (
-              <View style={[styles.photos, m.delivery === 'sending' && styles.dim]}>
+              <View style={styles.photos}>
                 {m.photos.map((p, i) => (
                   <Pressable
                     key={p.path}
@@ -98,7 +98,7 @@ function EventChatBubble({ message: m, first, last, onLongPress, onToggleReactio
               <Pressable
                 onLongPress={longPress}
                 delayLongPress={300}
-                style={[styles.bubble, { backgroundColor: m.own ? t.bubbleUser : t.bubbleBot }, m.delivery === 'sending' && styles.dim]}
+                style={[styles.bubble, { backgroundColor: m.own ? t.bubbleUser : t.bubbleBot }]}
               >
                 <Text style={[styles.text, { color: textColor }]}>
                   {splitLinks(m.body).map((part, i) =>
@@ -141,7 +141,7 @@ function EventChatBubble({ message: m, first, last, onLongPress, onToggleReactio
             <Text style={[styles.time, { color: t.recordingRed }]}>Nicht gesendet. Tippen für Optionen</Text>
           </Pressable>
         ) : last ? (
-          <Text style={[styles.time, styles.timeGap, { color: t.textSecondary }]}>{m.delivery ? 'Wird gesendet …' : time}</Text>
+          <Text style={[styles.time, styles.timeGap, { color: t.textSecondary }]}>{time}</Text>
         ) : null}
       </View>
     </View>
@@ -181,7 +181,6 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 3,
   },
-  dim: { opacity: 0.6 },
   reactions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, marginTop: 4 },
   reactionsOwn: { justifyContent: 'flex-end' },
   reaction: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 13, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 3 },

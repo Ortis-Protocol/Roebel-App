@@ -82,7 +82,20 @@ export default function OrgManageScreen() {
 
   // The org's tools as a 2-column grid of illustrated tiles (only the ones switched on for this person).
   const isOrg = activeAccount?.account_type === 'organisation';
-  const chatFaces = useOrgChatFaces(accountId, isOrg && chatOpen);
+  const serverFaces = useOrgChatFaces(accountId, isOrg && chatOpen);
+  // The team is in the chat too and is already loaded here: their faces show at once, even when
+  // the chat server cannot be asked silently. The server's answer (members included) wins when it has one.
+  const teamFaces = [...members]
+    .sort((x, y) => Number(!!y.user?.profile_picture_url) - Number(!!x.user?.profile_picture_url))
+    .slice(0, 3)
+    .map((m) => ({
+      id: m.wallet_address,
+      name: m.user?.username && !/^0x/i.test(m.user.username) ? m.user.username : '',
+      avatar_url: m.user?.profile_picture_url ?? null,
+    }));
+  const chatFaces = serverFaces.faces.length
+    ? serverFaces
+    : { faces: teamFaces, total: members.length, loading: serverFaces.loading && teamFaces.length === 0 };
   const tiles = !isOrg ? [] : [
     canManage && membershipOpen && { key: 'members', href: '/org/memberships', title: 'Mitgliedschaften', text: 'Anfragen, Mitgliederliste und wer beitreten kann', image: TILE_IMAGES.members },
     isOrg && chatOpen && accountId && { key: 'chat', href: `/event/org-${accountId}/chat`, title: 'Gruppenchat', text: 'Alle Mitglieder und das Team in einem Chat', image: 0, stack: true },
