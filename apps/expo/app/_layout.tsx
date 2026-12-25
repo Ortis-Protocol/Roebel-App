@@ -27,6 +27,7 @@ import { ExploreDotProvider } from '@/context/ExploreDotContext';
 import { AudioPlayerProvider } from '@/context/AudioPlayerContext';
 import { LivePlayerProvider } from '@/components/live/player/LivePlayerProvider';
 import { PendingPostFeedbackProvider } from '@/context/PendingPostFeedbackContext';
+import { ComposerProvider } from '@/context/ComposerContext';
 import { SnackbarProvider } from '@/context/SnackbarContext';
 import { RelationsProvider } from '@/context/RelationsContext';
 import { VerificationProvider } from '@/context/VerificationContext';
@@ -333,6 +334,11 @@ function ThemedLayout() {
           <TransitionStack.Screen name="blog/index" options={noTransition()} />
           <TransitionStack.Screen name="wildlife/index" options={noTransition()} />
           <TransitionStack.Screen name="news/index" options={noTransition()} />
+          {/* Old links to /create: an invisible hop that opens the composer sheet (ComposerContext). */}
+          <TransitionStack.Screen
+            name="create/index"
+            options={{ presentation: 'transparentModal', animation: 'none' }}
+          />
           <TransitionStack.Screen
             name="welcome"
             options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
@@ -489,6 +495,8 @@ function Layout() {
                             <RewardCelebrationProvider>
                             <SubmissionCelebrationProvider>
                             <PendingPostFeedbackProvider>
+                              {/* Post composer sheet + "Wird gepostet…" snackbar, above every screen. */}
+                              <ComposerProvider>
                               <ExploreDotProvider>
                               <AudioPlayerProvider>
                               {/* Live room: one shared video player + the floating mini player (renders over the stack). */}
@@ -506,6 +514,7 @@ function Layout() {
                               </LivePlayerProvider>
                               </AudioPlayerProvider>
                               </ExploreDotProvider>
+                              </ComposerProvider>
                             </PendingPostFeedbackProvider>
                             </SubmissionCelebrationProvider>
                             </RewardCelebrationProvider>

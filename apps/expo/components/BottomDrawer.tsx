@@ -61,6 +61,12 @@ type Props = {
    * their layout.
    */
   keyboardAware?: boolean;
+  /**
+   * Tall sheets with a text input (post composer): with `keyboardAware` and a
+   * `snapPoint`, the sheet shrinks to the space above the keyboard and stays
+   * below the status bar instead of sliding off the top of the screen.
+   */
+  fitKeyboard?: boolean;
   /** Horizontal content padding. Defaults to 24; full-width lists can pass 16. */
   contentPaddingHorizontal?: number;
   /** Fixed sheet colours for screens that are always dark (live room); default = theme `sheet`. */
@@ -81,6 +87,7 @@ export default function BottomDrawer({
   snapPoint,
   maxSnapPoint = 0.92,
   keyboardAware = false,
+  fitKeyboard = false,
   contentPaddingHorizontal,
   backgroundColor,
   handleColor,
@@ -248,6 +255,7 @@ export default function BottomDrawer({
               isDynamic
                 ? { maxHeight: drawerMaxHeight }
                 : { height: drawerHeight },
+              fitKeyboard && { flexShrink: 1, marginTop: insets.top + 8 },
               { backgroundColor: backgroundColor ?? colors.sheet },
               sheetStyle,
             ]}

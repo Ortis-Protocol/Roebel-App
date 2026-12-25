@@ -15,6 +15,8 @@ type Props = {
   onEdit: () => void;
   onDelete: () => void;
   onReport: () => void;
+  /** Owner only: opens the post's statistics. Omit to hide the row. */
+  onInsights?: () => void;
   /** Show the pin row (owner AND Verified Citizen). */
   canPin?: boolean;
   /** Whether the post is currently pinned — toggles the pin row's label/icon. */
@@ -36,6 +38,7 @@ export default function PostOptionsDrawer({
   onEdit,
   onDelete,
   onReport,
+  onInsights,
   canPin = false,
   isPinned = false,
   onTogglePin,
@@ -94,6 +97,22 @@ export default function PostOptionsDrawer({
         )}
         {isOwner ? (
           <>
+            {onInsights && (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  onInsights();
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  { borderBottomColor: colors.border },
+                  pressed && { backgroundColor: colors.pressedOverlay },
+                ]}
+              >
+                <Ionicons name="stats-chart-outline" size={20} color={colors.textPrimary} />
+                <Text style={[styles.rowText, { color: colors.textPrimary }]}>Statistik</Text>
+              </Pressable>
+            )}
             {canPin && (
               <Pressable
                 onPress={() => {
