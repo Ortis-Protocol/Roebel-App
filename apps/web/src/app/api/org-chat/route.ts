@@ -29,7 +29,7 @@ const reactLimiters = sharedLimiters([{ name: "org-chat-react", limit: 60, windo
 //   inbox {}                (no org_id) → { chats }
 //   open {}                             → { event, member, organiser, muted, removed, members, messages, has_more }
 //   join {} · leave {}                  → open's answer · { member }
-//   messages { before? } · photos { before? } · members {}
+//   messages { before? } · photos { before? } · members {} · faces {} (any eligible person)
 //   upload { count } · send { id, body, photos?, reply_to_id? }
 //   react { message_id, emoji, on } · delete { message_id } · report { message_id } · mute { on }
 //   remove { member_id }                (owner/admin)
@@ -83,6 +83,19 @@ async function handle(request: Request, b: Record<string, unknown>) {
     return jsonOk({
       event: { id: chatId(orgId), title: org.name, image_url: org.avatar_url, date: null },
       member: active, organiser: isTeam, muted: me?.muted ?? false, removed: !!me?.removed_at, members: ids.length, ...page,
+    });
+  }
+
+  // Faces for the stacked-picture preview (tools grid, member card, start screen): up to three
+  // people in the chat, the ones with a photo first. Reads only; marks nothing as read.
+  if (action === "faces") {
+    if (!me) await syncMembers(admin, orgId);
+    const ids = await activeMemberIds(admin, orgId, eligible);
+    const people = [...(await loadPeople(admin, ids.slice(0, 40), team)).values()]
+      .sort((x, y) => Number(!!y.avatar_url) - Number(!!x.avatar_url) || Number(y.organiser) - Number(x.organiser));
+    return jsonOk({
+      faces: people.slice(0, 3).map((p) => ({ id: p.member_id, name: p.name, avatar_url: p.avatar_url })),
+      total: ids.length,
     });
   }
 
