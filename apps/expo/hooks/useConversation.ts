@@ -26,6 +26,7 @@ import {
   hydrateMessageSticker,
   safeDisplayName,
   type Message,
+  type MessageStickerRef,
 } from '@/lib/supabase-messages';
 import {
   canMessageCached,
@@ -68,6 +69,9 @@ export type PeerAccount = {
 
 export type ConversationRail = 'supabase' | 'xmtp';
 
+/** Quiet resend delays (ms) before a text counts as not sent. */
+const TEXT_RETRIES_MS = [1500, 4000, 10000];
+
 export function useConversation(conversationId: string) {
   const { activeAccount } = useAccount();
   const myAccountId = activeAccount?.id ?? null;
@@ -82,11 +86,13 @@ export function useConversation(conversationId: string) {
   const [xmtpMessages, setXmtpMessages] = useState<Message[]>([]);
   const [isLoadingMessages, setIsLoadingMessages] = useState(true);
   const [isLoadingPeer, setIsLoadingPeer] = useState(true);
-  const [isSending, setIsSending] = useState(false);
   const [peerAccount, setPeerAccount] = useState<PeerAccount | null>(null);
   const [rail, setRail] = useState<ConversationRail>('supabase');
   const [peerReadAt, setPeerReadAt] = useState<string | null>(null);
   const [pendingPayments, setPendingPayments] = useState<Message[]>([]);
+  // Own texts/stickers already on screen while they're delivered out of sight.
+  const [pendingTexts, setPendingTexts] = useState<Message[]>([]);
+  const textDrafts = useRef(new Map<string, { text: string; stickerRewardId: string | null }>());
   // True once the XMTP side of the thread has painted (or decided there is
   // nothing to paint). Keeps skeletons up so chats never flash empty.
   const [xmtpThreadLoaded, setXmtpThreadLoaded] = useState(false);
@@ -117,6 +123,8 @@ export function useConversation(conversationId: string) {
     setRail('supabase');
     setPeerReadAt(null);
     setPendingPayments([]);
+    setPendingTexts([]);
+    textDrafts.current.clear();
     setXmtpThreadLoaded(false);
     dmRef.current = null;
     xmtpOldestNsRef.current = null;
@@ -396,8 +404,25 @@ export function useConversation(conversationId: string) {
     if (xmtpMessages.length > 0) {
       merged.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
     }
-    return pendingPayments.length > 0 ? [...pendingPayments, ...merged] : merged;
-  }, [supabaseMessages, xmtpMessages, pendingPayments, isLoadingPeer, peerAccount]);
+    // An optimistic text drops out as soon as its real copy is in the thread (same content
+    // from me, sent at about the same time), so it never shows twice.
+    const used = new Set<string>();
+    const unsent = pendingTexts.filter((p) => {
+      const t = Date.parse(p.created_at);
+      const real = merged.find(
+        (m) =>
+          !used.has(m.id) &&
+          m.sender_account_id === p.sender_account_id &&
+          (m.content ?? '') === p.content &&
+          (m.sticker_reward_id ?? null) === p.sticker_reward_id &&
+          Math.abs(Date.parse(m.created_at) - t) < 5 * 60_000
+      );
+      if (real) used.add(real.id);
+      return !real;
+    });
+    const top = [...unsent, ...pendingPayments];
+    return top.length > 0 ? [...top, ...merged] : merged;
+  }, [supabaseMessages, xmtpMessages, pendingPayments, pendingTexts, isLoadingPeer, peerAccount]);
 
   // ── Sends ────────────────────────────────────────────────────────
   // Push title = the sender's in-app profile name (display name/username),
@@ -420,36 +445,94 @@ export function useConversation(conversationId: string) {
     [peerAccount?.ownerWallet, pushSenderName, conversationId]
   );
 
-  const sendMessage = useCallback(
-    async (text: string, stickerRewardId: string | null = null): Promise<boolean> => {
-      if (!conversationId || !myAccountId) return false;
-      if (!text.trim() && !stickerRewardId) return false;
-      setIsSending(true);
-      try {
-        const dm = dmRef.current;
-        if (rail === 'xmtp' && dm) {
-          if (text.trim()) await sendXmtpText(dm, text.trim());
-          if (stickerRewardId) await sendXmtpSticker(dm, stickerRewardId);
-          await refreshXmtpThread();
-          firePush(
-            pushBodyForMessage({ content: text.trim(), sticker_reward_id: stickerRewardId })
-          );
-        } else {
-          // Supabase rail: realtime delivers it, the DB trigger sends the push.
-          await sendMsg(conversationId, myAccountId, text.trim(), stickerRewardId);
-          // Auto-created organiser profile: its AI agent answers (realtime delivers the reply).
-          if (peerAccount?.isUnclaimed && text.trim()) requestAgentReply(conversationId, peerAccount.id);
+  /** Delivers an optimistic text in the background; quiet retries, "failed" only when it lasts. */
+  const deliverText = useCallback(
+    async (id: string): Promise<boolean> => {
+      const draft = textDrafts.current.get(id);
+      if (!draft || !conversationId || !myAccountId) return false;
+      const mark = (delivery: 'sending' | 'failed') =>
+        setPendingTexts((p) => p.map((m) => (m.id === id ? { ...m, delivery } : m)));
+      mark('sending');
+      const text = draft.text.trim();
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const dm = dmRef.current;
+          if (rail === 'xmtp' && dm) {
+            // Each part is cleared once it went out, so a retry never sends it twice.
+            if (draft.text.trim()) {
+              await sendXmtpText(dm, draft.text.trim());
+              draft.text = '';
+            }
+            const sticker = draft.stickerRewardId;
+            if (sticker) {
+              await sendXmtpSticker(dm, sticker);
+              draft.stickerRewardId = null;
+            }
+            firePush(pushBodyForMessage({ content: text, sticker_reward_id: sticker }));
+            await refreshXmtpThread();
+          } else {
+            // Supabase rail: realtime delivers it too, the DB trigger sends the push.
+            const row = await sendMsg(conversationId, myAccountId, text, draft.stickerRewardId);
+            if (!row) throw new Error('direct message insert failed');
+            setSupabaseMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [row, ...prev]));
+            // Auto-created organiser profile: its AI agent answers (realtime delivers the reply).
+            if (peerAccount?.isUnclaimed && text) requestAgentReply(conversationId, peerAccount.id);
+          }
+          textDrafts.current.delete(id);
+          setPendingTexts((p) => p.filter((m) => m.id !== id));
+          return true;
+        } catch (err) {
+          if (attempt >= TEXT_RETRIES_MS.length) {
+            console.error('Failed to send message:', err);
+            mark('failed');
+            return false;
+          }
+          await new Promise((r) => setTimeout(r, TEXT_RETRIES_MS[attempt]));
         }
-        return true;
-      } catch (err) {
-        console.error('Failed to send message:', err);
-        return false;
-      } finally {
-        setIsSending(false);
       }
     },
     [conversationId, myAccountId, rail, refreshXmtpThread, firePush, peerAccount]
   );
+
+  /**
+   * OPTIMISTIC: the message is on screen at once, looking sent (time, no spinner); delivery
+   * happens out of sight. Resolves with the real outcome for callers that need it.
+   */
+  const sendMessage = useCallback(
+    (
+      text: string,
+      stickerRewardId: string | null = null,
+      sticker: MessageStickerRef | null = null
+    ): Promise<boolean> => {
+      if (!conversationId || !myAccountId) return Promise.resolve(false);
+      if (!text.trim() && !stickerRewardId) return Promise.resolve(false);
+      const id = `pending-text-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      textDrafts.current.set(id, { text, stickerRewardId });
+      setPendingTexts((p) => [
+        {
+          id,
+          conversation_id: conversationId,
+          sender_account_id: myAccountId,
+          content: text.trim(),
+          sticker_reward_id: stickerRewardId,
+          sticker: sticker ?? null,
+          created_at: new Date().toISOString(),
+          source: rail === 'xmtp' && dmRef.current ? 'xmtp' : 'supabase',
+          delivery: 'sending',
+        },
+        ...p,
+      ]);
+      return deliverText(id);
+    },
+    [conversationId, myAccountId, rail, deliverText]
+  );
+
+  /** "Nicht gesendet" → tap: try again. */
+  const retryMessage = useCallback((id: string) => void deliverText(id), [deliverText]);
+  const discardMessage = useCallback((id: string) => {
+    textDrafts.current.delete(id);
+    setPendingTexts((p) => p.filter((m) => m.id !== id));
+  }, []);
 
   // Münzen can be sent between two personal accounts on either rail.
   const canSendPayment =
@@ -625,8 +708,11 @@ export function useConversation(conversationId: string) {
     isLoadingPeer,
     // Back-compat for callers that still read `isLoading`.
     isLoading: effectiveLoadingMessages,
-    isSending,
+    /** Sends are optimistic now; kept for callers that still read it. */
+    isSending: false,
     sendMessage,
+    retryMessage,
+    discardMessage,
     sendPayment,
     canSendPayment,
     sendReaction,

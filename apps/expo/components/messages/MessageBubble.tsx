@@ -24,6 +24,8 @@ type Props = {
   onPressPayment?: (message: Message) => void;
   /** Chat design: own-bubble colour (white text). null/undefined = app default. */
   ownBubbleColor?: string | null;
+  /** Own message that could not be delivered: tap tries again. */
+  onRetry?: (message: Message) => void;
 };
 
 function formatTime(isoDate: string): string {
@@ -85,6 +87,7 @@ export default function MessageBubble({
   showRead,
   onPressPayment,
   ownBubbleColor,
+  onRetry,
 }: Props) {
   const t = useChatTokens();
   const ownBg = ownBubbleColor ?? t.bubbleUser;
@@ -99,9 +102,12 @@ export default function MessageBubble({
   const listingData = !hasSticker && !hasPayment && hasText ? tryParseListingInquiry(message.content) : null;
   const bookingData = !listingData && !hasSticker && !hasPayment && hasText ? tryParseBooking(message.content) : null;
 
-  const timeLabel = showRead
-    ? `${formatTime(message.created_at)} · Gelesen`
-    : formatTime(message.created_at);
+  const failed = message.delivery === 'failed' && !message.payment;
+  const timeLabel = failed
+    ? 'Nicht gesendet · Tippen zum Wiederholen'
+    : showRead
+      ? `${formatTime(message.created_at)} · Gelesen`
+      : formatTime(message.created_at);
 
   const reactions = message.reactions ?? [];
 
@@ -120,7 +126,14 @@ export default function MessageBubble({
 
       <Pressable
         style={[styles.wrapper, isOwn ? styles.wrapperOwn : styles.wrapperOther]}
-        onPress={hasPayment && onPressPayment ? () => onPressPayment(message) : undefined}
+        onPress={
+          failed && onRetry
+            ? () => onRetry(message)
+            : hasPayment && onPressPayment
+              ? () => onPressPayment(message)
+              : undefined
+        }
+        accessibilityHint={failed ? 'Nicht gesendet. Tippen, um es erneut zu senden.' : undefined}
         onLongPress={onLongPress ? () => onLongPress(message) : undefined}
         delayLongPress={300}
       >
@@ -217,7 +230,7 @@ export default function MessageBubble({
                 ))}
               </View>
             )}
-            <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeOther, { color: t.textTertiary }]}>
+            <Text style={[styles.time, isOwn ? styles.timeOwn : styles.timeOther, { color: failed ? t.recordingRed : t.textTertiary }]}>
               {timeLabel}
             </Text>
           </>

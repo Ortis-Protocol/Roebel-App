@@ -7,7 +7,7 @@ import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import { useBannerSurface } from '@/components/profile/bannerSurface';
-import { fetchPeople, fetchSummary, knownMember } from '@/lib/event-chat/api';
+import { EventChatError, fetchPeople, fetchSummary } from '@/lib/event-chat/api';
 import { useEventChatInbox } from '@/lib/event-chat/inbox-store';
 import { eventPhase, PHASE_HINT, summaryLabel } from '@/lib/event-chat/logic';
 import type { EventChatPerson, EventChatSummary } from '@/lib/event-chat/types';
@@ -16,6 +16,8 @@ import type { SigningAccount } from '@/lib/signed-request';
 const ILLUSTRATION = require('@/assets/illustration/event-chat.webp');
 const FACE = 34;
 const MAX_FACES = 3;
+// Faces per event for this app start, so coming back to an event shows them at once.
+const facesCache = new Map<string, EventChatPerson[]>();
 
 type Props = { eventId: string; date: string | null | undefined };
 
@@ -31,10 +33,9 @@ export default function EventChatCard({ eventId, date }: Props) {
   const account = useActiveAccount() as SigningAccount | undefined;
   const { chats } = useEventChatInbox();
   const [summary, setSummary] = useState<EventChatSummary | null>(null);
-  const [people, setPeople] = useState<EventChatPerson[]>([]);
+  const [people, setPeople] = useState<EventChatPerson[]>(() => facesCache.get(eventId) ?? []);
   const inboxRow = chats.find((c) => c.event_id === eventId);
   const unread = inboxRow?.unread ?? 0;
-  const member = !!inboxRow || knownMember(eventId);
 
   useFocusEffect(
     useCallback(() => {
@@ -43,17 +44,31 @@ export default function EventChatCard({ eventId, date }: Props) {
         .then((s) => {
           if (!alive) return;
           setSummary(s);
-          if (s.enabled && member && account) {
+          // Ask whenever someone is in the chat: the server answers members only (outsiders get
+          // NOT_A_MEMBER and keep the illustration), so no client-side guess can go stale.
+          if (s.enabled && s.members > 0 && account) {
             fetchPeople(account, eventId)
-              .then((r) => alive && setPeople(r.people))
-              .catch(() => {});
+              .then((r) => {
+                facesCache.set(eventId, r.people);
+                if (alive) setPeople(r.people);
+              })
+              .catch((err) => {
+                // Left or removed: the faces go too.
+                if (err instanceof EventChatError && err.code === 'NOT_A_MEMBER') {
+                  facesCache.delete(eventId);
+                  if (alive) setPeople([]);
+                }
+              });
+          } else if (s.members === 0) {
+            facesCache.delete(eventId);
+            if (alive) setPeople([]);
           }
         })
         .catch(() => {});
       return () => {
         alive = false;
       };
-    }, [eventId, member, account]),
+    }, [eventId, account]),
   );
 
   if (!summary?.enabled) return null;

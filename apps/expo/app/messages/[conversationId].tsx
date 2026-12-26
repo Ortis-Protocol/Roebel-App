@@ -125,6 +125,7 @@ export default function ChatScreen() {
     isLoadingPeer,
     isSending,
     sendMessage,
+    retryMessage,
     sendPayment,
     canSendPayment,
     sendReaction,
@@ -301,6 +302,7 @@ export default function ChatScreen() {
       onPressPayment={handleOpenPaymentDetails}
       showRead={item.id === readMessageId}
       ownBubbleColor={ownBubbleColor}
+      onRetry={(m) => retryMessage(m.id)}
     />
   );
 
@@ -371,12 +373,12 @@ export default function ChatScreen() {
         {!isBlocked && (
           <View style={[styles.inputSafe, { paddingBottom: inputBottomPad, backgroundColor: t.background }]}>
             <ChatInput
-              onSend={(text, stickerRewardId) => {
+              onSend={(text, stickerRewardId, sticker) => {
                 if (!myAccountId) {
                   requireAuth(() => {});
                   return;
                 }
-                sendMessage(text, stickerRewardId);
+                void sendMessage(text, stickerRewardId, sticker);
               }}
               isSending={isSending}
               onOpenPayment={

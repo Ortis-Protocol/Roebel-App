@@ -16,6 +16,7 @@ import { GlassCircleButton } from '@/components/chat/GlassCircleButton';
 import { chatFont, chatSize, haloShadow, useChatTokens } from '@/components/chat/tokens';
 import StickerEmojiPicker from '@/components/pickers/StickerEmojiPicker';
 import type { LootboxReward } from '@/lib/supabase-rewards';
+import type { MessageStickerRef } from '@/lib/supabase-messages';
 
 // Standard Röbel Münzen coin used across the Belohnungen screens (balance
 // badge, tasks, Schatzkammer). require()'d + rendered with RN's Image so it
@@ -23,7 +24,7 @@ import type { LootboxReward } from '@/lib/supabase-rewards';
 const COIN = require('@/assets/illustration/gamification/single.png');
 
 type Props = {
-  onSend: (text: string, stickerRewardId: string | null) => void;
+  onSend: (text: string, stickerRewardId: string | null, sticker: MessageStickerRef | null) => void;
   isSending: boolean;
   /** When set, shows the Röbel-Münzen button next to the emoji button. */
   onOpenPayment?: () => void;
@@ -40,7 +41,13 @@ export default function ChatInput({ onSend, isSending, onOpenPayment }: Props) {
   const handleSend = () => {
     if (!canSend) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    onSend(text.trim(), pendingSticker?.id ?? null);
+    onSend(
+      text.trim(),
+      pendingSticker?.id ?? null,
+      pendingSticker
+        ? { id: pendingSticker.id, type: pendingSticker.type as MessageStickerRef['type'], name: pendingSticker.name, asset_url: pendingSticker.asset_url }
+        : null
+    );
     setText('');
     setPendingSticker(null);
     setShowPicker(false);
