@@ -16,7 +16,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { RelayClient } from '@ortis-protocol/nostr';
 
 import { useTheme } from '@/context/ThemeContext';
@@ -24,6 +24,7 @@ import { fontFamily } from '@/constants/theme';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import { type NostrIdentity, getRegisteredAt, loadStoredIdentity } from '@/lib/nostr/identity';
 import { roebelRelayPort } from '@/lib/nostr/publish';
+import { fetchAppKeysEnabled } from '@/lib/supabase-app-settings';
 import { hostOf, parseConnectUri } from '@/lib/nostr/app-keys/connect';
 import { type GrantRow, formatDay, kindLabels, loadGrants, removeGrant, stopGrant } from '@/lib/nostr/app-keys/grants';
 import { type GrantProposal, type SessionResult, runGrantSession } from '@/lib/nostr/app-keys/session';
@@ -60,6 +61,9 @@ function resultMessage(result: SessionResult): string | null {
 export default function ConnectedAppsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  /** Set when the screen was opened by an app's link instead of from the settings. */
+  const { connect: linked } = useLocalSearchParams<{ connect?: string }>();
+  const handledLink = useRef<string | null>(null);
 
   const [identity, setIdentity] = useState<NostrIdentity | null | undefined>(undefined);
   const [grants, setGrants] = useState<GrantRow[] | null>(null);
@@ -176,6 +180,22 @@ export default function ConnectedAppsScreen() {
     },
     [identity, reload],
   );
+
+  // Opened by a link: start the connection once. Nothing is signed by this,
+  // the member still decides on the next view.
+  useEffect(() => {
+    if (!linked || !identity || handledLink.current === linked) return;
+    handledLink.current = linked;
+    let cancelled = false;
+    void fetchAppKeysEnabled().then((on) => {
+      if (cancelled) return;
+      if (on) void connect(linked);
+      else setNotice('Apps verbinden ist noch nicht freigeschaltet.');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [linked, identity, connect]);
 
   const onStop = useCallback(
     (grant: GrantRow) => {

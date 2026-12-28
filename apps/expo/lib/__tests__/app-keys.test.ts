@@ -263,3 +263,20 @@ describe('grants', () => {
     expect(kindLabels([1, 6, 16, 30023])).toEqual(['Beiträge schreiben', 'Beiträge teilen', 'Einträge der Art 30023 schreiben (unbekannte Art)']);
   });
 });
+
+describe('nostrconnect links', () => {
+  // Required here so the app's router file loads only for this block.
+  const { redirectSystemPath } = require('../../app/+native-intent') as typeof import('../../app/+native-intent');
+
+  it('open the connected-apps screen with the whole link as one parameter', () => {
+    const link = `nostrconnect://${app.publicKey}?relay=wss%3A%2F%2Fa.example&secret=abc&name=Demo`;
+    const path = redirectSystemPath({ path: link, initial: true });
+    expect(path.startsWith('/settings/apps?connect=')).toBe(true);
+    const carried = decodeURIComponent(path.slice('/settings/apps?connect='.length));
+    expect(parseConnectUri(carried)).toEqual({ appKey: app.publicKey, relays: ['wss://a.example'], secret: 'abc', name: 'Demo' });
+  });
+
+  it('leave other links alone', () => {
+    expect(redirectSystemPath({ path: 'https://roebel.app/events/1', initial: true })).toBe('/event/1');
+  });
+});

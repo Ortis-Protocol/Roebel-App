@@ -71,6 +71,12 @@ function extractPath(input: string): string {
 export function redirectSystemPath(options: { path: string; initial: boolean }): string {
   const raw = options.path;
 
+  // An app asking for a key of its own (OSP-16). The whole link travels as one
+  // parameter: it is not a path, and its secret must not reach the log below.
+  if (/^nostrconnect:\/\//i.test(raw)) {
+    return `/settings/apps?connect=${encodeURIComponent(raw)}`;
+  }
+
   // Step 1: Extract just the path from the input (handles full URLs)
   let path = extractPath(raw);
 

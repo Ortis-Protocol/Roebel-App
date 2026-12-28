@@ -67,7 +67,8 @@ const config: ExpoConfig = {
   slug: 'roebel-onchain',
   // 'roebel' stays first: Linking.createURL (thirdweb redirectUrl) uses the first scheme.
   // 'ortis' backs "Connect with Ortis" (native, so it ships in the binary).
-  scheme: ['roebel', 'ortis'],
+  // 'nostrconnect' = an app asking for a delegated key (OSP-16) opens Settings → Verbundene Apps.
+  scheme: ['roebel', 'ortis', 'nostrconnect'],
   // 3.5.0 = first XMTP-era runtime. runtimeVersion follows appVersion, so this
   // bump FENCES old 3.4.0 builds from ever receiving XMTP-era JS via OTA
   // (2026-07-10: a main-tip preview update onto the 3.4.0 runtime crash-looped
