@@ -51,6 +51,10 @@
     {
       "path": "/api/cron/event-sources",
       "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/place-venues",
+      "schedule": "0 2 * * 1"
     }
   ]
 }
