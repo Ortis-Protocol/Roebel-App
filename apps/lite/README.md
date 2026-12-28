@@ -124,8 +124,11 @@ Things to know before changing it:
   keys, once. It is the only third-party connection this app makes, and only on "Verbinden".
 - **The app key is in `localStorage`.** Any script on this origin could use it until the
   grant ends. Keep the grant narrow and short, and never add third-party script.
-- **A node must run the OSP-16 relay and index code** to accept these events. Until it
-  does, publishing fails with the relay's refusal and the app says so.
+- **A node must run the OSP-16 relay and index code** to accept these events. Röbel's node
+  does since 2026-12-28. It reads new grants every five minutes and the relay reloads its
+  list every minute, so the first post can be refused for up to six minutes after approval.
+- **Delegated events are checked here too** ([`src/lib/delegation.ts`](src/lib/delegation.ts)):
+  an event with an `onbehalf` tag is shown as the member's only with a matching grant.
 - **Own posts are shown from memory** until the index serves them; they are gone on reload
   if the index has not caught up.
 

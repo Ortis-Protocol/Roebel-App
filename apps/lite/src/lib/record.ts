@@ -1,4 +1,5 @@
 import { RecordClient, type EventFilters, type RecordEvent } from "@ortis-protocol/record-client";
+import { resolveDelegated } from "./delegation";
 import { verifyEvent } from "./verify";
 
 const STORAGE_KEY = "ortis-lite:node";
@@ -65,7 +66,11 @@ async function keepVerified(events: RecordEvent[]): Promise<RecordEvent[]> {
  */
 class VerifiedRecordClient extends RecordClient {
   override async events(filters: EventFilters): Promise<RecordEvent[]> {
-    return keepVerified(await super.events(filters));
+    const verified = await keepVerified(await super.events(filters));
+    // Events an app wrote for a member (OSP-16) come back as the member's, or not at all.
+    return resolveDelegated(verified, async (authors, d) =>
+      keepVerified(await super.events({ kinds: [32120], authors, d, limit: 200 })),
+    );
   }
 }
 

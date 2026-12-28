@@ -138,6 +138,7 @@ export function AccountPage() {
         <dt>Darf</dt><dd>Beiträge und Antworten schreiben, auf Beiträge reagieren</dd>
         <dt>Gilt bis</dt><dd>{dateFromUnix(conn.until)}</dd>
       </dl>
+      <p className="muted">Nach dem Verbinden dauert es bis zu sechs Minuten, bis der Knoten Beiträge annimmt.</p>
       <p><a href="#/feed">Zu den Beiträgen</a></p>
       <Section title="Verbindung trennen">
         <p className="muted">

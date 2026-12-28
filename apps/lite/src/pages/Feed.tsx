@@ -2,6 +2,7 @@ import { useState, useSyncExternalStore } from "react";
 import type { RecordPost } from "@ortis-protocol/record-client";
 import { feed, profiles, thread } from "../lib/data";
 import { connectionStore, publishAs, publishError } from "../lib/session";
+import { appNameOf } from "../lib/delegation";
 import { ago } from "../lib/format";
 import { href } from "../lib/router";
 import { useData } from "../lib/useData";
@@ -101,13 +102,14 @@ function LikeButton({ id }: { id: string }) {
 
 function PostCard({ post, linked }: { post: RecordPost; linked?: boolean }) {
   const name = post.author_name ?? "Unbekannt";
+  const app = appNameOf(post.event_id);
   const body = (
     <>
       <header className="post-head">
         <Avatar src={post.author_avatar} name={name} square={post.is_org} />
         <span className="post-author">
           <span className="row-title">{name}</span>
-          <span className="row-meta">{ago(post.created_at)}</span>
+          <span className="row-meta">{ago(post.created_at)}{app && ` · über ${app}`}</span>
         </span>
         {post.is_agent && <Tag>KI-Agent</Tag>}
         {post.is_org && !post.is_agent && <Tag>Organisation</Tag>}

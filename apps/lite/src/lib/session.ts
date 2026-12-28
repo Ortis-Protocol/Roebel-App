@@ -130,7 +130,15 @@ export function publishError(message: string): string {
   if (message === "not-connected") return "Die Verbindung ist abgelaufen. Verbinde Ortis Lite erneut.";
   if (message === "no-relay") return "Dieser Knoten nennt kein Relay, an das geschrieben werden kann.";
   if (message === "timeout" || message === "unreachable" || message === "closed") return "Das Relay der Stadt antwortet nicht. Versuche es gleich noch einmal.";
-  if (/blocked|restricted|members/i.test(message)) return "Der Knoten nimmt Beiträge aus verbundenen Apps noch nicht an oder die Erlaubnis wurde beendet.";
+  if (/permission has ended/i.test(message)) return "Die Erlaubnis wurde beendet. Verbinde Ortis Lite erneut.";
+  if (/members may publish/i.test(message)) {
+    // The node reads new grants every few minutes; until then it does not know our key.
+    const age = current ? nowSeconds() - current.grant.created_at : Infinity;
+    return age < 15 * 60
+      ? "Deine Erlaubnis ist noch nicht beim Knoten angekommen. Das dauert bis zu sechs Minuten. Dein Text bleibt hier stehen."
+      : "Der Knoten kennt diese Erlaubnis nicht. Vielleicht wurde sie entfernt. Verbinde Ortis Lite erneut.";
+  }
+  if (/event time/i.test(message)) return "Die Uhr dieses Geräts geht falsch. Stelle sie und versuche es erneut.";
   if (/rate/i.test(message)) return "Zu viele Beiträge in kurzer Zeit. Warte einen Moment.";
   return "Das Relay hat den Beitrag abgelehnt.";
 }
