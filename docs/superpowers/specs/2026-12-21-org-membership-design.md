@@ -1,5 +1,7 @@
 # Mitglied werden: club membership for organisations
 
+> **2026-12-28:** the protocol part of this note is now [OSP-17](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0017-organisation-membership-and-funds.md). The offer is published as its own event (kind 32130), not as fields in the org's kind 0. Change the spec there, not here.
+
 Date: 2026-12-21 · Status: slice 1 built (behind `app_settings.org_membership_enabled`) · Candidate for an OSP
 
 ## What it is
