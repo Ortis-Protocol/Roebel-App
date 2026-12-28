@@ -6,6 +6,7 @@ import { useData } from "./lib/useData";
 import { CalendarPage, EventPage } from "./pages/Calendar";
 import { FeedPage, PostPage } from "./pages/Feed";
 import { ListingPage, MarketPage } from "./pages/Market";
+import { AccountPage } from "./pages/Account";
 import { NodePage } from "./pages/Node";
 import { PlacePage, PlacesPage } from "./pages/Places";
 import { SearchPage } from "./pages/Search";
@@ -47,6 +48,7 @@ function page(route: Route): { title: string; body: ReactNode } {
     case "speisekarte": return { title: "Speisekarte", body: <MenuPage id={id} /> };
     case "suche": return { title: "Suche", body: <SearchPage route={route} /> };
     case "knoten": return { title: "Knoten", body: <NodePage /> };
+    case "konto": return { title: "Konto", body: <AccountPage /> };
     default: return { title: "Beiträge", body: <FeedPage /> };
   }
 }
@@ -70,6 +72,7 @@ export function App() {
           <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
           {checks.verified} geprüft
         </a>
+        <a className="icon-button" href="#/konto" aria-label="Konto und Schreiben">{icon("M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4.5 20a7.5 7.5 0 0 1 15 0")}</a>
         <a className="icon-button" href="#/suche" aria-label="Suchen">{icon("M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4")}</a>
       </header>
       <main key={route.parts.join("/")}>{body}</main>

@@ -1,0 +1,136 @@
+import { buildEvent, getPublicKeyHex, type NostrEvent } from "@ortis-protocol/nostr";
+import { manifest } from "./data";
+import { connectUri, grantProblem, randomHex, requestGrant, type GrantOutcome } from "./grant";
+import { publishEvent, subscribe, type RelayAnswer } from "./relay";
+
+/**
+ * The key this installation writes with, and the member's permission for it.
+ *
+ * The key is ours, not the member's: it can sign posts, replies and reactions
+ * until the grant ends, and nothing else. It lives in this browser's storage,
+ * so anything that can run script on this origin could use it. That is the
+ * reason the grant is narrow and short, and the reason this app loads no
+ * third-party script.
+ */
+
+const KEY_STORE = "ortis-lite:appkey";
+const GRANT_STORE = "ortis-lite:grant";
+
+export const APP_NAME = "Ortis Lite";
+export const APP_URL = import.meta.env.VITE_APP_URL ?? "https://ortis-lite.vercel.app";
+/**
+ * Where the one-time approval exchange happens. The town's relay refuses our key
+ * until a grant exists, so this has to be a relay anyone may write to. It sees
+ * sealed messages and who talks to whom, once. Nothing is posted there afterwards.
+ */
+export const HANDSHAKE_RELAY = import.meta.env.VITE_HANDSHAKE_RELAY ?? "wss://relay.primal.net";
+
+const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+const fromHex = (hex: string) => new Uint8Array((hex.match(/.{2}/g) ?? []).map((h) => parseInt(h, 16)));
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+
+export type Connection = { member: string; appKey: string; until: number; grant: NostrEvent };
+
+let current: Connection | null = read();
+const listeners = new Set<() => void>();
+const emit = () => listeners.forEach((fn) => fn());
+
+function read(): Connection | null {
+  try {
+    const secret = localStorage.getItem(KEY_STORE);
+    const raw = localStorage.getItem(GRANT_STORE);
+    if (!secret || !raw) return null;
+    const grant = JSON.parse(raw) as NostrEvent;
+    const appKey = getPublicKeyHex(fromHex(secret));
+    // Stored data is checked like data from the network: a grant for another key or a past date is no grant.
+    if (grantProblem(grant, grant.pubkey, appKey, nowSeconds())) return null;
+    return { member: grant.pubkey, appKey, until: Number(grant.tags.find((t) => t[0] === "until")?.[1]), grant };
+  } catch {
+    return null;
+  }
+}
+
+export const connectionStore = {
+  subscribe(fn: () => void) {
+    listeners.add(fn);
+    return () => listeners.delete(fn);
+  },
+  get: () => current,
+};
+
+/** Forget the key on this device. The grant itself is ended in the Ortis app. */
+export function disconnect(): void {
+  localStorage.removeItem(KEY_STORE);
+  localStorage.removeItem(GRANT_STORE);
+  current = null;
+  emit();
+}
+
+export type Pairing = { uri: string; done: Promise<GrantOutcome>; cancel: () => void };
+
+/** Start asking for a grant. A fresh key every time, so an abandoned attempt leaves nothing usable behind. */
+export function startPairing(onMemberSeen: () => void): Pairing {
+  const secretKey = new Uint8Array(32);
+  crypto.getRandomValues(secretKey);
+  const appKey = getPublicKeyHex(secretKey);
+  const secret = randomHex(16);
+  const abort = new AbortController();
+  const done = requestGrant({
+    appSecretKey: secretKey,
+    appKey,
+    secret,
+    name: APP_NAME,
+    url: APP_URL,
+    relay: {
+      publish: (event) => publishEvent(HANDSHAKE_RELAY, event),
+      subscribe: (filter, onEvent) => subscribe(HANDSHAKE_RELAY, filter, onEvent),
+    },
+    onMemberSeen,
+    signal: abort.signal,
+  }).then((outcome) => {
+    if (outcome.status === "granted") {
+      localStorage.setItem(KEY_STORE, toHex(secretKey));
+      localStorage.setItem(GRANT_STORE, JSON.stringify(outcome.grant));
+      current = read();
+      emit();
+    }
+    return outcome;
+  });
+  return { uri: connectUri(appKey, HANDSHAKE_RELAY, secret, APP_NAME, APP_URL), done, cancel: () => abort.abort() };
+}
+
+async function townRelay(): Promise<string | null> {
+  const m = (await manifest()) as { services?: { chat?: { nostr?: { relay?: string } } } };
+  const url = m.services?.chat?.nostr?.relay;
+  return url && /^wss:\/\//.test(url) ? url : null;
+}
+
+export type Published = RelayAnswer & { event?: NostrEvent };
+
+/** Sign with the app key, name the member we speak for, and hand it to the town's relay. */
+export async function publishAs(kind: number, content: string, tags: string[][] = []): Promise<Published> {
+  const conn = read();
+  const secret = localStorage.getItem(KEY_STORE);
+  if (!conn || !secret) {
+    if (current) {
+      current = null;
+      emit();
+    }
+    return { ok: false, message: "not-connected" };
+  }
+  const relay = await townRelay().catch(() => null);
+  if (!relay) return { ok: false, message: "no-relay" };
+  const event = buildEvent(fromHex(secret), kind, content, { tags: [...tags, ["onbehalf", conn.member]] });
+  const answer = await publishEvent(relay, event);
+  return { ...answer, event };
+}
+
+/** A sentence a person can act on, for each way publishing can fail. */
+export function publishError(message: string): string {
+  if (message === "not-connected") return "Die Verbindung ist abgelaufen. Verbinde Ortis Lite erneut.";
+  if (message === "no-relay") return "Dieser Knoten nennt kein Relay, an das geschrieben werden kann.";
+  if (message === "timeout" || message === "unreachable" || message === "closed") return "Das Relay der Stadt antwortet nicht. Versuche es gleich noch einmal.";
+  if (/blocked|restricted|members/i.test(message)) return "Der Knoten nimmt Beiträge aus verbundenen Apps noch nicht an oder die Erlaubnis wurde beendet.";
+  if (/rate/i.test(message)) return "Zu viele Beiträge in kurzer Zeit. Warte einen Moment.";
+  return "Das Relay hat den Beitrag abgelehnt.";
+}

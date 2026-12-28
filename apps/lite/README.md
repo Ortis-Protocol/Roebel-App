@@ -1,6 +1,7 @@
 # Ortis Lite
 
-A read-only client for a town's public record. It is a folder of static files: no account,
+A client for a town's public record: reading needs nothing, writing needs one approval in
+the Ortis app. It is a folder of static files: no account,
 no API key, no backend of its own. It reads signed events from an Ortis Protocol node index
 and checks every signature in the browser before showing anything.
 
@@ -31,6 +32,8 @@ with the other apps.
 |---|---|---|
 | `VITE_NODE_INDEX_URL` | `https://index.roebel.app` | The node index to read. Can also be changed in the app under "Knoten". |
 | `VITE_GNOSIS_RPC_URL` | public Gnosis RPCs | Used only to read a proposal's live state. |
+| `VITE_HANDSHAKE_RELAY` | `wss://relay.primal.net` | Public relay for the one-time approval exchange. |
+| `VITE_APP_URL` | `https://ortis-lite.vercel.app` | The address shown to the member on the approval screen. |
 
 ## What it reads
 
@@ -52,12 +55,14 @@ snapshot the node published. The two can differ; the chain wins.
 These keep it a real protocol client. Please do not relax them in a pull request.
 
 - **No private backend.** Only the node index (`/events`, `/manifest`, `/stats`, `/media`),
-  a public Gnosis RPC, and links out. No Supabase, no thirdweb, no `roebel.app/api`.
+  the town's relay for writing, a public Gnosis RPC, and links out. No Supabase, no
+  thirdweb, no `roebel.app/api`.
 - **No secrets.** Nothing in the build may need a key.
 - **Verify, then render.** All reads go through `client` in
   [`src/lib/record.ts`](src/lib/record.ts), which drops events with a bad id or signature.
   Do not call `fetch` on `/events` directly.
-- **No third-party requests on load.** System fonts, no analytics, no CDN.
+- **No third-party requests on load.** System fonts, no analytics, no CDN. The one
+  exception is the approval exchange described under "Writing".
 - **Record content is untrusted.** It is rendered as React text
   ([`src/markdown.tsx`](src/markdown.tsx)), never as HTML.
 - UI text is German, code and comments are English. Flat surfaces, stone greys, 4px radius,
@@ -92,23 +97,43 @@ Found while building this client. Each is a node or publisher task, not a client
 - Not published at all: forum replies (kind 1111 is declared but empty), civic notices
   (none yet), group membership, Kasse, chats, place-scoped venues.
 
-## From reading to writing
+## Writing
 
-Not built. What a write client needs, in the order it becomes possible:
+A member can let this app post for them without handing over their own key. This is the
+app side of [OSP-16, delegated app keys](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0016-delegated-app-keys.md).
 
-1. **A key.** A citizen's Nostr key is derived from a wallet signature or, for passkey and
-   12-word accounts, stored encrypted on the Ortis server. A client on another domain can use
-   neither a passkey bound to `id.ortis.app` nor that server. The realistic first step is a
-   delegated key approved in the Ortis app (the OSP-16 draft), scoped to posting.
-2. **Permission to write.** The relay accepts events only from keys on its allow-list, and a
-   key gets there through a private registry behind an Ortis server function. A sovereign
-   client needs a way to register a wallet-to-key binding without that server.
-3. **Posts, replies, reactions** (kinds 1, 7) then work directly against the relay.
-4. **Images.** `/media` is read-only. Uploads need a citizen-gated upload endpoint
-   (Blossom-style, authorised by a signed event).
-5. **Organisation content.** Events, menus and listings are signed by keys the node holds.
-   The OrgRegistry contract already lets an organisation's Safe authorise its own Nostr keys;
-   the index would have to accept org content signed by those keys.
-6. **On-chain actions** (voting, attesting, proposals). They need the account key, a MACI
-   key for voting, and gas. Gas sponsoring and the bundler currently run through Ortis
-   server routes.
+1. "Konto" generates a key for this browser and shows a `nostrconnect://` link as a QR code.
+2. The member opens it in the Ortis app (Einstellungen, Verbundene Apps) and approves.
+3. The Ortis app signs a grant for our key: kinds 1 and 7, 90 days. It publishes the grant
+   to the town's relay and sends us a copy.
+4. Posts, replies and reactions are then signed with our key, carry an `onbehalf` tag naming
+   the member, and go straight to the town's relay.
+
+| File | Role |
+|---|---|
+| [`src/lib/grant.ts`](src/lib/grant.ts) | the request, with no network code, so it can be tested against the Ortis app's signer |
+| [`src/lib/session.ts`](src/lib/session.ts) | the key, the stored grant, publishing |
+| [`src/lib/relay.ts`](src/lib/relay.ts) | WebSocket publish and subscribe |
+| [`src/pages/Account.tsx`](src/pages/Account.tsx) | the connect and disconnect screens |
+
+Things to know before changing it:
+
+- **The approval exchange uses a public relay** (`VITE_HANDSHAKE_RELAY`, default
+  `wss://relay.primal.net`). The town's relay refuses our key until a grant exists, so the
+  first contact cannot happen there. That relay sees sealed messages and the two public
+  keys, once. It is the only third-party connection this app makes, and only on "Verbinden".
+- **The app key is in `localStorage`.** Any script on this origin could use it until the
+  grant ends. Keep the grant narrow and short, and never add third-party script.
+- **A node must run the OSP-16 relay and index code** to accept these events. Until it
+  does, publishing fails with the relay's refusal and the app says so.
+- **Own posts are shown from memory** until the index serves them; they are gone on reload
+  if the index has not caught up.
+
+## Still not possible
+
+- **Sign-up.** A person needs an Ortis account and the Ortis app to approve the key.
+- **Images.** `/media` is read-only; uploads need a member-gated endpoint on the node.
+- **Events, articles, listings.** OSP-16 excludes replaceable kinds for now.
+- **Organisation content.** Whether an organisation grants app keys is undecided in OSP-16.
+- **On-chain actions** (voting, attesting, proposals). They need session keys on the
+  member's account, a MACI key for voting, and gas that does not run through Ortis servers.
