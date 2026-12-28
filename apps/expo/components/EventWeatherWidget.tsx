@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import Constants from 'expo-constants';
 import { WeatherData } from '@/lib/types';
 import { useTheme } from '@/context/ThemeContext';
-import { getWeatherIcon, translateWeatherCondition } from '@/lib/weather';
+import { getWeatherIcon, translateWeatherCondition, weatherIconColors } from '@/lib/weather';
 
 // Weather stats icons
 import RainStatIcon from '@/assets/icons/weather-stats/rain.svg';
@@ -27,7 +27,8 @@ export default function EventWeatherWidget({ date, latitude, longitude }: Props)
   const [weather, setWeather] = useState<WeatherData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const iconColors = weatherIconColors(isDark);
 
   useEffect(() => {
     async function fetchWeather() {
@@ -181,7 +182,7 @@ export default function EventWeatherWidget({ date, latitude, longitude }: Props)
     <View style={[styles.container, { borderColor: colors.borderSecondary }]}>
       <View style={styles.header}>
         <View style={styles.iconContainer}>
-          <WeatherIcon width={40} height={40} />
+          <WeatherIcon width={40} height={40} color={iconColors.drop} />
         </View>
         <View style={styles.headerText}>
           <Text style={[styles.condition, { color: colors.textTertiary }]}>{translatedCondition}</Text>
@@ -193,25 +194,25 @@ export default function EventWeatherWidget({ date, latitude, longitude }: Props)
 
       <View style={styles.details}>
         <View style={styles.detailItem}>
-          <RainStatIcon width={20} height={20} />
+          <RainStatIcon width={20} height={20} color={iconColors.drop} />
           <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Regen</Text>
           <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{Math.round(weather.precipitationProbability * 100)}%</Text>
         </View>
 
         <View style={styles.detailItem}>
-          <WindStatIcon width={20} height={20} />
+          <WindStatIcon width={20} height={20} color={iconColors.line} />
           <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Wind</Text>
           <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{Math.round(weather.windSpeed)} km/h</Text>
         </View>
 
         <View style={styles.detailItem}>
-          <HumidityIcon width={20} height={20} />
+          <HumidityIcon width={20} height={20} color={iconColors.drop} />
           <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>Feuchtigkeit</Text>
           <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{Math.round(weather.humidity * 100)}%</Text>
         </View>
 
         <View style={styles.detailItem}>
-          <UVIcon width={20} height={20} />
+          <UVIcon width={20} height={20} color={iconColors.line} />
           <Text style={[styles.detailLabel, { color: colors.textTertiary }]}>UV-Index</Text>
           <Text style={[styles.detailValue, { color: colors.textPrimary }]}>{weather.uvIndex}</Text>
         </View>

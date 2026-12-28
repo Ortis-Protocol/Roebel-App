@@ -347,3 +347,11 @@ export function cardinalToGerman(cardinal: string): string {
   if (!cardinal) return '';
   return GERMAN_CARDINAL[cardinal.toUpperCase()] || cardinal;
 }
+
+/**
+ * Colours for the parts of the weather icons that must follow the theme (rain
+ * drops, the plain cloud, wind lines). Navy and grey are unreadable on Dim/Dark.
+ */
+export function weatherIconColors(isDark: boolean): { drop: string; line: string } {
+  return isDark ? { drop: '#FFFFFF', line: '#FFFFFF' } : { drop: '#00498B', line: '#656565' };
+}

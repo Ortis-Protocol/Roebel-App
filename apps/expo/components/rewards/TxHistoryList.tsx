@@ -106,9 +106,9 @@ export default function TxHistoryList({ items, loading, onPressTx, emptyText }: 
                     ]}
                   >
                     {isIn ? (
-                      <CircleArrowDownIcon width={12} height={12} />
+                      <CircleArrowDownIcon width={12} height={12} color="#FFFFFF" />
                     ) : (
-                      <CircleArrowUpIcon width={12} height={12} />
+                      <CircleArrowUpIcon width={12} height={12} color="#FFFFFF" />
                     )}
                   </View>
                 </View>

@@ -260,6 +260,7 @@ export default function NotificationsScreen() {
               <ChevronRightIcon
                 width={20}
                 height={20}
+                color={colors.textPrimary}
                 style={[
                   styles.chevronIcon,
                   showCategoryPicker && styles.chevronIconRotated,
@@ -396,7 +397,7 @@ export default function NotificationsScreen() {
               </Text>
             </View>
             <View style={styles.categorySelectorRight}>
-              <ChevronRightIcon width={20} height={20} style={styles.chevronIcon} />
+              <ChevronRightIcon width={20} height={20} color={colors.textPrimary} style={styles.chevronIcon} />
             </View>
           </Pressable>
         </Section>

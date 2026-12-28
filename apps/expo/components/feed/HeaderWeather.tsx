@@ -3,7 +3,7 @@ import { Text, View, StyleSheet, Pressable, type ImageSourcePropType } from 'rea
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
-import { fetchCurrentConditions, getWeatherIcon } from '@/lib/weather';
+import { fetchCurrentConditions, getWeatherIcon, weatherIconColors } from '@/lib/weather';
 
 type WeatherState =
   | { kind: 'loading' }
@@ -23,7 +23,8 @@ type Props = {
 
 export function HeaderWeather({ fallbackSource, fallbackTintColor }: Props) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const iconColors = weatherIconColors(isDark);
   const [state, setState] = useState<WeatherState>({ kind: 'loading' });
 
   useEffect(() => {
@@ -93,7 +94,7 @@ export function HeaderWeather({ fallbackSource, fallbackTintColor }: Props) {
       accessibilityLabel={`Wetter: ${state.description}, ${Math.round(state.tempC)} Grad`}
       hitSlop={8}
     >
-      <Icon width={22} height={22} />
+      <Icon width={22} height={22} color={iconColors.drop} />
       <Text style={[styles.temperature, { color: colors.textPrimary }]}>
         {Math.round(state.tempC)}°
       </Text>

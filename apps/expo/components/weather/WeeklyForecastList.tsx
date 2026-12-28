@@ -9,6 +9,7 @@ import {
   getWeatherIcon,
   translateWeatherCondition,
   type DailyEntry,
+  weatherIconColors,
 } from '@/lib/weather';
 
 type Props = {
@@ -21,7 +22,8 @@ function dayLabel(date: Date, indexFromTomorrow: number): string {
 }
 
 export default function WeeklyForecastList({ daily }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const iconColors = weatherIconColors(isDark);
 
   const days = daily.slice(1);
   if (!days.length) return null;
@@ -55,7 +57,7 @@ export default function WeeklyForecastList({ daily }: Props) {
                     {Math.round(day.maxC)}°
                   </Text>
                   <View style={styles.iconWrap}>
-                    <Icon width={56} height={56} />
+                    <Icon width={56} height={56} color={iconColors.drop} />
                   </View>
                 </View>
                 <Text style={[styles.range, { color: colors.textSecondary }]}>
@@ -70,7 +72,7 @@ export default function WeeklyForecastList({ daily }: Props) {
                       Wind
                     </Text>
                     <View style={styles.metricValue}>
-                      <WindStatIcon width={16} height={16} />
+                      <WindStatIcon width={16} height={16} color={iconColors.line} />
                       <Text style={[styles.metricText, { color: colors.textPrimary }]}>
                         {windText}
                       </Text>
@@ -81,7 +83,7 @@ export default function WeeklyForecastList({ daily }: Props) {
                       Niederschlag
                     </Text>
                     <View style={styles.metricValue}>
-                      <RainStatIcon width={16} height={16} />
+                      <RainStatIcon width={16} height={16} color={iconColors.drop} />
                       <Text style={[styles.metricText, { color: colors.textPrimary }]}>
                         {Math.round(day.precipitationProbability)} % /{' '}
                         {day.precipitationMm.toFixed(0)} mm

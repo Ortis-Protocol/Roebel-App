@@ -70,9 +70,9 @@ export default function TransactionScreen() {
         <View style={styles.summary}>
           <View style={[styles.badge, { backgroundColor: isIn ? '#22C55E' : '#2563EB' }]}>
             {isIn ? (
-              <CircleArrowDownIcon width={28} height={28} />
+              <CircleArrowDownIcon width={28} height={28} color="#FFFFFF" />
             ) : (
-              <CircleArrowUpIcon width={28} height={28} />
+              <CircleArrowUpIcon width={28} height={28} color="#FFFFFF" />
             )}
           </View>
           <Text style={[styles.amount, { color: isIn ? '#16A34A' : colors.textPrimary }]}>

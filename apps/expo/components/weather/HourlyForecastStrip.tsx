@@ -3,14 +3,15 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import RainStatIcon from '@/assets/icons/weather-stats/rain.svg';
 import WindStatIcon from '@/assets/icons/weather-stats/fast-wind.svg';
-import { formatHourLabel, getWeatherIcon, type HourlyEntry } from '@/lib/weather';
+import { formatHourLabel, getWeatherIcon, weatherIconColors, type HourlyEntry } from '@/lib/weather';
 
 type Props = {
   hourly: HourlyEntry[];
 };
 
 export default function HourlyForecastStrip({ hourly }: Props) {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const iconColors = weatherIconColors(isDark);
 
   if (!hourly.length) return null;
 
@@ -31,15 +32,15 @@ export default function HourlyForecastStrip({ hourly }: Props) {
               <Text style={[styles.temp, { color: colors.textPrimary }]}>
                 {Math.round(entry.tempC)}°C
               </Text>
-              <Icon width={36} height={36} />
+              <Icon width={36} height={36} color={iconColors.drop} />
               <View style={styles.metric}>
-                <RainStatIcon width={14} height={14} />
+                <RainStatIcon width={14} height={14} color={iconColors.drop} />
                 <Text style={[styles.metricText, { color: colors.textPrimary }]}>
                   {Math.round(entry.precipitationProbability)} %
                 </Text>
               </View>
               <View style={styles.metric}>
-                <WindStatIcon width={14} height={14} />
+                <WindStatIcon width={14} height={14} color={iconColors.line} />
                 <Text style={[styles.metricText, { color: colors.textPrimary }]}>
                   {Math.round(entry.windSpeedKmh)} km/h
                 </Text>

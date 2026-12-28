@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Constants from 'expo-constants';
 import { useTheme } from '@/context/ThemeContext';
+import { weatherIconColors } from '@/lib/weather';
 
 // Weather SVG icons
 import SunIcon from '@/assets/icons/weather/sun-01.svg';
@@ -43,7 +44,8 @@ function getWeatherIcon(conditionType: string) {
 }
 
 export default function ContextBar() {
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  const iconColors = weatherIconColors(isDark);
   const [temp, setTemp] = useState<number | null>(null);
   const [conditionType, setConditionType] = useState<string>('');
   const fetchedRef = useRef(false);
@@ -104,7 +106,7 @@ export default function ContextBar() {
       {temp !== null && WeatherIcon ? (
         <>
           <View style={styles.weatherItem}>
-            <WeatherIcon width={16} height={16} />
+            <WeatherIcon width={16} height={16} color={iconColors.drop} />
             <Text style={[styles.item, { color: colors.textSecondary }]}>{temp}°C</Text>
           </View>
           <Text style={[styles.separator, { color: colors.border }]}>|</Text>

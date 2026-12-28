@@ -64,7 +64,7 @@ export default function EventLocationMap({ latitude, longitude, label, eventId, 
       />
       <View style={styles.pinAnchor} pointerEvents="none">
         <View style={[styles.pin, { backgroundColor: colors.primary, borderColor: colors.background }]}>
-          <CalendarIcon size={18} color="#ffffff" strokeWidth={1.8} />
+          <CalendarIcon size={18} color={colors.onPrimary} strokeWidth={1.8} />
         </View>
         {label ? (
           <View style={[styles.labelPill, { backgroundColor: colors.background }]}>

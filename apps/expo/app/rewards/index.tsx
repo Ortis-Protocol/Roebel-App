@@ -511,19 +511,19 @@ export default function RewardsIndexScreen() {
             >
               {talerOnboarding ? (
                 <View style={styles.ctaRow}>
-                  <ActivityIndicator color="#fff" />
-                  <Text style={styles.talerCtaText}>Verifiziere dich…</Text>
+                  <ActivityIndicator color={colors.onPrimary} />
+                  <Text style={[styles.talerCtaText, { color: colors.onPrimary }]}>Verifiziere dich…</Text>
                 </View>
               ) : (
-                <Text style={styles.talerCtaText}>{talerLoading ? 'Wird geladen…' : 'Belohnungen erhalten'}</Text>
+                <Text style={[styles.talerCtaText, { color: colors.onPrimary }]}>{talerLoading ? 'Wird geladen…' : 'Belohnungen erhalten'}</Text>
               )}
             </Pressable>
           ) : talerMinting ? (
             // Minting in progress
             <View style={[styles.talerCta, { backgroundColor: colors.primary, opacity: 0.6 }]}>
               <View style={styles.ctaRow}>
-                <ActivityIndicator color="#fff" />
-                <Text style={styles.talerCtaText}>{passkeyClaim ? 'Bestätige mit deinem Passkey…' : 'Wird abgeholt…'}</Text>
+                <ActivityIndicator color={colors.onPrimary} />
+                <Text style={[styles.talerCtaText, { color: colors.onPrimary }]}>{passkeyClaim ? 'Bestätige mit deinem Passkey…' : 'Wird abgeholt…'}</Text>
               </View>
             </View>
           ) : passkeyClaimed != null ? (
@@ -562,8 +562,8 @@ export default function RewardsIndexScreen() {
               style={[styles.talerCta, { backgroundColor: colors.primary }]}
             >
               <View style={styles.ctaRow}>
-                <CoinsIcon width={20} height={20} color="#fff" />
-                <Text style={styles.talerCtaText}>
+                <CoinsIcon width={20} height={20} color={colors.onPrimary} />
+                <Text style={[styles.talerCtaText, { color: colors.onPrimary }]}>
                   {passkeyClaim
                     ? 'Münzen abholen'
                     : `${talerMintable.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Röbel Münzen abholen`}

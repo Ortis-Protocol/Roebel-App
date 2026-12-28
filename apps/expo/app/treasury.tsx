@@ -410,7 +410,7 @@ function TreasuryRow({ tx, onPress }: { tx: TxHistoryItem; onPress: () => void }
 					<Text style={styles.eurBadgeText}>€</Text>
 				</View>
 				<View style={[styles.dirDot, { backgroundColor: isIn ? "#22C55E" : "#2563EB" }]}>
-					{isIn ? <CircleArrowDownIcon width={14} height={14} /> : <CircleArrowUpIcon width={14} height={14} />}
+					{isIn ? <CircleArrowDownIcon width={14} height={14} color="#FFFFFF" /> : <CircleArrowUpIcon width={14} height={14} color="#FFFFFF" />}
 				</View>
 			</View>
 			<View style={{ flex: 1, minWidth: 0 }}>

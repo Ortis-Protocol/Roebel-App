@@ -27,7 +27,7 @@ const BADGE_COLORS: Partial<Record<ActivityKind, string>> = {
   invite: '#7C5CFC',
 };
 
-function BadgeGlyph({ kind }: { kind: ActivityKind }) {
+function BadgeGlyph({ kind, defaultColor }: { kind: ActivityKind; defaultColor: string }) {
   const size = 11;
   switch (kind) {
     case 'like':
@@ -37,7 +37,7 @@ function BadgeGlyph({ kind }: { kind: ActivityKind }) {
     case 'invite':
       return <UserIcon width={size} height={size} color="#FFFFFF" />;
     default:
-      return <BellIcon width={size} height={size} color="#FFFFFF" />;
+      return <BellIcon width={size} height={size} color={defaultColor} />;
   }
 }
 
@@ -126,7 +126,7 @@ export default function ActivityRow({
               { backgroundColor: badgeColor, borderColor: colors.background },
             ]}
           >
-            <BadgeGlyph kind={kind} />
+            <BadgeGlyph kind={kind} defaultColor={colors.onPrimary} />
           </View>
         )}
       </Pressable>

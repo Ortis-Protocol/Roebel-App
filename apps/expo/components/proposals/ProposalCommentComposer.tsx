@@ -350,9 +350,9 @@ export default function ProposalCommentComposer({
               ]}
             >
               {isSubmitting ? (
-                <ActivityIndicator size="small" color="#ffffff" />
+                <ActivityIndicator size="small" color={colors.onPrimary} />
               ) : (
-                <Ionicons name="send" size={18} color="#ffffff" />
+                <Ionicons name="send" size={18} color={colors.onPrimary} />
               )}
             </TouchableOpacity>
           </View>

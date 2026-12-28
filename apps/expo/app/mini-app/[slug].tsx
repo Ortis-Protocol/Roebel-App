@@ -330,7 +330,7 @@ export default function MiniAppDetailScreen() {
         </Pressable>
         <View style={styles.chromeCenter} pointerEvents="none">
           <View style={[styles.chromeMark, { backgroundColor: colors.primary }]}>
-            <GridIcon size={13} color="#fff" strokeWidth={2.2} />
+            <GridIcon size={13} color={colors.onPrimary} strokeWidth={2.2} />
           </View>
           <Text style={styles.chromeTitle}>Mini-Apps</Text>
         </View>

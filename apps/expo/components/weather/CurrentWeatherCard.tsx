@@ -10,6 +10,7 @@ import {
   getWeatherIllustration,
   type CurrentWeather,
   type DailyEntry,
+  weatherIconColors,
 } from '@/lib/weather';
 
 type Props = {
@@ -37,6 +38,7 @@ function sunHours(sunrise: string | null, sunset: string | null): string {
 
 export default function CurrentWeatherCard({ current, today }: Props) {
   const { colors, isDark } = useTheme();
+  const iconColors = weatherIconColors(isDark);
 
   const illustration = getWeatherIllustration(
     current.conditionType,
@@ -104,7 +106,7 @@ export default function CurrentWeatherCard({ current, today }: Props) {
         <Text style={[styles.temp, { color: colors.textPrimary }]}>
           {Math.round(current.tempC)}°C
         </Text>
-        <ConditionIcon width={40} height={40} />
+        <ConditionIcon width={40} height={40} color={iconColors.drop} />
       </View>
 
       {highLow && (
@@ -118,7 +120,7 @@ export default function CurrentWeatherCard({ current, today }: Props) {
       )}
 
       <View style={styles.inlineRow}>
-        <RainStatIcon width={16} height={16} />
+        <RainStatIcon width={16} height={16} color={iconColors.drop} />
         <Text style={[styles.inlineText, { color: colors.textPrimary }]}>
           {Math.round(current.precipitationProbability)} % · bis{' '}
           {current.precipitationMm.toFixed(0)} mm
@@ -126,7 +128,7 @@ export default function CurrentWeatherCard({ current, today }: Props) {
       </View>
 
       <View style={styles.inlineRow}>
-        <WindStatIcon width={16} height={16} />
+        <WindStatIcon width={16} height={16} color={iconColors.line} />
         <Text style={[styles.inlineText, { color: colors.textPrimary }]}>{windText}</Text>
       </View>
 
