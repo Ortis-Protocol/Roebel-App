@@ -162,6 +162,17 @@ export const orgRegistryWriteAbi = [
     ],
     outputs: [],
   },
+  {
+    type: 'function',
+    name: 'setNostrKey',
+    stateMutability: 'nonpayable',
+    inputs: [
+      { name: 'orgId', type: 'bytes32' },
+      { name: 'pubkey', type: 'bytes32' },
+      { name: 'authorized', type: 'bool' },
+    ],
+    outputs: [],
+  },
 ] as const;
 
 // ---------------------------------------------------------------------------
@@ -277,11 +288,15 @@ export type OrgChainState = {
   threshold: number;
   /** onchain role per checked account (lowercased keys) */
   roles: Record<string, OrgRole | 'none'>;
+  /** x-only Nostr pubkeys (lowercase hex, no 0x) the registry authorises for this org, of those checked */
+  nostrKeys?: string[];
 };
 
 export type SyncPlan = {
   addOwners: Address[];
   setRoles: { account: Address; role: OrgRole | 'none' }[];
+  /** Nostr pubkeys (64 hex) the Safe still has to authorise, so readers accept the org's events (OSP-14). */
+  addNostrKeys?: string[];
 };
 
 /**
@@ -292,7 +307,7 @@ export type SyncPlan = {
  * admin role on a database member is cleared. Safe owners are never REMOVED here — that only happens when a
  * person leaves (see leaveSafeCall), so a sync can never lock anyone out.
  */
-export function planSync(state: OrgChainState, members: readonly DbMember[]): SyncPlan {
+export function planSync(state: OrgChainState, members: readonly DbMember[], nostrKeys: readonly string[] = []): SyncPlan {
   const chainOwners = new Set(state.owners.map((o) => o.toLowerCase()));
   const dbOwners = new Set(members.filter((m) => m.role === 'owner').map((m) => m.wallet_address.toLowerCase()));
   const addOwners = normalizeOwners([...dbOwners].filter((o) => !chainOwners.has(o)));
@@ -313,11 +328,16 @@ export function planSync(state: OrgChainState, members: readonly DbMember[]): Sy
       dbOwners.has(a) || chainOwners.has(a) ? 'none' : wanted === 'member' ? (current === 'member' ? 'member' : 'none') : wanted;
     if (desired !== current) setRoles.push({ account: getAddress(a), role: desired });
   }
-  return { addOwners, setRoles };
+  // Keys are only ever ADDED here: taking a key away is a deliberate act, never a side effect of a sync.
+  const authorised = new Set((state.nostrKeys ?? []).map((k) => k.toLowerCase()));
+  const addNostrKeys = [...new Set(nostrKeys.map((k) => k.toLowerCase()))]
+    .filter((k) => /^[0-9a-f]{64}$/.test(k) && !authorised.has(k))
+    .sort();
+  return addNostrKeys.length ? { addOwners, setRoles, addNostrKeys } : { addOwners, setRoles };
 }
 
 export function isInSync(plan: SyncPlan): boolean {
-  return plan.addOwners.length === 0 && plan.setRoles.length === 0;
+  return plan.addOwners.length === 0 && plan.setRoles.length === 0 && (plan.addNostrKeys?.length ?? 0) === 0;
 }
 
 function encodeMultiSendTx(to: Address, data: Hex): Hex {
@@ -350,6 +370,14 @@ export function syncCall(p: {
           functionName: 'setRole',
           args: [p.orgId, r.account, ROLE_INDEX[r.role]],
         }),
+      ),
+    );
+  }
+  for (const key of p.plan.addNostrKeys ?? []) {
+    inner.push(
+      encodeMultiSendTx(
+        p.registry,
+        encodeFunctionData({ abi: orgRegistryWriteAbi, functionName: 'setNostrKey', args: [p.orgId, `0x${key}`, true] }),
       ),
     );
   }

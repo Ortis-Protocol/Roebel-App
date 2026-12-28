@@ -11,7 +11,7 @@ import BottomDrawer from '@/components/BottomDrawer';
 import { fetchMembersWithProfiles, leaveOrg } from '@/lib/supabase-member-management';
 import type { MemberWithProfile } from '@/lib/types';
 import { isOrgSafePreviewAllowed } from '@/lib/org-safe/gate';
-import { isDeployed, orgsNeedingSafe, readOrgChainState, readRoleAccounts, readOrgSafeStatus, rememberOrgSafe, type OrgSafeStatus } from '@/lib/org-safe/chain';
+import { isDeployed, orgsNeedingSafe, readOrgChainState, readOrgNodeNostrKey, readRoleAccounts, readOrgSafeStatus, rememberOrgSafe, type OrgSafeStatus } from '@/lib/org-safe/chain';
 import { fetchOwnedOrgsWithOwners, type OwnedOrg } from '@/lib/org-safe/members';
 import { sendOrgCalls } from '@/lib/org-safe/send';
 import {
@@ -49,6 +49,7 @@ export default function OrgSafeSection({ accountId, accountName }: Props) {
   const [members, setMembers] = useState<MemberWithProfile[]>([]);
   const [status, setStatus] = useState<OrgSafeStatus | null>(null);
   const [chain, setChain] = useState<OrgChainState | null>(null);
+  const [nostrKey, setNostrKey] = useState<string | null>(null);
   const [busy, setBusy] = useState<null | 'create' | 'request' | 'sync' | 'leave' | 'bulk'>(null);
   const [pendingOrgs, setPendingOrgs] = useState<OwnedOrg[]>([]);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
@@ -80,7 +81,9 @@ export default function OrgSafeSection({ accountId, accountName }: Props) {
       // Former members too, so a sync clears roles of people who left.
       const former = await readRoleAccounts(orgId).catch(() => [] as string[]);
       const accounts = [...m.map((x) => x.wallet_address), ...(me ? [me] : []), ...former];
-      setChain(await readOrgChainState(orgId, s.safe, accounts));
+      const key = await readOrgNodeNostrKey(accountId).catch(() => null);
+      setNostrKey(key);
+      setChain(await readOrgChainState(orgId, s.safe, accounts, key ? [key] : []));
     } else {
       setChain(null);
     }
@@ -98,7 +101,7 @@ export default function OrgSafeSection({ accountId, accountName }: Props) {
 
   const myRole = members.find((m) => m.wallet_address.toLowerCase() === me)?.role;
   const owners = members.filter((m) => m.role === 'owner');
-  const plan = useMemo(() => (chain ? planSync(chain, members) : null), [chain, members]);
+  const plan = useMemo(() => (chain ? planSync(chain, members, nostrKey ? [nostrKey] : []) : null), [chain, members, nostrKey]);
   const blocker = chain && me ? leaveBlocker(chain, members, me) : null;
   const iAmSafeOwner = !!chain?.owners.some((o) => o.toLowerCase() === me);
 
@@ -238,7 +241,8 @@ export default function OrgSafeSection({ accountId, accountName }: Props) {
       </>
     );
   } else if (status?.kind === 'registered' && chain && plan) {
-    const pending = plan.addOwners.length + plan.setRoles.length;
+    const keys = plan.addNostrKeys?.length ?? 0;
+    const pending = plan.addOwners.length + plan.setRoles.length + keys;
     body = (
       <>
         <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
@@ -251,7 +255,8 @@ export default function OrgSafeSection({ accountId, accountName }: Props) {
             <Text style={[styles.sectionBody, { color: colors.textPrimary }]}>
               {pending} {pending === 1 ? 'Änderung' : 'Änderungen'} zum Abgleichen
               {plan.addOwners.length ? ` · neue Inhaber: ${plan.addOwners.map(nameOf).join(', ')}` : ''}
-              {plan.setRoles.length ? ` · ${plan.setRoles.length} Rollen` : ''}.
+              {plan.setRoles.length ? ` · ${plan.setRoles.length} Rollen` : ''}
+              {keys ? ' · öffentliche Beiträge als echt bestätigen' : ''}.
             </Text>
             <Button label="Inhaber:innen und Admins abgleichen" onPress={onSync} kind="sync" />
           </>
