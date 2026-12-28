@@ -40,11 +40,13 @@ type Props = {
   scrim?: boolean;
   /** Colour the fade ends in, when the page is not on `colors.background`. */
   scrimColor?: string;
+  /** Glass pill only: a lighter fade, for pages that already blur behind the pill (useNavBlurBand). */
+  softScrim?: boolean;
   /** Glass pill only: the host's scroll latch; the pill shrinks while it is false. */
   expanded?: { readonly value: boolean };
 };
 
-export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true, scrimColor, expanded }: Props) {
+export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true, scrimColor, softScrim, expanded }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const navStyle = useNavBarStyle();
@@ -86,6 +88,7 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
         onTabPress={handlePress}
         scrim={scrim}
         scrimColor={scrimColor}
+        softScrim={softScrim}
         follow={focused || pending}
         focused={focused}
         expanded={expanded}

@@ -34,6 +34,7 @@ import { isPostPinned, pinErrorMessage } from '@/lib/utils/pin';
 import type { FeedType, PostRecord } from '@/lib/types/feed';
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
+import { useNavBlurBand } from '@/hooks/useNavBlurBand';
 import { useNavHideStyle } from '@/hooks/useScrollChrome';
 import { NAV_SLIDE } from '@/lib/navigation/nav-compact';
 import GlassSurface, { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
@@ -246,6 +247,7 @@ export default function FeedHome() {
   const chromeHidden = useSharedValue(0);
   // Glass pill draws its own glass; the full-width surface is the standard bar's.
   const navBarStyle = useNavBarStyle();
+  const navBlurBand = useNavBlurBand();
   const navExpanded = useDerivedValue(() => chromeHidden.value !== 1);
   const bottomNavAnimatedStyle = useNavHideStyle(navExpanded);
 
@@ -788,7 +790,7 @@ export default function FeedHome() {
             (Task 7) — no extra paddingBottom here, or the home-indicator
             inset would be applied twice and the glass overlay would grow
             taller than the scroll content's reserved bottomPadding below. */}
-        <BottomNavigation activeTab="home" onTabPress={handleNavTabPress} transparent expanded={navExpanded} />
+        <BottomNavigation activeTab="home" onTabPress={handleNavTabPress} transparent expanded={navExpanded} softScrim={navBlurBand > 0 && activeTab !== 'zahlen'} />
       </Animated.View>
       </GlassProvider>
     </SafeAreaView>

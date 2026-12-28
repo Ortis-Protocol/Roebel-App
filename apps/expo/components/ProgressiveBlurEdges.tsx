@@ -10,11 +10,12 @@
  * ExpoUI native module) the children render unchanged.
  *
  * The blur covers what this component wraps, not what lies behind it. A
- * SurfaceView inside (map, video) is not blurred.
+ * SurfaceView inside (video; a map without `surfaceView={false}`) is not blurred.
  */
 import React, { useState } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { requireOptionalNativeModule } from 'expo';
+import { runOnJS, useAnimatedReaction, type SharedValue } from 'react-native-reanimated';
 
 import { EDGE_BLUR_RADIUS, edgeBlurStops } from '@/lib/progressive-blur';
 
@@ -22,10 +23,16 @@ import { EDGE_BLUR_RADIUS, edgeBlurStops } from '@/lib/progressive-blur';
  * `@expo/ui` resolves its native module at import time and throws when the
  * binary lacks it, so an OTA onto an older build must never reach the import.
  */
-const SUPPORTED =
+export const PROGRESSIVE_BLUR_SUPPORTED =
   Platform.OS === 'android' &&
   Number(Platform.Version) >= 33 &&
   requireOptionalNativeModule('ExpoUI') != null;
+
+/**
+ * The blur spec is a plain prop, so a fade runs as radius steps through React.
+ * Only this component re-renders for a step: `children` stays the same element.
+ */
+const FADE_STEPS = 10;
 
 export type ProgressiveBlurEdgesProps = {
   /** Height in dp of the blurred band at the top. 0 leaves the top sharp. */
@@ -34,21 +41,32 @@ export type ProgressiveBlurEdgesProps = {
   bottom?: number;
   /** Radius in dp at the edge itself. */
   radius?: number;
+  /** Fades the blur: 0 = full, 1 = none (then nothing is drawn offscreen either). */
+  fadeOut?: SharedValue<number>;
   style?: StyleProp<ViewStyle>;
   children: React.ReactElement;
 };
 
-export function ProgressiveBlurEdges({ top = 0, bottom = 0, radius = EDGE_BLUR_RADIUS, style, children }: ProgressiveBlurEdgesProps) {
+export function ProgressiveBlurEdges({ top = 0, bottom = 0, radius = EDGE_BLUR_RADIUS, fadeOut, style, children }: ProgressiveBlurEdgesProps) {
   const [height, setHeight] = useState(0);
+  const [step, setStep] = useState(FADE_STEPS);
+  const fades = PROGRESSIVE_BLUR_SUPPORTED && (top > 0 || bottom > 0);
+  useAnimatedReaction(
+    () => (fades && fadeOut ? Math.round((1 - fadeOut.value) * FADE_STEPS) : FADE_STEPS),
+    (next, previous) => {
+      if (next !== previous) runOnJS(setStep)(next);
+    },
+    [fades, fadeOut],
+  );
 
-  if (!SUPPORTED) return <View style={style}>{children}</View>;
+  if (!PROGRESSIVE_BLUR_SUPPORTED) return <View style={style}>{children}</View>;
 
-  // Loaded here, not at the top of the file: see SUPPORTED.
+  // Loaded here, not at the top of the file: see PROGRESSIVE_BLUR_SUPPORTED.
   const { Host, Box, RNHostView } = require('@expo/ui/jetpack-compose') as typeof import('@expo/ui/jetpack-compose');
   const { blur, fillMaxSize, BlurRadiusSpec } =
     require('@expo/ui/jetpack-compose/modifiers') as typeof import('@expo/ui/jetpack-compose/modifiers');
 
-  const stops = edgeBlurStops(height, top, bottom, radius);
+  const stops = edgeBlurStops(height, top, bottom, (radius * step) / FADE_STEPS);
   const onLayout = (e: LayoutChangeEvent) => setHeight(Math.round(e.nativeEvent.layout.height));
 
   return (

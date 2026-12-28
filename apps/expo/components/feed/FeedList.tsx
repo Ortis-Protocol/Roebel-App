@@ -62,6 +62,7 @@ import { useForumVotes } from '@/hooks/useForumVotes';
 import { trackEvent } from '@/lib/analytics/track';
 import { ProgressiveBlurEdges } from '@/components/ProgressiveBlurEdges';
 import { useNavBlurBand } from '@/hooks/useNavBlurBand';
+import { navCompact } from '@/lib/navigation/nav-compact';
 
 export type FeedListHandle = {
   refresh: () => void;
@@ -724,7 +725,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
 
   return (
     // Android 13+: posts go soft behind the glass pill.
-    <ProgressiveBlurEdges style={styles.blurHost} bottom={navBlurBand}>
+    <ProgressiveBlurEdges style={styles.blurHost} bottom={navBlurBand} fadeOut={navCompact}>
       <AnimatedFeedList
         data={displayData}
         keyExtractor={keyExtractor}

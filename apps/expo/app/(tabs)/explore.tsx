@@ -41,6 +41,7 @@ import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigati
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import { ProgressiveBlurEdges } from '@/components/ProgressiveBlurEdges';
 import { useNavBlurBand } from '@/hooks/useNavBlurBand';
+import { navCompact } from '@/lib/navigation/nav-compact';
 import ExploreSearchBar from '@/components/ExploreSearchBar';
 import ExploreCategoryTabs, { type ExploreMode } from '@/components/ExploreCategoryTabs';
 import { ExploreEventWhenPills, ExploreEventsList } from '@/components/explore/ExploreEvents';
@@ -541,7 +542,7 @@ export default function ExploreScreen() {
           Android. Passthrough View on web; the nav overlay stays OUTSIDE. */}
       <GlassBackdrop style={[styles.glassBody, { backgroundColor: colors.background }]}>
       {/* Android 13+: the page goes soft behind the glass pill. */}
-      <ProgressiveBlurEdges style={styles.scrollView} bottom={navBlurBand}>
+      <ProgressiveBlurEdges style={styles.scrollView} bottom={navBlurBand} fadeOut={navCompact}>
       <Animated.ScrollView
         // flex:1 is load-bearing on web: react-native-web sizes an unstyled
         // ScrollView to its content, so `overflow-y: auto` never has anything
@@ -659,7 +660,7 @@ export default function ExploreScreen() {
 
       {/* Bottom Navigation — slides away with the Karte pill on scroll-down, like Austausch */}
       <Animated.View style={[styles.navOverlay, navHideStyle]} pointerEvents="box-none">
-        <BottomNavigation activeTab="explore" onTabPress={handleTabPress} glass expanded={fabVisible} />
+        <BottomNavigation activeTab="explore" onTabPress={handleTabPress} glass expanded={fabVisible} softScrim={navBlurBand > 0} />
       </Animated.View>
 
       {/* Now-playing bar, floating just above the glass nav (drawn after it: above its fade) */}

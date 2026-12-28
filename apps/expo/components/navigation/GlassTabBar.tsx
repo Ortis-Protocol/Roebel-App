@@ -75,6 +75,8 @@ type Props<K extends string> = {
   scrim?: boolean;
   /** Page colour the fade ends in (default `colors.background`). */
   scrimColor?: string;
+  /** Lighter fade, for pages that already blur behind the pill (hooks/useNavBlurBand). */
+  softScrim?: boolean;
   /**
    * Whether this bar may move the shared highlight to its own tab (the bar on screen). A bar that
    * re-renders behind a detail page must not pull the highlight away from the visible one.
@@ -94,7 +96,7 @@ function withAlpha(color: string, alpha: string): string {
   return alpha === '00' ? 'transparent' : color;
 }
 
-export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, scrimColor, follow = true, focused = true, expanded }: Props<K>) {
+export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, scrimColor, softScrim = false, follow = true, focused = true, expanded }: Props<K>) {
   const { colors, isDark, variant } = useTheme();
   const fade = scrimColor ?? colors.background;
   const insets = useSafeAreaInsets();
@@ -210,7 +212,11 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
           style={[styles.scrim, { height: footprint + GLASS_SCRIM_REACH }, scrimStyle]}
         >
           <LinearGradient
-            colors={[withAlpha(fade, '00'), withAlpha(fade, '80'), withAlpha(fade, 'E6'), withAlpha(fade, 'FF')]}
+            colors={
+              softScrim
+                ? [withAlpha(fade, '00'), withAlpha(fade, '33'), withAlpha(fade, '80'), withAlpha(fade, 'B3')]
+                : [withAlpha(fade, '00'), withAlpha(fade, '80'), withAlpha(fade, 'E6'), withAlpha(fade, 'FF')]
+            }
             locations={[0, 0.3, 0.65, 1]}
             style={StyleSheet.absoluteFill}
           />
