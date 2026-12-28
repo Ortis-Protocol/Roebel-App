@@ -164,6 +164,9 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
                   if (updated) setUser(updated);
                 })
                 .catch((err) => console.error('Failed to mark deferred onboarding:', err));
+              // The success moment of a new passkey account (the 12-word path shows its own
+              // ready step before the session is active).
+              if (authProvider === 'passkey') setTimeout(() => router.push('/passkey/ready' as any), 150);
             } else {
               setTimeout(() => router.push('/welcome' as any), 150);
             }

@@ -23,7 +23,6 @@
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePreventRemove, useRouter } from 'expo-router';
 import { useSetActiveWallet } from 'thirdweb/react';
@@ -32,12 +31,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import BottomDrawer from '@/components/BottomDrawer';
-import { OrtisMark } from '@/components/brand/OrtisMark';
 import { BigButton, Notice, passkeyStyles, usePasskeyGate } from '@/components/passkey/PasskeyUi';
 import WordsConfirm from '@/components/passkey/WordsConfirm';
 import WordsGrid from '@/components/passkey/WordsGrid';
 import CopySecretButton from '@/components/passkey/CopySecretButton';
 import WalletForming from '@/components/passkey/WalletForming';
+import ReadyCard from '@/components/passkey/ReadyCard';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import { haptic } from '@/lib/haptics';
 import { deferWelcomeWizard } from '@/lib/onboarding-deferral';
@@ -389,22 +388,7 @@ export default function WordsSignUpScreen() {
           ) : step === 'ready' ? (
             <>
               <Text style={[styles.title, styles.centerText, ink]}>Deine Wallet ist bereit.</Text>
-              <Animated.View entering={FadeInDown.duration(420)} style={[styles.card, { backgroundColor: colors.primary }]}>
-                <OrtisMark size={36} color={colors.primaryForeground} />
-                <View style={styles.cardBottom}>
-                  <Text style={[styles.cardName, { color: colors.primaryForeground }]}>Ortis Wallet</Text>
-                  <View style={[styles.badge, { borderColor: colors.primaryForeground }]}>
-                    <Ionicons
-                      name={backedUp ? 'checkmark-circle' : 'alert-circle-outline'}
-                      size={16}
-                      color={colors.primaryForeground}
-                    />
-                    <Text style={[styles.badgeLabel, { color: colors.primaryForeground }]}>
-                      {backedUp ? 'Gesichert' : 'Noch nicht gesichert'}
-                    </Text>
-                  </View>
-                </View>
-              </Animated.View>
+              <ReadyCard name="Ortis Wallet" badge={backedUp ? 'Gesichert' : 'Noch nicht gesichert'} ok={backedUp} />
               <Text style={[styles.lead, styles.centerText, muted]}>{backedUp ? READY_BACKED_UP : READY_NOT_BACKED_UP}</Text>
             </>
           ) : (
@@ -473,19 +457,6 @@ const styles = StyleSheet.create({
   footnote: { fontFamily: fontFamily.regular, fontSize: 13, textAlign: 'center' },
   textButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   textButtonLabel: { fontFamily: fontFamily.semiBold, fontSize: 16, textDecorationLine: 'underline' },
-  card: { marginTop: 8, aspectRatio: 1.6, borderRadius: 20, padding: 20, justifyContent: 'space-between' },
-  cardBottom: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 },
-  cardName: { fontFamily: fontFamily.heading, fontSize: 24, lineHeight: 28, flexShrink: 1 },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  badgeLabel: { fontFamily: fontFamily.semiBold, fontSize: 13 },
   sheet: { alignItems: 'stretch', gap: 14, paddingTop: 8, paddingBottom: 8 },
   sheetIcon: {
     alignSelf: 'center',

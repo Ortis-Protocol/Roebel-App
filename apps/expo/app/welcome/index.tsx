@@ -4,9 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import Animated, {
   Easing,
+  FadeInDown,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -116,6 +118,12 @@ export default function WelcomeIntroScreen() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loggedOut]);
+
+  // Arriving already logged in = a fresh account was just made (or its set-up is being resumed).
+  const arrivedLoggedIn = useRef(!loggedOut);
+  useEffect(() => {
+    if (arrivedLoggedIn.current) haptic.success();
+  }, []);
 
   // Hero entry: fade + settle from 1.04 → 1.
   const hero = useSharedValue(0);
@@ -275,9 +283,18 @@ export default function WelcomeIntroScreen() {
             </>
           ) : (
             <>
-              <Text style={[styles.title, { color: colors.textPrimary }]}>Willkommen bei Ortis</Text>
+              {/* The success moment of a new e-mail / Apple / Google account (pushed by UserContext). */}
+              <Animated.View
+                entering={FadeInDown.duration(420)}
+                style={[styles.readyChip, { borderColor: colors.border, backgroundColor: colors.surface }]}
+                accessibilityRole="text"
+              >
+                <Ionicons name="checkmark-circle" size={18} color={colors.textPrimary} />
+                <Text style={[styles.readyChipLabel, { color: colors.textPrimary }]}>Du bist angemeldet</Text>
+              </Animated.View>
+              <Text style={[styles.title, { color: colors.textPrimary }]}>Dein Konto ist bereit.</Text>
               <Text style={[styles.lead, { color: colors.textSecondary }]}>
-                In ein paar Schritten richten wir Ortis für deinen Ort ein.
+                Willkommen bei Ortis. In ein paar Schritten richten wir die App für deinen Ort ein.
               </Text>
               <Pressable
                 onPress={() => router.push((skipNameStep ? '/welcome/birthday' : '/welcome/name') as any)}
@@ -334,6 +351,18 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   lead: { fontFamily: 'MonaSans-Regular', fontSize: 15, lineHeight: 21, textAlign: 'center' },
+  readyChip: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginBottom: 12,
+  },
+  readyChipLabel: { fontFamily: 'MonaSans-SemiBold', fontSize: 13 },
   inlineLogin: { marginTop: 20 },
   optionsTitle: { fontFamily: 'MonaSans-SemiBold', fontSize: 13, textAlign: 'center', marginBottom: 12 },
   secondaryButton: { marginTop: 0, backgroundColor: 'transparent', borderWidth: 1.5 },
