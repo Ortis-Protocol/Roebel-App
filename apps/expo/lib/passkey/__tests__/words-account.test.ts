@@ -162,6 +162,29 @@ describe('createWordsAccount', () => {
     expect(await d.phrase.storedOwner()).toBe(owner);
   });
 
+  it('create reports its stages in order; a refused or cancelled create stops early, a throwing listener changes nothing', async () => {
+    const seen: string[] = [];
+    const ok = deps({ random: () => hex('7f'.repeat(16)) });
+    expect(await createWordsAccount(ok, (s) => seen.push(s))).toMatchObject({ status: 'signedIn' });
+    expect(seen).toEqual(['words', 'lock', 'wallet']);
+
+    const refused: string[] = [];
+    await createWordsAccount(deps({ canProtect: false }), (s) => refused.push(s));
+    expect(refused).toEqual(['words']);
+
+    const cancelled: string[] = [];
+    const c = deps({ random: () => hex('7f'.repeat(16)) });
+    c.secure.failNextProtectedSet = true;
+    await createWordsAccount(c, (s) => cancelled.push(s));
+    expect(cancelled).toEqual(['words', 'lock']);
+
+    const loud = deps({ random: () => hex('7f'.repeat(16)) });
+    const r = await createWordsAccount(loud, () => {
+      throw new Error('listener');
+    });
+    expect(r).toMatchObject({ status: 'signedIn', phrase: LEGAL });
+  });
+
   it('create on a phone without biometrics is refused before anything is generated', async () => {
     const random = jest.fn(() => hex('7f'.repeat(16)));
     const d = deps({ canProtect: false, random });

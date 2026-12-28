@@ -193,13 +193,32 @@ export async function generateAndStorePhrase(
   return { phrase, owner };
 }
 
-/** "Konto erstellen" on the expert path. */
-export function createWordsAccount(deps: WordsAccountDeps): Promise<WordsResult> {
+/**
+ * Where the creation stands, for the "wird erstellt" checklist: 'words' (checks, the words are
+ * made), 'lock' (the write behind the device unlock: the system prompt is up), 'wallet' (record
+ * and session are saved).
+ */
+export type WordsCreateStage = 'words' | 'lock' | 'wallet';
+
+/** "Konto erstellen" on the expert path. `onStage` only reports progress; it never changes the result. */
+export function createWordsAccount(
+  deps: WordsAccountDeps,
+  onStage?: (stage: WordsCreateStage) => void,
+): Promise<WordsResult> {
+  const report = (stage: WordsCreateStage) => {
+    try {
+      onStage?.(stage);
+    } catch {
+      // Progress is decoration: a throwing listener must not fail the creation.
+    }
+  };
   return guarded(async () => {
+    report('words');
     if (!(await deps.phrase.canProtect())) return { status: 'error', message: NO_BIOMETRICS_MESSAGE };
     if (await deps.phrase.has()) return { status: 'error', message: WORDS_ALREADY_STORED_MESSAGE };
     if (await migrationPending(deps.migrationStorage)) return { status: 'error', message: WORDS_MIGRATION_PENDING_MESSAGE };
     let created: { phrase: string; owner: Address };
+    report('lock');
     try {
       created = await generateAndStorePhrase(deps.phrase, deps.random ?? randomBytes);
     } catch (e) {
@@ -207,6 +226,7 @@ export function createWordsAccount(deps: WordsAccountDeps): Promise<WordsResult>
       return writeFailure(deps.phrase, e);
     }
     const { phrase, owner } = created;
+    report('wallet');
     try {
       const session = await saveWordsAccount(deps, predictEcdsaSafeAddress(owner), owner);
       // Returned once for the show screen; never persisted outside the protected store.

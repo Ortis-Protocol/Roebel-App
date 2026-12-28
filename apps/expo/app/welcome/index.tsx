@@ -20,6 +20,7 @@ import { ThirdwebLoginOptions } from '@/components/login/ThirdwebLoginOptions';
 import PasskeyEntryLinks from '@/components/passkey/PasskeyEntryLinks';
 import PasskeySignInOption from '@/components/passkey/PasskeySignInOption';
 import { OrtisMark } from '@/components/brand/OrtisMark';
+import { haptic } from '@/lib/haptics';
 import { deferWelcomeWizard } from '@/lib/onboarding-deferral';
 import { isPasskeySurfaceAllowed } from '@/lib/passkey/gate';
 
@@ -30,6 +31,8 @@ const HEADLINE = ['MENSCHEN', 'LOKAL', 'VERBINDEN'];
 const SCREEN_H = Dimensions.get('window').height;
 const HERO_H = Math.round(SCREEN_H * 0.58);
 const MARK_SIZE = 64;
+/** If the 'words' gate has not answered by then, the screen shows the standard options. */
+const GATE_WAIT_MS = 1500;
 
 /** One headline word: rises + sharpens in (opacity/scale stand in for unblur), staggered. */
 function HeadlineWord({ word, index, reduceMotion }: { word: string; index: number; reduceMotion: boolean }) {
@@ -52,10 +55,12 @@ function HeadlineWord({ word, index, reduceMotion }: { word: string; index: numb
 /**
  * Welcome screen.
  *  - Logged in (pushed by UserContext for a row without onboarding): "Loslegen" into the wizard.
- *  - Logged out (first launch while the passkey gate is open, see app/consent.tsx): the primary
- *    "Wallet erstellen" (12 words, while the 'words' surface is open) comes FIRST, then the
- *    passkey "Unabhängiges Konto", the thirdweb login and "Erst mal umsehen". A new
- *    passkey account lands in the app right away; the wizard steps wait on the profile card.
+ *  - Logged out (first launch while the passkey gate is open, see app/consent.tsx): while the
+ *    'words' surface is open there is ONE primary action, "Wallet erstellen" (12 words), and one
+ *    secondary, "Ich habe schon ein Konto". The other ways (passkey "Unabhängiges Konto",
+ *    thirdweb login, restore links) open below on that button or on "Anders registrieren".
+ *    With the surface closed those options are shown right away, as before. A new passkey
+ *    account lands in the app right away; the wizard steps wait on the profile card.
  * Ortis look (2026-12-03): full-bleed hero photo, condensed headline, mark overlapping the edge.
  * Auth logic and gates are unchanged.
  */
@@ -72,19 +77,26 @@ export default function WelcomeIntroScreen() {
 
   const loggedOut = !account;
   // Expert path ("Ohne Apple- oder Google-Schlüsselbund"): only while the 'words' surface is open.
-  const [wordsOpen, setWordsOpen] = useState(false);
+  // null while the gate is checked (at most GATE_WAIT_MS): nothing is drawn that could jump.
+  const [wordsOpen, setWordsOpen] = useState<boolean | null>(null);
   useEffect(() => {
     if (!loggedOut) return;
     let cancelled = false;
+    const settle = (ok: boolean) => {
+      if (!cancelled) setWordsOpen((v) => (v === null ? ok : v || ok));
+    };
+    const t = setTimeout(() => settle(false), GATE_WAIT_MS);
     isPasskeySurfaceAllowed('words')
       .catch(() => false)
-      .then((ok) => {
-        if (!cancelled) setWordsOpen(ok);
-      });
+      .then(settle);
     return () => {
       cancelled = true;
+      clearTimeout(t);
     };
   }, [loggedOut]);
+  // The other ways in (passkey, e-mail, Apple, Google, restore): folded away behind the wallet path.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const showOptions = wordsOpen === false || moreOpen;
   // welcome is a full-screen modal over home: leaving it returns to home.
   const leave = () => {
     if (router.canGoBack()) router.back();
@@ -118,6 +130,17 @@ export default function WelcomeIntroScreen() {
   // "Schon dabei? Anmelden" scrolls to the sign-in block (thirdweb signs in and up in one flow).
   const scrollRef = useRef<ScrollView>(null);
   const loginY = useRef(0);
+  const scrollPending = useRef(false);
+  const scrollToOptions = () => scrollRef.current?.scrollTo({ y: HERO_H + loginY.current - 24, animated: true });
+  const openOptions = () => {
+    haptic.selection();
+    if (showOptions) scrollToOptions();
+    else {
+      // The block is laid out first; its onLayout then scrolls to it.
+      scrollPending.current = true;
+      setMoreOpen(true);
+    }
+  };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -154,11 +177,14 @@ export default function WelcomeIntroScreen() {
             <>
               <Text style={[styles.title, { color: colors.textPrimary }]}>Registrieren</Text>
 
-              {/* Primary path while the 'words' surface is open: an own wallet with 12 words. */}
+              {/* One primary and one secondary action while the 'words' surface is open. */}
               {wordsOpen ? (
                 <>
                   <Pressable
-                    onPress={() => router.push('/passkey/words-signup' as any)}
+                    onPress={() => {
+                      haptic.light();
+                      router.push('/passkey/words-signup' as any);
+                    }}
                     style={({ pressed }) => [
                       styles.primaryButton,
                       styles.walletButton,
@@ -170,46 +196,70 @@ export default function WelcomeIntroScreen() {
                     <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Wallet erstellen</Text>
                   </Pressable>
                   <Text style={[styles.walletCaption, { color: colors.textSecondary }]}>
-                    Du bekommst 12 Wörter, die nur dir gehören.
+                    Du bekommst 12 Wörter, die nur dir gehören. Dauert etwa eine Minute.
                   </Text>
+                  <Pressable
+                    onPress={openOptions}
+                    style={({ pressed }) => [
+                      styles.primaryButton,
+                      styles.secondaryButton,
+                      { borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: showOptions }}
+                  >
+                    <Text style={[styles.primaryButtonText, { color: colors.textPrimary }]}>Ich habe schon ein Konto</Text>
+                  </Pressable>
+                  {!showOptions ? (
+                    <Pressable onPress={openOptions} style={styles.textButton} accessibilityRole="button">
+                      <Text style={[styles.plain, { color: colors.textSecondary }]}>
+                        Lieber mit E-Mail, Apple oder Google?{' '}
+                        <Text style={[styles.link, { color: colors.textPrimary }]}>Anders registrieren</Text>
+                      </Text>
+                    </Pressable>
+                  ) : null}
                 </>
               ) : null}
 
-              {/* Renders nothing unless the passkey gate is open. */}
-              <PasskeySignInOption
-                initiallyOpen
-                showWordsSignUp={false}
-                beforeActivate={(kind, session) => {
-                  if (kind === 'signUp') deferWelcomeWizard(session.identity);
-                }}
-              />
+              {showOptions ? (
+                <View
+                  style={styles.inlineLogin}
+                  onLayout={(e) => {
+                    loginY.current = e.nativeEvent.layout.y;
+                    if (scrollPending.current) {
+                      scrollPending.current = false;
+                      scrollToOptions();
+                    }
+                  }}
+                >
+                  {wordsOpen ? (
+                    <Text style={[styles.optionsTitle, { color: colors.textSecondary }]}>Anmelden oder anders registrieren</Text>
+                  ) : null}
+                  {/* Renders nothing unless the passkey gate is open. */}
+                  <PasskeySignInOption
+                    initiallyOpen
+                    showWordsSignUp={false}
+                    beforeActivate={(kind, session) => {
+                      if (kind === 'signUp') deferWelcomeWizard(session.identity);
+                    }}
+                  />
+                  {/* The standard sign-in options inline (same block as the login sheet). */}
+                  <ThirdwebLoginOptions />
+                  <PasskeyEntryLinks />
+                </View>
+              ) : null}
 
-
-              {/* The standard sign-in options inline (same block as the login sheet). */}
-              <View
-                style={styles.inlineLogin}
-                onLayout={(e) => {
-                  loginY.current = e.nativeEvent.layout.y;
-                }}
-              >
-                <ThirdwebLoginOptions />
-              </View>
-
-              <Pressable
-                onPress={() => scrollRef.current?.scrollTo({ y: HERO_H + loginY.current - 24, animated: true })}
-                style={styles.textButton}
-                accessibilityRole="button"
-              >
-                <Text style={[styles.plain, { color: colors.textSecondary }]}>
-                  Schon dabei? <Text style={[styles.link, { color: colors.textPrimary }]}>Anmelden</Text>
-                </Text>
-              </Pressable>
+              {wordsOpen === false ? (
+                <Pressable onPress={openOptions} style={styles.textButton} accessibilityRole="button">
+                  <Text style={[styles.plain, { color: colors.textSecondary }]}>
+                    Schon dabei? <Text style={[styles.link, { color: colors.textPrimary }]}>Anmelden</Text>
+                  </Text>
+                </Pressable>
+              ) : null}
 
               <Pressable onPress={leave} style={styles.textButton} accessibilityRole="button">
                 <Text style={[styles.link, { color: colors.textSecondary }]}>Erst mal umsehen</Text>
               </Pressable>
-
-              <PasskeyEntryLinks />
 
               <Text style={[styles.legal, { color: colors.textSecondary }]}>
                 Mit der Registrierung akzeptierst du die{' '}
@@ -262,7 +312,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: 'MonaSans-Medium',
     fontSize: 15,
-    textDecorationLine: 'underline',
   },
   markCircle: {
     position: 'absolute',
@@ -285,7 +334,9 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   lead: { fontFamily: 'MonaSans-Regular', fontSize: 15, lineHeight: 21, textAlign: 'center' },
-  inlineLogin: { marginTop: 4 },
+  inlineLogin: { marginTop: 20 },
+  optionsTitle: { fontFamily: 'MonaSans-SemiBold', fontSize: 13, textAlign: 'center', marginBottom: 12 },
+  secondaryButton: { marginTop: 0, backgroundColor: 'transparent', borderWidth: 1.5 },
   textButton: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 4 },
   walletButton: { marginTop: 0 },
   walletCaption: { fontFamily: 'MonaSans-Regular', fontSize: 13, textAlign: 'center', marginTop: 8, marginBottom: 16 },
