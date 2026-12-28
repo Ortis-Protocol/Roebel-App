@@ -39,6 +39,8 @@ import type {
 
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
 import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
+import { ProgressiveBlurEdges } from '@/components/ProgressiveBlurEdges';
+import { useNavBlurBand } from '@/hooks/useNavBlurBand';
 import ExploreSearchBar from '@/components/ExploreSearchBar';
 import ExploreCategoryTabs, { type ExploreMode } from '@/components/ExploreCategoryTabs';
 import { ExploreEventWhenPills, ExploreEventsList } from '@/components/explore/ExploreEvents';
@@ -182,6 +184,7 @@ export default function ExploreScreen() {
   const christmas = useChristmasSeason();
   const insets = useSafeAreaInsets();
   const rail = useNavRail();
+  const navBlurBand = useNavBlurBand();
   const queryClient = useQueryClient();
   // Controls context only changes on track switches, never per playback tick.
   const { track: audioTrack } = useAudioPlayerControls();
@@ -537,6 +540,8 @@ export default function ExploreScreen() {
       {/* GlassBackdrop: the surface the frosted bottom nav samples on
           Android. Passthrough View on web; the nav overlay stays OUTSIDE. */}
       <GlassBackdrop style={[styles.glassBody, { backgroundColor: colors.background }]}>
+      {/* Android 13+: the page goes soft behind the glass pill. */}
+      <ProgressiveBlurEdges style={styles.scrollView} bottom={navBlurBand}>
       <Animated.ScrollView
         // flex:1 is load-bearing on web: react-native-web sizes an unstyled
         // ScrollView to its content, so `overflow-y: auto` never has anything
@@ -633,6 +638,7 @@ export default function ExploreScreen() {
         {/* Clearance for the now-overlaying glass BottomNavigation (+ mini player) */}
         <View style={{ height: (rail ? 0 : BOTTOM_NAV_HEIGHT) + insets.bottom + 10 + (audioTrack ? 68 : 0) }} />
       </Animated.ScrollView>
+      </ProgressiveBlurEdges>
       </GlassBackdrop>
 
       {/* First open: matched skeleton until the hero data is there; back from a detail page: blur → sharp. */}

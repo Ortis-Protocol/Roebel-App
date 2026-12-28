@@ -60,6 +60,8 @@ import FeedBuergerratCard from './FeedBuergerratCard';
 import ForumThreadCard from '../forum/ForumThreadCard';
 import { useForumVotes } from '@/hooks/useForumVotes';
 import { trackEvent } from '@/lib/analytics/track';
+import { ProgressiveBlurEdges } from '@/components/ProgressiveBlurEdges';
+import { useNavBlurBand } from '@/hooks/useNavBlurBand';
 
 export type FeedListHandle = {
   refresh: () => void;
@@ -717,65 +719,72 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
     return [hero, ...withSupport];
   }, [items, showProposalHero, christmas]);
 
+  const navBlurBand = useNavBlurBand();
   const scrollHandler = useFeedChromeScroll({ headerTranslateY, headerHeight, chromeHidden });
 
   return (
-    <AnimatedFeedList
-      data={displayData}
-      keyExtractor={keyExtractor}
-      renderItem={renderItem}
-      getItemType={feedItemType}
-      // Forces the (memoized) cells that the list currently has mounted to
-      // re-render when video visibility changes, since renderItem no longer
-      // depends on visibleVideoIds directly (see visibleVideoIdsRef above).
-      extraData={visibleVideoIds}
-      // One Christmas garland at the very top (renders nothing outside the season).
-      ListHeaderComponent={
-        <>
-          <ChristmasGarland />
-          {listHeader}
-        </>
-      }
-      ItemSeparatorComponent={FeedSeparator}
-      style={{ backgroundColor: colors.background }}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={refresh}
-          tintColor={colors.primary}
-          progressViewOffset={topPadding}
-        />
-      }
-      onScroll={scrollHandler}
-      scrollEventThrottle={16}
-      onEndReached={hasMore ? loadMore : undefined}
-      onEndReachedThreshold={0.3}
-      onViewableItemsChanged={onViewableItemsChanged}
-      viewabilityConfig={viewabilityConfig.current}
-      scrollIndicatorInsets={{ top: topPadding, bottom: bottomPadding }}
-      ListEmptyComponent={
-        <FeedListEmpty
-          isLoading={isLoading}
-          feedType={feedType}
-          isCitizen={isCitizen}
-          onCompose={onCompose}
-        />
-      }
-      ListFooterComponent={
-        <FeedListFooter isLoadingMore={isLoadingMore} bottomPadding={bottomPadding} />
-      }
-      contentContainerStyle={[
-        styles.feedContent,
-        { paddingTop: topPadding + 8 },
-        items.length === 0 && [styles.emptyContainer, { paddingTop: topPadding }],
-      ]}
-    />
+    // Android 13+: posts go soft behind the glass pill.
+    <ProgressiveBlurEdges style={styles.blurHost} bottom={navBlurBand}>
+      <AnimatedFeedList
+        data={displayData}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        getItemType={feedItemType}
+        // Forces the (memoized) cells that the list currently has mounted to
+        // re-render when video visibility changes, since renderItem no longer
+        // depends on visibleVideoIds directly (see visibleVideoIdsRef above).
+        extraData={visibleVideoIds}
+        // One Christmas garland at the very top (renders nothing outside the season).
+        ListHeaderComponent={
+          <>
+            <ChristmasGarland />
+            {listHeader}
+          </>
+        }
+        ItemSeparatorComponent={FeedSeparator}
+        style={{ backgroundColor: colors.background }}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={refresh}
+            tintColor={colors.primary}
+            progressViewOffset={topPadding}
+          />
+        }
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        onEndReached={hasMore ? loadMore : undefined}
+        onEndReachedThreshold={0.3}
+        onViewableItemsChanged={onViewableItemsChanged}
+        viewabilityConfig={viewabilityConfig.current}
+        scrollIndicatorInsets={{ top: topPadding, bottom: bottomPadding }}
+        ListEmptyComponent={
+          <FeedListEmpty
+            isLoading={isLoading}
+            feedType={feedType}
+            isCitizen={isCitizen}
+            onCompose={onCompose}
+          />
+        }
+        ListFooterComponent={
+          <FeedListFooter isLoadingMore={isLoadingMore} bottomPadding={bottomPadding} />
+        }
+        contentContainerStyle={[
+          styles.feedContent,
+          { paddingTop: topPadding + 8 },
+          items.length === 0 && [styles.emptyContainer, { paddingTop: topPadding }],
+        ]}
+      />
+    </ProgressiveBlurEdges>
   );
 });
 
 export default FeedList;
 
 const styles = StyleSheet.create({
+  blurHost: {
+    flex: 1,
+  },
   feedContent: {
     paddingTop: 8,
   },
