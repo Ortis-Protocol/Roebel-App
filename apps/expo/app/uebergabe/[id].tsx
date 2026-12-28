@@ -11,6 +11,7 @@ import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { acceptHandover, daysLeft, declineHandover, viewHandover, FROM_AFTER_LABEL, type HandoverView } from '@/lib/org-handover';
+import HandoverSafeStep from '@/components/org/HandoverSafeStep';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
 const ILLUSTRATION = require('@/assets/illustration/org-handover.webp');
@@ -126,6 +127,9 @@ export default function HandoverScreen() {
               )}
             </Pressable>
           </>
+        ) : null}
+        {h.status === 'accepted' && view.org ? (
+          <HandoverSafeStep orgUuid={view.org.id} from={view.from} to={view.to} fromAfter={h.from_after} />
         ) : null}
         {h.status === 'accepted' && isSuccessor ? (
           <Pressable onPress={() => router.replace('/org/manage' as any)} style={[styles.cta, { backgroundColor: colors.primary }]} accessibilityRole="button">

@@ -396,6 +396,89 @@ export function leaveSafeCall(state: OrgChainState, executor: string): Call {
 }
 
 // ---------------------------------------------------------------------------
+// Handover: the previous owner passes the Safe to the successor
+// ---------------------------------------------------------------------------
+
+export type HandoverAfter = 'admin' | 'member' | 'leave';
+export type HandoverBlocker = 'not_an_owner' | 'same_person' | 'needs_more_signers';
+
+/**
+ * After the successor accepted in the app, the previous owner still holds the
+ * Safe. `not_an_owner` also means "already done": once the previous owner is out
+ * of the Safe there is nothing left to hand over.
+ */
+export function handoverBlocker(state: OrgChainState, from: string, to: string): HandoverBlocker | null {
+  if (from.toLowerCase() === to.toLowerCase()) return 'same_person';
+  if (!state.owners.some((o) => o.toLowerCase() === from.toLowerCase())) return 'not_an_owner';
+  // One owner alone can only execute while the Safe asks for one signature.
+  if (state.threshold > 1) return 'needs_more_signers';
+  return null;
+}
+
+/**
+ * The whole handover as ONE Safe transaction, executed by the previous owner:
+ * the successor becomes a Safe owner, the previous owner leaves the Safe, and the
+ * registry roles follow (the previous owner stays admin only when they chose to;
+ * ordinary team members are never written onchain). Adding comes first, so the
+ * Safe is never without an owner, and the threshold is kept.
+ */
+export function handoverCall(p: {
+  state: OrgChainState;
+  registry: Address;
+  orgId: Hex;
+  from: string;
+  to: string;
+  fromAfter: HandoverAfter;
+}): Call {
+  const blocker = handoverBlocker(p.state, p.from, p.to);
+  if (blocker) throw new Error(`handover not possible: ${blocker}`);
+  const from = getAddress(p.from);
+  const to = getAddress(p.to);
+  const owners = p.state.owners;
+  const idx = owners.findIndex((o) => o.toLowerCase() === from.toLowerCase());
+  const toIsOwner = owners.some((o) => o.toLowerCase() === to.toLowerCase());
+  if (toIsOwner && owners.length < 2) throw new Error('cannot remove the last Safe owner');
+
+  const inner: Hex[] = [];
+  const threshold = BigInt(Math.max(1, p.state.threshold));
+  if (!toIsOwner) {
+    inner.push(
+      encodeMultiSendTx(
+        p.state.safe,
+        encodeFunctionData({ abi: safeAbi, functionName: 'addOwnerWithThreshold', args: [to, threshold] }),
+      ),
+    );
+  }
+  // addOwnerWithThreshold puts the new owner at the head of the Safe's linked list,
+  // so it becomes the predecessor of the former first owner.
+  const prev = idx === 0 ? (toIsOwner ? SAFE_OWNERS_SENTINEL : to) : owners[idx - 1];
+  const ownersAfter = owners.length + (toIsOwner ? 0 : 1) - 1;
+  const thresholdAfter = BigInt(Math.max(1, Math.min(p.state.threshold, ownersAfter)));
+  inner.push(
+    encodeMultiSendTx(
+      p.state.safe,
+      encodeFunctionData({ abi: safeAbi, functionName: 'removeOwner', args: [prev, from, thresholdAfter] }),
+    ),
+  );
+
+  const setRole = (account: Address, role: OrgRole | 'none') =>
+    inner.push(
+      encodeMultiSendTx(
+        p.registry,
+        encodeFunctionData({ abi: orgRegistryWriteAbi, functionName: 'setRole', args: [p.orgId, account, ROLE_INDEX[role]] }),
+      ),
+    );
+  // An owner carries no registry role: clear whatever the successor had before.
+  if ((p.state.roles[to.toLowerCase()] ?? 'none') !== 'none') setRole(to, 'none');
+  const fromNow = p.state.roles[from.toLowerCase()] ?? 'none';
+  const fromWanted: OrgRole | 'none' = p.fromAfter === 'admin' ? 'admin' : 'none';
+  if (fromNow !== fromWanted) setRole(from, fromWanted);
+
+  const batch = encodeFunctionData({ abi: multiSendAbi, functionName: 'multiSend', args: [concatHex(inner)] });
+  return safeExecCall(p.state.safe, from, MULTI_SEND_CALL_ONLY, batch, 1);
+}
+
+// ---------------------------------------------------------------------------
 // Bulk: deploy many org Safes with few confirmations
 // ---------------------------------------------------------------------------
 
