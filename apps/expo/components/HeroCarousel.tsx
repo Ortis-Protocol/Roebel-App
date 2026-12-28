@@ -1,3 +1,4 @@
+import { useFitHeight } from '@/lib/layout/useLayoutClass';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import { openEvent } from '@/lib/navigation/openDetail';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
@@ -63,6 +64,8 @@ type Props = {
  * ends and the only JS work per swipe is the pagination dot flip.
  */
 export default function HeroCarousel({ events, showPagination = false, containerStyle }: Props) {
+  // Short windows (a Flip's cover screen): the card shrinks so it does not fill the whole screen.
+  const cardHeight = useFitHeight(HERO_CAROUSEL_CARD_HEIGHT, 0.62);
   const { colors, isDark, variant } = useTheme();
   // Dim: solid cards in the page colour and no ambient wash (Max 2026-11-21).
   const isDim = variant === 'dim';
@@ -167,7 +170,7 @@ export default function HeroCarousel({ events, showPagination = false, container
       )}
 
       <GestureDetector gesture={pan}>
-        <Animated.View style={styles.stage}>
+        <Animated.View style={[styles.stage, { height: cardHeight }]}>
           {Array.from({ length: slots }, (_, slot) => {
             const event = events[slot % count];
             return (
@@ -229,6 +232,7 @@ const HeroCarouselSlot = memo(function HeroCarouselSlot({
   onPress,
 }: SlotProps) {
   const { isDark, variant } = useTheme();
+  const cardHeight = useFitHeight(HERO_CAROUSEL_CARD_HEIGHT, 0.62);
 
   const animatedStyle = useAnimatedStyle(() => {
     const loopLength = slots * interval;
@@ -251,6 +255,7 @@ const HeroCarouselSlot = memo(function HeroCarouselSlot({
     <Animated.View
       style={[
         styles.slot,
+        { height: cardHeight },
         { width: cardWidth, left: sideInset },
         softShadow(3, isDark),
         animatedStyle,
@@ -261,7 +266,7 @@ const HeroCarouselSlot = memo(function HeroCarouselSlot({
         glass={variant !== 'dim'}
         onPress={handlePress}
         imagePriority="high"
-        style={{ width: cardWidth, height: HERO_CAROUSEL_CARD_HEIGHT }}
+        style={{ width: cardWidth, height: cardHeight }}
       />
     </Animated.View>
   );

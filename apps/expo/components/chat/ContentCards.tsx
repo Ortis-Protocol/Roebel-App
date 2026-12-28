@@ -1,3 +1,4 @@
+import { useFitHeight } from '@/lib/layout/useLayoutClass';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
@@ -145,11 +146,11 @@ function RichCard({ view, width, onPress }: { view: ContentCardView; width: numb
 }
 
 /** The Explore hero card, lifted off the thread with the shared card shadow. */
-function HeroInChat({ event, width }: { event: ContentCardRecords['events']; width: number }) {
+function HeroInChat({ event, width, height }: { event: ContentCardRecords['events']; width: number; height: number }) {
   const t = useChatTokens();
   return (
-    <View style={[styles.heroShadow, { width, boxShadow: t.cardShadow } as ViewStyle]}>
-      <HeroEventCard event={event} onPress={() => openEvent(event)} style={{ width, height: EVENT_CARD_HEIGHT }} />
+    <View style={[styles.heroShadow, { width, height, boxShadow: t.cardShadow } as ViewStyle]}>
+      <HeroEventCard event={event} onPress={() => openEvent(event)} style={{ width, height }} />
     </View>
   );
 }
@@ -162,6 +163,8 @@ function HeroInChat({ event, width }: { event: ContentCardRecords['events']; wid
 export function ContentCards({ kind, ids }: { kind: ContentCardKind; ids: string[] }) {
   const t = useChatTokens();
   const { width: screenWidth } = useContentDimensions();
+  // Short windows (a Flip's cover screen): the event card shrinks so the thread stays readable.
+  const eventCardHeight = useFitHeight(EVENT_CARD_HEIGHT, 0.7, 240);
   const railLock = useRailLockTouchHandlers();
   const open = useOpen(kind);
   const { data, isPending, isError, refetch } = useQuery({
@@ -178,7 +181,7 @@ export function ContentCards({ kind, ids }: { kind: ContentCardKind; ids: string
   const width = isEvents ? eventCardWidth(screenWidth) : chatCardWidth(screenWidth);
   const count = data?.length ?? ids.length;
   const edge = count === 1 ? centeredInset(screenWidth, width) : SLIDER_EDGE;
-  const cardHeight = isEvents ? EVENT_CARD_HEIGHT : width - 2 + TEXT_HEIGHT;
+  const cardHeight = isEvents ? eventCardHeight : width - 2 + TEXT_HEIGHT;
 
   if (isPending) {
     return (
@@ -220,7 +223,7 @@ export function ContentCards({ kind, ids }: { kind: ContentCardKind; ids: string
       keyExtractor={(r) => r.id}
       renderItem={({ item }) => (
         isEvents ? (
-          <HeroInChat event={item as ContentCardRecords['events']} width={width} />
+          <HeroInChat event={item as ContentCardRecords['events']} width={width} height={eventCardHeight} />
         ) : (
           <RichCard view={contentCardView(kind as ContentCardKind, item)} width={width} onPress={() => open(item)} />
         )

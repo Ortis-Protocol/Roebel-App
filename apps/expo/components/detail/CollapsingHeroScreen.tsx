@@ -14,6 +14,7 @@
  * Loading: hero + body become Bone skeletons inside ONE SkeletonScope, so a
  * single shimmer band passes top to bottom.
  */
+import { useFitHeight } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Platform,
@@ -144,7 +145,7 @@ type Props = {
 };
 
 export default function CollapsingHeroScreen({
-  heroHeight,
+  heroHeight: preferredHeroHeight,
   imageUri,
   renderHero,
   heroOverlay,
@@ -173,6 +174,9 @@ export default function CollapsingHeroScreen({
 }: Props) {
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
+  // Short windows (a Flip's cover screen): the hero takes at most half the window, so the title
+  // and the first lines are on screen without scrolling. The hero content fills and is clipped.
+  const heroHeight = useFitHeight(preferredHeroHeight, 0.5, insets.top + 120);
   const ownScrollY = useSharedValue(0);
   const scrollY = externalScrollY ?? ownScrollY;
   const overlap = sheet ? sheetOverlap : 0;

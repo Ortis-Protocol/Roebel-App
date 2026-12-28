@@ -1,3 +1,4 @@
+import { useFitHeight } from '@/lib/layout/useLayoutClass';
 import { openEvent } from '@/lib/navigation/openDetail';
 import { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable, ViewStyle } from 'react-native';
@@ -52,6 +53,8 @@ export default function SwipeableCardStack({
 }: Props) {
   const { colors } = useTheme();
   const CARD_WIDTH = cardWidthFor(useContentDimensions().width);
+  // Short windows (a Flip's cover screen): the stack shrinks so it does not fill the whole screen.
+  const cardHeight = useFitHeight(CARD_HEIGHT, 0.7, 240);
   const [activeIndex, setActiveIndex] = useState(0);
   const progress = useSharedValue(0);
 
@@ -92,7 +95,7 @@ export default function SwipeableCardStack({
 
   return (
     <Animated.View style={[styles.container, containerStyle, containerAnimatedStyle]}>
-      <View style={[styles.swiperContainer, { width: CARD_WIDTH }]}>
+      <View style={[styles.swiperContainer, { width: CARD_WIDTH, height: cardHeight }]}>
         <View style={styles.swiperWrapper}>
           {events.map((event, index) => {
             const slideIndex = (index - activeIndex + events.length) % events.length;
@@ -150,6 +153,7 @@ function SwiperSlide({
   const { colors, isDark } = useTheme();
   const { width: SCREEN_WIDTH } = useContentDimensions();
   const CARD_WIDTH = cardWidthFor(SCREEN_WIDTH);
+  const cardHeight = useFitHeight(CARD_HEIGHT, 0.7, 240);
 
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
@@ -298,7 +302,7 @@ function SwiperSlide({
       <Animated.View
         style={[
           styles.cardWrapper,
-          { width: CARD_WIDTH },
+          { width: CARD_WIDTH, height: cardHeight },
           animatedStyle,
           slideIndex === 0 && softShadow(3, isDark),
         ]}

@@ -1,3 +1,4 @@
+import { useFitHeight } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useState } from 'react';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import {
@@ -34,6 +35,7 @@ function formatDate(date: string): string {
 
 export default function DealDetailScreen() {
   const { width: SCREEN_WIDTH } = useContentDimensions();
+  const heroHeight = useFitHeight(HERO_HEIGHT, 0.5); // short windows: half the screen at most
   const router = useRouter();
   const goBack = useGoBack();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -124,7 +126,7 @@ export default function DealDetailScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Hero Image */}
-        <View style={[styles.heroContainer, { width: SCREEN_WIDTH }]}>
+        <View style={[styles.heroContainer, { width: SCREEN_WIDTH, height: heroHeight }]}>
           {images.length > 0 ? (
             <ScrollView
               horizontal
@@ -147,7 +149,7 @@ export default function DealDetailScreen() {
                 >
                   <Image
                     source={{ uri }}
-                    style={[styles.heroImage, { width: SCREEN_WIDTH }]}
+                    style={[styles.heroImage, { width: SCREEN_WIDTH, height: heroHeight }]}
                     contentFit="cover"
                     accessibilityIgnoresInvertColors
                   />

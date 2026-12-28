@@ -1,3 +1,4 @@
+import { useFitHeight } from '@/lib/layout/useLayoutClass';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
@@ -113,17 +114,18 @@ export function HeroCarouselSkeleton() {
   const { width } = useContentDimensions();
   const { cardWidth } = heroCarouselLayout(width);
   const { colors } = useTheme();
+  const cardHeight = useFitHeight(HERO_CAROUSEL_CARD_HEIGHT, 0.62); // same rule as HeroCarousel
   // = app/explore styles.hero (paddingTop 4, paddingBottom 8) around HeroCarousel, whose
   // pagination adds marginTop 14 + 8 px dots: the block is exactly as tall as the real one.
   return (
     <View style={styles.heroBlock}>
-    <ShimmerGroup style={styles.heroCarouselSkeleton}>
+    <ShimmerGroup style={[styles.heroCarouselSkeleton, { height: cardHeight }]}>
       <View
-        style={[styles.heroCarouselPeek, styles.heroPeekCard, { width: HERO_CAROUSEL_PEEK, height: HERO_CAROUSEL_CARD_HEIGHT * 0.92, backgroundColor: colors.skeleton }]}
+        style={[styles.heroCarouselPeek, styles.heroPeekCard, { width: HERO_CAROUSEL_PEEK, height: cardHeight * 0.92, backgroundColor: colors.skeleton }]}
       />
-      <HeroCardBones width={cardWidth} height={HERO_CAROUSEL_CARD_HEIGHT} />
+      <HeroCardBones width={cardWidth} height={cardHeight} />
       <View
-        style={[styles.heroCarouselPeek, styles.heroPeekCard, { width: HERO_CAROUSEL_PEEK, height: HERO_CAROUSEL_CARD_HEIGHT * 0.92, backgroundColor: colors.skeleton }]}
+        style={[styles.heroCarouselPeek, styles.heroPeekCard, { width: HERO_CAROUSEL_PEEK, height: cardHeight * 0.92, backgroundColor: colors.skeleton }]}
       />
     </ShimmerGroup>
       <View style={styles.heroPagination}>

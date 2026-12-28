@@ -31,3 +31,23 @@ export function usesNavRail(windowWidth: number): boolean {
 export function navRailFootprint(windowWidth: number, insetLeft: number): number {
   return usesNavRail(windowWidth) ? NAV_RAIL_WIDTH + Math.max(0, insetLeft) : 0;
 }
+
+/**
+ * Short windows: a Flip's cover screen (about 360 × 380 dp), a phone app in split-screen. No
+ * phone in portrait is this short, so rules behind this never change a normal phone.
+ */
+export const SHORT_WINDOW_MAX_HEIGHT = 520;
+
+export function isShortWindow(windowHeight: number): boolean {
+  return windowHeight > 0 && windowHeight < SHORT_WINDOW_MAX_HEIGHT;
+}
+
+/**
+ * Height of a tall fixed block (a hero image, a card stack) in the given window: unchanged on a
+ * normal window, at most `share` of a short one, so the block never pushes everything else
+ * off the screen. Never below `floor`.
+ */
+export function fitHeight(preferred: number, windowHeight: number, share = 0.6, floor = 160): number {
+  if (!isShortWindow(windowHeight)) return preferred;
+  return Math.min(preferred, Math.max(floor, Math.round(windowHeight * share)));
+}
