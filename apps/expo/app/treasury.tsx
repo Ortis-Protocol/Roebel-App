@@ -6,9 +6,10 @@
 // day-grouped history in a BottomDrawer (the page shrinks back behind it).
 // EUR figures exclude Röbel Münzen (not redeemable). Counterparty addresses
 // are never shown.
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useState } from "react";
 import { useChristmasSeason } from "@/lib/christmas";
-import { View, Text, StyleSheet, Pressable, ScrollView, Linking, useWindowDimensions } from "react-native";
+import { View, Text, StyleSheet, Pressable, ScrollView, Linking } from "react-native";
 import { Image } from "expo-image";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -66,7 +67,7 @@ export default function TreasuryScreen() {
 	const christmas = useChristmasSeason();
 	const router = useRouter();
 	const insets = useSafeAreaInsets();
-	const { width } = useWindowDimensions();
+	const { width } = useContentDimensions();
 	const [assets, setAssets] = useState<TreasuryAssets | null>(null);
 	const [txs, setTxs] = useState<TreasuryTx[] | null>(null);
 	// true = rows came from /api/treasury, already curated + balanced server-side.

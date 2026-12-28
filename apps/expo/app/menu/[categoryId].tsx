@@ -1,3 +1,4 @@
+import { gridColumns, gridItemWidth } from '@/lib/layout/page-width';
 import React, { useState, useEffect } from 'react';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import {
@@ -50,7 +51,7 @@ const EMPTY_FORM: Omit<EditingItem, 'id'> = {
 
 export default function MenuItemsScreen() {
   const { width: SCREEN_WIDTH } = useContentDimensions();
-  const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
+  const ITEM_WIDTH = gridItemWidth(SCREEN_WIDTH, gridColumns(SCREEN_WIDTH), GRID_GAP, GRID_PAD);
   const router = useRouter();
   const { colors } = useTheme();
   const { categoryId, restaurantId, categoryName } =

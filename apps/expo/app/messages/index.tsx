@@ -44,6 +44,7 @@ import {
 import { safeDisplayName } from '@/lib/supabase-messages';
 import { ChatSheetsProvider, useChatSheets } from '@/components/chat/ChatSheetsProvider';
 import { useChatHomeChrome } from '@/components/chat/ChatHomeChrome';
+import { useChatPane } from '@/components/chat/ChatPane';
 import { ChatPlusOnboardingSheet } from '@/components/messages/plus/ChatPlusOnboardingSheet';
 import {
   activeSchedules,
@@ -180,6 +181,9 @@ function FilterChips({
 
 function MessagesInbox() {
   const router = useRouter();
+  // Wide windows: a direct chat opens in the pane beside the list (components/chat/ChatPane).
+  const pane = useChatPane();
+  const openConversation = (id: string) => (pane ? pane.open(id) : router.push(`/messages/${id}` as any));
   // As the Chat section: no back button, room for the bottom bar, and no Mecky row (the
   // assistant has its own section, Suche).
   const { showBack, bottomExtra, onScroll: chromeScroll } = useChatHomeChrome();
@@ -225,7 +229,7 @@ function MessagesInbox() {
       const peerId = await fetchPersonalAccountIdByWallet(contact.wallet);
       if (!peerId || peerId === activeAccount.id) return;
       const convo = await findOrCreateConversation(activeAccount.id, peerId);
-      if (convo) router.push(`/messages/${convo.id}` as any);
+      if (convo) openConversation(convo.id);
     } catch (err) {
       console.error('Failed to open contact chat:', err);
       showSnackbar({ message: 'Chat konnte nicht geöffnet werden' });
@@ -368,7 +372,8 @@ function MessagesInbox() {
   const renderConversation = ({ item }: { item: ConversationWithLastMessage }) => (
     <ConversationListItem
       conversation={item}
-      onPress={() => router.push(`/messages/${item.id}` as any)}
+      onPress={() => openConversation(item.id)}
+      selected={pane?.selectedId === item.id}
       onLongPress={() => openRowMenu(item)}
       pinned={prefs.pinned.includes(item.id)}
       muted={focusFor(prefs, item.id, now) !== null}

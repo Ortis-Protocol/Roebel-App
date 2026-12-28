@@ -1,3 +1,4 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useState } from 'react';
 import {
   View,
@@ -6,7 +7,6 @@ import {
   ScrollView,
   Pressable,
   Linking,
-  useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
@@ -61,7 +61,7 @@ export default function MovieDetailScreen() {
   const goBack = useGoBack();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useContentDimensions();
   const { showSnackbar } = useSnackbar();
   const [movie, setMovie] = useState<MovieRecord | null>(null);
   const [moreMovies, setMoreMovies] = useState<MovieRecord[]>([]);

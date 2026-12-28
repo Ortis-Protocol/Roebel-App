@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Feather } from '@expo/vector-icons';
 import { useRouter, useLocalSearchParams, useFocusEffect } from 'expo-router';
+import { useEmbeddedChat } from '@/components/chat/ChatPane';
 import { useConversation } from '@/hooks/useConversation';
 import { useMessaging } from '@/context/MessagingContext';
 import { useTheme } from '@/context/ThemeContext';
@@ -44,8 +45,10 @@ export default function ChatScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const t = useChatTokens();
+  // In the Chat section's right-hand pane (wide windows) there are no route params.
+  const embedded = useEmbeddedChat();
   const {
-    conversationId,
+    conversationId: routeConversationId,
     draftListingId,
     draftListingTitle,
     draftListingPrice,
@@ -61,6 +64,7 @@ export default function ChatScreen() {
     draftListingImage?: string;
     draftListingCondition?: string;
   }>();
+  const conversationId = embedded?.conversationId ?? routeConversationId;
   const { markConversationRead } = useMessaging();
   const requireAuth = useRequireAuth();
   const { showSnackbar } = useSnackbar();
@@ -405,9 +409,12 @@ export default function ChatScreen() {
         style={[styles.topFade, { height: headerHeight + 24 }]}
       />
       <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
-        <GlassCircleButton accessibilityLabel="Zurück" onPress={() => router.back()}>
-          <Feather name="chevron-left" size={26} color={t.icon} />
-        </GlassCircleButton>
+        {/* Beside the list there is nothing to go back to. */}
+        {!embedded && (
+          <GlassCircleButton accessibilityLabel="Zurück" onPress={() => router.back()}>
+            <Feather name="chevron-left" size={26} color={t.icon} />
+          </GlassCircleButton>
+        )}
         <Pressable
           style={({ pressed }) => [
             styles.headerPill,

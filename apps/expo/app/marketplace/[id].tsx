@@ -1,3 +1,4 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useState } from 'react';
 import { useBookingAvailable } from '@/lib/booking';
 import {
@@ -8,7 +9,6 @@ import {
   Pressable,
   Share,
   Alert,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   type ViewStyle,
@@ -81,7 +81,7 @@ export default function ListingDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, isDark } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useContentDimensions();
   const heroHeight = Math.round(windowHeight * HERO_RATIO);
   const { user } = useUser();
   const { activeAccount } = useAccount();

@@ -1,4 +1,5 @@
 import { ContentFrame } from '@/lib/layout/useLayoutClass';
+import { sheetWidthFor } from '@/lib/layout/page-width';
 import React, {
   useCallback,
   useEffect,
@@ -101,7 +102,9 @@ export default function BottomDrawer({
 }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { height: SCREEN_HEIGHT } = useWindowDimensions();
+  const { height: SCREEN_HEIGHT, width: windowWidth } = useWindowDimensions();
+  // Wide windows: the drawer stays a phone-sized card, centred (no effect on phones).
+  const sheetWidth = sheetWidthFor(windowWidth);
   const progress = useSharedValue(0);
   const sheetHeight = useSharedValue(SCREEN_HEIGHT);
   const stretch = useSharedValue(0);
@@ -285,6 +288,7 @@ export default function BottomDrawer({
                 ? { maxHeight: drawerMaxHeight }
                 : { height: drawerHeight },
               fitKeyboard && { flexShrink: 1, marginTop: insets.top + 8 },
+              sheetWidth < windowWidth && { width: sheetWidth, alignSelf: 'center' },
               { backgroundColor: backgroundColor ?? colors.sheet },
               sheetStyle,
             ]}
@@ -324,7 +328,7 @@ export default function BottomDrawer({
                 },
               ]}
             >
-              <ContentFrame sideChrome={0}>{children}</ContentFrame>
+              <ContentFrame width={sheetWidth}>{children}</ContentFrame>
             </View>
           </Animated.View>
         </OverlayContainer>
@@ -340,13 +344,13 @@ function OverlayContainer({
   keyboardAware: boolean;
   children: React.ReactNode;
 }) {
-  if (!keyboardAware) return <View style={styles.overlay}><ContentFrame sideChrome={0}>{children}</ContentFrame></View>;
+  if (!keyboardAware) return <View style={styles.overlay}>{children}</View>;
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.overlay}
     >
-      <ContentFrame sideChrome={0}>{children}</ContentFrame>
+      {children}
     </KeyboardAvoidingView>
   );
 }

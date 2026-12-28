@@ -1,6 +1,7 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import { openEvent } from '@/lib/navigation/openDetail';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Image } from 'expo-image';
@@ -54,7 +55,7 @@ function logoMaterial(url: string | null): AdMaterial {
 export default function SponsoringDetailScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const { colors, isDark } = useTheme();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { activeAccount } = useAccount();

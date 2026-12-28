@@ -1,3 +1,4 @@
+import { gridColumns, gridItemWidth } from '@/lib/layout/page-width';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import {
@@ -28,7 +29,8 @@ const FILTER_OPTIONS: { key: string; label: string }[] = [
 
 export default function MarketplaceListScreen() {
   const { width: SCREEN_WIDTH } = useContentDimensions();
-  const CARD_WIDTH = (SCREEN_WIDTH - PADDING * 2 - COLUMN_GAP) / 2;
+  const COLUMNS = gridColumns(SCREEN_WIDTH);
+  const CARD_WIDTH = gridItemWidth(SCREEN_WIDTH, COLUMNS, COLUMN_GAP, PADDING);
   const router = useRouter();
   const { colors } = useTheme();
 
@@ -120,7 +122,9 @@ export default function MarketplaceListScreen() {
           data={filteredListings}
           renderItem={renderItem}
           keyExtractor={(item) => item.id}
-          numColumns={2}
+          // FlatList cannot change numColumns in place: a new key remounts it on a fold / unfold.
+          key={COLUMNS}
+          numColumns={COLUMNS}
           columnWrapperStyle={styles.columnWrapper}
           contentContainerStyle={styles.gridContent}
           showsVerticalScrollIndicator={false}

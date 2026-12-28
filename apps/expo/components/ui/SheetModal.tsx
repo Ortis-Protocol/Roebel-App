@@ -9,6 +9,7 @@
  * page in dark mode.
  */
 import { ContentFrame } from '@/lib/layout/useLayoutClass';
+import { sheetWidthFor } from '@/lib/layout/page-width';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useWindowDimensions,
@@ -72,7 +73,11 @@ export default function SheetModal({
   dragToDismiss,
 }: Props) {
   const { colors } = useTheme();
-  const OFFSET = Math.min(480, useWindowDimensions().height * 0.6);
+  const window = useWindowDimensions();
+  const OFFSET = Math.min(480, window.height * 0.6);
+  // Wide windows: the sheet stays a phone-sized card, centred (no effect on phones).
+  const sheetWidth = sheetWidthFor(window.width);
+  const sideGap = (window.width - sheetWidth) / 2;
   const [mounted, setMounted] = useState(visible);
   // 0 closed → 1 open; also follows the finger and drives the SheetStage.
   const progress = useSharedValue(0);
@@ -174,9 +179,9 @@ export default function SheetModal({
           <GestureDetector gesture={pan}>
             <Animated.View
               pointerEvents="box-none"
-              style={[styles.content, contentContainerStyle, contentStyle]}
+              style={[styles.content, contentContainerStyle, sideGap > 0 && { paddingHorizontal: sideGap }, contentStyle]}
             >
-              <ContentFrame sideChrome={0}>{children}</ContentFrame>
+              <ContentFrame width={sheetWidth}>{children}</ContentFrame>
             </Animated.View>
           </GestureDetector>
         </Container>

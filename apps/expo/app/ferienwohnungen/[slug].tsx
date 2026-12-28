@@ -1,3 +1,4 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useState } from 'react';
 import {
   View,
@@ -7,7 +8,6 @@ import {
   Share,
   Linking,
   StyleSheet,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -63,7 +63,7 @@ function VacationRentalScreenInner() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { data: rental, isPending } = useQuery({
     queryKey: ['vacation-rental', slug],
     queryFn: () => fetchVacationRental(slug!),
@@ -102,7 +102,7 @@ function VacationRentalScreenInner() {
 function RentalDetail({ rental }: { rental: VacationRental }) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { colors } = useTheme();
   const [photoIndex, setPhotoIndex] = useState(0);
   const [descExpanded, setDescExpanded] = useState(false);

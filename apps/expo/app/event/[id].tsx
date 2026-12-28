@@ -1,3 +1,4 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
@@ -8,7 +9,6 @@ import {
   Pressable,
   FlatList,
   Share,
-  useWindowDimensions,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
 import { Image } from 'expo-image';
@@ -113,7 +113,7 @@ export default function EventDetails() {
   const insets = useSafeAreaInsets();
   const liveSlug = useLiveShowForEvent(typeof id === 'string' ? id : null);
   const liveShow = useEventLiveShow(typeof id === 'string' ? id : null);
-  const { width: screenWidth, height: screenHeight } = useWindowDimensions();
+  const { width: screenWidth, height: screenHeight } = useContentDimensions();
   const { event, isLoading, notFound } = useEventDetail(typeof id === 'string' ? id : undefined);
   const [moreEvents, setMoreEvents] = useState<EventRecord[]>([]);
   const [eventDates, setEventDates] = useState<EventDateRecord[]>([]);

@@ -20,6 +20,8 @@ type Props = {
   muted?: boolean;
   /** Chat-design colour → used for the unread dot / time. */
   accent?: string | null;
+  /** Open in the pane beside the list (wide windows). */
+  selected?: boolean;
 };
 
 export function formatTimestamp(isoDate: string): string {
@@ -52,7 +54,7 @@ function getPreviewText(message: ConversationWithLastMessage['lastMessage']): st
   return cleanNotificationBody(message.content ?? '');
 }
 
-export default function ConversationListItem({ conversation, onPress, onLongPress, pinned, muted, accent }: Props) {
+export default function ConversationListItem({ conversation, onPress, onLongPress, pinned, muted, accent, selected }: Props) {
   const t = useChatTokens();
   const {
     peerName,
@@ -74,7 +76,8 @@ export default function ConversationListItem({ conversation, onPress, onLongPres
   // padding, blue time + dark preview when unread.
   return (
     <Pressable
-      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.chipBackground }]}
+      style={({ pressed }) => [styles.row, (pressed || selected) && { backgroundColor: t.chipBackground }]}
+      accessibilityState={selected ? { selected: true } : undefined}
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}

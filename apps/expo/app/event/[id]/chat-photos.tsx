@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
@@ -19,7 +20,7 @@ export default function EventChatPhotos() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const account = useActiveAccount() as SigningAccount | undefined;
   const t = useChatTokens();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const [photos, setPhotos] = useState<EventChatGalleryPhoto[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

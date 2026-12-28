@@ -3,8 +3,9 @@
  * then dashed empty slots with a badge icon, so the screen reads as a collection to fill.
  * Tapping a badge opens the same detail sheet as on Profil.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
@@ -52,7 +53,7 @@ const stateLabel = (t: BadgeTile) => (t.state === 'pending' ? 'Wird eingetragen'
 export default function BadgesScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const account = useActiveAccount();
   const { user } = useUser();
   const { hasAttesterNFT } = useVerificationContext();

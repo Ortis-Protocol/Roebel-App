@@ -12,6 +12,8 @@ import {
   storePendingReferralCode,
 } from '@/lib/referral-deeplink';
 import { TransitionStack } from '@/lib/navigation/TransitionStack';
+import PageFrame from '@/components/layout/PageFrame';
+import { pageMaxWidth } from '@/lib/layout/page-width';
 import { routeForNotification } from '@/lib/navigation/notificationRoute';
 import { noTransition } from '@/lib/navigation/transitionPresets';
 import { syncWindowBackground } from '@/lib/window-background';
@@ -312,6 +314,11 @@ function ThemedLayout() {
             grey (#F2F2F2), which flashed through the fade in dim/dark mode. */}
         <TransitionStack
           unstable_screenErrorBoundary={ScreenErrorFallback}
+          // Wide windows: detail pages read in one centred column; maps, video and the tab shell
+          // keep the whole window (lib/layout/page-width). No effect on phones.
+          screenLayout={({ route, options, children }) => (
+            <PageFrame maxWidth={pageMaxWidth(route.name, options.presentation)}>{children}</PageFrame>
+          )}
           screenOptions={{
             headerShown: false,
             animation: 'fade',

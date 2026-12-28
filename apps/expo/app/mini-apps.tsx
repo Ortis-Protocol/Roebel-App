@@ -16,6 +16,7 @@
  * an app, and locked apps listed as "Gesperrt" that open their detail page.
  * A person without credentials or orgs sees the store exactly as before.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   View,
@@ -26,7 +27,6 @@ import {
   Pressable,
   Alert,
   RefreshControl,
-  useWindowDimensions,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from 'react-native';
@@ -54,7 +54,7 @@ export default function MiniAppsStoreScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const goBack = useGoBack();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { isInstalled } = useInstalledMiniApps();
   const { held, ready } = useMatchCredentials();
   const { ownedAccounts } = useAccount();

@@ -8,6 +8,8 @@ import { goToTab, tabForPath } from '@/lib/navigation/goToTab';
 import { startTabFor } from '@/lib/navigation/start-tab';
 import { useAssistantUnreadWatcher } from '@/lib/chat/assistant-unread';
 import NavRail from '@/components/navigation/NavRail';
+import PageFrame from '@/components/layout/PageFrame';
+import { tabPageMaxWidth } from '@/lib/layout/page-width';
 import { ContentFrame } from '@/lib/layout/useLayoutClass';
 import { navRailFootprint, usesNavRail } from '@/lib/layout/layout-class';
 
@@ -72,6 +74,10 @@ export default function TabsLayout() {
     <Tabs
       tabBar={() => null}
       backBehavior="none"
+      // Wide windows: each section in its own centred column (lib/layout/page-width).
+      screenLayout={({ route, children }) => (
+        <PageFrame maxWidth={tabPageMaxWidth(route.name)}>{children}</PageFrame>
+      )}
       screenOptions={{
         headerShown: false,
         lazy: true,

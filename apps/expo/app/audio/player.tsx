@@ -1,3 +1,4 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Modal,
@@ -6,7 +7,6 @@ import {
   StatusBar,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
   type GestureResponderEvent,
   type LayoutChangeEvent,
@@ -139,7 +139,7 @@ function PlayerView({
   onSheet: (s: Sheet) => void;
   onDismiss: () => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { track } = useAudioPlayerControls();
   if (!track) return null;
   const { episode, show } = track;
@@ -376,7 +376,7 @@ function TranscriptView({
   bottomInset: number;
   onClose: () => void;
 }) {
-  const { height } = useWindowDimensions();
+  const { height } = useContentDimensions();
   const { track, seekTo } = useAudioPlayerControls();
   const { currentTime } = useAudioPlaybackStatus();
   const active = findActiveSegment(transcript, currentTime);

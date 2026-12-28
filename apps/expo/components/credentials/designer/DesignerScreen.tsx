@@ -6,8 +6,9 @@
  * Every change autosaves 2 s after the last edit; a newer version from another device asks
  * "keep mine / load theirs". Never shows a wallet address.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import type { CardDesign, CardTemplate } from '@roebel/card-design';
@@ -103,7 +104,7 @@ function DraftLoader({ account, draftId, fallbackOrg }: { account: SigningAccoun
 }
 
 function NewDesign({ account, accountId }: { account: SigningAccount; accountId: string }) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { colors } = useTheme();
   const [picked, setPicked] = useState<{ template: CardTemplate | null } | null>(null);
   if (!picked) {
@@ -134,7 +135,7 @@ type Sheet = 'add' | 'props' | 'templates' | null;
 function Editor({ account, init }: { account: SigningAccount; init: EditorInit }) {
   const router = useRouter();
   const { colors } = useTheme();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const { user } = useUser();
   const holder = useHolder(account.address, user?.display_name || user?.username || null);
   const [state, dispatch] = useReducer(editorReducer, init, (i) => {

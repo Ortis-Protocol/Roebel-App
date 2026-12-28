@@ -1,10 +1,10 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
 import {
   Pressable,
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
@@ -20,7 +20,7 @@ const COLUMN_GAP = 8;
 
 export default function PartnersGrid({ partners, onPressPartner }: Props) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const tileWidth =
     (width - HORIZONTAL_PADDING * 2 - COLUMN_GAP * 2) / 3;
 

@@ -50,6 +50,8 @@ type Props = {
    * body. Defaults to empty so the sheet still works without it.
    */
   orgIndex?: OrgIndex;
+  /** Shown as a side panel beside the map (wide windows): opens with the body in view. */
+  panel?: boolean;
 };
 
 /** Handle + header block; the body waits behind a drag. */
@@ -65,7 +67,7 @@ const WEEKDAYS: { key: keyof OpeningHours & string; label: string }[] = [
   { key: 'sunday', label: 'Sonntag' },
 ];
 
-export default function MapPlaceSheet({ item, onClose, orgIndex = EMPTY_ORG_INDEX }: Props) {
+export default function MapPlaceSheet({ item, onClose, orgIndex = EMPTY_ORG_INDEX, panel = false }: Props) {
   const { colors } = useTheme();
   const router = useRouter();
   const sheetRef = useRef<BottomSheet>(null);
@@ -78,7 +80,7 @@ export default function MapPlaceSheet({ item, onClose, orgIndex = EMPTY_ORG_INDE
   return (
     <BottomSheet
       ref={sheetRef}
-      index={0}
+      index={panel ? 1 : 0}
       snapPoints={snapPoints}
       // Composers inside the sheet must stay visible while typing.
       // 'interactive' lets the sheet ride the keyboard; a plain

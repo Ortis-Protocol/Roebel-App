@@ -1,3 +1,4 @@
+import { gridColumns, gridItemWidth } from '@/lib/layout/page-width';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import { View, Text, ScrollView, Pressable, TextInput, Alert, ActivityIndicator, StyleSheet } from 'react-native';
@@ -18,7 +19,7 @@ const GRID_PAD = 16;
 
 export default function StaffOrderScreen() {
   const { width: SCREEN_WIDTH } = useContentDimensions();
-  const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
+  const ITEM_WIDTH = gridItemWidth(SCREEN_WIDTH, gridColumns(SCREEN_WIDTH), GRID_GAP, GRID_PAD);
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const router = useRouter();
   const { colors } = useTheme();

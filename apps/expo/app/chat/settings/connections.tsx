@@ -1,6 +1,7 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
-  KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions,
+  KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
@@ -30,7 +31,7 @@ export default function ChatConnectionsScreen() {
   const { colors, variant } = useTheme();
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { showSnackbar } = useSnackbar();
   const boot = useChatBootstrap();
   const { fetchConnectors, addMcpConnector, deleteConnector, refreshConnector, createThread } = useChatActions();

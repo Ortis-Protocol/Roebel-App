@@ -1,10 +1,10 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   RefreshControl,
-  useWindowDimensions,
   Pressable,
   Share,
   Alert,
@@ -36,7 +36,7 @@ export default function NewsDetailScreen() {
   const goBack = useGoBack();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth } = useContentDimensions();
   const heroSize = Math.round(windowWidth * 0.9);
   const [article, setArticle] = useState<NewsArticle | null>(null);
   const [relatedArticles, setRelatedArticles] = useState<NewsArticle[]>([]);

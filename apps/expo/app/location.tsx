@@ -1,3 +1,5 @@
+import { ContentFrame, useLayoutClass } from '@/lib/layout/useLayoutClass';
+import { SIDE_PANEL_WIDTH } from '@/lib/layout/page-width';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -116,6 +118,7 @@ export default function LocationScreen() {
   }>();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const sidePanel = useLayoutClass() === 'expanded';
 
   // Bottom stack, from the screen edge up: the button row (SOS, Erkunden,
   // search), the category row, the locate button. The fade under all of it
@@ -752,10 +755,17 @@ export default function LocationScreen() {
           inside it (the category row, the buttons) can ever paint above them.
           A place chosen from a category list opens the place sheet in front;
           the category sheet returns when it closes. */}
-      <View style={styles.sheetLayer} pointerEvents="box-none">
+      {/* Expanded windows: the sheets become a side panel on the left, so the map stays visible
+          beside the place that is open. */}
+      <View
+        style={[styles.sheetLayer, sidePanel && { right: undefined, left: insets.left + 16, width: SIDE_PANEL_WIDTH }]}
+        pointerEvents="box-none"
+      >
+        <ContentFrame width={sidePanel ? SIDE_PANEL_WIDTH : undefined}>
         {selection ? (
           <MapPlaceSheet
             item={selection}
+            panel={sidePanel}
             onClose={() => setSelection(null)}
             orgIndex={orgIndex}
           />
@@ -781,6 +791,7 @@ export default function LocationScreen() {
             scores={recommendationScores}
           />
         ) : null}
+        </ContentFrame>
       </View>
 
       <SearchModal

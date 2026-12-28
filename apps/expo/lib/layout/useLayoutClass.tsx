@@ -4,9 +4,11 @@
  * Never read `Dimensions.get('window')` at module level: the value is frozen at launch and is
  * wrong after a fold / unfold, a rotation or a split-screen resize. Use these hooks instead.
  *
- *   useContentDimensions()  the space a screen really has: the window minus chrome that sits
- *                           beside it (the navigation rail). Same shape as useWindowDimensions,
- *                           so it is a drop-in for card widths, paging and grids.
+ *   useContentDimensions()  the space a screen really has: the window minus the navigation rail,
+ *                           capped to the page column, or the pane / panel / sheet it sits in
+ *                           (whatever the nearest ContentFrame says). Same shape as
+ *                           useWindowDimensions, so it is a drop-in for card widths, paging and
+ *                           grids. Only a full-window overlay (a plain Modal) reads the window.
  *   useLayoutClass()        compact / medium / expanded, from the window width.
  *   useNavRail()            true where the main navigation is the left rail: no bottom bar is
  *                           drawn then, and hosts reserve no space for one.
@@ -15,25 +17,40 @@ import React, { createContext, useContext, useMemo } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { layoutClassFor, usesNavRail, type LayoutClass } from './layout-class';
 
-/** Horizontal space taken from the window by chrome beside the content (0 outside the tab shell). */
-const SideChromeContext = createContext(0);
+/** Width of the content area this subtree is laid out in; null = the whole window. */
+const ContentWidthContext = createContext<number | null>(null);
 
-/** Wraps content that sits beside `width` dp of side chrome, so width math inside stays right. */
-export function ContentFrame({ sideChrome, children }: { sideChrome: number; children: React.ReactNode }) {
-  return <SideChromeContext.Provider value={sideChrome}>{children}</SideChromeContext.Provider>;
+/**
+ * Declares the width the content inside really has, so width math in there stays right:
+ *   width       an explicit width (a centred page column, a pane, a side panel, a sheet)
+ *   sideChrome  the window minus chrome beside the content (the navigation rail)
+ *   neither     back to the whole window
+ */
+export function ContentFrame({
+  width,
+  sideChrome,
+  children,
+}: {
+  width?: number;
+  sideChrome?: number;
+  children: React.ReactNode;
+}) {
+  const windowWidth = useWindowDimensions().width;
+  const value = width ?? (sideChrome ? Math.max(0, windowWidth - sideChrome) : null);
+  return <ContentWidthContext.Provider value={value}>{children}</ContentWidthContext.Provider>;
 }
 
 export function useContentDimensions(): { width: number; height: number; scale: number; fontScale: number } {
   const window = useWindowDimensions();
-  const sideChrome = useContext(SideChromeContext);
+  const contentWidth = useContext(ContentWidthContext);
   return useMemo(
     () => ({
-      width: Math.max(0, window.width - sideChrome),
+      width: contentWidth ?? window.width,
       height: window.height,
       scale: window.scale,
       fontScale: window.fontScale,
     }),
-    [window.width, window.height, window.scale, window.fontScale, sideChrome],
+    [window.width, window.height, window.scale, window.fontScale, contentWidth],
   );
 }
 

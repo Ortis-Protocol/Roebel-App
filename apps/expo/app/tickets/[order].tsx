@@ -6,6 +6,7 @@
 // button takes over. Only a NOT_FOUND answer is treated as "this order does not exist"; any
 // other failure keeps whatever was on screen and keeps polling, because a flaky connection
 // must never tell a buyer their paid order is gone.
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -15,7 +16,6 @@ import {
   ScrollView,
   ActivityIndicator,
   Platform,
-  useWindowDimensions,
   type NativeSyntheticEvent,
   type NativeScrollEvent,
 } from 'react-native';
@@ -70,7 +70,7 @@ export default function TicketOrderDetailScreen() {
   const { order: orderId } = useLocalSearchParams<{ order: string }>();
   const router = useRouter();
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { showSnackbar } = useSnackbar();
   const requireAuth = useRequireAuth();
   const account = useActiveAccount();

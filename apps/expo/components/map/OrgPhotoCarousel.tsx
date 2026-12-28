@@ -13,6 +13,7 @@
  * place that has not uploaded anything yet still reads as a place rather than
  * a hole. Renders nothing at all when there is genuinely no image.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -20,7 +21,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
 import { Image } from 'expo-image';
@@ -58,7 +58,7 @@ export default function OrgPhotoCarousel({
   onAddPhoto,
 }: Props) {
   const { colors } = useTheme();
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth } = useContentDimensions();
   const [page, setPage] = useState(0);
 
   const tileWidth = windowWidth - GUTTER * 2;

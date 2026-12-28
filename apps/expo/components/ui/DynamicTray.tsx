@@ -31,6 +31,7 @@
  * full screen or a BottomDrawer.
  */
 import { ContentFrame } from '@/lib/layout/useLayoutClass';
+import { sheetWidthFor } from '@/lib/layout/page-width';
 import React, {
   createContext,
   useCallback,
@@ -206,7 +207,10 @@ export function DynamicTray({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
-  const MAX_CONTENT_HEIGHT = useWindowDimensions().height * 0.8;
+  const window = useWindowDimensions();
+  const MAX_CONTENT_HEIGHT = window.height * 0.8;
+  // Wide windows: the tray stays a phone-sized card, centred (no effect on phones).
+  const trayWidth = sheetWidthFor(window.width);
 
   const progress = useSharedValue(0);
   const stretch = useSharedValue(0);
@@ -419,6 +423,7 @@ export function DynamicTray({
       onRequestClose={onBack}
     >
       <GestureHandlerRootView style={styles.root}>
+        <ContentFrame width={Math.min(trayWidth, window.width - EDGE_GAP * 2)}>
         <View style={styles.overlay}>
           {!hasStage && (
             <Animated.View
@@ -447,6 +452,7 @@ export function DynamicTray({
                 style={[
                   styles.card,
                   { backgroundColor: colors.sheet, borderColor: colors.border },
+                  trayWidth < window.width && { width: trayWidth, alignSelf: 'center' },
                   cardStyle,
                 ]}
               >
@@ -511,6 +517,7 @@ export function DynamicTray({
             </GestureDetector>
           </View>
         </View>
+        </ContentFrame>
       </GestureHandlerRootView>
     </Modal>
   );
@@ -634,7 +641,7 @@ function StepLayer({
       }
       style={[styles.layer, style]}
     >
-      <ContentFrame sideChrome={0}>{children}</ContentFrame>
+      {children}
     </Animated.View>
   );
 }

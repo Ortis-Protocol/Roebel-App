@@ -4,8 +4,9 @@
  * the phone. Only the org's owners/admins can open it; nothing is written to the register.
  * `?draft=<id>`.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
@@ -24,7 +25,7 @@ type Load = { status: 'loading' } | { status: 'error'; message: string } | { sta
 export default function DesignTestScreen() {
   const router = useRouter();
   const { colors } = useTheme();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const { draft: draftParam } = useLocalSearchParams<{ draft?: string }>();
   const draftId = typeof draftParam === 'string' && UUID.test(draftParam) ? draftParam : null;
   const account = useActiveAccount();

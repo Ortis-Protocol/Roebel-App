@@ -1,3 +1,4 @@
+import { gridColumns, gridItemWidth } from '@/lib/layout/page-width';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useMemo } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
@@ -214,7 +215,7 @@ type GridItem = { key: string; deal?: BusinessDealWithBusiness; listing?: Market
 
 function Grid({ items }: { items: GridItem[] }) {
   const { width } = useContentDimensions();
-  const cell = { width: (width - 16 * 2 - 12) / 2, marginRight: 0 };
+  const cell = { width: gridItemWidth(width, gridColumns(width)), marginRight: 0 };
   return (
     <View style={styles.grid}>
       {items.map((it) =>
