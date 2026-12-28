@@ -9,6 +9,7 @@ import SpecialMenuGrid from '@/components/SpecialMenuGrid';
 import CollapsingHeroScreen from '@/components/detail/CollapsingHeroScreen';
 import MenuCategorySection from '@/components/MenuCategorySection';
 import MeckyNotFound from '@/components/MeckyNotFound';
+import SeededVenueNote from '@/components/place/SeededVenueNote';
 import { isRestaurantOpen } from '@/lib/utils';
 import { logRestaurantView } from '@/lib/firebase';
 import { useTheme } from '@/context/ThemeContext';
@@ -36,6 +37,9 @@ export default function RestaurantDetailScreen() {
 
   const openStatus = restaurant ? isRestaurantOpen(restaurant.opening_hours) : null;
   const activeSpecialMenus = restaurant?.special_menus?.filter(menu => menu.status === 'published') || [];
+
+  // Ortis town agents: collected from public sources, no menu and not run by the owner.
+  const seeded = (restaurant as any)?.status === 'seeded';
 
   if (loading) return (<><Stack.Screen options={{ headerShown: false }} /><CollapsingHeroScreen heroHeight={HERO_HEIGHT} onBack={() => router.back()} loading /></>);
 
@@ -65,7 +69,7 @@ export default function RestaurantDetailScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View style={styles.infoSection}>
-          <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>Speisekarte</Text>
+          {seeded ? <SeededVenueNote sourceUrl={(restaurant as any).source_url} /> : <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>Speisekarte</Text>}
           {restaurant.description && <Text style={[styles.description, { color: colors.textPrimary }]}>{restaurant.description}</Text>}
           {(restaurant.address || restaurant.phone) && (
             <View style={styles.contactRow}>

@@ -20,6 +20,7 @@ import { fetchMerchantAccount } from '@/lib/merchant/registry';
 import { useActiveAccount } from 'thirdweb/react';
 import { isRestaurantOpen } from '@/lib/utils';
 import { fetchBusinessBySlug } from '@/lib/supabase-businesses';
+import SeededVenueNote from '@/components/place/SeededVenueNote';
 import { fetchDealsByBusiness } from '@/lib/supabase-deals';
 import MeckyNotFound from '@/components/MeckyNotFound';
 import CollapsingHeroScreen from '@/components/detail/CollapsingHeroScreen';
@@ -253,6 +254,8 @@ export default function BusinessDetailScreen() {
           {business.description ? (
             <Text style={[styles.bio, { color: colors.textPrimary }]}>{business.description}</Text>
           ) : null}
+
+          {business.status === 'seeded' ? <SeededVenueNote sourceUrl={(business as any).source_url} /> : null}
 
           {/* Quick actions */}
           <View style={styles.actionRow}>
