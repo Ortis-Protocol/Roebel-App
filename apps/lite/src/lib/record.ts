@@ -69,7 +69,12 @@ class VerifiedRecordClient extends RecordClient {
   }
 }
 
-export const client = new VerifiedRecordClient(getNodeUrl());
+// The library stores the fetch function and calls it as a method of the client.
+// Browsers reject a `fetch` that is not called on `window` ("Illegal invocation"),
+// so hand it a wrapper. Node does not care, which is why a Node test cannot catch this.
+const browserFetch: typeof fetch = (input, init) => fetch(input, init);
+
+export const client = new VerifiedRecordClient(getNodeUrl(), browserFetch);
 
 /** The index caps a page at 200; walk backwards with `until` to get a whole dataset. */
 export async function fetchAll(filters: EventFilters, maxPages = 6): Promise<RecordEvent[]> {
