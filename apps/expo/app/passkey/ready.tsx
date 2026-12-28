@@ -37,7 +37,7 @@ export default function PasskeyReadyScreen() {
     <SafeAreaView style={[passkeyStyles.container, { backgroundColor: colors.background }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.content}>
         <Text style={[styles.title, { color: colors.textPrimary }]}>Dein Konto ist bereit.</Text>
-        <ReadyCard name="Ortis Konto" badge="Mit Passkey gesichert" />
+        <ReadyCard name="Ortis Konto" badge="Mit Passkey" />
         <View style={styles.next}>
           {NEXT.map((n) => (
             <View key={n.icon} style={styles.row}>
