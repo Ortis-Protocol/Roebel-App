@@ -1,0 +1,73 @@
+/**
+ * Blurs its children progressively toward the top and bottom edge, so a list
+ * that scrolls under a floating header or composer goes soft before it
+ * disappears instead of only fading.
+ *
+ * Android 13+ only, through the `blur(BlurRadiusSpec)` modifier of
+ * `@expo/ui` (SDK 59): the children are hosted in a Compose `Box` whose own
+ * content is blurred with a radius that changes along the vertical axis.
+ * Everywhere else (iOS, web, Android 12 and older, a build without the
+ * ExpoUI native module) the children render unchanged.
+ *
+ * The blur covers what this component wraps, not what lies behind it. A
+ * SurfaceView inside (map, video) is not blurred.
+ */
+import React, { useState } from 'react';
+import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { requireOptionalNativeModule } from 'expo';
+
+import { EDGE_BLUR_RADIUS, edgeBlurStops } from '@/lib/progressive-blur';
+
+/**
+ * `@expo/ui` resolves its native module at import time and throws when the
+ * binary lacks it, so an OTA onto an older build must never reach the import.
+ */
+const SUPPORTED =
+  Platform.OS === 'android' &&
+  Number(Platform.Version) >= 33 &&
+  requireOptionalNativeModule('ExpoUI') != null;
+
+export type ProgressiveBlurEdgesProps = {
+  /** Height in dp of the blurred band at the top. 0 leaves the top sharp. */
+  top?: number;
+  /** Height in dp of the blurred band at the bottom. 0 leaves the bottom sharp. */
+  bottom?: number;
+  /** Radius in dp at the edge itself. */
+  radius?: number;
+  style?: StyleProp<ViewStyle>;
+  children: React.ReactElement;
+};
+
+export function ProgressiveBlurEdges({ top = 0, bottom = 0, radius = EDGE_BLUR_RADIUS, style, children }: ProgressiveBlurEdgesProps) {
+  const [height, setHeight] = useState(0);
+
+  if (!SUPPORTED) return <View style={style}>{children}</View>;
+
+  // Loaded here, not at the top of the file: see SUPPORTED.
+  const { Host, Box, RNHostView } = require('@expo/ui/jetpack-compose') as typeof import('@expo/ui/jetpack-compose');
+  const { blur, fillMaxSize, BlurRadiusSpec } =
+    require('@expo/ui/jetpack-compose/modifiers') as typeof import('@expo/ui/jetpack-compose/modifiers');
+
+  const stops = edgeBlurStops(height, top, bottom, radius);
+  const onLayout = (e: LayoutChangeEvent) => setHeight(Math.round(e.nativeEvent.layout.height));
+
+  return (
+    <View style={style} onLayout={onLayout}>
+      {/* The tree keeps one shape whether or not a blur is set, so the children never remount. */}
+      <Host style={styles.fill} ignoreSafeAreaKeyboardInsets>
+        <Box modifiers={stops ? [fillMaxSize(), blur(BlurRadiusSpec.verticalGradient(stops))] : [fillMaxSize()]}>
+          {/* Takes the size Compose gives it and reports that size back to Yoga. */}
+          <RNHostView>
+            <View style={styles.fill}>{children}</View>
+          </RNHostView>
+        </Box>
+      </Host>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1 },
+});
+
+export default ProgressiveBlurEdges;

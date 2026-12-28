@@ -58,6 +58,7 @@ import {
 } from '@/components/chat';
 import { useComposerMedia } from '@/components/chat/useComposerMedia';
 import ImageZoomModal from '@/components/ImageZoomModal';
+import { ProgressiveBlurEdges } from '@/components/ProgressiveBlurEdges';
 
 type FilePart = Extract<ChatPart, { type: 'file' }>;
 type ApprovalPart = Extract<ChatPart, { type: 'approval' }>;
@@ -683,6 +684,12 @@ export function ThreadView({
 
   return (
     <View style={[styles.root, { backgroundColor: t.background }]}>
+      {/* Android 13+: messages go soft under the header and the composer, on top of the fades. */}
+      <ProgressiveBlurEdges
+        style={styles.flex}
+        top={headerHeight + 34}
+        bottom={overlayHeight + bottomOffset + 24}
+      >
       <FlatList
         ref={listRef}
         inverted
@@ -725,6 +732,7 @@ export function ThreadView({
           ) : null
         }
       />
+      </ProgressiveBlurEdges>
 
       {/* Top fade + floating glass header (content scrolls underneath, ref 8). */}
       <LinearGradient
