@@ -6,6 +6,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createPublicClient, getAddress, http, parseAbiItem, type Address, type Hex } from 'viem';
 import { gnosis } from 'viem/chains';
+import { supabase } from '@/lib/supabase';
 import { orgRegistryGnosisAddress, orgRegistryDeployBlock } from '@/constants/gnosis';
 import { orgIdFromUuid, predictOrgSafeAddress, type BulkOrg, type OrgChainState, type OrgRole } from './ops';
 import { selectOpenOrgRequests, type OrgRef, type OrgRequestItem, type RawOrgRequest } from './requests';
@@ -17,6 +18,7 @@ const registryAbi = [
   parseAbiItem('function isRegistered(bytes32 orgId) view returns (bool)'),
   parseAbiItem('function getOrg(bytes32 orgId) view returns ((address safe, uint64 generation, uint64 registeredAt, string metadataURI))'),
   parseAbiItem('function roleOf(bytes32 orgId, address account) view returns (uint8)'),
+  parseAbiItem('function isNostrKeyAuthorized(bytes32 orgId, bytes32 pubkey) view returns (bool)'),
   parseAbiItem('function openRegistrationOf(address safe) view returns (bool open, uint256 requestId)'),
   parseAbiItem('function requestCount() view returns (uint256)'),
   parseAbiItem('function hasVoted(uint256 requestId, address attester) view returns (bool)'),
@@ -156,7 +158,12 @@ export async function readRoleAccounts(orgId: Hex): Promise<string[]> {
 }
 
 /** Owners, threshold and the onchain role of every account we care about. */
-export async function readOrgChainState(orgId: Hex, safe: Address, accounts: readonly string[]): Promise<OrgChainState> {
+export async function readOrgChainState(
+  orgId: Hex,
+  safe: Address,
+  accounts: readonly string[],
+  nostrKeys: readonly string[] = [],
+): Promise<OrgChainState> {
   const registry = orgRegistryGnosisAddress as Address;
   const [owners, threshold] = await Promise.all([
     client.readContract({ address: safe, abi: safeAbi, functionName: 'getOwners' }),
@@ -173,7 +180,35 @@ export async function readOrgChainState(orgId: Hex, safe: Address, accounts: rea
     const r = ROLES[Number(roleIdx[i])] ?? 'none';
     if (r !== 'none') roles[a] = r;
   });
-  return { safe, owners: owners.map((o) => getAddress(o)), threshold: Number(threshold), roles };
+  const keys = [...new Set(nostrKeys.map((k) => k.toLowerCase()))].filter((k) => /^[0-9a-f]{64}$/.test(k));
+  const authorised = await Promise.all(
+    keys.map((k) =>
+      client.readContract({ address: registry, abi: registryAbi, functionName: 'isNostrKeyAuthorized', args: [orgId, `0x${k}`] }),
+    ),
+  );
+  return {
+    safe,
+    owners: owners.map((o) => getAddress(o)),
+    threshold: Number(threshold),
+    roles,
+    nostrKeys: keys.filter((_, i) => authorised[i]),
+  };
+}
+
+/**
+ * The Nostr key the node signs this org's public events with, from the
+ * publisher's own ledger (service-role written). Never taken from the relay:
+ * anyone with write access could post a profile that claims to be the org.
+ */
+export async function readOrgNodeNostrKey(accountId: string): Promise<string | null> {
+  const { data } = await supabase
+    .from('nostr_publications')
+    .select('pubkey_hex')
+    .eq('source_type', 'org_profile')
+    .eq('source_id', accountId)
+    .maybeSingle();
+  const key = typeof data?.pubkey_hex === 'string' ? data.pubkey_hex.toLowerCase() : '';
+  return /^[0-9a-f]{64}$/.test(key) ? key : null;
 }
 
 export async function isDeployed(address: Address): Promise<boolean> {

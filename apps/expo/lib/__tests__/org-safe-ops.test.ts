@@ -1,4 +1,4 @@
-import { decodeFunctionData, getAddress, parseAbi, type Address } from 'viem';
+import { decodeFunctionData, encodeFunctionData, getAddress, parseAbi, type Address } from 'viem';
 import {
   BULK_GAS_BUDGET,
   createAndRequestCalls,
@@ -258,5 +258,26 @@ describe('org Safe handover', () => {
     expect(handoverBlocker(state({ threshold: 2 }), A, C)).toBe('needs_more_signers');
     expect(handoverBlocker(state(), A, C)).toBeNull();
     expect(() => handoverCall({ state: state({ owners: [B] }), registry: REGISTRY, orgId: ORG, from: A, to: C, fromAfter: 'leave' })).toThrow();
+  });
+});
+
+describe('authorising the org Nostr key', () => {
+  const KEY = 'ab'.repeat(32);
+  const registryAbi = parseAbi(['function setNostrKey(bytes32 orgId,bytes32 pubkey,bool authorized)']);
+
+  it('plans a key the registry does not know yet, once, and ignores malformed ones', () => {
+    const members = [{ wallet_address: A, role: 'owner' }, { wallet_address: B, role: 'owner' }];
+    const plan = planSync(state(), members, [KEY.toUpperCase(), KEY, 'nope']);
+    expect(plan.addNostrKeys).toEqual([KEY]);
+    expect(isInSync(plan)).toBe(false);
+    const done = planSync(state({ nostrKeys: [KEY] }), members, [KEY]);
+    expect(done.addNostrKeys).toBeUndefined();
+    expect(isInSync(done)).toBe(true);
+  });
+
+  it('encodes setNostrKey(orgId, key, true) inside the sync batch', () => {
+    const call = syncCall({ safe: SAFE, executor: A, registry: REGISTRY, orgId: ORG, plan: { addOwners: [], setRoles: [], addNostrKeys: [KEY] } })!;
+    const inner = `0x${encodeFunctionData({ abi: registryAbi, functionName: 'setNostrKey', args: [ORG, `0x${KEY}`, true] }).slice(2)}`;
+    expect(call.data.includes(inner.slice(2))).toBe(true);
   });
 });

@@ -68,6 +68,7 @@ const registryAbi = parseAbi([
   'function requestCount() view returns (uint256)',
   'function isRegistered(bytes32 orgId) view returns (bool)',
   'function roleOf(bytes32 orgId, address account) view returns (uint8)',
+  'function isNostrKeyAuthorized(bytes32 orgId, bytes32 pubkey) view returns (bool)',
   'function openRegistrationOf(address safe) view returns (bool open, uint256 requestId)',
 ]);
 const safeAbi = parseAbi(['function getOwners() view returns (address[])', 'function getThreshold() view returns (uint256)']);
@@ -151,6 +152,16 @@ async function main() {
   check('admin role onchain', state.roles[admin.toLowerCase()] === 'admin');
   check('ordinary member is not written onchain', (state.roles[member.toLowerCase()] ?? 'none') === 'none');
   check('sync is idempotent', planSync(state, members).addOwners.length + planSync(state, members).setRoles.length === 0);
+
+  // 2b. The same sync also authorises the org's Nostr key, so readers accept its events (OSP-14).
+  const nostrKey = 'ab'.repeat(32);
+  const keyPlan = planSync(state, members, [nostrKey]);
+  check('key is planned', keyPlan.addNostrKeys?.length === 1 && keyPlan.addOwners.length === 0 && keyPlan.setRoles.length === 0);
+  await sendAll(executor, [syncCall({ safe, executor, registry, orgId, plan: keyPlan })!], 'Nostr-Schlüssel freigeben');
+  check(
+    'Nostr key authorised onchain',
+    await pub.readContract({ address: registry, abi: registryAbi, functionName: 'isNostrKeyAuthorized', args: [orgId, `0x${nostrKey}`] }),
+  );
 
   // 3. Übergeben & austreten.
   check('leave allowed', leaveBlocker(state, members, executor) === null);
