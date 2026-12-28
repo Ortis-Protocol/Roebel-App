@@ -77,7 +77,8 @@ export async function fetchSearchIndex(): Promise<SearchDocInput[]> {
         supabase
           .from('restaurants')
           .select('id,name,slug,description,logo_url,cover_image_url,address,is_featured,place_ags')
-          .eq('status', 'published')
+          // 'seeded' = town-agent rows of other places; the engine filters on placeAgs
+          .in('status', ['published', 'seeded'])
           .limit(100)
       ),
       rows(

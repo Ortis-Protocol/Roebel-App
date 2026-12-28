@@ -32,6 +32,7 @@ import VerlorenSheet from '@/components/utilities/VerlorenSheet';
 
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { supabase } from '@/lib/supabase';
+import { usePlaceScope, venueStatuses, withPlace } from '@/lib/place-scope';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import { MAP_PRIVACY_STORAGE_KEY, ROEBEL_CENTER } from '@/lib/map/constants';
@@ -106,6 +107,7 @@ const FADE_LEAD = 48;
 
 export default function LocationScreen() {
   const router = useRouter();
+  const placeScope = usePlaceScope();
   const { selectedEventId, focusEntityType, focusEntityId, filterOnly } = useLocalSearchParams<{
     selectedEventId?: string;
     focusEntityType?: MapEntityType;
@@ -334,9 +336,11 @@ export default function LocationScreen() {
     setFlyToCoordinate(ROEBEL_CENTER);
   }, []);
 
+  // Refetch when the place scope settles or changes: restaurants and businesses are place-scoped.
   useEffect(() => {
     fetchMapData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeScope.key]);
 
   // Pre-load transit + tick interval for live-bus simulation
   useEffect(() => {
@@ -421,9 +425,9 @@ export default function LocationScreen() {
             .from('event_dates')
             .select('event_id, date, is_cancelled')
             .gte('date', localDateKey(new Date())),
-          supabase.from('restaurants').select('*').eq('status', 'published'),
+          withPlace(supabase.from('restaurants').select('*').in('status', venueStatuses(placeScope)), placeScope),
           // NB: businesses use 'published'/'pending' — never 'approved'.
-          supabase.from('businesses').select('*').eq('status', 'published'),
+          withPlace(supabase.from('businesses').select('*').in('status', venueStatuses(placeScope)), placeScope),
           fetchPois(),
           fetchTodayAdvisories(),
           fetchAllOrgAccounts(),

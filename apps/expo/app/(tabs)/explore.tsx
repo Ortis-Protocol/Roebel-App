@@ -9,7 +9,7 @@ import Animated, { FadeIn, FadeOut, runOnJS, useAnimatedScrollHandler, useShared
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import * as Haptics from 'expo-haptics';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { usePlaceScope, withPlace, eventStatuses, newsStatuses, type PlaceScope } from '@/lib/place-scope';
+import { usePlaceScope, withPlace, eventStatuses, newsStatuses, venueStatuses, type PlaceScope } from '@/lib/place-scope';
 import { PlacePlaceholder } from '@/components/place/PlacePlaceholder';
 import { useTheme } from '@/context/ThemeContext';
 import { supabase } from '@/lib/supabase';
@@ -161,7 +161,7 @@ async function fetchExploreRestaurants(scope: Scope) {
       'id, slug, name, cover_image_url, logo_url, background_color, account_id, ' +
         'account:accounts!restaurants_account_id_fkey(cover_url, avatar_url, address, opening_hours)'
     )
-    .eq('status', 'published'), scope)
+    .in('status', venueStatuses(scope)), scope)
     .order('sort_order', { ascending: true })
     .order('name', { ascending: true })
     .limit(50); // LIMIT
