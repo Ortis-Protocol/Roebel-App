@@ -58,6 +58,16 @@ export async function fetchBuzzWorkspaceEnabled(): Promise<boolean> {
 }
 
 /**
+ * Pilot gate for "Verbundene Apps" (delegated app keys, OSP-16). A new surface
+ * that only works once the node runs the matching relay rules, so a missing
+ * key means OFF — only an explicit 'true' shows it.
+ */
+export async function fetchAppKeysEnabled(): Promise<boolean> {
+  const value = await fetchAppSetting('app_keys_enabled');
+  return value === 'true';
+}
+
+/**
  * Kill switch for the Wochen-Radio narration in event stories. Missing key
  * counts as ENABLED; setting it to 'false' silences narration on every client
  * without an app update (the bed track keeps playing as before).

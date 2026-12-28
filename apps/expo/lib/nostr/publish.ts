@@ -39,6 +39,17 @@ function relay(): RelayClient {
   return client;
 }
 
+/** The node's relay as a plain publish/query pair, for code that is tested without a socket. */
+export function roebelRelayPort(): {
+  publish: (event: NostrEvent) => Promise<{ ok: boolean; message: string }>;
+  query: (filters: Record<string, unknown>[]) => Promise<NostrEvent[]>;
+} {
+  return {
+    publish: (event) => relay().publish(event),
+    query: (filters) => relay().query(filters as never),
+  };
+}
+
 /** Drop the pooled connection — call on sign-out. */
 export function closeRelay(): void {
   client?.close();

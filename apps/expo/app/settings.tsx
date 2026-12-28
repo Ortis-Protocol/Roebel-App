@@ -15,7 +15,7 @@ import { deleteUserAccount, DeleteAccountError } from '@/lib/supabase-account-de
 import { useSettingsKind } from '@/components/passkey/useSettingsKind';
 import { passkeySessionOf } from '@/lib/passkey/active';
 import { isWordsOwner, type PasskeySession } from '@/lib/passkey/session';
-import { fetchChatSuiteEnabled } from '@/lib/supabase-app-settings';
+import { fetchAppKeysEnabled, fetchChatSuiteEnabled } from '@/lib/supabase-app-settings';
 import * as Updates from 'expo-updates';
 import BottomDrawer from '@/components/BottomDrawer';
 import InstallAppCard from '@/components/InstallAppCard';
@@ -105,6 +105,13 @@ export default function SettingsScreen() {
   // The bots (Mecky chat suite) are not released yet: remote flag + non-production channel,
   // the same gate the former profile card had. Moved here off the profile on 2026-11-05.
   const [showBots, setShowBots] = useState(false);
+  // "Verbundene Apps" (OSP-16) — pilot, off unless app_settings says 'true'.
+  const [showApps, setShowApps] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    void fetchAppKeysEnabled().then((on) => { if (!cancelled) setShowApps(on); });
+    return () => { cancelled = true; };
+  }, []);
   useEffect(() => {
     let onChannel = false;
     try {
@@ -280,7 +287,7 @@ export default function SettingsScreen() {
           <Pressable
             style={[
               styles.themeOptionRow,
-              showPasskey ? { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary } : undefined,
+              showPasskey || showApps ? { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary } : undefined,
             ]}
             onPress={() => router.push('/settings/nostr' as any)}
           >
@@ -294,6 +301,25 @@ export default function SettingsScreen() {
             </View>
             <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>
           </Pressable>
+          {showApps ? (
+            <Pressable
+              style={[
+                styles.themeOptionRow,
+                showPasskey ? { borderBottomWidth: 1, borderBottomColor: colors.borderSecondary } : undefined,
+              ]}
+              onPress={() => router.push('/settings/apps' as any)}
+            >
+              <View style={styles.themeOptionTextContainer}>
+                <Text style={[styles.themeOptionLabel, { color: colors.textPrimary }]}>
+                  Verbundene Apps
+                </Text>
+                <Text style={[styles.themeOptionDescription, { color: colors.textSecondary }]}>
+                  Andere Apps, die in deinem Namen schreiben dürfen.
+                </Text>
+              </View>
+              <Text style={[styles.chevron, { color: colors.textTertiary }]}>›</Text>
+            </Pressable>
+          ) : null}
           {showPasskey ? (
             <Pressable
               style={styles.themeOptionRow}
