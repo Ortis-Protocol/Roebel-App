@@ -162,7 +162,7 @@ Key implications when working on coordinator code:
 
 The protocol layer is the **Ortis Protocol**; the Expo app is one interface for it. Specs are
 **OSP-n** (formerly NSP-n), packages are `@ortis-protocol/*` (formerly `@netizen-labs/*`).
-Specs live in their own repo, [`Ortis-Protocol/osps`](https://github.com/Ortis-Protocol/osps) (one numbered file each; OSP-0, 4, 9, 12, 13, 14, 15
+Specs live in their own repo, [`Ortis-Protocol/osps`](https://github.com/Ortis-Protocol/osps) (one numbered file each; OSP-0, 4, 9, 12, 13, 14, 15 and the draft OSP-16 (delegated app keys, not implemented)
 have full text, the rest are stubs). The matching files under `docs/superpowers/specs/` are frozen design records:
 change a spec in `osps`, not here.
 
