@@ -8,9 +8,9 @@ echo "── 1/3 · Publish @ortis-protocol/miniapp-sdk@0.2.0 to npm ───�
 echo "Needs: npm login as the @ortis-protocol scope owner (npm whoami)."
 read -r -p "Publish now? [y/N] " yn
 if [[ "${yn:-n}" == "y" ]]; then
-  (cd packages/miniapp-sdk && npm publish)
+  echo "The SDK now lives in github.com/Ortis-Protocol/miniapps: run pnpm release there."
 else
-  echo "skipped — run later: cd packages/miniapp-sdk && npm publish"
+  echo "skipped — run later: pnpm release in the Ortis-Protocol/miniapps repo"
 fi
 
 echo

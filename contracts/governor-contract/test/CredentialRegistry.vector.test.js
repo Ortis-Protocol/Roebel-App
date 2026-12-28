@@ -2,7 +2,7 @@ const { expect } = require("chai");
 const { ethers, network } = require("hardhat");
 const { loadFixture, time } = require("@nomicfoundation/hardhat-network-helpers");
 const H = require("./credential-helpers");
-const v = require("../../../packages/credential-registry/test/vectors/credential-vector.json");
+const v = require("./vectors/credential-vector.json");
 
 const { deployRegister, asSafe, cfg, hashLeaf, tree, signClaim, LeafStatus, Kind, Policy, ORG_A } = H;
 

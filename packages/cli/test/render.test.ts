@@ -25,7 +25,7 @@ import {
 
 const roebel = JSON.parse(
   readFileSync(
-    fileURLToPath(new URL("../../protocol/examples/roebel.netizen.json", import.meta.url)),
+    fileURLToPath(new URL("../node_modules/@ortis-protocol/protocol/examples/roebel.netizen.json", import.meta.url)),
     "utf8",
   ),
 );
@@ -70,13 +70,14 @@ test("the publisher gets the proposal governor from contracts when it publishes 
 test("secrets appear only as references, never resolved values", () => {
   const bundle = renderBundle(fullNode);
   // every secret the manifest names is surfaced as a ref in SECRETS.md
-  // Röbel runs relay + index, so the operator has six secrets to place on the
-  // box — every one of them a reference, none a value.
+  // Röbel runs relay + index, and the example manifest from the npm package also
+  // declares a signer: seven secrets to place on the box — every one of them a
+  // reference, none a value.
   assert.deepEqual(
     collectSecretRefs(roebel).sort(),
     [
       "$COORDINATOR_PUBKEY", "$GNOSIS_BUNDLER_RPC", "$GNOSIS_RPC",
-      "$ROEBEL_ID_JWKS", "$SUPABASE_URL", "$WEB_CLIENT_SECRET",
+      "$ROEBEL_ID_JWKS", "$SIGNER_MASTER_KEY", "$SUPABASE_URL", "$WEB_CLIENT_SECRET",
     ],
   );
   // The full suite still surfaces every secret its extra services need.

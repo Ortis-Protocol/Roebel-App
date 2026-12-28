@@ -15,7 +15,7 @@
     "test": "tsx --test test/*.test.ts",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "@ortis-protocol/nostr": "workspace:*" },
+  "dependencies": { "@ortis-protocol/nostr": "^0.1.0" },
   "devDependencies": {
     "@types/node": "^22.7.4",
     "esbuild": "^0.27.7",

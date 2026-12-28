@@ -536,7 +536,7 @@ function safe(fn, args) {
 }
 
 // src/client.ts
-var SDK_VERSION = "0.5.0";
+var SDK_VERSION = "0.5.1";
 function createClient() {
   const bridge = new ClientBridge();
   let provider;

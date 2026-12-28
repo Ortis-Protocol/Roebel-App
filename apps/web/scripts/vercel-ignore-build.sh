@@ -36,12 +36,6 @@ export GIT_TERMINAL_PROMPT=0
 # --list-relevant prints these. The unit test fails if package.json drifts.
 RELEVANT=(
   apps/web
-  packages/credential-registry
-  packages/miniapp-sdk
-  packages/nostr
-  packages/protocol
-  packages/record-client
-  packages/workspace
   packages/card-design
   pnpm-lock.yaml
   pnpm-workspace.yaml

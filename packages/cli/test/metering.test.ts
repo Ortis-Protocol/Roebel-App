@@ -6,7 +6,7 @@ import { renderBundle, renderCaddyfile, renderComposeYml } from "../src/render.j
 import { parseManifest } from "@ortis-protocol/protocol";
 
 const example = JSON.parse(
-  readFileSync(fileURLToPath(new URL("../../protocol/examples/roebel.netizen.json", import.meta.url)), "utf8"),
+  readFileSync(fileURLToPath(new URL("../node_modules/@ortis-protocol/protocol/examples/roebel.netizen.json", import.meta.url)), "utf8"),
 );
 
 // The Röbel manifest deferred its metering block on 2026-08-09 (settler-key

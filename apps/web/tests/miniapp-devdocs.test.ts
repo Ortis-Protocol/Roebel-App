@@ -32,7 +32,7 @@ test("every MCP tool is documented", () => {
 
 test("the docs name the SDK version the package has", () => {
   const { version } = JSON.parse(
-    readFileSync(new URL("../../../packages/miniapp-sdk/package.json", import.meta.url), "utf8"),
+    readFileSync(new URL("../node_modules/@ortis-protocol/miniapp-sdk/package.json", import.meta.url), "utf8"),
   );
   assert.ok(getDocsSection("sdk").includes(`miniapp-sdk-${version}.mjs`));
 });
@@ -41,7 +41,7 @@ test("the docs name the manifest path the indexer reads", () =>
   assert.ok(getDocsSection("publish").includes(WELL_KNOWN_PATH)));
 
 test("the README states the real handshake time", () => {
-  const readme = readFileSync(new URL("../../../packages/miniapp-sdk/README.md", import.meta.url), "utf8");
+  const readme = readFileSync(new URL("../node_modules/@ortis-protocol/miniapp-sdk/README.md", import.meta.url), "utf8");
   assert.doesNotMatch(readme, /1\.5\s?s/);
   assert.match(readme, /2\s?s/);
   assert.doesNotMatch(readme, /miniapp-sdk-0\.2\.0/);
@@ -54,7 +54,7 @@ test("the docs list every event, credentialsChanged included", () => {
 });
 
 test("DESIGN.md points to the manifest file, not netizen.manifest.ts", () => {
-  const design = readFileSync(new URL("../../../packages/miniapp-sdk/DESIGN.md", import.meta.url), "utf8");
+  const design = readFileSync(new URL("../node_modules/@ortis-protocol/miniapp-sdk/DESIGN.md", import.meta.url), "utf8");
   assert.ok(design.includes(WELL_KNOWN_PATH));
 });
 

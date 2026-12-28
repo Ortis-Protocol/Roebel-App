@@ -115,7 +115,7 @@ test("ignore script skips expo-only diffs and builds web, packages, and root inp
     { file: "packages/publisher/src/index.ts", expectBuild: false },
     { file: "patches/expo.patch", expectBuild: false },
     { file: "apps/web/src/app/page.tsx", expectBuild: true },
-    { file: "packages/protocol/src/index.ts", expectBuild: true },
+    { file: "packages/card-design/src/index.ts", expectBuild: true },
     { file: "packages/card-design/fonts/a.ttf", expectBuild: true },
     { file: "pnpm-lock.yaml", expectBuild: true },
     { file: "pnpm-workspace.yaml", expectBuild: true },

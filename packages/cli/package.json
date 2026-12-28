@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ortis-protocol/protocol": "workspace:*"
+    "@ortis-protocol/protocol": "^0.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.7.4",

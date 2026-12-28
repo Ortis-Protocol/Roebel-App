@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { sdk } from "@netizen-labs/miniapp-sdk";
-import type { MiniAppContext, MuenzenBalance } from "@netizen-labs/miniapp-sdk";
+import { sdk } from "@ortis-protocol/miniapp-sdk";
+import type { MiniAppContext, MuenzenBalance } from "@ortis-protocol/miniapp-sdk";
 import { getAddress, isAddress, type Address } from "viem";
 import { initAnalytics, setAnalyticsWallet, track, startHeartbeat } from "./lib/analytics";
 import { getMuenzenBalance } from "./lib/rewards";

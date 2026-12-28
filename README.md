@@ -41,14 +41,14 @@ the word "Röbel":
 
 | Package | Description |
 |---------|-------------|
-| **[packages/protocol](packages/protocol/)** | The **Node Manifest** (OSP-0) and the rest of the OSP specs as zod schemas — one JSON document describes a whole node |
+| **[@ortis-protocol/protocol](https://github.com/Ortis-Protocol/protocol/tree/main/packages/protocol)** (npm) | The **Node Manifest** (OSP-0) and the rest of the OSP specs as zod schemas — one JSON document describes a whole node |
 | **[packages/cli](packages/cli/)** | `netizen render \| doctor \| up` — turns a manifest into a deployable bundle, then onto a machine |
-| **[packages/nostr](packages/nostr/)** | Wallet-derived Nostr identity, NIP-01 events, wallet↔npub binding proofs, agent + organisation keys, NIP-52 calendars |
+| **[@ortis-protocol/nostr](https://github.com/Ortis-Protocol/protocol/tree/main/packages/nostr)** (npm) | Wallet-derived Nostr identity, NIP-01 events, wallet↔npub binding proofs, agent + organisation keys, NIP-52 calendars |
 | **[packages/relay-sync](packages/relay-sync/)** | On-chain membership → relay write access, **fail-closed** |
 | **[packages/indexer](packages/indexer/)** | Cross-node query layer — search, provenance, proof lookup |
 | **[packages/agent-watcher](packages/agent-watcher/)** | A node's AI agent answers when mentioned, under explicit bounds |
-| **[packages/workspace](packages/workspace/)** | Scope guard + Nextcloud WebDAV/OCS client for the sovereign workspace |
-| **[packages/miniapp-sdk](packages/miniapp-sdk/)** | Client + host bridge for embedding mini-apps |
+| **[@ortis-protocol/workspace](https://github.com/Ortis-Protocol/protocol/tree/main/packages/workspace)** (npm) | Scope guard + Nextcloud WebDAV/OCS client for the sovereign workspace |
+| **[@ortis-protocol/miniapp-sdk](https://github.com/Ortis-Protocol/miniapps/tree/main/packages/miniapp-sdk)** (npm) | Client + host bridge for embedding mini-apps |
 
 ### Smart Contracts
 
@@ -136,7 +136,7 @@ Röbel runs its own machine for that: a Hetzner box in Falkenstein, EU-resident,
 community rather than rented per-seat from a platform.
 
 The node is not configured by hand. It is declared in **one JSON manifest**
-([`packages/protocol/examples/roebel.netizen.json`](packages/protocol/examples/roebel.netizen.json))
+([`roebel.netizen.json`](https://github.com/Ortis-Protocol/protocol/tree/main/packages/protocol/examples/roebel.netizen.json))
 and installed with the CLI:
 
 ```bash

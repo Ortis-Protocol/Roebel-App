@@ -20,8 +20,8 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ortis-protocol/nostr": "workspace:*",
-    "@ortis-protocol/protocol": "workspace:*"
+    "@ortis-protocol/nostr": "^0.1.0",
+    "@ortis-protocol/protocol": "^0.1.0"
   },
   "devDependencies": {
     "@types/node": "^22.7.4",

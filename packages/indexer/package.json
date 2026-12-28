@@ -20,7 +20,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@ortis-protocol/nostr": "workspace:*",
+    "@ortis-protocol/nostr": "^0.1.0",
     "pg": "^8.13.1"
   },
   "devDependencies": {

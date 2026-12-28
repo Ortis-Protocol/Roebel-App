@@ -12,6 +12,6 @@ const sha256 = (b: Buffer) => createHash("sha256").update(b).digest("hex");
 test("the verify package ships the same signature rule as the server", () => {
   assert.equal(
     sha256(read("../src/lib/auth/account-signature-core.ts")),
-    sha256(read("../../../packages/miniapp-verify/src/account-signature-core.ts")),
+    sha256(read("../node_modules/@ortis-protocol/miniapp-verify/src/account-signature-core.ts")),
   );
 });

@@ -166,27 +166,23 @@ Specs live in their own repo, [`Ortis-Protocol/osps`](https://github.com/Ortis-P
 have full text, the rest are stubs). The matching files under `docs/superpowers/specs/` are frozen design records:
 change a spec in `osps`, not here.
 
-The packages also live in [`Ortis-Protocol/protocol`](https://github.com/Ortis-Protocol/protocol) (created 2026-12-21: the 13 non-mini-app
-packages from here merged with netizen_labs' `cli`/`protocol` changes plus `accounts`, `signer`, `router`,
-`connect-react`). Until this repo consumes them from npm, `packages/*` here is a second copy: a change to a
-shared package must be made in both, and `cli` + `protocol` there are ahead of the copies here.
+The protocol libraries come from npm (switched 2026-12-28): `@ortis-protocol/protocol`, `nostr`, `record-client`,
+`credential-registry`, `workspace` (0.1.0) and `miniapp-sdk` (0.5.1), `miniapp-verify` (0.1.1). Their source is in
+[`Ortis-Protocol/protocol`](https://github.com/Ortis-Protocol/protocol) and [`Ortis-Protocol/miniapps`](https://github.com/Ortis-Protocol/miniapps); change them there, publish
+with `pnpm release` (never `npm publish`: it ignores the `publishConfig` entry points), then bump the version here.
+Still local under `packages/`: the node services (`indexer`, `publisher`, `relay-sync`, `gateway`, `facilitator`,
+`agent-watcher`) and `cli`, which are not on npm; the `protocol` repo holds a second, newer copy of them.
+After bumping `@ortis-protocol/miniapp-sdk` in `apps/web`, run `pnpm --filter @roebel/web sync-sdk` (copies the
+bundle to `public/sdk/`) and set `SDK_VERSION` in `apps/web/src/lib/miniapp/ai/htmlPrompt.ts`; `sync-sdk:check` verifies both.
 
 The contracts are also in [`Ortis-Protocol/contracts`](https://github.com/Ortis-Protocol/contracts) (created 2026-12-21: `governor-contract`,
 `passkey-accounts`, plus netizen_labs' `paymaster`). `contracts/` here is still the working copy the app's scripts
 and deployment records use; a contract change must be made in both until one is retired.
 
-The mini-app packages are also in [`Ortis-Protocol/miniapps`](https://github.com/Ortis-Protocol/miniapps) (created 2026-12-21: `miniapp-sdk`, `miniapp-verify`,
-the template). `packages/miniapp-sdk` here stays the working copy because its `sync-web` and `release:check` scripts
-feed the website's self-hosted bundle; those two scripts do not exist in the new repo.
-
 The identity provider is also in [`Ortis-Protocol/auth`](https://github.com/Ortis-Protocol/auth) (created 2026-12-22, `provider/` = `apps/roebel-id`).
 `apps/roebel-id` here stays the copy the two Fly apps (`roebel-id`, `ortis-id`) are deployed from.
 
 Exceptions that keep the old name on purpose:
-- `@ortis-protocol/miniapp-sdk` and `-verify` are NOT on npm yet (old `@netizen-labs/miniapp-sdk`
-  0.4.0 is); until the new scope is published, `npm i` from the developer docs fails outside
-  this monorepo.
-- `apps/mini-apps/roebel-data` still installs the published `@netizen-labs/miniapp-sdk@0.1.0` from npm.
 - Stored or on-the-wire identifiers: the signed string `"Netizen Nostr-Identität v1"` (derives
   every citizen's Nostr key — NEVER change), the manifest key `"nsp"`, `*.netizen.json`, the
   `netizen` CLI command, DB column `nsp12_stage`, Nostr tag values like `netizen_account`,

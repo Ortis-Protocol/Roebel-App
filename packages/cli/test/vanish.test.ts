@@ -7,7 +7,7 @@ import { renderBundle, renderComposeYml, renderVanishExecutor } from "../src/ren
 
 const base = JSON.parse(
   readFileSync(
-    fileURLToPath(new URL("../../protocol/examples/roebel.netizen.json", import.meta.url)),
+    fileURLToPath(new URL("../node_modules/@ortis-protocol/protocol/examples/roebel.netizen.json", import.meta.url)),
     "utf8",
   ),
 );

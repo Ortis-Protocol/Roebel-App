@@ -12,9 +12,9 @@
  * FS at runtime, which breaks on Vercel lambdas. Keep in sync on contract bumps.
  */
 
-export const SDK_VERSION = "0.5.0";
+export const SDK_VERSION = "0.5.1";
 // Self-hosted build of @ortis-protocol/miniapp-sdk (synced from packages/miniapp-sdk
-// via `pnpm sync-web`, served with ACAO:*). Absolute URL so the document also works
+// via `pnpm --filter @roebel/web sync-sdk`, served with ACAO:*). Absolute URL so the document also works
 // when saved/hosted outside roebel.app. v0.2 adds mock mode: outside the Röbel
 // host the SDK answers locally instead of hanging.
 export const SDK_ESM_URL = `https://www.roebel.app/sdk/miniapp-sdk-${SDK_VERSION}.mjs`;

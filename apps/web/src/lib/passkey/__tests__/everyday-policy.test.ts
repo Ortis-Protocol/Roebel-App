@@ -22,7 +22,7 @@ import {
   pollAbi,
 } from "../everyday-allowlist";
 import { CONTRACTS } from "../../../../../../packages/blockchain/src/index";
-import { CREDENTIAL_REGISTRY_ABI } from "../../../../../../packages/credential-registry/src/abi";
+import { CREDENTIAL_REGISTRY_ABI } from "@ortis-protocol/credential-registry";
 import { predictSafeAddress } from "../safe-address";
 import { KEY, LEGACY, OTHER_LEGACY, RECIPIENT, SAFE, brokenChain, fakeChain, type FakeWorld } from "./fake-chain";
 import { NOW, account, deployOp, execLegacy, handover, op, outer, viaMultiSend } from "./policy-helpers";

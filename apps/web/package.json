@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "format": "prettier --write .",
+    "sync-sdk": "node scripts/sync-miniapp-sdk.mjs",
+    "sync-sdk:check": "node scripts/sync-miniapp-sdk.mjs --check",
     "postinstall": "patch-package"
   },
   "dependencies": {
@@ -24,12 +26,12 @@
     "@irys/web-upload-ethereum": "^0.0.16",
     "@irys/web-upload-ethereum-ethers-v6": "^0.0.16",
     "@modelcontextprotocol/sdk": "^1.29.0",
-    "@ortis-protocol/credential-registry": "workspace:*",
-    "@ortis-protocol/miniapp-sdk": "workspace:*",
-    "@ortis-protocol/nostr": "workspace:*",
-    "@ortis-protocol/protocol": "workspace:*",
-    "@ortis-protocol/record-client": "workspace:*",
-    "@ortis-protocol/workspace": "workspace:*",
+    "@ortis-protocol/credential-registry": "^0.1.0",
+    "@ortis-protocol/miniapp-sdk": "^0.5.1",
+    "@ortis-protocol/nostr": "^0.1.0",
+    "@ortis-protocol/protocol": "^0.1.0",
+    "@ortis-protocol/record-client": "^0.1.0",
+    "@ortis-protocol/workspace": "^0.1.0",
     "@noble/hashes": "^1.8.0",
     "@radix-ui/react-alert-dialog": "^1.1.15",
     "@radix-ui/react-avatar": "^1.1.10",
@@ -110,6 +112,7 @@
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@ortis-protocol/miniapp-verify": "^0.1.1",
     "@types/google.maps": "^3.58.1",
     "@types/node": "^20",
     "@types/react": "^19.1.0",

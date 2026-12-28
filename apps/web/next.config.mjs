@@ -26,16 +26,10 @@ const nextConfig = {
   // build on the Hobby build machine (2 cores / 8 GB, 2026-12-03, PR #21)
   // OOM-killed at "Creating an optimized production build" without it.
   experimental: { webpackMemoryOptimizations: true, webpackBuildWorker: true },
-  // The Netizen packages ship untranspiled TS source (main: src/index.ts), so
-  // they must be transpiled by the app that consumes them.
-  // @ortis-protocol/workspace happens to be transpiled today even without being
-  // listed — but only as a side effect of this array being non-empty for an
-  // unrelated package. Naming it removes that dependency on a coincidence.
-  transpilePackages: [
-    "@ortis-protocol/miniapp-sdk", "@ortis-protocol/workspace", "@ortis-protocol/record-client",
-    "@ortis-protocol/nostr", "@ortis-protocol/protocol", "@ortis-protocol/credential-registry",
-    "@roebel/card-design",
-  ],
+  // Workspace packages ship untranspiled TS source (main: src/index.ts), so the
+  // app that consumes them must transpile them. The @ortis-protocol/* packages
+  // come from npm as built JS and need no entry here.
+  transpilePackages: ["@roebel/card-design"],
   // Keep heavy server-only packages OUT of the webpack bundle (loaded from
   // node_modules at runtime instead). @safe-global/protocol-kit pulls in
   // @safe-global/safe-deployments — multi-MB of all-chain Safe contract JSON —
@@ -216,8 +210,8 @@ const nextConfig = {
         ],
       },
       {
-        // Self-hosted @ortis-protocol/miniapp-sdk bundle (synced from
-        // packages/miniapp-sdk via `pnpm sync-web`). Imported as an ES module
+        // Self-hosted @ortis-protocol/miniapp-sdk bundle (copied from the npm
+        // package via `pnpm --filter @roebel/web sync-sdk`). Imported as an ES module
         // by sandboxed /mini/[slug] apps (opaque origin) and by externally
         // hosted mini apps — must be CORS-readable everywhere.
         source: '/sdk/:path*',
