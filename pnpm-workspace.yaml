@@ -3,3 +3,5 @@ packages:
   - "apps/mini-apps/*"
   - "packages/*"
   - "contracts/*"
+  # Standalone on purpose: own lockfile, installs in seconds without the monorepo (see apps/lite/README.md).
+  - "!apps/lite"
