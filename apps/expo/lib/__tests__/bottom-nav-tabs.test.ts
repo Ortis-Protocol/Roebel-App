@@ -1,3 +1,12 @@
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: 'View' },
+  Easing: { bezier: () => (t: number) => t, linear: (t: number) => t },
+  makeMutable: <T,>(value: T) => ({ value }),
+  useAnimatedStyle: (fn: () => object) => fn(),
+  withTiming: (v: number) => v,
+}));
+
 import { bottomNavItems } from '../../components/navigation/tab-items';
 
 describe('bottomNavItems', () => {

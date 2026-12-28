@@ -14,6 +14,7 @@ import { useAssistantUnread } from '@/lib/chat/assistant-unread';
 import { isOrgAccount } from '@/lib/types';
 import { bottomNavItems, type TabItem } from '@/components/navigation/tab-items';
 import { goToTab, tabSwitchAction, type MainTab } from './goToTab';
+import { playTabIcon } from './tab-icon-motion';
 import { pressTab, usePendingTab } from './tab-selection';
 import { tabDots, type TabDot } from './tab-dots';
 import { useShellTabs } from './useShellTabs';
@@ -58,6 +59,8 @@ export function useNavModel(activeTab: MainTab, onRetap?: (tab: MainTab) => void
 
   const pathname = usePathname();
   const press = (key: MainTab) => {
+    // Re-taps play too: the icon answers every touch.
+    playTabIcon(key);
     Haptics.selectionAsync().catch(() => {});
     if (key === 'explore' && exploreDotVisible) {
       dismissExploreDot();

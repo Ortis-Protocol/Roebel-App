@@ -27,6 +27,8 @@ export const MOTION_DURATION = {
   menu: 250,
   /** Trays, modals, step height morphs. */
   tray: 350,
+  /** Main-navigation icon on tap: all its staggered parts together (Max 2026-12-28). */
+  tabIcon: 480,
   /** Full sheets / large panels. */
   sheet: 400,
   /** Stagger between staged chunks — infrequent entrances only. */

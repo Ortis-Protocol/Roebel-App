@@ -1,19 +1,23 @@
 import type React from 'react';
 import type { MainTab } from '@/lib/navigation/goToTab';
 import HomeStroke from '@/assets/icons/bottom-nav/home.svg';
-import HomeFilled from '@/assets/icons/bottom-nav/home-filled.svg';
 import DiscoverStroke from '@/assets/icons/bottom-nav/discover.svg';
-import DiscoverFilled from '@/assets/icons/bottom-nav/discover_fill.svg';
 import SearchStroke from '@/assets/icons/bottom-nav/search-spark.svg';
-import SearchFilled from '@/assets/icons/bottom-nav/search-spark-filled.svg';
 import DashboardStroke from '@/assets/icons/bottom-nav/dashboard.svg';
-import DashboardFilled from '@/assets/icons/bottom-nav/dashboard-filled.svg';
 import ChatStroke from '@/assets/icons/bottom-nav/wechat.svg';
-import ChatFilled from '@/assets/icons/bottom-nav/wechat-filled.svg';
 import UserStroke from '@/assets/icons/bottom-nav/user-circle.svg';
-import UserFilled from '@/assets/icons/bottom-nav/user-circle-filled.svg';
 import OrgStroke from '@/assets/icons/bottom-nav/user-multiple.svg';
-import OrgFilled from '@/assets/icons/bottom-nav/user-multiple-filled.svg';
+import { animatedTabIcon } from './AnimatedTabIcon';
+import { CHAT_ART, DASHBOARD_ART, DISCOVER_ART, HOME_ART, ORG_ART, PROFILE_ART, SEARCH_ART } from './tab-icon-art';
+
+// Selected icons: the filled artwork, with parts that move on tap.
+const HomeFilled = animatedTabIcon('home', HOME_ART);
+const SearchFilled = animatedTabIcon('search', SEARCH_ART);
+const DiscoverFilled = animatedTabIcon('explore', DISCOVER_ART);
+const DashboardFilled = animatedTabIcon('dashboard', DASHBOARD_ART);
+const ChatFilled = animatedTabIcon('chat', CHAT_ART);
+const UserFilled = animatedTabIcon('profile', PROFILE_ART);
+const OrgFilled = animatedTabIcon('profile', ORG_ART);
 
 type Icon = React.ComponentType<{ width: number; height: number; color: string }>;
 export type TabItem = { key: MainTab; label: string; stroke: Icon; filled: Icon };
