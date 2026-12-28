@@ -392,7 +392,7 @@ export default function EditEventScreen() {
                   <Text
                     style={[
                       styles.categoryChipText,
-                      { color: category === cat ? '#fff' : colors.textPrimary },
+                      { color: category === cat ? colors.onPrimary : colors.textPrimary },
                     ]}
                   >
                     {cat}
@@ -486,9 +486,9 @@ export default function EditEventScreen() {
                 ]}
               >
                 {saving ? (
-                  <ActivityIndicator color="#fff" size="small" />
+                  <ActivityIndicator color={colors.onPrimary} size="small" />
                 ) : (
-                  <Text style={styles.saveBtnText}>Änderungen speichern</Text>
+                  <Text style={[styles.saveBtnText, { color: colors.onPrimary }]}>Änderungen speichern</Text>
                 )}
               </Pressable>
 

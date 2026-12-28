@@ -1363,7 +1363,7 @@ export function MinimalAIChat() {
       <View style={[styles.submissionScreen, { backgroundColor: colors.primary }]}>
         <ActivityIndicator size="large" color={colors.onPrimary} style={{ marginBottom: 24 }} />
         <Text style={[styles.loadingTitle, { color: colors.onPrimary }]}>Wird eingesendet</Text>
-        <Text style={styles.loadingSubtitle}>Daten werden übermittelt</Text>
+        <Text style={[styles.loadingSubtitle, { color: colors.onPrimary, opacity: 0.7 }]}>Daten werden übermittelt</Text>
       </View>
 
       {/* Main chat content (animated) - wrapped in PanGestureHandler */}
@@ -1523,7 +1523,7 @@ export function MinimalAIChat() {
         <View style={[styles.fullScreenLoading, { backgroundColor: colors.primary }]}>
           <ActivityIndicator size="large" color={colors.onPrimary} style={{ marginBottom: 24 }} />
           <Text style={[styles.loadingTitle, { color: colors.onPrimary }]}>Wird eingesendet</Text>
-          <Text style={styles.loadingSubtitle}>Daten werden übermittelt</Text>
+          <Text style={[styles.loadingSubtitle, { color: colors.onPrimary, opacity: 0.7 }]}>Daten werden übermittelt</Text>
         </View>
       )}
 

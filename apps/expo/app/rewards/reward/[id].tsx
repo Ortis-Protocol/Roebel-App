@@ -169,9 +169,9 @@ export default function RewardScreen() {
           ]}
         >
           {isTrying ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <Text style={styles.primaryText}>Jetzt austesten</Text>
+            <Text style={[styles.primaryText, { color: colors.onPrimary }]}>Jetzt austesten</Text>
           )}
         </Pressable>
         <Pressable

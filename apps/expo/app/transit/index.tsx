@@ -121,7 +121,7 @@ export default function TransitScreen() {
                 numberOfLines={1}
                 style={[
                   styles.filterText,
-                  { color: active ? '#fff' : colors.textSecondary },
+                  { color: active ? colors.onPrimary : colors.textSecondary },
                 ]}
               >
                 {f.label}

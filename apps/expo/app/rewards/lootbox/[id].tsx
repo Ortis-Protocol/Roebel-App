@@ -264,7 +264,7 @@ export default function LootboxDetailScreen() {
           </View>
           {hasKey && (
             <View style={[styles.keyPill, { backgroundColor: colors.primary }]}>
-              <Text style={styles.keyPillText}>🗝️ {keyCount}</Text>
+              <Text style={[styles.keyPillText, { color: colors.onPrimary }]}>🗝️ {keyCount}</Text>
             </View>
           )}
         </View>
@@ -291,9 +291,9 @@ export default function LootboxDetailScreen() {
             ]}
           >
             {isOpening ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
-              <Text style={styles.primaryCTAText}>Jetzt öffnen</Text>
+              <Text style={[styles.primaryCTAText, { color: colors.onPrimary }]}>Jetzt öffnen</Text>
             )}
           </Pressable>
         ) : (
@@ -307,7 +307,7 @@ export default function LootboxDetailScreen() {
               },
             ]}
           >
-            <Text style={styles.primaryCTAText}>
+            <Text style={[styles.primaryCTAText, { color: groupBalance >= price ? colors.onPrimary : '#FFFFFF' }]}>
               {groupBalance >= price
                 ? `Schlüssel kaufen für ${price} Röbel Münzen`
                 : `Noch ${Math.ceil(price - groupBalance)} Röbel Münzen nötig`}

@@ -234,13 +234,13 @@ function PrimaryButton({
     >
       {loading ? (
         <View style={styles.loadingRow}>
-          <ActivityIndicator color="#ffffff" />
-          <Text style={[styles.primaryText, styles.loadingText]} numberOfLines={1}>
+          <ActivityIndicator color={colors.onPrimary} />
+          <Text style={[styles.primaryText, styles.loadingText, { color: colors.onPrimary }]} numberOfLines={1}>
             {label}
           </Text>
         </View>
       ) : (
-        <Text style={styles.primaryText}>{label}</Text>
+        <Text style={[styles.primaryText, { color: colors.onPrimary }]}>{label}</Text>
       )}
     </Pressable>
   );

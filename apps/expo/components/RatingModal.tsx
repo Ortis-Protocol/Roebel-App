@@ -87,9 +87,9 @@ export default function RatingModal({ visible, accountId, accountName, onClose }
                 ]}
               >
                 {submitting ? (
-                  <ActivityIndicator color="#fff" />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
-                  <Text style={{ color: '#fff', fontFamily: 'MonaSans-Medium' }}>Speichern</Text>
+                  <Text style={{ color: colors.onPrimary, fontFamily: 'MonaSans-Medium' }}>Speichern</Text>
                 )}
               </Pressable>
             )}

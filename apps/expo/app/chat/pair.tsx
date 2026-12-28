@@ -101,7 +101,7 @@ export default function ChatPairScreen() {
             disabled={phase === 'busy'}
             style={[styles.primary, { backgroundColor: colors.primary, opacity: phase === 'busy' ? 0.6 : 1 }]}
           >
-            <Text style={styles.primaryText}>{phase === 'busy' ? 'Verbinde …' : 'Verbinden'}</Text>
+            <Text style={[styles.primaryText, { color: colors.onPrimary }]}>{phase === 'busy' ? 'Verbinde …' : 'Verbinden'}</Text>
           </Pressable>
         )}
         <Pressable accessibilityRole="button" onPress={close} style={styles.secondary}>

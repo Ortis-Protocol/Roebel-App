@@ -60,7 +60,7 @@ export default function NotInvitedSheet({ visible, onClose, savingInviterName }:
           accessibilityRole="button"
           accessibilityLabel="Um eine Einladung bitten"
         >
-          <Text style={styles.ctaText}>
+          <Text style={[styles.ctaText, { color: colors.onPrimary }]}>
             {inviterSaving ? 'Jemand anderen fragen' : 'Um Einladung bitten'}
           </Text>
         </Pressable>

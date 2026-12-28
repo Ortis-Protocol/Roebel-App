@@ -106,7 +106,7 @@ export default function KeysAndMessagesSection({ words = false }: { words?: bool
           accessibilityRole="button"
           style={[styles.button, { backgroundColor: colors.primary, opacity: busy ? 0.5 : 1 }]}
         >
-          {busy === 'keys' ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Schlüssel sichern</Text>}
+          {busy === 'keys' ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Schlüssel sichern</Text>}
         </Pressable>
         {keysStatus && <Text style={[styles.small, { color: tone(keysStatus) }]}>{keysStatus.text}</Text>}
         {needsThirdweb && <ThirdwebConfirm disabled={!!busy} onConfirmed={(tw) => void onBackup(tw)} />}
@@ -125,7 +125,7 @@ export default function KeysAndMessagesSection({ words = false }: { words?: bool
           accessibilityRole="button"
           style={[styles.button, { backgroundColor: colors.primary, opacity: busy ? 0.5 : 1 }]}
         >
-          {busy === 'messages' ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Übertragen</Text>}
+          {busy === 'messages' ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Übertragen</Text>}
         </Pressable>
         {msgStatus && <Text style={[styles.small, { color: tone(msgStatus) }]}>{msgStatus.text}</Text>}
       </View>

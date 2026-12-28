@@ -23,7 +23,7 @@ export default function ExplorerScreenWrapper() {
 
 function ExplorerScreen() {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
   const { user } = useUser();
   const { earnPoints } = useRoebelPoints();
   const { showSnackbar } = useSnackbar();
@@ -107,14 +107,14 @@ function ExplorerScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {/* Progress Card */}
         <View style={[styles.progressCard, { backgroundColor: colors.primary }]}>
-          <Text style={styles.progressTitle}>Entdecke Röbel</Text>
-          <Text style={styles.progressSubtitle}>
+          <Text style={[styles.progressTitle, { color: colors.onPrimary }]}>Entdecke Röbel</Text>
+          <Text style={[styles.progressSubtitle, { color: colors.onPrimary, opacity: 0.8 }]}>
             Besuche Sehenswürdigkeiten und sammle Badges
           </Text>
-          <View style={styles.progressBarContainer}>
-            <View style={[styles.progressBar, { width: `${progress * 100}%` }]} />
+          <View style={[styles.progressBarContainer, isDark && { backgroundColor: 'rgba(0,0,0,0.15)' }]}>
+            <View style={[styles.progressBar, { width: `${progress * 100}%`, backgroundColor: colors.onPrimary }]} />
           </View>
-          <Text style={styles.progressText}>
+          <Text style={[styles.progressText, { color: colors.onPrimary, opacity: 0.8 }]}>
             {completedCount}/{totalCount} Checkpoints besucht
           </Text>
         </View>

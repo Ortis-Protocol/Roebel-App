@@ -83,9 +83,9 @@ export default function DishComments({ target }: Props) {
             accessibilityLabel="Kommentar senden"
           >
             {sending ? (
-              <ActivityIndicator size="small" color="#ffffff" />
+              <ActivityIndicator size="small" color={canSend ? colors.onPrimary : colors.textTertiary} />
             ) : (
-              <Ionicons name="send" size={16} color={canSend ? '#ffffff' : colors.textTertiary} />
+              <Ionicons name="send" size={16} color={canSend ? colors.onPrimary : colors.textTertiary} />
             )}
           </Pressable>
         </View>

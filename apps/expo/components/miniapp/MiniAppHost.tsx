@@ -1307,7 +1307,7 @@ export default function MiniAppHost({ app, visible, onClose }: Props) {
               {app.iconUrl ? (
                 <Image source={{ uri: app.iconUrl }} style={styles.headerIconImg} contentFit="cover" />
               ) : (
-                <Text style={styles.headerIconLetter}>{app.name.slice(0, 1).toUpperCase()}</Text>
+                <Text style={[styles.headerIconLetter, { color: app.primaryColor ? '#FFFFFF' : colors.onPrimary }]}>{app.name.slice(0, 1).toUpperCase()}</Text>
               )}
             </View>
             <Text style={styles.headerTitle} numberOfLines={1}>
@@ -1374,7 +1374,7 @@ export default function MiniAppHost({ app, visible, onClose }: Props) {
                 {app.iconUrl ? (
                   <Image source={{ uri: app.iconUrl }} style={styles.splashIconImg} contentFit="cover" />
                 ) : (
-                  <Text style={styles.splashIconLetter}>{app.name.slice(0, 1).toUpperCase()}</Text>
+                  <Text style={[styles.splashIconLetter, { color: app.primaryColor ? '#FFFFFF' : colors.onPrimary }]}>{app.name.slice(0, 1).toUpperCase()}</Text>
                 )}
               </View>
               <Text style={[styles.errorTitle, { color: colors.textPrimary }]}>
@@ -1391,7 +1391,7 @@ export default function MiniAppHost({ app, visible, onClose }: Props) {
                   pressed && { opacity: 0.85 },
                 ]}
               >
-                <Text style={styles.errorRetryText}>Erneut versuchen</Text>
+                <Text style={[styles.errorRetryText, { color: colors.onPrimary }]}>Erneut versuchen</Text>
               </Pressable>
             </View>
           )}
@@ -1406,7 +1406,7 @@ export default function MiniAppHost({ app, visible, onClose }: Props) {
                 {app.iconUrl ? (
                   <Image source={{ uri: app.iconUrl }} style={styles.splashIconImg} contentFit="cover" />
                 ) : (
-                  <Text style={styles.splashIconLetter}>{app.name.slice(0, 1).toUpperCase()}</Text>
+                  <Text style={[styles.splashIconLetter, { color: app.primaryColor ? '#FFFFFF' : colors.onPrimary }]}>{app.name.slice(0, 1).toUpperCase()}</Text>
                 )}
               </View>
               <ActivityIndicator

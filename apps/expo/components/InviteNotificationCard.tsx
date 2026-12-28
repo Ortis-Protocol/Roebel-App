@@ -117,7 +117,7 @@ export default function InviteNotificationCard({ notification, onAccept, onDecli
             ]}
           >
             {isAccepting ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
+              <ActivityIndicator size="small" color={colors.onPrimary} />
             ) : (
               <Text style={[styles.acceptText, { color: colors.primaryForeground }]}>Annehmen</Text>
             )}

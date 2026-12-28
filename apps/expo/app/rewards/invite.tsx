@@ -201,7 +201,7 @@ export default function InviteNeighboursScreen() {
               style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
               accessibilityRole="button"
             >
-              <Text style={styles.primaryBtnText}>Zu den Belohnungen</Text>
+              <Text style={[styles.primaryBtnText, { color: colors.onPrimary }]}>Zu den Belohnungen</Text>
             </Pressable>
           </View>
         ) : (
@@ -362,7 +362,7 @@ export default function InviteNeighboursScreen() {
             style={({ pressed }) => [styles.primaryBtn, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
             accessibilityRole="button"
           >
-            <Text style={styles.primaryBtnText}>Bescheid sagen</Text>
+            <Text style={[styles.primaryBtnText, { color: colors.onPrimary }]}>Bescheid sagen</Text>
           </Pressable>
           <Pressable onPress={() => setJustInvited(null)} style={styles.sheetClose} accessibilityRole="button">
             <Text style={styles.sheetCloseText}>Fertig</Text>
@@ -434,7 +434,7 @@ function NeighbourRow({
           accessibilityLabel={`${n.name} einladen`}
           accessibilityState={{ disabled: !canInvite || disabled }}
         >
-          <Text style={[styles.rowBtnText, { color: canInvite ? '#fff' : colors.textTertiary }]}>Einladen</Text>
+          <Text style={[styles.rowBtnText, { color: canInvite ? colors.onPrimary : colors.textTertiary }]}>Einladen</Text>
         </Pressable>
       ) : n.status === 'invitedByMe' ? (
         <Pressable

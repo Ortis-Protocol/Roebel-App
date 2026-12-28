@@ -94,7 +94,7 @@ export default function OrgSettingsScreen() {
                 { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryButtonText}>Zahlungen öffnen</Text>
+              <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Zahlungen öffnen</Text>
             </Pressable>
           </View>
         )}
@@ -113,7 +113,7 @@ export default function OrgSettingsScreen() {
                 { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
               ]}
             >
-              <Text style={styles.primaryButtonText}>Mini-Apps verwalten</Text>
+              <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Mini-Apps verwalten</Text>
             </Pressable>
           </View>
         )}

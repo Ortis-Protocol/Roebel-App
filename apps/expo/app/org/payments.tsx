@@ -272,9 +272,9 @@ export default function OrgPaymentsScreen() {
                       ]}
                     >
                       {onboarding ? (
-                        <ActivityIndicator color="#FFFFFF" />
+                        <ActivityIndicator color={colors.onPrimary} />
                       ) : (
-                        <Text style={styles.primaryButtonText}>Mit Stripe einrichten</Text>
+                        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Mit Stripe einrichten</Text>
                       )}
                     </Pressable>
                   )}
@@ -303,9 +303,9 @@ export default function OrgPaymentsScreen() {
                       ]}
                     >
                       {onboarding ? (
-                        <ActivityIndicator color="#FFFFFF" />
+                        <ActivityIndicator color={colors.onPrimary} />
                       ) : (
-                        <Text style={styles.primaryButtonText}>Angaben vervollständigen</Text>
+                        <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Angaben vervollständigen</Text>
                       )}
                     </Pressable>
                   )}
@@ -325,7 +325,7 @@ export default function OrgPaymentsScreen() {
                         { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
                       ]}
                     >
-                      <Text style={styles.primaryButtonText}>Einnahmen & Auszahlungen</Text>
+                      <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Einnahmen & Auszahlungen</Text>
                     </Pressable>
                   )}
                   <Text style={[styles.hint, { color: colors.textTertiary }]}>
@@ -424,7 +424,7 @@ function MollieSection({ entry, canManage, busy, onOnboard, onMoney }: {
       disabled={loading}
       style={({ pressed }) => [styles.primaryButton, { backgroundColor: colors.primary, opacity: pressed || loading ? 0.85 : 1 }]}
     >
-      {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{label}</Text>}
+      {loading ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>{label}</Text>}
     </Pressable>
   );
   const dashboardUrl = entry.dashboardUrl;

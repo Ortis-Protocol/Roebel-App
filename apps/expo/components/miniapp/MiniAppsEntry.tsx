@@ -89,8 +89,8 @@ export default function MiniAppsEntry() {
             pressed && { opacity: 0.9 },
           ]}
         >
-          <Text style={styles.bannerTitle}>Kleine Apps für Röbel</Text>
-          <Text style={styles.bannerText}>
+          <Text style={[styles.bannerTitle, { color: colors.onPrimary }]}>Kleine Apps für Röbel</Text>
+          <Text style={[styles.bannerText, { color: colors.onPrimary, opacity: 0.8 }]}>
             Entdecke bald Mini-Apps rund um Mitbestimmung, Kultur und Gemeinschaft.
           </Text>
         </Pressable>

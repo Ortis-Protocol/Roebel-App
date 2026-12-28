@@ -165,7 +165,7 @@ export default function InviteTokenScreen() {
               ]}
             >
               {isAccepting ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
                 <Text style={[styles.acceptText, { color: colors.primaryForeground }]}>Annehmen</Text>
               )}

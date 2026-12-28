@@ -119,7 +119,7 @@ export default function HandoverScreen() {
         {pending && isSuccessor ? (
           <>
             <Pressable onPress={accept} disabled={!!busy} style={[styles.cta, { backgroundColor: colors.primary }]} accessibilityRole="button">
-              {busy === 'accept' ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Übernehmen</Text>}
+              {busy === 'accept' ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Übernehmen</Text>}
             </Pressable>
             <Pressable onPress={decline} disabled={!!busy} style={styles.textBtn} accessibilityRole="button">
               {busy === 'decline' ? <ActivityIndicator color={colors.primary} /> : (
@@ -133,7 +133,7 @@ export default function HandoverScreen() {
         ) : null}
         {h.status === 'accepted' && isSuccessor ? (
           <Pressable onPress={() => router.replace('/org/manage' as any)} style={[styles.cta, { backgroundColor: colors.primary }]} accessibilityRole="button">
-            <Text style={styles.ctaText}>Zum Team</Text>
+            <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Zum Team</Text>
           </Pressable>
         ) : null}
         {!isSuccessor && pending && view.org ? (

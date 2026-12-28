@@ -189,7 +189,7 @@ export default function SendRoebelScreen() {
             disabled={sending}
             style={({ pressed }) => [themed.sendBtn, { backgroundColor: colors.primary, opacity: sending || pressed ? 0.7 : 1 }]}
           >
-            {sending ? <ActivityIndicator color="#fff" /> : <Text style={themed.sendBtnText}>Senden</Text>}
+            {sending ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[themed.sendBtnText, { color: colors.onPrimary }]}>Senden</Text>}
           </Pressable>
         </View>
       )}

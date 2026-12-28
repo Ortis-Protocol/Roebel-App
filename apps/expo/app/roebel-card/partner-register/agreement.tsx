@@ -130,7 +130,7 @@ function Checkbox({
           },
         ]}
       >
-        {checked && <Text style={styles.checkmark}>✓</Text>}
+        {checked && <Text style={[styles.checkmark, { color: colors.onPrimary }]}>✓</Text>}
       </View>
       <Text style={[styles.checkboxLabel, { color: colors.textPrimary }]}>{label}</Text>
     </Pressable>

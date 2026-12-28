@@ -125,7 +125,7 @@ function MenuAdminIndexInner() {
               onPress={() => router.push('/org/menu/category/new' as any)}
               style={[styles.btnPrimary, { backgroundColor: colors.primary }]}
             >
-              <Text style={{ color: '#fff', fontFamily: 'MonaSans-Medium' }}>+ Neue Kategorie</Text>
+              <Text style={{ color: colors.onPrimary, fontFamily: 'MonaSans-Medium' }}>+ Neue Kategorie</Text>
             </Pressable>
             {categories.length > 0 && (
               <Pressable

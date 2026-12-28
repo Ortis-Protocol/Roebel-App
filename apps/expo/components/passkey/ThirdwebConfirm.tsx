@@ -62,7 +62,7 @@ export default function ThirdwebConfirm({ onConfirmed, disabled }: Props) {
             accessibilityRole="button"
             style={[styles.button, { backgroundColor: colors.primary, opacity: off ? 0.5 : 1 }]}
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Einmal mit Google bestätigen</Text>}
+            {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Einmal mit Google bestätigen</Text>}
           </Pressable>
           <Pressable
             onPress={() => setMode('email')}
@@ -92,7 +92,7 @@ export default function ThirdwebConfirm({ onConfirmed, disabled }: Props) {
             accessibilityRole="button"
             style={[styles.button, { backgroundColor: colors.primary, opacity: off || !email.includes('@') ? 0.5 : 1 }]}
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Code senden</Text>}
+            {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Code senden</Text>}
           </Pressable>
         </>
       )}
@@ -113,7 +113,7 @@ export default function ThirdwebConfirm({ onConfirmed, disabled }: Props) {
             accessibilityRole="button"
             style={[styles.button, { backgroundColor: colors.primary, opacity: off || code.trim().length < 4 ? 0.5 : 1 }]}
           >
-            {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Bestätigen</Text>}
+            {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Bestätigen</Text>}
           </Pressable>
         </>
       )}

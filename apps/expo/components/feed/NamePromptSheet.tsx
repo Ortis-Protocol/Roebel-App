@@ -80,7 +80,7 @@ export default function NamePromptSheet({
           accessibilityRole="button"
           accessibilityLabel="Namen speichern"
         >
-          <Text style={styles.ctaText}>{saving ? 'Wird gespeichert…' : 'Speichern'}</Text>
+          <Text style={[styles.ctaText, { color: colors.onPrimary }]}>{saving ? 'Wird gespeichert…' : 'Speichern'}</Text>
         </Pressable>
 
         <Pressable

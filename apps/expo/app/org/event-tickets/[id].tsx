@@ -456,7 +456,7 @@ export default function EventTicketsScreen() {
               { backgroundColor: colors.primary, opacity: saveBlocked ? 0.5 : pressed ? 0.85 : 1 },
             ]}
           >
-            {saving ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>Speichern</Text>}
+            {saving ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Speichern</Text>}
           </Pressable>
 
           <Text style={[styles.footerNote, { color: colors.textTertiary }]}>

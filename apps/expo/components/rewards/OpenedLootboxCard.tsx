@@ -42,7 +42,7 @@ export default function OpenedLootboxCard({ userReward, onPress }: OpenedLootbox
         />
         {userReward.is_equipped && (
           <View style={[styles.equippedDot, { backgroundColor: colors.primary }]}>
-            <Text style={styles.equippedText}>✓</Text>
+            <Text style={[styles.equippedText, { color: colors.onPrimary }]}>✓</Text>
           </View>
         )}
       </View>

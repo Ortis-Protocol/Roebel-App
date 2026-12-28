@@ -35,7 +35,7 @@ export default function DeviceSessionOfferSheet({ visible, onAllow, onLater, onC
           accessibilityRole="button"
           accessibilityLabel="Erlauben"
         >
-          <Text style={styles.ctaText}>Erlauben</Text>
+          <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Erlauben</Text>
         </Pressable>
         <Pressable
           onPress={onLater}

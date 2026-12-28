@@ -547,7 +547,7 @@ export default function EventDetails() {
               style={({ pressed }) => [styles.ticketCta, { backgroundColor: colors.primary }, pressed && styles.pressed]}
               accessibilityRole="button"
             >
-              <Text style={styles.ticketCtaText}>
+              <Text style={[styles.ticketCtaText, { color: colors.onPrimary }]}>
                 {minTicketPrice === 0 ? 'Platz sichern' : `Tickets ab ${formatCents(minTicketPrice)}`}
               </Text>
             </Pressable>

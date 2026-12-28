@@ -239,9 +239,9 @@ export default function OrgOpeningHoursScreen() {
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color="#ffffff" />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <Text style={styles.saveButtonText}>Speichern</Text>
+            <Text style={[styles.saveButtonText, { color: colors.onPrimary }]}>Speichern</Text>
           )}
         </Pressable>
 

@@ -248,13 +248,13 @@ export default function WalletScreenContent() {
         <View style={styles.actionRow}>
           <Pressable style={styles.actionButton} onPress={() => setSendVisible(true)}>
             <View style={[styles.actionCircle, { backgroundColor: colors.primary }]}>
-              <Text style={styles.actionIcon}>↑</Text>
+              <Text style={[styles.actionIcon, { color: colors.onPrimary }]}>↑</Text>
             </View>
             <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>Senden</Text>
           </Pressable>
           <Pressable style={styles.actionButton} onPress={() => setReceiveVisible(true)}>
             <View style={[styles.actionCircle, { backgroundColor: colors.primary }]}>
-              <Text style={styles.actionIcon}>↓</Text>
+              <Text style={[styles.actionIcon, { color: colors.onPrimary }]}>↓</Text>
             </View>
             <Text style={[styles.actionLabel, { color: colors.textPrimary }]}>Empfangen</Text>
           </Pressable>
@@ -332,7 +332,7 @@ export default function WalletScreenContent() {
             ]}
             onPress={() => setSendToken('ETH')}
           >
-            <Text style={[styles.tokenPickerText, { color: sendToken === 'ETH' ? '#fff' : colors.textPrimary }]}>
+            <Text style={[styles.tokenPickerText, { color: sendToken === 'ETH' ? colors.onPrimary : colors.textPrimary }]}>
               ETH
             </Text>
           </Pressable>
@@ -343,7 +343,7 @@ export default function WalletScreenContent() {
             ]}
             onPress={() => setSendToken('USDC')}
           >
-            <Text style={[styles.tokenPickerText, { color: sendToken === 'USDC' ? '#fff' : colors.textPrimary }]}>
+            <Text style={[styles.tokenPickerText, { color: sendToken === 'USDC' ? colors.onPrimary : colors.textPrimary }]}>
               USDC
             </Text>
           </Pressable>
@@ -377,9 +377,9 @@ export default function WalletScreenContent() {
           disabled={isSending}
         >
           {isSending ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={colors.onPrimary} />
           ) : (
-            <Text style={styles.sendButtonText}>Senden</Text>
+            <Text style={[styles.sendButtonText, { color: colors.onPrimary }]}>Senden</Text>
           )}
         </Pressable>
       </BottomDrawer>
@@ -401,7 +401,7 @@ export default function WalletScreenContent() {
           style={[styles.copyButton, { backgroundColor: colors.primary }]}
           onPress={handleCopyAddress}
         >
-          <Text style={styles.copyButtonText}>Adresse kopieren</Text>
+          <Text style={[styles.copyButtonText, { color: colors.onPrimary }]}>Adresse kopieren</Text>
         </Pressable>
       </BottomDrawer>
     </SafeAreaView>

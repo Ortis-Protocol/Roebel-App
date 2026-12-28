@@ -107,7 +107,7 @@ export default function ItemDetailScreen() {
               {currentItem.steps.map((step, index) => (
                 <View key={index} style={styles.stepRow}>
                   <View style={[styles.stepNumber, { backgroundColor: colors.primary }]}>
-                    <Text style={styles.stepNumberText}>{index + 1}</Text>
+                    <Text style={[styles.stepNumberText, { color: colors.onPrimary }]}>{index + 1}</Text>
                   </View>
                   <Text style={[styles.stepText, { color: colors.textPrimary }]}>{step}</Text>
                 </View>

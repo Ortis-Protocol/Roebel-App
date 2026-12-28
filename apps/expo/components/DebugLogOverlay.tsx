@@ -135,7 +135,7 @@ export default function DebugLogOverlay() {
           <Text style={styles.bubbleIcon}>🐞</Text>
           {counts.error > 0 ? (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{counts.error > 99 ? "99+" : counts.error}</Text>
+              <Text style={[styles.badgeText, { color: colors.onPrimary }]}>{counts.error > 99 ? "99+" : counts.error}</Text>
             </View>
           ) : null}
         </Pressable>
@@ -166,7 +166,7 @@ export default function DebugLogOverlay() {
                 <Text
                   style={[
                     styles.chipText,
-                    { color: filter === f ? "#fff" : colors.textSecondary },
+                    { color: filter === f ? colors.onPrimary : colors.textSecondary },
                   ]}
                 >
                   {f === "all" ? "Alle" : f === "warn" ? "Warn+" : "Fehler"}

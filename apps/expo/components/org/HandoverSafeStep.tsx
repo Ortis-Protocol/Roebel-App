@@ -131,7 +131,7 @@ export default function HandoverSafeStep({ orgUuid, from, to, fromAfter }: Props
         accessibilityRole="button"
         accessibilityLabel="Übergabe bestätigen"
       >
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.ctaText}>Übergabe bestätigen</Text>}
+        {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Übergabe bestätigen</Text>}
       </Pressable>
     </View>
   );

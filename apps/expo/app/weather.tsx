@@ -81,7 +81,7 @@ export default function WeatherScreen() {
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             accessibilityRole="button"
           >
-            <Text style={styles.retryButtonText}>Erneut versuchen</Text>
+            <Text style={[styles.retryButtonText, { color: colors.onPrimary }]}>Erneut versuchen</Text>
           </Pressable>
         </View>
       )}

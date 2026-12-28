@@ -70,7 +70,7 @@ export default function LootboxCard({
         )}
         {hasKey && (
           <View style={[styles.keyBadge, { backgroundColor: colors.primary }]}>
-            <Text style={styles.keyBadgeText}>Bereit</Text>
+            <Text style={[styles.keyBadgeText, { color: colors.onPrimary }]}>Bereit</Text>
           </View>
         )}
       </View>

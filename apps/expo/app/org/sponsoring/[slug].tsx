@@ -350,7 +350,7 @@ export default function SponsoringDetailScreen() {
                   accessibilityRole="radio" accessibilityState={{ selected: sel }}>
                   {isCustom && dishes.length ? (
                     <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                      <Text style={styles.badgeText}>{catalog?.source === 'menu' ? 'Empfohlen für Restaurants' : 'Mit euren Angeboten'}</Text>
+                      <Text style={[styles.badgeText, { color: colors.onPrimary }]}>{catalog?.source === 'menu' ? 'Empfohlen für Restaurants' : 'Mit euren Angeboten'}</Text>
                     </View>
                   ) : null}
                   <View style={styles.optionHead}>

@@ -168,9 +168,9 @@ export default function MigrationSettings({ initialRecord, canStart, canDetach }
           accessibilityRole="button"
         >
           {running ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={colors.onPrimary} />
           ) : (
-            <Text style={styles.primaryButtonText}>{buttonLabel}</Text>
+            <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>{buttonLabel}</Text>
           )}
         </Pressable>
       ) : null}

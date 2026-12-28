@@ -49,8 +49,8 @@ export default function MachsInRoebelScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {/* Hero */}
         <View style={[styles.heroCard, { backgroundColor: colors.primary }]}>
-          <Text style={styles.heroTitle}>Werde, wer du{'\n'}sein willst.</Text>
-          <Text style={styles.heroSubtitle}>In Röbel.</Text>
+          <Text style={[styles.heroTitle, { color: colors.onPrimary }]}>Werde, wer du{'\n'}sein willst.</Text>
+          <Text style={[styles.heroSubtitle, { color: colors.onPrimary, opacity: 0.8 }]}>In Röbel.</Text>
         </View>
 
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Was möchtest du starten?</Text>

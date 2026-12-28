@@ -41,7 +41,7 @@ export default function GovernanceNudge({
         </View>
       </View>
       <View style={[styles.ctaButton, { backgroundColor: colors.primary }]}>
-        <Text style={styles.ctaText}>Jetzt abstimmen · +50 Punkte</Text>
+        <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Jetzt abstimmen · +50 Punkte</Text>
       </View>
     </Pressable>
   );

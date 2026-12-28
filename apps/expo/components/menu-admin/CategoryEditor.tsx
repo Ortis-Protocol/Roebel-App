@@ -93,7 +93,7 @@ export default function CategoryEditor({ restaurantId, category, onSaved, onDele
         disabled={saving}
         style={[styles.btnPrimary, { backgroundColor: colors.primary, opacity: saving ? 0.5 : 1 }]}
       >
-        <Text style={{ color: '#fff', fontFamily: 'MonaSans-Medium' }}>{saving ? 'Wird gespeichert…' : 'Speichern'}</Text>
+        <Text style={{ color: colors.onPrimary, fontFamily: 'MonaSans-Medium' }}>{saving ? 'Wird gespeichert…' : 'Speichern'}</Text>
       </Pressable>
 
       {category && (

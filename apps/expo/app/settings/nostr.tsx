@@ -385,9 +385,9 @@ export default function NostrIdentityScreen() {
               onPress={onCreate}
             >
               {busy ? (
-                <ActivityIndicator color="#fff" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
-                <Text style={styles.primaryButtonText}>
+                <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>
                   {identity ? 'Registrierung wiederholen' : 'Identität erstellen'}
                 </Text>
               )}

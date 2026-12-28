@@ -14,7 +14,7 @@ export default function PartnerRegisterSuccessScreen() {
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
       <View style={styles.content}>
         <View style={[styles.iconCircle, { backgroundColor: colors.primary }]}>
-          <Text style={styles.iconText}>✓</Text>
+          <Text style={[styles.iconText, { color: colors.onPrimary }]}>✓</Text>
         </View>
         <Text style={[styles.title, { color: colors.textPrimary }]}>Antrag eingereicht</Text>
         <Text style={[styles.body, { color: colors.textSecondary }]}>

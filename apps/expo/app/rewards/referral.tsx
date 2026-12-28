@@ -203,9 +203,9 @@ export default function ReferralScreen() {
                 ]}
               >
                 {redeeming ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={colors.onPrimary} size="small" />
                 ) : (
-                  <Text style={styles.redeemBtnText}>Einlösen</Text>
+                  <Text style={[styles.redeemBtnText, { color: colors.onPrimary }]}>Einlösen</Text>
                 )}
               </Pressable>
             </View>

@@ -239,8 +239,8 @@ export default function OrgHandoverScreen() {
           style={[styles.cta, { backgroundColor: colors.primary, opacity: !picked || sending ? 0.5 : 1 }]}
           accessibilityRole="button"
         >
-          {sending ? <ActivityIndicator color="#fff" /> : (
-            <Text style={styles.ctaText}>{picked ? `${picked.username} fragen` : 'Person auswählen'}</Text>
+          {sending ? <ActivityIndicator color={colors.onPrimary} /> : (
+            <Text style={[styles.ctaText, { color: colors.onPrimary }]}>{picked ? `${picked.username} fragen` : 'Person auswählen'}</Text>
           )}
         </Pressable>
       </View>

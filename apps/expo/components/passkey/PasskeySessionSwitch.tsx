@@ -57,7 +57,7 @@ export default function PasskeySessionSwitch() {
         accessibilityRole="button"
         style={[styles.button, { backgroundColor: colors.primary, opacity: busy ? 0.5 : 1 }]}
       >
-        {busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Mit Passkey anmelden</Text>}
+        {busy ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.buttonText, { color: colors.onPrimary }]}>Mit Passkey anmelden</Text>}
       </Pressable>
       {error && <Text style={[styles.small, { color: colors.error }]}>{error}</Text>}
     </View>

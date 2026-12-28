@@ -172,7 +172,7 @@ function BuyerLanding({ card }: BuyerLandingProps) {
             accessibilityState={{ disabled: interest.isSubmitted }}
           >
             {interest.status === 'submitting' ? (
-              <ActivityIndicator color="#ffffff" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text
                 style={[
@@ -260,7 +260,7 @@ function BuyerLanding({ card }: BuyerLandingProps) {
             accessibilityState={{ disabled: interest.isSubmitted }}
           >
             {interest.status === 'submitting' ? (
-              <ActivityIndicator color="#ffffff" />
+              <ActivityIndicator color={colors.onPrimary} />
             ) : (
               <Text
                 style={[

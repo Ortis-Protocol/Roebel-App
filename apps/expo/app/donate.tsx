@@ -190,7 +190,7 @@ export default function DonateScreen() {
                 style={[styles.primaryBtn, (!amountValid || submitting) && { opacity: 0.5 }]}
               >
                 {submitting ? (
-                  <ActivityIndicator color="#FFFFFF" />
+                  <ActivityIndicator color={colors.onPrimary} />
                 ) : (
                   <Text style={styles.primaryBtnText}>
                     {fmtEur(effectiveCents)} € beitragen

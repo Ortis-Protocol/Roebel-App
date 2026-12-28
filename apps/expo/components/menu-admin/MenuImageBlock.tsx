@@ -122,7 +122,7 @@ export default function MenuImageBlock({ menuItemId, restaurantId, imageUrl, onC
           { backgroundColor: colors.primary, opacity: uploading || generating ? 0.5 : 1 },
         ]}
       >
-        <Text style={{ color: '#fff', fontFamily: 'MonaSans-Medium' }}>
+        <Text style={{ color: colors.onPrimary, fontFamily: 'MonaSans-Medium' }}>
           {imageUrl ? 'KI-Bild neu generieren' : 'KI-Bild generieren'}
         </Text>
       </Pressable>

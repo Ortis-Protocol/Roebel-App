@@ -312,7 +312,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
       hitSlop={8}
     >
       <View style={[styles.box, { borderColor: value ? colors.primary : colors.border, backgroundColor: value ? colors.primary : 'transparent' }]}>
-        {value && <Text style={styles.check}>✓</Text>}
+        {value && <Text style={[styles.check, { color: colors.onPrimary }]}>✓</Text>}
       </View>
       <Text style={[styles.small, { color: colors.textPrimary, flex: 1 }]}>{label}</Text>
     </Pressable>
@@ -328,7 +328,7 @@ function ActionButton(p: { label: string; busy: boolean; disabled: boolean; onPr
       accessibilityRole="button"
       style={[styles.button, { backgroundColor: p.danger ? colors.error : colors.primary, opacity: p.disabled ? 0.5 : 1 }]}
     >
-      {p.busy ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>{p.label}</Text>}
+      {p.busy ? <ActivityIndicator color={p.danger ? '#FFFFFF' : colors.onPrimary} /> : <Text style={[styles.buttonText, { color: p.danger ? '#FFFFFF' : colors.onPrimary }]}>{p.label}</Text>}
     </Pressable>
   );
 }

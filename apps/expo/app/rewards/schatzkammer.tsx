@@ -316,9 +316,9 @@ export default function SchatzkammerScreen() {
             ]}
           >
             {isBuying ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={!buySheetLootbox || groupBalance < priceRcrc(buySheetLootbox) ? '#FFFFFF' : colors.onPrimary} />
             ) : (
-              <Text style={styles.buyCTAText}>
+              <Text style={[styles.buyCTAText, { color: !buySheetLootbox || groupBalance < priceRcrc(buySheetLootbox) ? '#FFFFFF' : colors.onPrimary }]}>
                 {!buySheetLootbox
                   ? 'Schlüssel kaufen'
                   : groupBalance < priceRcrc(buySheetLootbox)

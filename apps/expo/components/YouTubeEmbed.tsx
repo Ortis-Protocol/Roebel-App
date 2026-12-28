@@ -37,7 +37,7 @@ export default function YouTubeEmbed({ youtubeUrl, height = 220, borderRadius = 
           style={[styles.fallbackButton, { backgroundColor: colors.primary }]}
           onPress={handleOpenInYouTube}
         >
-          <Text style={styles.fallbackButtonText}>Auf YouTube öffnen</Text>
+          <Text style={[styles.fallbackButtonText, { color: colors.onPrimary }]}>Auf YouTube öffnen</Text>
         </Pressable>
       </View>
     );

@@ -186,7 +186,7 @@ export default function SponsoringStatusScreen() {
                       backgroundColor: st.done ? colors.primary : colors.background,
                       borderColor: st.done || i === current ? colors.primary : colors.border,
                     }]}>
-                      {st.done ? <Text style={styles.dotCheck}>✓</Text> : null}
+                      {st.done ? <Text style={[styles.dotCheck, { color: colors.onPrimary }]}>✓</Text> : null}
                     </View>
                     {i < steps.length - 1 ? <View style={[styles.line, { backgroundColor: st.done ? colors.primary : colors.border }]} /> : null}
                   </View>
@@ -214,7 +214,7 @@ export default function SponsoringStatusScreen() {
                         <View style={[styles.tileImgWrap, { width: tileSize, height: tileSize, borderColor: on ? colors.primary : 'transparent' }]}>
                           <Image source={{ uri: d.image_url }} style={styles.tileImg} contentFit="cover" />
                           {on ? (
-                            <View style={[styles.badge, { backgroundColor: colors.primary }]}><Text style={styles.badgeText}>{pos + 1}</Text></View>
+                            <View style={[styles.badge, { backgroundColor: colors.primary }]}><Text style={[styles.badgeText, { color: colors.onPrimary }]}>{pos + 1}</Text></View>
                           ) : null}
                         </View>
                         <Text style={[styles.tileName, { color: colors.textPrimary }]} numberOfLines={2}>{d.name}</Text>

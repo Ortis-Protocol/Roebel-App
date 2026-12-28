@@ -121,7 +121,7 @@ export default function VariantsEditor({ menuItemId }: Props) {
           <View style={styles.rowEnd}>
             {(d.isDirty || d.isNew) && menuItemId && (
               <Pressable onPress={() => saveRow(idx)} style={[styles.smallBtn, { backgroundColor: colors.primary }]}>
-                <Text style={{ color: '#fff', fontFamily: 'MonaSans-Medium', fontSize: 13 }}>Speichern</Text>
+                <Text style={{ color: colors.onPrimary, fontFamily: 'MonaSans-Medium', fontSize: 13 }}>Speichern</Text>
               </Pressable>
             )}
             <Pressable onPress={() => removeRow(idx)} style={[styles.smallBtn, { borderWidth: 1, borderColor: colors.error }]}>

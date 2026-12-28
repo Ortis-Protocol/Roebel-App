@@ -277,7 +277,7 @@ export default function TopUpBottomSheet({
               ]}
             >
               {submitting ? (
-                <ActivityIndicator color="white" />
+                <ActivityIndicator color={colors.onPrimary} />
               ) : (
                 <Text
                   style={[styles.payButtonText, { color: colors.onPrimary }]}

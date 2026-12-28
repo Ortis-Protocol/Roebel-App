@@ -169,7 +169,7 @@ export default function MenuItemEditor({ restaurantId, categoryId, item, onSaved
         disabled={saving}
         style={[styles.btnPrimary, { backgroundColor: colors.primary, opacity: saving ? 0.5 : 1 }]}
       >
-        <Text style={{ color: '#fff', fontFamily: 'MonaSans-Medium' }}>{saving ? 'Wird gespeichert…' : 'Gericht speichern'}</Text>
+        <Text style={{ color: colors.onPrimary, fontFamily: 'MonaSans-Medium' }}>{saving ? 'Wird gespeichert…' : 'Gericht speichern'}</Text>
       </Pressable>
 
       <SidesEditor menuItemId={savedItemId} />

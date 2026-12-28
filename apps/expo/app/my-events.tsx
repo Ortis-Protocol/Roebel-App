@@ -254,7 +254,7 @@ export default function MyEventsScreen() {
           accessibilityRole="button"
           accessibilityLabel="Event-QR-Code erstellen"
         >
-          <Text style={styles.qrCtaText}>＋ Event-QR-Code erstellen</Text>
+          <Text style={[styles.qrCtaText, { color: colors.onPrimary }]}>＋ Event-QR-Code erstellen</Text>
         </Pressable>
       )}
 

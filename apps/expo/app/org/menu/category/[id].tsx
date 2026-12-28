@@ -81,7 +81,7 @@ function CategoryEditScreenInner() {
                   onPress={() => router.push({ pathname: '/org/menu/item/new', params: { categoryId: category.id } } as any)}
                   style={[styles.smallBtn, { backgroundColor: colors.primary }]}
                 >
-                  <Text style={{ color: '#fff', fontFamily: 'MonaSans-Medium', fontSize: 13 }}>+ Gericht</Text>
+                  <Text style={{ color: colors.onPrimary, fontFamily: 'MonaSans-Medium', fontSize: 13 }}>+ Gericht</Text>
                 </Pressable>
               )}
             </View>

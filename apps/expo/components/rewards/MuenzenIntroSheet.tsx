@@ -48,7 +48,7 @@ export default function MuenzenIntroSheet({
           accessibilityRole="button"
           accessibilityLabel="Mehr über Röbel Münzen erfahren"
         >
-          <Text style={styles.ctaText}>Mehr erfahren</Text>
+          <Text style={[styles.ctaText, { color: colors.onPrimary }]}>Mehr erfahren</Text>
         </Pressable>
 
         <Pressable onPress={onClose} style={styles.closeBtn} accessibilityRole="button">

@@ -1257,7 +1257,7 @@ export default function SubmitEventScreen() {
               <Text style={styles.imagePreviewCancelText}>Abbrechen</Text>
             </Pressable>
             <Pressable style={[styles.imagePreviewConfirmButton, { backgroundColor: colors.primary }]} onPress={confirmImage}>
-              <Text style={styles.imagePreviewConfirmText}>Bild verwenden</Text>
+              <Text style={[styles.imagePreviewConfirmText, { color: colors.onPrimary }]}>Bild verwenden</Text>
             </Pressable>
           </View>
         </View>

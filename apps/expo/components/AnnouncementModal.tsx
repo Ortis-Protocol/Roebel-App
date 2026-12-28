@@ -71,7 +71,7 @@ export default function AnnouncementModal({ visible, announcement, onDismiss }: 
                 style={[styles.ctaButton, { backgroundColor: colors.primary }]}
                 onPress={handleCta}
               >
-                <Text style={styles.ctaButtonText}>
+                <Text style={[styles.ctaButtonText, { color: colors.onPrimary }]}>
                   {announcement.cta_label || 'Mehr erfahren'}
                 </Text>
               </Pressable>

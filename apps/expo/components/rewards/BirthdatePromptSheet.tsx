@@ -116,7 +116,7 @@ export default function BirthdatePromptSheet({
           accessibilityRole="button"
           accessibilityLabel="Geburtsdatum speichern"
         >
-          <Text style={styles.ctaText}>{saving ? 'Wird gespeichert…' : 'Speichern'}</Text>
+          <Text style={[styles.ctaText, { color: colors.onPrimary }]}>{saving ? 'Wird gespeichert…' : 'Speichern'}</Text>
         </Pressable>
 
         <Pressable

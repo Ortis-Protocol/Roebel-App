@@ -200,7 +200,7 @@ export default function OrgSafeSection({ accountId, accountName }: Props) {
         { backgroundColor: colors.primary, opacity: busy || pressed ? 0.7 : 1 },
       ]}
     >
-      {busy === kind ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryButtonText}>{label}</Text>}
+      {busy === kind ? <ActivityIndicator color={colors.onPrimary} /> : <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>{label}</Text>}
     </Pressable>
   );
 
