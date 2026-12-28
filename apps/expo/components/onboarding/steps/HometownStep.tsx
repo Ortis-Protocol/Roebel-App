@@ -1,4 +1,5 @@
 import React, { useDeferredValue, useMemo, useState } from 'react';
+import { useShortWindow } from '@/lib/layout/useLayoutClass';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -40,6 +41,8 @@ function Highlighted({ name, match, color, dim }: { name: string; match: Gemeind
  */
 export function HometownStep({ mode, onDone, onBack, stepIndex, stepCount }: StepProps) {
   const { colors } = useTheme();
+  // Short windows: the title scrolls away with the list, the search field stays.
+  const short = useShortWindow();
   const { prefs, save } = usePlacePrefs();
   const stateCode = prefs.stateCode ?? DEFAULT_STATE;
   const [query, setQuery] = useState('');
@@ -88,8 +91,8 @@ export function HometownStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
       nextDisabled={!selected}
       busy={saving}
     >
-      <StepTitle>Wo ist dein Zuhause?</StepTitle>
-      <View style={[styles.search, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+      {!short && <StepTitle>Wo ist dein Zuhause?</StepTitle>}
+      <View style={[styles.search, short && styles.searchShort, { borderColor: colors.border, backgroundColor: colors.surface }]}>
         <Ionicons name="search" size={18} color={colors.textSecondary} />
         <TextInput
           value={query}
@@ -111,6 +114,7 @@ export function HometownStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
         keyboardDismissMode="on-drag"
         style={styles.list}
         keyExtractor={(r, i) => (r.kind === 'header' ? `h-${r.title}` : `${r.hit.gemeinde.ags}-${i}`)}
+        ListHeaderComponent={short ? <StepTitle>Wo ist dein Zuhause?</StepTitle> : undefined}
         ListEmptyComponent={
           <Text style={[styles.empty, { color: colors.textSecondary }]}>Kein Ort gefunden. Prüfe die Schreibweise.</Text>
         }
@@ -158,6 +162,7 @@ const styles = StyleSheet.create({
     height: 50,
     marginTop: 20,
   },
+  searchShort: { height: 44, marginTop: 4 },
   searchInput: { flex: 1, fontFamily: 'MonaSans-Regular', fontSize: 16, paddingVertical: 0 },
   list: { flex: 1, marginTop: 12 },
   header: {

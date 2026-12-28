@@ -1,4 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { useShortWindow } from '@/lib/layout/useLayoutClass';
 import { PanResponder, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -39,6 +40,8 @@ export function RegionStep({
   onEditHome,
 }: StepProps & { onEditHome?: () => void }) {
   const { colors, isDark } = useTheme();
+  // Short windows: the map gets a fixed height and the step scrolls, else the card squeezes it to nothing.
+  const short = useShortWindow();
   const { prefs, save } = usePlacePrefs();
   const state = stateByCode(prefs.stateCode ?? DEFAULT_STATE);
   const center: LngLat =
@@ -155,6 +158,8 @@ export function RegionStep({
       nextDisabled={!canSave}
       busy={saving}
       bleed
+      scroll={short}
+      scrollEnabled={!drawing}
     >
       <View style={styles.segmentWrap}>
         <View style={[styles.segment, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -181,7 +186,7 @@ export function RegionStep({
         </View>
       </View>
 
-      <View style={styles.mapWrap}>
+      <View style={[styles.mapWrap, short && styles.mapWrapShort]}>
         {mapReady ? (
           <Mapbox.MapView
             ref={mapRef}
@@ -250,7 +255,7 @@ export function RegionStep({
               )}
             </Svg>
             {stroke.length === 0 && (
-              <View pointerEvents="none" style={styles.drawHintWrap}>
+              <View pointerEvents="none" style={[styles.drawHintWrap, short && styles.drawHintWrapShort]}>
                 <Text style={[styles.drawHint, { backgroundColor: colors.background, color: colors.textPrimary, borderColor: colors.border }]}>
                   Umrande dein Gebiet mit dem Finger
                 </Text>
@@ -266,7 +271,7 @@ export function RegionStep({
               strokeRef.current = [];
               setArmed(false);
             }}
-            style={[styles.cancelFab, { backgroundColor: colors.background, borderColor: colors.border }]}
+            style={[styles.cancelFab, short && styles.cancelFabShort, { backgroundColor: colors.background, borderColor: colors.border }]}
             accessibilityRole="button"
             accessibilityLabel="Zeichnen abbrechen"
           >
@@ -386,9 +391,11 @@ const styles = StyleSheet.create({
   },
   segText: { fontFamily: 'MonaSans-SemiBold', fontSize: 14 },
   mapWrap: { flex: 1, overflow: 'hidden' },
+  mapWrapShort: { flex: 0, height: 220 },
   mapFallback: { alignItems: 'center', justifyContent: 'center' },
   homeDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 3 },
   drawHintWrap: { position: 'absolute', top: 16, left: 0, right: 0, alignItems: 'center' },
+  drawHintWrapShort: { top: 68 },
   drawHint: {
     fontFamily: 'MonaSans-Medium',
     fontSize: 14,
@@ -409,6 +416,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  /** At the top, where it is on screen while scrolling is paused. */
+  cancelFabShort: { top: 12, bottom: undefined },
   card: {
     marginHorizontal: 16,
     marginTop: -24,

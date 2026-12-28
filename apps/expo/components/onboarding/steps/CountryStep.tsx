@@ -40,6 +40,7 @@ export function CountryStep({ mode, onDone, onBack, stepIndex, stepCount }: Step
       onNext={confirm}
       nextDisabled={!country.active}
       bleed
+      scroll
     >
       <View style={styles.pad}>
         <StepLabel>Land</StepLabel>

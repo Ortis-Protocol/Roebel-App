@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useShortWindow } from '@/lib/layout/useLayoutClass';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -31,6 +32,8 @@ const ICONS: Record<ExploreBlockId, keyof typeof Ionicons.glyphMap> = {
  */
 export function InterestsStep({ mode, onDone, onBack, stepIndex, stepCount }: StepProps) {
   const { colors } = useTheme();
+  // Short windows: the title scrolls away with the tiles.
+  const short = useShortWindow();
   const { layout, ready, save: saveLayout } = useExploreLayout();
   const { save } = usePlacePrefs();
   // null = follow the stored layout (it hydrates asynchronously) until the person toggles.
@@ -61,6 +64,16 @@ export function InterestsStep({ mode, onDone, onBack, stepIndex, stepCount }: St
     onDone();
   };
 
+  const intro = (
+    <View style={styles.intro}>
+      <StepTitle>Was interessiert dich?</StepTitle>
+      <View style={styles.counterRow}>
+        <AnimatedNumber value={selectedCount} style={[styles.counter, { color: colors.textPrimary }]} />
+        <Text style={[styles.counter, { color: colors.textSecondary }]}> von {EXPLORE_BLOCKS.length} ausgewählt</Text>
+      </View>
+    </View>
+  );
+
   return (
     <StepShell
       mode={mode}
@@ -71,13 +84,13 @@ export function InterestsStep({ mode, onDone, onBack, stepIndex, stepCount }: St
       onNext={confirm}
       busy={saving}
     >
-      <StepTitle>Was interessiert dich?</StepTitle>
-      <View style={styles.counterRow}>
-        <AnimatedNumber value={selectedCount} style={[styles.counter, { color: colors.textPrimary }]} />
-        <Text style={[styles.counter, { color: colors.textSecondary }]}> von {EXPLORE_BLOCKS.length} ausgewählt</Text>
-      </View>
-
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
+      {!short && intro}
+      <ScrollView
+        style={[styles.scroll, short && styles.scrollShort]}
+        contentContainerStyle={styles.grid}
+        showsVerticalScrollIndicator={false}
+      >
+        {short && intro}
         {EXPLORE_BLOCKS.map((b) => {
           const on = !hidden.has(b.id) || !!b.locked;
           return (
@@ -121,7 +134,10 @@ export function InterestsStep({ mode, onDone, onBack, stepIndex, stepCount }: St
 const styles = StyleSheet.create({
   counterRow: { flexDirection: 'row', marginTop: 8 },
   counter: { fontFamily: 'MonaSans-Medium', fontSize: 15 },
+  /** Full width: inside the wrapping grid it takes its own row. */
+  intro: { width: '100%' },
   scroll: { flex: 1, marginTop: 16 },
+  scrollShort: { marginTop: 0 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingBottom: 16, rowGap: 12 },
   tile: { width: '48.5%', minHeight: 132, borderRadius: 20, padding: 14 },
   dim: { opacity: 0.45 },

@@ -221,6 +221,8 @@ export function SnapWheel<T>({
       <Animated.ScrollView
         ref={ref}
         horizontal={horizontal}
+        // Android: a vertical wheel inside a scrolling step keeps its own drags.
+        nestedScrollEnabled
         showsHorizontalScrollIndicator={false}
         showsVerticalScrollIndicator={false}
         snapToInterval={itemSize}

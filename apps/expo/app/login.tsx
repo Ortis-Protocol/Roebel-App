@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { ArrowLeftIcon } from '@/components/Icons';
@@ -27,7 +27,12 @@ export default function LoginScreen() {
         <View style={styles.headerSpacer} />
       </View>
 
-      <View style={styles.content}>
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        alwaysBounceVertical={false}
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.welcomeSection}>
           <Text style={[styles.title, { color: colors.textPrimary }]}>Wallet-Funktion vorübergehend deaktiviert</Text>
           <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
@@ -53,7 +58,7 @@ export default function LoginScreen() {
             <Text style={styles.backToAppButtonText}>Zurück zur App</Text>
           </Pressable>
         </View>
-      </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -84,8 +89,11 @@ const styles = StyleSheet.create({
   headerSpacer: {
     width: 40,
   },
-  content: {
+  scroll: {
     flex: 1,
+  },
+  content: {
+    flexGrow: 1,
     padding: 24,
   },
   welcomeSection: {
@@ -104,7 +112,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   connectContainer: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
   },
   footerText: {

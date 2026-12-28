@@ -109,6 +109,7 @@ export function StateStep({
       onBack={onBack}
       onNext={confirm}
       bleed
+      scroll
     >
       <View style={styles.pad}>
         <View style={[styles.countryRow, { borderColor: colors.border }]}>

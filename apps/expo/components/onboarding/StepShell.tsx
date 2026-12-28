@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { useShortWindow } from '@/lib/layout/useLayoutClass';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -34,6 +35,13 @@ interface ShellProps {
   contentStyle?: ViewStyle;
   /** Full-bleed content (maps): no horizontal padding. */
   bleed?: boolean;
+  /**
+   * The content scrolls when it is taller than the window (a Flip's cover screen, split-screen).
+   * Off for steps that bring their own list, or a map that fills the space.
+   */
+  scroll?: boolean;
+  /** With `scroll`: false pauses scrolling (while a finger draws on the map). */
+  scrollEnabled?: boolean;
 }
 
 function Dot({ active, done }: { active: boolean; done: boolean }) {
@@ -70,10 +78,14 @@ export function StepShell({
   children,
   contentStyle,
   bleed,
+  scroll = false,
+  scrollEnabled = true,
 }: ShellProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const edit = mode === 'edit';
+  // Short windows: a tighter footer leaves more room for the step itself.
+  const short = useShortWindow();
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -119,14 +131,27 @@ export function StepShell({
         )}
       </View>
 
-      <View style={[styles.content, !bleed && styles.contentPadded, contentStyle]}>{children}</View>
+      {scroll ? (
+        <ScrollView
+          style={styles.content}
+          contentContainerStyle={[styles.scrollContent, !bleed && styles.contentPadded, contentStyle]}
+          scrollEnabled={scrollEnabled}
+          alwaysBounceVertical={false}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {children}
+        </ScrollView>
+      ) : (
+        <View style={[styles.content, !bleed && styles.contentPadded, contentStyle]}>{children}</View>
+      )}
 
       {!edit && (
-        <View style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
+        <View style={[styles.footer, { paddingBottom: insets.bottom + (short ? 8 : 16) }, short && styles.footerShort]}>
           <Pressable
             onPress={onNext}
             disabled={nextDisabled || busy}
-            style={[styles.cta, { backgroundColor: colors.primary }, (nextDisabled || busy) && styles.ctaDisabled]}
+            style={[styles.cta, short && styles.ctaShort, { backgroundColor: colors.primary }, (nextDisabled || busy) && styles.ctaDisabled]}
             accessibilityRole="button"
           >
             {busy ? (
@@ -136,7 +161,7 @@ export function StepShell({
             )}
           </Pressable>
           {onSkip ? (
-            <Pressable onPress={onSkip} style={styles.skip} accessibilityRole="button" hitSlop={6}>
+            <Pressable onPress={onSkip} style={[styles.skip, short && styles.skipShort]} accessibilityRole="button" hitSlop={6}>
               <Text style={[styles.skipText, { color: colors.textSecondary }]}>Überspringen</Text>
             </Pressable>
           ) : null}
@@ -182,9 +207,13 @@ const styles = StyleSheet.create({
   doneButton: { minWidth: 56, height: 40, alignItems: 'flex-end', justifyContent: 'center' },
   doneText: { fontFamily: 'MonaSans-SemiBold', fontSize: 16 },
   content: { flex: 1 },
+  scrollContent: { flexGrow: 1, paddingBottom: 12 },
   contentPadded: { paddingHorizontal: 24 },
   footer: { paddingHorizontal: 24, paddingTop: 12 },
   cta: { height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  footerShort: { paddingTop: 8 },
+  ctaShort: { height: 48 },
+  skipShort: { paddingVertical: 6 },
   ctaDisabled: { opacity: 0.35 },
   ctaText: { fontFamily: 'MonaSansSemiCondensed-Bold', fontSize: 17 },
   skip: { alignSelf: 'center', paddingVertical: 12 },

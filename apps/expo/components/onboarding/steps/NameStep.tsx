@@ -71,6 +71,7 @@ export function NameStep({ mode, onDone, onBack, stepIndex, stepCount, onName }:
       nextDisabled={!valid}
       busy={saving}
       onSkip={mode === 'wizard' ? () => { onName?.(''); onDone(); } : undefined}
+      scroll
     >
       <StepTitle>Wie heißt du?</StepTitle>
       <Text style={[styles.sub, { color: colors.textSecondary }]}>

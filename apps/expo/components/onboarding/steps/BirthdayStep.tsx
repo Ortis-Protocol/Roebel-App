@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { useShortWindow } from '@/lib/layout/useLayoutClass';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/context/ThemeContext';
@@ -17,7 +18,10 @@ const MIN_YEAR = 1920;
 const YEARS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, i) => MIN_YEAR + i);
 const ITEM = 64;
 const WHEEL_LEN = ITEM * 7;
-const FADE = ITEM * 2.6;
+/** Short windows: three items are enough to see where the wheel goes. */
+const WHEEL_LEN_SHORT = ITEM * 3;
+/** Share of the wheel each edge fade covers. */
+const FADE_SHARE = 2.6 / 7;
 
 /** '#RRGGBB' → 'rgba(r,g,b,a)' so the edge fades go from the background colour to transparent. */
 function alpha(hex: string, a: number): string {
@@ -46,6 +50,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
  */
 export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: StepProps) {
   const { colors } = useTheme();
+  const wheelLen = useShortWindow() ? WHEEL_LEN_SHORT : WHEEL_LEN;
+  const fade = { height: wheelLen * FADE_SHARE };
   const { prefs, save } = usePlacePrefs();
   const initial = useMemo(() => {
     const m = prefs.birthDate?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -83,6 +89,7 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
       onNext={confirm}
       busy={saving}
       onSkip={mode === 'wizard' ? onDone : undefined}
+      scroll
     >
       <StepTitle>Wann hast du Geburtstag?</StepTitle>
       <Text style={[styles.sub, { color: colors.textSecondary }]}>
@@ -109,13 +116,13 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
           </View>
         </View>
 
-        <View style={styles.wheelWrap}>
+        <View style={[styles.wheelWrap, { height: wheelLen }]}>
           {part === 'month' && (
             <SnapWheel
               key="month"
               items={MONTHS}
               itemSize={ITEM}
-              length={WHEEL_LEN}
+              length={wheelLen}
               crossSize={132}
               falloff="strong"
               index={month}
@@ -129,7 +136,7 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
               key={`day-${maxDay}`}
               items={days}
               itemSize={ITEM}
-              length={WHEEL_LEN}
+              length={wheelLen}
               crossSize={132}
               falloff="strong"
               index={safeDay - 1}
@@ -143,7 +150,7 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
               key="year"
               items={YEARS}
               itemSize={ITEM}
-              length={WHEEL_LEN}
+              length={wheelLen}
               crossSize={132}
               falloff="strong"
               index={YEARS.indexOf(year)}
@@ -156,12 +163,12 @@ export function BirthdayStep({ mode, onDone, onBack, stepIndex, stepCount }: Ste
           <LinearGradient
             pointerEvents="none"
             colors={[colors.background, alpha(colors.background, 0)]}
-            style={[styles.fade, { top: 0 }]}
+            style={[styles.fade, fade, { top: 0 }]}
           />
           <LinearGradient
             pointerEvents="none"
             colors={[alpha(colors.background, 0), colors.background]}
-            style={[styles.fade, { bottom: 0 }]}
+            style={[styles.fade, fade, { bottom: 0 }]}
           />
         </View>
       </View>
@@ -178,10 +185,9 @@ const styles = StyleSheet.create({
   age: { fontFamily: 'MonaSans-Medium', fontSize: 16 },
   wheelWrap: {
     width: 132,
-    height: WHEEL_LEN,
     overflow: 'hidden',
     justifyContent: 'center',
   },
-  fade: { position: 'absolute', left: 0, right: 0, height: FADE },
+  fade: { position: 'absolute', left: 0, right: 0 },
   wheelText: { fontFamily: 'MonaSansSemiCondensed-Bold', fontSize: 44, lineHeight: 52 },
 });
