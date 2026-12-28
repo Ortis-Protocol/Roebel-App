@@ -3,6 +3,8 @@ import {
   BULK_GAS_BUDGET,
   createAndRequestCalls,
   estimateDeployGas,
+  handoverBlocker,
+  handoverCall,
   planBulkDeploy,
   isInSync,
   leaveBlocker,
@@ -30,6 +32,9 @@ const SAFE = getAddress('0x' + 'f'.repeat(40));
 const safeAbi = parseAbi([
   'function execTransaction(address to,uint256 value,bytes data,uint8 operation,uint256 safeTxGas,uint256 baseGas,uint256 gasPrice,address gasToken,address refundReceiver,bytes signatures)',
   'function removeOwner(address prevOwner,address owner,uint256 _threshold)',
+  'function addOwnerWithThreshold(address owner,uint256 _threshold)',
+  'function multiSend(bytes transactions)',
+  'function setRole(bytes32 orgId,address account,uint8 role)',
 ]);
 
 const state = (over: Partial<OrgChainState> = {}): OrgChainState => ({
@@ -184,5 +189,74 @@ describe('bulk deploy', () => {
 
   it('refuses orgs the executor does not own', () => {
     expect(() => planBulkDeploy([{ uuid: UUID, owners: [B] }], A)).toThrow();
+  });
+});
+
+describe('org Safe handover', () => {
+  // MultiSend packing: uint8 op, address to, uint256 value, uint256 len, data.
+  const unpack = (call: { to: Address; data: `0x${string}` }) => {
+    const exec = decodeFunctionData({ abi: safeAbi, data: call.data });
+    if (exec.functionName !== 'execTransaction') throw new Error('not an execTransaction');
+    const [to, value, data, operation, , , , , , signatures] = exec.args;
+    const ms = decodeFunctionData({ abi: safeAbi, data });
+    if (ms.functionName !== 'multiSend') throw new Error('not a multiSend');
+    const hex = ms.args[0].slice(2);
+    const txs: { to: Address; fn: string; args: readonly unknown[] }[] = [];
+    let i = 0;
+    while (i < hex.length) {
+      const target = getAddress('0x' + hex.slice(i + 2, i + 42));
+      const len = parseInt(hex.slice(i + 106, i + 170), 16);
+      const inner = decodeFunctionData({ abi: safeAbi, data: `0x${hex.slice(i + 170, i + 170 + len * 2)}` });
+      txs.push({ to: target, fn: inner.functionName, args: inner.args ?? [] });
+      i += 170 + len * 2;
+    }
+    return { to, value, operation, signatures, txs };
+  };
+
+  it('adds the successor, removes the previous owner and keeps them as admin', () => {
+    const call = handoverCall({ state: state({ owners: [A] }), registry: REGISTRY, orgId: ORG, from: A, to: C, fromAfter: 'admin' });
+    expect(call.to).toBe(SAFE);
+    const u = unpack(call);
+    expect(u.to).toBe(MULTI_SEND_CALL_ONLY);
+    expect(u.operation).toBe(1);
+    expect(u.value).toBe(0n);
+    // Only the previous owner can send it: the signature is pre-validated by them.
+    expect(u.signatures).toBe(preValidatedSignature(A));
+    expect(u.txs).toEqual([
+      { to: SAFE, fn: 'addOwnerWithThreshold', args: [C, 1n] },
+      // The successor now heads the owner list, so it is the predecessor of A.
+      { to: SAFE, fn: 'removeOwner', args: [C, A, 1n] },
+      { to: REGISTRY, fn: 'setRole', args: [ORG, A, 2] },
+    ]);
+  });
+
+  it('uses the real predecessor when the previous owner is not first in the list', () => {
+    const u = unpack(handoverCall({ state: state({ owners: [B, A] }), registry: REGISTRY, orgId: ORG, from: A, to: C, fromAfter: 'leave' }));
+    expect(u.txs).toEqual([
+      { to: SAFE, fn: 'addOwnerWithThreshold', args: [C, 1n] },
+      { to: SAFE, fn: 'removeOwner', args: [B, A, 1n] },
+    ]);
+  });
+
+  it('only removes when the successor already is a Safe owner, and clears their old role', () => {
+    const u = unpack(
+      handoverCall({
+        state: state({ owners: [A, B], roles: { [B.toLowerCase()]: 'admin', [A.toLowerCase()]: 'admin' } }),
+        registry: REGISTRY, orgId: ORG, from: A, to: B, fromAfter: 'member',
+      }),
+    );
+    expect(u.txs).toEqual([
+      { to: SAFE, fn: 'removeOwner', args: [SAFE_OWNERS_SENTINEL, A, 1n] },
+      { to: REGISTRY, fn: 'setRole', args: [ORG, B, 0] },
+      { to: REGISTRY, fn: 'setRole', args: [ORG, A, 0] },
+    ]);
+  });
+
+  it('reports when there is nothing to hand over', () => {
+    expect(handoverBlocker(state({ owners: [B] }), A, C)).toBe('not_an_owner');
+    expect(handoverBlocker(state(), A, A)).toBe('same_person');
+    expect(handoverBlocker(state({ threshold: 2 }), A, C)).toBe('needs_more_signers');
+    expect(handoverBlocker(state(), A, C)).toBeNull();
+    expect(() => handoverCall({ state: state({ owners: [B] }), registry: REGISTRY, orgId: ORG, from: A, to: C, fromAfter: 'leave' })).toThrow();
   });
 });

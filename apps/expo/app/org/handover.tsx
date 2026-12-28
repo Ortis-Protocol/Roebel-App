@@ -141,7 +141,7 @@ export default function OrgHandoverScreen() {
       <Text style={[styles.meta, { color: colors.textSecondary }]}>
         • Die neue Person wird Inhaber in Ortis: Team, Profil, Kasse, Mitglieder und Aktionen.{'\n'}
         • Euer Stripe-Konto für Zahlungen und die Kontakt-E-Mail laufen weiter auf dich. Gib der neuen Person dort selbst Zugang oder ändere die Angaben.{'\n'}
-        • Ist eure Organisation onchain eingetragen, übergib die Safe zusätzlich unter Einstellungen → Onchain-Organisation.
+        • Ist eure Organisation onchain eingetragen, bestätigst du die Übergabe nach der Annahme noch einmal. Du bekommst dazu eine Nachricht.
       </Text>
     </View>
   );

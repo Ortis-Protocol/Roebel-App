@@ -23,6 +23,8 @@ import {
 } from 'viem';
 import {
   createAndRequestCalls,
+  handoverBlocker,
+  handoverCall,
   leaveBlocker,
   leaveSafeCall,
   planSync,
@@ -156,6 +158,36 @@ async function main() {
   state = await chainState(registry, orgId, safe, everyone);
   check('executor no longer a Safe owner', !state.owners.includes(executor));
   check('two owners keep control', state.owners.length === 2 && state.threshold === 1);
+
+  // 4. Inhaberschaft übergeben: one owner hands the Safe to a newcomer and stays admin;
+  //    then the other owner hands over to the admin of step 2 and leaves.
+  const successor = getAddress('0x' + '7'.repeat(40));
+  const all = [...everyone, successor];
+  state = await chainState(registry, orgId, safe, all);
+  const first = state.owners[0];
+  check('handover possible', handoverBlocker(state, first, successor) === null);
+  await sendAll(first, [handoverCall({ state, registry, orgId, from: first, to: successor, fromAfter: 'admin' })], 'Übergabe an eine neue Person (bleibt Admin)');
+  state = await chainState(registry, orgId, safe, all);
+  check('successor is a Safe owner', state.owners.includes(successor));
+  check('previous owner left the Safe', !state.owners.includes(first));
+  check('previous owner is admin onchain', state.roles[first.toLowerCase()] === 'admin');
+  check('threshold still 1, two owners', state.owners.length === 2 && state.threshold === 1);
+  check('nothing left to hand over', handoverBlocker(state, first, successor) === 'not_an_owner');
+
+  // The remaining early owner sits LAST in the list now (the successor was put at the head).
+  const last = state.owners[state.owners.length - 1];
+  await sendAll(last, [handoverCall({ state, registry, orgId, from: last, to: admin, fromAfter: 'leave' })], 'Übergabe an den Admin (tritt aus)');
+  state = await chainState(registry, orgId, safe, all);
+  check('admin became a Safe owner', state.owners.includes(admin) && !state.owners.includes(last));
+  check('new owner carries no registry role', (state.roles[admin.toLowerCase()] ?? 'none') === 'none');
+  check('leaver has no role', (state.roles[last.toLowerCase()] ?? 'none') === 'none');
+
+  // Successor is already an owner: only the removal happens.
+  const head = state.owners[0];
+  const other = state.owners[1];
+  await sendAll(head, [handoverCall({ state, registry, orgId, from: head, to: other, fromAfter: 'member' })], 'Übergabe an einen bestehenden Inhaber');
+  state = await chainState(registry, orgId, safe, all);
+  check('one owner left, still in control', state.owners.length === 1 && state.owners[0] === other && state.threshold === 1);
 }
 
 main().catch((e) => {
