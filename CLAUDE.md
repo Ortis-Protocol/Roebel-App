@@ -216,8 +216,9 @@ It has its own EAS build profile and update channel, both called **`ortis-previe
   `3.11.0`). Icon, splash, permissions and other native changes need a new build instead:
   `eas build --profile ortis-preview --platform android`.
 - Android only so far; there is no Ortis iOS build yet.
-- Build `e11af343` (2026-12-18, commit `a1f8e580`, runtime 3.11.0) is the current one, with the
-  signpost icon. Install that one before testing new OTAs.
+- Build `66e111d9` (2026-12-28, commit `04b4aaf4`, runtime 3.11.0) is the current one: the first
+  with the `@expo/ui` native module (progressive blur in chat). Install that one before testing
+  new OTAs. The older `e11af343` (2026-12-18) still takes the same OTAs, without the blur.
 
 ## Environment Variables
 
