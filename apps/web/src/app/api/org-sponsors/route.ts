@@ -65,6 +65,12 @@ export async function GET(request: NextRequest) {
 //   admin_save   { id?, sponsor_account_id?, name?, website_url?, perk? } → { id }  (new ones need the pilot flag)
 //   admin_remove { id }                                             → { ok }
 //   admin_reorder { ids }                                           → { ok }
+// The sponsor rows carry no timestamp for a removal or a new order, so every change
+// bumps the org's own updated_at: the publisher dates the public sponsor list (OSP-17) by it.
+async function touchOrg(admin: ReturnType<typeof createAdminClient>, orgId: string): Promise<void> {
+  await admin.from("accounts").update({ updated_at: new Date().toISOString() }).eq("id", orgId);
+}
+
 export async function POST(request: NextRequest) {
   const v = await verifySignedRequest<OrgSponsorsAction>(await request.json().catch(() => null), {
     scope: ORG_SPONSORS_SCOPE, actions: ACTIONS, headers: request.headers,
@@ -90,6 +96,7 @@ export async function POST(request: NextRequest) {
     if (!UUID_RE.test(id)) return jsonFail(400, "BAD_REQUEST", "id fehlt");
     const { error } = await admin.from("org_sponsors").delete().eq("id", id).eq("account_id", orgId);
     if (error) return jsonFail(500, "DB_ERROR", "Das hat nicht geklappt.");
+    await touchOrg(admin, orgId);
     return jsonOk({ ok: true });
   }
 
@@ -100,6 +107,7 @@ export async function POST(request: NextRequest) {
       const { error } = await admin.from("org_sponsors").update({ position: i }).eq("id", id).eq("account_id", orgId);
       if (error) return jsonFail(500, "DB_ERROR", "Reihenfolge konnte nicht gespeichert werden.");
     }
+    await touchOrg(admin, orgId);
     return jsonOk({ ok: true });
   }
 
@@ -115,6 +123,7 @@ export async function POST(request: NextRequest) {
     const { data, error } = await admin.from("org_sponsors").update(parsed.value).eq("id", id).eq("account_id", orgId).select("id").maybeSingle();
     if (error?.code === "23505") return jsonFail(409, "DUPLICATE", "Dieses Unternehmen steht schon auf eurer Liste.");
     if (error || !data) return jsonFail(500, "DB_ERROR", "Konnte nicht gespeichert werden.");
+    await touchOrg(admin, orgId);
     return jsonOk({ id });
   }
   if (!enabled) return jsonFail(403, "NOT_ENABLED", "Sponsoren sind für eure Organisation noch nicht freigeschaltet.");
@@ -123,5 +132,6 @@ export async function POST(request: NextRequest) {
     .insert({ account_id: orgId, ...parsed.value, position: rows.length, created_by: wallet }).select("id").single();
   if (error?.code === "23505") return jsonFail(409, "DUPLICATE", "Dieses Unternehmen steht schon auf eurer Liste.");
   if (error || !data) return jsonFail(500, "DB_ERROR", "Konnte nicht gespeichert werden.");
+  await touchOrg(admin, orgId);
   return jsonOk({ id: data.id });
 }
