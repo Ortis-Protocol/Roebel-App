@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import StampCard from '@/components/credentials/StampCard';
 import { formatEventDate } from '@/lib/credreg/collect-format';
@@ -49,7 +50,7 @@ const tileLabel = (t: BadgeTile) =>
  */
 export default function BadgeGrid({ badges, onPress, pending = [], queued = [], onPressTile, emptyState = false, inset = 16, parentInset = 0 }: Props) {
   const { colors } = useTheme();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const groups = groupBadgesByYear(badges, pending, queued);
   if (groups.length === 0 && !emptyState) return null;
   const tile = Math.floor((screenWidth - (inset + parentInset) * 2 - GAP * (COLUMNS - 1)) / COLUMNS);

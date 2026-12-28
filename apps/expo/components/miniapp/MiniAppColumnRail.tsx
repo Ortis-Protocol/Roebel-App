@@ -4,8 +4,9 @@
  * carousel. Each column snaps to the left edge so a full block of three always
  * aligns cleanly; the next column peeks in at the right to signal more.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useMemo } from 'react';
-import { View, FlatList, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, FlatList, StyleSheet } from 'react-native';
 import type { MiniApp } from '@/lib/miniapps';
 import { MiniAppRowCard } from '@/components/miniapp/MiniAppCard';
 
@@ -32,7 +33,7 @@ export default function MiniAppColumnRail({
   isLocked?: (app: MiniApp) => boolean;
   onOpen: (app: MiniApp) => void;
 }) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const colW = width - RAIL_PADDING - PEEK;
   const columns = useMemo(() => chunk(apps, COLUMN_SIZE), [apps]);
 

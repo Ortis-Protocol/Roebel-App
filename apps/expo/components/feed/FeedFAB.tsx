@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { Pressable, StyleSheet } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -36,6 +37,7 @@ export default function FeedFAB({ onPress, visibilityScale, label, accessibility
   const { colors } = useTheme();
   const { rim } = glassChrome(true, true);
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
   const navStyle = useNavBarStyle();
   const scale = useSharedValue(1);
   const expanded = useSharedValue(label ? 1 : 0);
@@ -70,7 +72,7 @@ export default function FeedFAB({ onPress, visibilityScale, label, accessibility
 
   return (
     <Animated.View
-      style={[styles.container, { bottom: feedFabBottom(navStyle, insets.bottom) }, animatedStyle]}
+      style={[styles.container, { bottom: feedFabBottom(navStyle, insets.bottom, rail) }, animatedStyle]}
     >
       <Pressable
         onPress={onPress}

@@ -1,5 +1,6 @@
 import React from "react"
-import { View, Text, StyleSheet, ActivityIndicator, Dimensions } from "react-native"
+import { useContentDimensions } from '@/lib/layout/useLayoutClass'
+import { View, Text, StyleSheet, ActivityIndicator } from "react-native"
 import { Image } from "expo-image"
 import { imageFade } from '@/lib/image-fade';
 import { BlurView } from "expo-blur"
@@ -8,8 +9,6 @@ import MarkdownRenderer from "@/components/MarkdownRenderer"
 import { useTheme } from "@/context/ThemeContext"
 
 // Calculate image width based on screen width (80% of screen * 80% of bubble = ~60% of screen)
-const SCREEN_WIDTH = Dimensions.get('window').width
-const IMAGE_WIDTH = Math.min(SCREEN_WIDTH * 0.6, 250) // Max 250px wide
 
 export interface ChatMessageProps {
   role: "user" | "assistant"
@@ -20,6 +19,8 @@ export interface ChatMessageProps {
 }
 
 export function ChatMessage({ role, content, imageUrl, localUri, isLoading }: ChatMessageProps) {
+  const IMAGE_WIDTH = Math.min(useContentDimensions().width * 0.6, 250) // Max 250px wide
+  const imageSize = { width: IMAGE_WIDTH, height: IMAGE_WIDTH * 0.75 } // 4:3 aspect ratio
   const { colors } = useTheme()
   const isUser = role === "user"
 
@@ -36,10 +37,10 @@ export function ChatMessage({ role, content, imageUrl, localUri, isLoading }: Ch
       ]}>
         {/* Show image if present (for user messages with uploaded flyers) */}
         {displayImageUri && (
-          <View style={[styles.imageContainer, { backgroundColor: colors.cardPlaceholder }]}>
+          <View style={[styles.imageContainer, imageSize, { backgroundColor: colors.cardPlaceholder }]}>
             <Image
               source={displayImageUri}
-              style={styles.messageImage}
+              style={[styles.messageImage, imageSize]}
               contentFit="cover"
               transition={imageFade(200)}
               onError={(e) => console.error('Image load error:', e.error)}
@@ -99,15 +100,11 @@ const styles = StyleSheet.create({
   },
   imageContainer: {
     position: "relative",
-    width: IMAGE_WIDTH,
-    height: IMAGE_WIDTH * 0.75, // 4:3 aspect ratio
     marginBottom: 8,
     borderRadius: 8,
     overflow: "hidden",
   },
   messageImage: {
-    width: IMAGE_WIDTH,
-    height: IMAGE_WIDTH * 0.75, // 4:3 aspect ratio
     borderRadius: 8,
   },
   loadingOverlay: {

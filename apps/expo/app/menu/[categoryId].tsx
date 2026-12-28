@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import {
   View,
   Text,
@@ -11,7 +12,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -28,10 +28,8 @@ import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import PencilEditIcon from '@/assets/icons/pencil-edit-01.svg';
 import PlusSignIcon from '@/assets/icons/plus-sign.svg';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const GRID_GAP = 12;
 const GRID_PAD = 16;
-const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
 
 type EditingItem = {
   id: string;
@@ -51,6 +49,8 @@ const EMPTY_FORM: Omit<EditingItem, 'id'> = {
 };
 
 export default function MenuItemsScreen() {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
   const router = useRouter();
   const { colors } = useTheme();
   const { categoryId, restaurantId, categoryName } =

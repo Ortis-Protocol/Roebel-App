@@ -1,11 +1,15 @@
 import React, { useCallback } from 'react';
-import { BackHandler, Platform } from 'react-native';
+import { BackHandler, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs, useFocusEffect, usePathname } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { goToTab, tabForPath } from '@/lib/navigation/goToTab';
 import { startTabFor } from '@/lib/navigation/start-tab';
 import { useAssistantUnreadWatcher } from '@/lib/chat/assistant-unread';
+import NavRail from '@/components/navigation/NavRail';
+import { ContentFrame } from '@/lib/layout/useLayoutClass';
+import { navRailFootprint, usesNavRail } from '@/lib/layout/layout-class';
 
 /**
  * The main sections: Austausch (`/`), Suche (`/search`, the AI assistant), Erkunden (`/explore`), Dashboard (`/dashboard`), Chat
@@ -23,6 +27,12 @@ import { useAssistantUnreadWatcher } from '@/lib/chat/assistant-unread';
  *
  * The system tab bar is hidden: every section draws components/BottomNavigation itself, which
  * switches via lib/navigation/goToTab.
+ *
+ * Wide windows (an unfolded Fold, a tablet — lib/layout/layout-class): the navigation is ONE rail
+ * on the left, drawn here beside the sections; their bottom bars render nothing then. The
+ * sections are narrower than the window by the rail, so width math inside them reads
+ * useContentDimensions() (ContentFrame), never the window. The tree keeps its shape across a
+ * fold / unfold, so no section remounts.
  *
  * Android Back between sections: from any section back to the start section (Erkunden,
  * lib/navigation/start-tab.ts), from the start section out of the app. The navigator itself
@@ -50,7 +60,15 @@ export default function TabsLayout() {
     }, [pathname, activeAccount]),
   );
 
+  const { width: windowWidth } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const rail = usesNavRail(windowWidth);
+
   return (
+    <View style={[styles.shell, { backgroundColor: colors.background }]}>
+      {rail && <NavRail fallbackTab={startTabFor(activeAccount)} />}
+      <View style={styles.sections}>
+        <ContentFrame sideChrome={navRailFootprint(windowWidth, insets.left)}>
     <Tabs
       tabBar={() => null}
       backBehavior="none"
@@ -69,5 +87,13 @@ export default function TabsLayout() {
       <Tabs.Screen name="chat-tab" />
       <Tabs.Screen name="profile" />
     </Tabs>
+        </ContentFrame>
+      </View>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  shell: { flex: 1, flexDirection: 'row' },
+  sections: { flex: 1 },
+});

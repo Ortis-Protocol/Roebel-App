@@ -1,3 +1,4 @@
+import { ContentFrame } from '@/lib/layout/useLayoutClass';
 import React, {
   useCallback,
   useEffect,
@@ -9,7 +10,7 @@ import {
   View,
   StyleSheet,
   Modal,
-  Dimensions,
+  useWindowDimensions,
   Pressable,
   Keyboard,
   KeyboardAvoidingView,
@@ -37,7 +38,6 @@ import {
 } from "@/components/ui/SheetStage";
 import { MOTION_SPRING } from "@/constants/motion";
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 /** Drag distance / downward velocity (px, px/s) that dismisses on release. */
 const DISMISS_DISTANCE = 150;
 const DISMISS_VELOCITY = 500;
@@ -101,6 +101,7 @@ export default function BottomDrawer({
 }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const progress = useSharedValue(0);
   const sheetHeight = useSharedValue(SCREEN_HEIGHT);
   const stretch = useSharedValue(0);
@@ -233,7 +234,7 @@ export default function BottomDrawer({
             );
           }
         }),
-    [progress, sheetHeight, stretch, callOnClose]
+    [progress, sheetHeight, stretch, callOnClose, SCREEN_HEIGHT]
   );
 
   const sheetStyle = useAnimatedStyle(() => ({
@@ -323,7 +324,7 @@ export default function BottomDrawer({
                 },
               ]}
             >
-              {children}
+              <ContentFrame sideChrome={0}>{children}</ContentFrame>
             </View>
           </Animated.View>
         </OverlayContainer>
@@ -339,13 +340,13 @@ function OverlayContainer({
   keyboardAware: boolean;
   children: React.ReactNode;
 }) {
-  if (!keyboardAware) return <View style={styles.overlay}>{children}</View>;
+  if (!keyboardAware) return <View style={styles.overlay}><ContentFrame sideChrome={0}>{children}</ContentFrame></View>;
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.overlay}
     >
-      {children}
+      <ContentFrame sideChrome={0}>{children}</ContentFrame>
     </KeyboardAvoidingView>
   );
 }

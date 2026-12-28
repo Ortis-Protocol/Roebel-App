@@ -1,6 +1,7 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import { openEvent } from '@/lib/navigation/openDetail';
 import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
-import { View, StyleSheet, useWindowDimensions, type ViewStyle } from 'react-native';
+import { View, StyleSheet, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -66,7 +67,7 @@ export default function HeroCarousel({ events, showPagination = false, container
   // Dim: solid cards in the page colour and no ambient wash (Max 2026-11-21).
   const isDim = variant === 'dim';
   const ambientMax = isDark ? HERO_AMBIENT_MAX_OPACITY_DARK : HERO_AMBIENT_MAX_OPACITY;
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const layout = useMemo(() => heroCarouselLayout(screenWidth), [screenWidth]);
   const count = events.length;
   const slots = carouselSlots(count);

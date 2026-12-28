@@ -68,6 +68,9 @@ describe('glass tab geometry', () => {
     expect(glassPillCompactWidth(412, 5)).toBe(270);
     expect((glassPillCompactWidth(320, 5) - 10) / 5).toBeGreaterThanOrEqual(48);
     expect(glassPillCompactWidth(200, 5)).toBe(glassPillWidth(200));
+    // Wide windows: a centred pill, never a stretched one.
+    expect(glassPillWidth(560)).toBe(420);
+    expect(glassPillInnerWidth(560)).toBe(418);
   });
 
   it('highlight fits inside the pill', () => {

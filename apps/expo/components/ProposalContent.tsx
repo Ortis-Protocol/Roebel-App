@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { View, Text, StyleSheet, useWindowDimensions, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import RenderHTML from 'react-native-render-html';
 import MarkdownRenderer from './MarkdownRenderer';
 import { useTheme } from '@/context/ThemeContext';
@@ -10,7 +11,7 @@ interface ProposalContentProps {
 }
 
 export default function ProposalContent({ content, isLoading = false }: ProposalContentProps) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { colors } = useTheme();
 
   if (isLoading) {

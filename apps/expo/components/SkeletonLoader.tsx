@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { ShimmerGroup } from '@/components/feed/Shimmer';
 import { Bone } from '@/components/skeleton/Skeleton';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -109,7 +110,7 @@ function HeroCardBones({ width, height }: { width: number; height: number }) {
  * neighbours, in the carousel's own geometry so the swap is shift-free.
  */
 export function HeroCarouselSkeleton() {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { cardWidth } = heroCarouselLayout(width);
   const { colors } = useTheme();
   // = app/explore styles.hero (paddingTop 4, paddingBottom 8) around HeroCarousel, whose
@@ -229,7 +230,7 @@ export function NewsDetailSkeleton() {
 export function EventDetailSkeleton() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useContentDimensions();
   // Mirrors the detail page: chrome row, an A4 flyer inside 16pt gutters
   // (capped at 60% of the screen), organizer row, title and meta lines.
   const flyerWidth = Math.min(width - 32, height * 0.6 * POSTER_ASPECT_RATIO);
@@ -420,7 +421,7 @@ export function NotificationCardSkeleton() {
 export function MovieDetailSkeleton() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const { width, height } = useContentDimensions();
   // Mirrors the movie page: chrome row, a 2:3 poster inside 16pt gutters
   // (capped at 60% of the screen), presenter row, title and meta lines.
   const posterWidth = Math.min(width - 32, height * 0.6 * (2 / 3));

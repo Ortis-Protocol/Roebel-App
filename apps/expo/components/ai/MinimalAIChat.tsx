@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   Alert,
   Modal,
-  Dimensions,
+  useWindowDimensions,
   Animated,
 } from 'react-native';
 import type { ScrollViewInstance } from 'react-native';
@@ -491,7 +491,6 @@ function TypingIndicator() {
   );
 }
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 /** Most flyers are one image; a few more cover front/back or a program page. */
 const MAX_IMAGES = 5;
 
@@ -510,6 +509,8 @@ function FullScreenImagePreviewInner({
   isSending?: boolean;
 }) {
   const colors = useChatColors();
+  // A full-window modal: sized from the window.
+  const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();
   const [caption, setCaption] = useState('');
   const [page, setPage] = useState(0);
 
@@ -561,8 +562,8 @@ function FullScreenImagePreviewInner({
           onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH))}
         >
           {imageUris.map((uri, i) => (
-            <View key={`${uri}-${i}`} style={previewStyles.page}>
-              <Image source={{ uri }} style={previewStyles.image} contentFit="contain" />
+            <View key={`${uri}-${i}`} style={[previewStyles.page, { width: SCREEN_WIDTH }]}>
+              <Image source={{ uri }} style={{ width: SCREEN_WIDTH, height: SCREEN_HEIGHT * 0.6 }} contentFit="contain" />
             </View>
           ))}
         </ScrollView>
@@ -636,13 +637,8 @@ const previewStyles = StyleSheet.create({
     flex: 1,
   },
   page: {
-    width: SCREEN_WIDTH,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  image: {
-    width: SCREEN_WIDTH,
-    height: SCREEN_HEIGHT * 0.6,
   },
   bottomContainer: {
     paddingHorizontal: 16,
@@ -677,6 +673,7 @@ const previewStyles = StyleSheet.create({
 });
 
 export function MinimalAIChat() {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const thirdwebAccount = useActiveAccount();
   // Pass the account object itself: a passkey session marks it (lib/passkey/active.ts), and a
   // copied { address, signMessage } would lose that and fall back to a passkey signature.

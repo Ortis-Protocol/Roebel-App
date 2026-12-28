@@ -3,10 +3,11 @@
 // tap it again to go back to the own image; long-press to see it big. No
 // buttons. While the server designs them the cards shimmer; each poster then
 // develops from blurred to sharp as it arrives. Labelled as AI-generated.
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
-  Dimensions,
+  useWindowDimensions,
   Easing,
   FlatList,
   Linking,
@@ -49,13 +50,12 @@ interface Props {
   onToggle: (proposal: PosterOption) => void;
 }
 
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const CARD_GAP = 12;
-/** The chat's horizontal padding is 12 on each side. */
-const CARD_WIDTH = Math.floor((SCREEN_WIDTH - 24 - CARD_GAP) / 2);
-const CARD_HEIGHT = Math.round(CARD_WIDTH / POSTER_ASPECT_RATIO);
-const LIGHTBOX_HEIGHT = Math.round(Math.min(SCREEN_HEIGHT * 0.72, (SCREEN_WIDTH - 32) / POSTER_ASPECT_RATIO));
-const LIGHTBOX_WIDTH = Math.round(LIGHTBOX_HEIGHT * POSTER_ASPECT_RATIO);
+/** Widest a poster tile gets, so two posters do not fill a wide window. */
+const CARD_MAX_WIDTH = 220;
+/** Two tiles side by side; the chat's horizontal padding is 12 on each side. */
+const cardWidthFor = (contentWidth: number) =>
+  Math.min(CARD_MAX_WIDTH, Math.floor((contentWidth - 24 - CARD_GAP) / 2));
 
 /** No expo-media-library / expo-sharing in the store build: iOS share sheet, Android browser. */
 async function savePoster(url: string) {
@@ -195,6 +195,10 @@ function PosterLightbox({
   index: number | null;
   onClose: () => void;
 }) {
+  // A full-window modal: sized from the window, not from the chat column.
+  const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = useWindowDimensions();
+  const LIGHTBOX_HEIGHT = Math.round(Math.min(SCREEN_HEIGHT * 0.72, (SCREEN_WIDTH - 32) / POSTER_ASPECT_RATIO));
+  const LIGHTBOX_WIDTH = Math.round(LIGHTBOX_HEIGHT * POSTER_ASPECT_RATIO);
   const [current, setCurrent] = useState(index ?? 0);
   useEffect(() => {
     if (index !== null) setCurrent(index);
@@ -233,8 +237,8 @@ function PosterLightbox({
             getItemLayout={(_, i) => ({ length: SCREEN_WIDTH, offset: SCREEN_WIDTH * i, index: i })}
             onMomentumScrollEnd={(e) => setCurrent(Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH))}
             renderItem={({ item }) => (
-              <View style={lightbox.page}>
-                <View style={lightbox.frame}>
+              <View style={[lightbox.page, { width: SCREEN_WIDTH }]}>
+                <View style={[lightbox.frame, { width: LIGHTBOX_WIDTH, height: LIGHTBOX_HEIGHT }]}>
                   <Image source={{ uri: item.image_url }} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="memory-disk" />
                 </View>
               </View>
@@ -253,7 +257,8 @@ function PosterLightbox({
 
 export default function PosterProposalCard({ step, onToggle }: Props) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const CARD_WIDTH = cardWidthFor(useContentDimensions().width);
+  const styles = useMemo(() => createStyles(colors, CARD_WIDTH), [colors, CARD_WIDTH]);
   const [peekIndex, setPeekIndex] = useState<number | null>(null);
 
   if (step.status === 'dismissed') return null;
@@ -296,7 +301,8 @@ export default function PosterProposalCard({ step, onToggle }: Props) {
   );
 }
 
-function createStyles(colors: ColorTokens) {
+function createStyles(colors: ColorTokens, CARD_WIDTH: number) {
+  const CARD_HEIGHT = Math.round(CARD_WIDTH / POSTER_ASPECT_RATIO);
   return StyleSheet.create({
     container: {
       marginVertical: 8,
@@ -385,13 +391,10 @@ const lightbox = StyleSheet.create({
     color: '#ffffff',
   },
   page: {
-    width: SCREEN_WIDTH,
     alignItems: 'center',
     justifyContent: 'center',
   },
   frame: {
-    width: LIGHTBOX_WIDTH,
-    height: LIGHTBOX_HEIGHT,
     borderRadius: POSTER_RADIUS,
     overflow: 'hidden',
   },

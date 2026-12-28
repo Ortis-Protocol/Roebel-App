@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, Pressable, TextInput, Alert, ActivityIndicator, StyleSheet, Dimensions } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { View, Text, Pressable, TextInput, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -15,12 +16,12 @@ import PlusSignIcon from '@/assets/icons/plus-sign.svg';
 import BorderFullIcon from '@/assets/icons/border-full.svg';
 import MeckyNotFound from '@/components/MeckyNotFound';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const GRID_GAP = 12;
 const GRID_PAD = 16;
-const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
 
 export default function TableManagementScreen() {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
   const router = useRouter();
   const { colors } = useTheme();
   const { activeAccount } = useAccount();

@@ -1,4 +1,5 @@
 import { contentPlaceAgs } from '@/lib/place-scope';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
@@ -11,7 +12,6 @@ import {
   Modal,
   ScrollView,
   Switch,
-  Dimensions,
   ActivityIndicator,
 } from 'react-native';
 import { Image } from 'expo-image';
@@ -51,7 +51,6 @@ import { useRewardCelebration } from '@/context/RewardCelebrationContext';
 import type { ColorTokens } from '@/constants/theme';
 import { deleteEventDraft, getEventDraft, newEventDraftId, saveEventDraft } from '@/lib/event-drafts';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 // Validation helper functions
 const validateEmail = (email: string): string | null => {
@@ -128,6 +127,7 @@ const validateEndTimeAfterStart = (startTime: string, endTime: string): string |
 };
 
 export default function SubmitEventScreen() {
+  const { width: screenWidth, height: screenHeight } = useContentDimensions();
   const thirdwebAccount = useActiveAccount();
   const router = useRouter();
   const { colors } = useTheme();
@@ -1248,7 +1248,7 @@ export default function SubmitEventScreen() {
           {tempImageUri && (
             <Image
               source={{ uri: tempImageUri }}
-              style={styles.imagePreviewFullImage}
+              style={{ width: screenWidth, height: screenHeight * 0.6 }}
               contentFit="contain"
             />
           )}
@@ -1731,10 +1731,6 @@ const styles = StyleSheet.create({
     fontSize: 28,
     color: '#ffffff',
     fontFamily: 'MonaSans-Regular',
-  },
-  imagePreviewFullImage: {
-    width: screenWidth,
-    height: screenHeight * 0.6,
   },
   imagePreviewActions: {
     position: 'absolute',

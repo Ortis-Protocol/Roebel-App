@@ -30,6 +30,7 @@
  * Keep steps compact (they should fit the screen); long lists belong in a
  * full screen or a BottomDrawer.
  */
+import { ContentFrame } from '@/lib/layout/useLayoutClass';
 import React, {
   createContext,
   useCallback,
@@ -41,7 +42,7 @@ import React, {
   useState,
 } from "react";
 import {
-  Dimensions,
+  useWindowDimensions,
   Keyboard,
   Modal,
   Pressable,
@@ -89,8 +90,6 @@ const EDGE_GAP = 8;
 const HEADER_HEIGHT = 52;
 const DISMISS_VELOCITY = 600;
 const DISMISS_FRACTION = 0.35;
-const SCREEN_HEIGHT = Dimensions.get("window").height;
-const MAX_CONTENT_HEIGHT = SCREEN_HEIGHT * 0.8;
 
 function rubberBand(distance: number): number {
   "worklet";
@@ -207,6 +206,7 @@ export function DynamicTray({
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
+  const MAX_CONTENT_HEIGHT = useWindowDimensions().height * 0.8;
 
   const progress = useSharedValue(0);
   const stretch = useSharedValue(0);
@@ -298,7 +298,7 @@ export function DynamicTray({
         }
       }
     },
-    [contentHeight, open, reducedMotion]
+    [contentHeight, open, reducedMotion, MAX_CONTENT_HEIGHT]
   );
 
   const api = useMemo<TrayApi>(
@@ -634,7 +634,7 @@ function StepLayer({
       }
       style={[styles.layer, style]}
     >
-      {children}
+      <ContentFrame sideChrome={0}>{children}</ContentFrame>
     </Animated.View>
   );
 }

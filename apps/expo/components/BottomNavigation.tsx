@@ -1,25 +1,17 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { View, Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@/context/ThemeContext';
-import { useExploreDot } from '@/context/ExploreDotContext';
 import GlassSurface from '@/components/GlassSurface';
 import { fontFamily } from '@/constants/theme';
 import GlassTabBar from '@/components/navigation/GlassTabBar';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
-import { useIsFocused, usePathname } from 'expo-router';
-import { goToTab, tabSwitchAction } from '@/lib/navigation/goToTab';
-import { arriveTab, pressTab, usePendingTab } from '@/lib/navigation/tab-selection';
 
-import { bottomNavItems } from '@/components/navigation/tab-items';
-import { useShellTabs } from '@/lib/navigation/useShellTabs';
-import { tabDots } from '@/lib/navigation/tab-dots';
-import { useAssistantUnread } from '@/lib/chat/assistant-unread';
-import { useMessaging } from '@/context/MessagingContext';
-import { useEventChatInbox } from '@/lib/event-chat/inbox-store';
-import { useAccount } from '@/context/AccountContext';
-import { isOrgAccount } from '@/lib/types';
+import { useIsFocused } from 'expo-router';
+import { arriveTab } from '@/lib/navigation/tab-selection';
+import { onTabRetap } from '@/lib/navigation/tab-retap';
+import { useNavModel } from '@/lib/navigation/useNavModel';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import type { MainTab } from '@/lib/navigation/goToTab';
 
 export type TabKey = MainTab;
@@ -55,54 +47,33 @@ type Props = {
 export default function BottomNavigation({ activeTab, onTabPress, transparent = false, glass = false, scrim = true, scrimColor, expanded }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { visible: exploreDotVisible, dismiss: dismissExploreDot } = useExploreDot();
   const navStyle = useNavBarStyle();
-  const shellTabs = useShellTabs();
-  const { activeAccount } = useAccount();
-  const TABS = bottomNavItems(shellTabs, { org: isOrgAccount(activeAccount) });
-
-  // Optimistic selection shared by every bar (lib/navigation/tab-selection): a pressed tab shows as
-  // selected at once, on this bar and on the one the switch reveals.
-  const pending = usePendingTab();
+  // Re-taps are the host's (`onTabPress`); switching sections happens in the model.
+  const { tabs: TABS, shownTab, pending, dots, dotColor, press: handlePress } = useNavModel(activeTab, onTabPress);
   const focused = useIsFocused();
-  const shownTab: TabKey = pending && TABS.some((t) => t.key === pending) ? pending : activeTab;
   useEffect(() => {
     if (focused) arriveTab(activeTab);
   }, [focused, activeTab]);
 
-  // Dots: "Neu" on Erkunden (brand colour), unread messages / assistant answers (red).
-  const { unreadCount: unreadDms } = useMessaging();
-  const { hasUnread: unreadEventChats } = useEventChatInbox();
-  const unreadMessages = unreadDms + (unreadEventChats ? 1 : 0);
-  const unreadAssistant = useAssistantUnread();
-  const dots = tabDots({
-    tabs: shellTabs,
-    activeTab: shownTab,
-    exploreNew: exploreDotVisible,
-    unreadMessages,
-    unreadAssistant,
+  // Wide windows: the navigation is the rail in the tab layout (components/navigation/NavRail).
+  // This bar draws nothing, but stays mounted: it still reports its section's arrival (above) and
+  // forwards the rail's re-tap of that section to the host.
+  const rail = useNavRail();
+  const retapRef = useRef(onTabPress);
+  useEffect(() => {
+    retapRef.current = onTabPress;
   });
-  const dotColor = (key: TabKey) =>
-    dots[key] === 'alert' ? colors.error : dots[key] === 'brand' ? colors.primary : undefined;
+  useEffect(() => {
+    if (!rail || !focused) return;
+    return onTabRetap((tab) => {
+      if (tab === activeTab) retapRef.current?.(tab);
+    });
+  }, [rail, focused, activeTab]);
 
   const activeColor = colors.textPrimary;
   const inactiveColor = colors.textPrimary;
 
-  const pathname = usePathname();
-  const handlePress = (key: TabKey) => {
-    Haptics.selectionAsync().catch(() => {});
-    if (key === 'explore' && exploreDotVisible) {
-      dismissExploreDot();
-    }
-    if (tabSwitchAction(key, pathname) === 'none') {
-      onTabPress?.(key);
-      return;
-    }
-    pressTab(key);
-    // One frame for the bar to paint its new state before the (heavier) screen switch renders;
-    // the glass highlight is already sliding on the UI thread.
-    requestAnimationFrame(() => goToTab(key, pathname));
-  };
+  if (rail) return null;
 
   if (navStyle === 'glass') {
     // Floating pill; draws its own glass, so `transparent`/`glass` do not apply.
@@ -115,7 +86,7 @@ export default function BottomNavigation({ activeTab, onTabPress, transparent = 
         onTabPress={handlePress}
         scrim={scrim}
         scrimColor={scrimColor}
-        follow={focused || pending != null}
+        follow={focused || pending}
         focused={focused}
         expanded={expanded}
       />

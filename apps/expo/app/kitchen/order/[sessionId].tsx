@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, ScrollView, Pressable, TextInput, Alert, ActivityIndicator, StyleSheet, Dimensions } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { View, Text, ScrollView, Pressable, TextInput, Alert, ActivityIndicator, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
@@ -12,12 +13,12 @@ import type { CartItem, OrderItem, TableSession } from '@/lib/types/orders';
 import OrderMenuItemGrid from '@/components/order/OrderMenuItemGrid';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const GRID_GAP = 12;
 const GRID_PAD = 16;
-const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
 
 export default function StaffOrderScreen() {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
   const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
   const router = useRouter();
   const { colors } = useTheme();

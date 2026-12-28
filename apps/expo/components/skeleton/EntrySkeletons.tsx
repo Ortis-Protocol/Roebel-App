@@ -13,8 +13,9 @@
  * Text bones (TextBone) hold an invisible copy of the real text style, so line
  * heights match by construction. All bones share one top-to-bottom sweep.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { Bone, SkeletonScope, TextBone } from '@/components/skeleton/Skeleton';
 import { HeroCarouselSkeleton } from '@/components/SkeletonLoader';
@@ -74,7 +75,7 @@ export function ListCardSkeleton({ count = 2 }: { count?: number }) {
 
 /** Erkunden Angebote / Marktplatz: the two-column grid of square product cards. */
 export function GridCardSkeleton({ rows = 2 }: { rows?: number }) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const cell = (width - 16 * 2 - 12) / 2;
   return (
     <SkeletonScope style={grid.wrap}>
@@ -107,7 +108,7 @@ export function ExploreEntrySkeleton() {
 
 /** Profil: the peeking credential cards, then the sheet with identity row, tiles and menu. */
 export function ProfileEntrySkeleton({ sheetColor, cardCount = 0 }: { sheetColor: string; cardCount?: number }) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { colors } = useTheme();
   const cardWidth = width - 32;
   const cardHeight = Math.round(cardWidth / CARD_ASPECT);

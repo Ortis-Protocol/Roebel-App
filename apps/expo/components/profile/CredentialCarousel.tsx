@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, StyleSheet, View, useWindowDimensions, type ListViewToken } from 'react-native';
+import { FlatList, StyleSheet, View, type ListViewToken } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import type { CredentialKind } from '@/lib/credentials';
 import CredentialCard from './CredentialCard';
@@ -21,7 +22,7 @@ type Props = {
  */
 export default function CredentialCarousel({ kinds, initialKind, onActiveChange }: Props) {
   const { colors } = useTheme();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const multi = kinds.length > 1;
   const cardWidth = multi ? screenWidth - 32 - TEASE : screenWidth - 32;
   const interval = cardWidth + GAP;

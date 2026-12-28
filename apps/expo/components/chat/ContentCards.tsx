@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewStyle } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -160,7 +161,7 @@ function HeroInChat({ event, width }: { event: ContentCardRecords['events']; wid
  */
 export function ContentCards({ kind, ids }: { kind: ContentCardKind; ids: string[] }) {
   const t = useChatTokens();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const railLock = useRailLockTouchHandlers();
   const open = useOpen(kind);
   const { data, isPending, isError, refetch } = useQuery({

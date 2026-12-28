@@ -1,4 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { HorizontalRailLockProvider } from './HorizontalRailLock';
 import {
   View,
@@ -6,7 +8,6 @@ import {
   Pressable,
   ScrollView,
   UIManager,
-  useWindowDimensions,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -222,8 +223,9 @@ export default function FeedHome() {
   const requireAuth = useRequireAuth();
   const { showSnackbar } = useSnackbar();
   const { totalUnreadCount } = useNotificationsContext();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
 
   const [headerHeight, setHeaderHeight] = useState(0);
   const headerTranslateY = useSharedValue(0);
@@ -570,7 +572,7 @@ export default function FeedHome() {
     </Animated.View>
   );
 
-  const bottomPadding = BOTTOM_NAV_HEIGHT + insets.bottom;
+  const bottomPadding = (rail ? 0 : BOTTOM_NAV_HEIGHT) + insets.bottom;
   const feedListProps = {
     headerTranslateY,
     headerHeight,

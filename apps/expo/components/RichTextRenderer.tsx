@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useMemo } from 'react';
-import { useWindowDimensions, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 import RenderHTML from 'react-native-render-html';
 import { useTheme } from '@/context/ThemeContext';
 import type { ColorTokens } from '@/constants/theme';
@@ -137,7 +138,7 @@ function createTagsStyles(colors: ColorTokens) {
 }
 
 export default function RichTextRenderer({ content }: Props) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { colors } = useTheme();
 
   const tagsStyles = useMemo(() => createTagsStyles(colors), [colors]);

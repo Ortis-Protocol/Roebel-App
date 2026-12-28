@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, View, useWindowDimensions, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 
 const DOT = 5;
@@ -11,7 +12,7 @@ export type BannerSlide = { key: string; node: React.ReactNode };
  */
 export default function BannerCarousel({ slides }: { slides: BannerSlide[] }) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const [page, setPage] = useState(0);
 
   if (slides.length === 0) return null;

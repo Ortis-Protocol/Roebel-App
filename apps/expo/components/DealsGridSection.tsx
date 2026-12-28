@@ -1,19 +1,20 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Dimensions } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { View, Text, StyleSheet } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import BusinessDealCard from './BusinessDealCard';
 import type { BusinessDealWithBusiness } from '@/lib/types';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const GRID_GAP = 12;
 const GRID_PADDING = 16;
-const CARD_WIDTH = (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP) / 2;
 
 type Props = {
   deals: BusinessDealWithBusiness[];
 };
 
 export default function DealsGridSection({ deals }: Props) {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const CARD_WIDTH = (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP) / 2;
   const { colors } = useTheme();
 
   const displayDeals = useMemo(() => {

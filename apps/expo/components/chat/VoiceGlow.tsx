@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useState } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { skiaAvailable } from '@/lib/card-design/skia-available';
 import type { VoiceGlowProps as GlowProps } from '@/vendor/voice-glow-native';
 
@@ -26,7 +27,7 @@ export type VoiceGlowProps = Omit<GlowProps, 'width' | 'height'>;
 /** Light rising from the bottom edge as loud as the person speaks (libraries.dev/voice). Takes no touches. */
 export function VoiceGlow(props: VoiceGlowProps) {
   const [Glow] = useState(loadGlow);
-  const window = useWindowDimensions();
+  const window = useContentDimensions();
   if (!Glow) return null;
   return (
     <View pointerEvents="none" style={styles.glow}>

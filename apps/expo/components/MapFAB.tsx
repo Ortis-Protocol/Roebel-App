@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -40,6 +41,7 @@ export default function MapFAB({
 }: Props) {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
   // Fallback for callers that don't drive show/hide — created unconditionally
   // to satisfy the rules of hooks, only actually used when `visible` is omitted.
   const alwaysVisible = useSharedValue(true);
@@ -66,7 +68,7 @@ export default function MapFAB({
 
   return (
     <ReanimatedAnimated.View
-      style={[styles.container, { bottom: contrastPillBottom(insets.bottom) + bottomOffset }, animatedStyle]}
+      style={[styles.container, { bottom: contrastPillBottom(insets.bottom, rail) + bottomOffset }, animatedStyle]}
     >
       <ContrastPill
         label={label}

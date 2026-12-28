@@ -1,6 +1,6 @@
 import { openEvent } from '@/lib/navigation/openDetail';
 import { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions, ViewStyle } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
   useSharedValue,
@@ -19,13 +19,14 @@ import { EventRecord } from '@/lib/types';
 import { useTheme } from '@/context/ThemeContext';
 import { formatTime, formatLocation } from '@/lib/utils';
 import { softShadow } from '@/lib/shadow';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import EventCancelledScrim from '@/components/EventCancelledScrim';
 import { transformedImageUrl } from '@/lib/image-url';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-
-const CARD_WIDTH = SCREEN_WIDTH - 40;
 const CARD_HEIGHT = 520;
+/** On a wide window the stack stays a phone-sized card instead of stretching. */
+const CARD_MAX_WIDTH = 440;
+const cardWidthFor = (contentWidth: number) => Math.min(contentWidth - 40, CARD_MAX_WIDTH);
 
 // EffectCards parameters
 const SLIDE_OFFSET_Y = 8;
@@ -50,6 +51,7 @@ export default function SwipeableCardStack({
   containerStyle,
 }: Props) {
   const { colors } = useTheme();
+  const CARD_WIDTH = cardWidthFor(useContentDimensions().width);
   const [activeIndex, setActiveIndex] = useState(0);
   const progress = useSharedValue(0);
 
@@ -90,7 +92,7 @@ export default function SwipeableCardStack({
 
   return (
     <Animated.View style={[styles.container, containerStyle, containerAnimatedStyle]}>
-      <View style={styles.swiperContainer}>
+      <View style={[styles.swiperContainer, { width: CARD_WIDTH }]}>
         <View style={styles.swiperWrapper}>
           {events.map((event, index) => {
             const slideIndex = (index - activeIndex + events.length) % events.length;
@@ -146,6 +148,8 @@ function SwiperSlide({
   totalSlides,
 }: SwiperSlideProps) {
   const { colors, isDark } = useTheme();
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const CARD_WIDTH = cardWidthFor(SCREEN_WIDTH);
 
   const translateX = useSharedValue(0);
   const translateY = useSharedValue(0);
@@ -294,6 +298,7 @@ function SwiperSlide({
       <Animated.View
         style={[
           styles.cardWrapper,
+          { width: CARD_WIDTH },
           animatedStyle,
           slideIndex === 0 && softShadow(3, isDark),
         ]}
@@ -397,7 +402,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   swiperContainer: {
-    width: CARD_WIDTH,
     height: CARD_HEIGHT,
     position: 'relative',
     overflow: 'visible',
@@ -409,7 +413,6 @@ const styles = StyleSheet.create({
   },
   cardWrapper: {
     position: 'absolute',
-    width: CARD_WIDTH,
     height: CARD_HEIGHT,
     left: 0,
     top: 0,

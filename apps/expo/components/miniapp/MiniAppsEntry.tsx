@@ -5,8 +5,9 @@
  * a "Mini-Apps · Mehr entdecken ›" header. Falls back to a promo banner when
  * no live apps exist.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useState } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
@@ -30,7 +31,7 @@ const STORE_ICON = require('@/assets/illustration/mini-app-store.png');
 export default function MiniAppsEntry() {
   const { colors } = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { isInstalled } = useInstalledMiniApps();
   const { held, ready } = useMatchCredentials();
   const unread = useMiniAppUnread();

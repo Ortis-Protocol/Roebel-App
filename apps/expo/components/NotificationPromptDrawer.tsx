@@ -5,13 +5,12 @@ import {
   StyleSheet,
   Modal,
   Pressable,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
 import { useSheetStageVisibility } from '@/components/ui/SheetStage';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 interface NotificationPromptDrawerProps {
   visible: boolean;
@@ -24,6 +23,7 @@ export default function NotificationPromptDrawer({
   onActivate,
   onDismiss,
 }: NotificationPromptDrawerProps) {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const { colors } = useTheme();
   // Shrinks the page behind (SheetStage); the stage then owns the dim.
   const hasStage = useSheetStageVisibility(visible);
@@ -41,6 +41,7 @@ export default function NotificationPromptDrawer({
         <View
           style={[
             styles.drawer,
+            { minHeight: SCREEN_HEIGHT * 0.3 },
             { backgroundColor: colors.sheet, paddingBottom: Math.max(40, insets.bottom) },
           ]}
         >
@@ -89,7 +90,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
     paddingBottom: 40,
-    minHeight: SCREEN_HEIGHT * 0.3,
   },
   handle: {
     width: 40,

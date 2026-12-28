@@ -4,12 +4,12 @@
  * the shell doesn't jump when content arrives. One shared opacity pulse drives
  * every bone (native-driven, so it's cheap).
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useRef } from 'react';
 import {
   View,
   Animated,
   StyleSheet,
-  useWindowDimensions,
   type ViewStyle,
   type StyleProp,
 } from 'react-native';
@@ -62,7 +62,7 @@ function SkeletonRow({ opacity, color }: { opacity: Animated.Value; color: strin
 
 export default function MiniAppStoreSkeleton() {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const opacity = usePulse();
   const bone = colors.surfaceSecondary;
   const heroW = width - 32;

@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
 import { useRouter } from 'expo-router';
@@ -29,7 +30,7 @@ const PIN_SIZE = 40;
 export default function EventLocationMap({ latitude, longitude, label, eventId, horizontalInset = 32 }: Props) {
   const router = useRouter();
   const { colors, isDark } = useTheme();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
 
   const mapboxToken =
     Constants.expoConfig?.extra?.EXPO_PUBLIC_MAPBOX_ACCESS_TOKEN ||

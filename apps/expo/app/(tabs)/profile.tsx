@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
@@ -94,6 +95,7 @@ export default function ProfileScreen() {
   const { colors } = useTheme();
   const christmas = useChristmasSeason();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
 
   const [showLoginDrawer, setShowLoginDrawer] = useState(false);
   const [showLogoutDrawer, setShowLogoutDrawer] = useState(false);
@@ -108,7 +110,7 @@ export default function ProfileScreen() {
   }));
   // The nav clearance lives INSIDE the sheet, so the sheet's own color runs to
   // the very bottom (padding on the scroll content showed a backdrop strip).
-  const sheetBottomPad = BOTTOM_NAV_HEIGHT + insets.bottom + 16;
+  const sheetBottomPad = (rail ? 0 : BOTTOM_NAV_HEIGHT) + insets.bottom + 16;
   const [storyCollections, setStoryCollections] = useState<StoryCollection[]>([]);
 
   const isConnected = !!account;
@@ -463,7 +465,7 @@ export default function ProfileScreen() {
             (drawn after it: above its fade). */}
         {isConnected && canSwitch ? (
           <Animated.View
-            style={[styles.switchPill, { bottom: contrastPillBottom(insets.bottom) }, pillFadeStyle]}
+            style={[styles.switchPill, { bottom: contrastPillBottom(insets.bottom, rail) }, pillFadeStyle]}
             pointerEvents="box-none"
           >
             <ContrastPill

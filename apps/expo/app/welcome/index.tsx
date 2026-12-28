@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Dimensions, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -30,8 +31,6 @@ const HERO = require('@/assets/images/onboarding/hero.jpg');
 const AGB_URL = 'https://www.roebel.app/agb';
 const DATENSCHUTZ_URL = 'https://www.roebel.app/datenschutz';
 const HEADLINE = ['MENSCHEN', 'LOKAL', 'VERBINDEN'];
-const SCREEN_H = Dimensions.get('window').height;
-const HERO_H = Math.round(SCREEN_H * 0.58);
 const MARK_SIZE = 64;
 /** If the 'words' gate has not answered by then, the screen shows the standard options. */
 const GATE_WAIT_MS = 1500;
@@ -67,6 +66,8 @@ function HeadlineWord({ word, index, reduceMotion }: { word: string; index: numb
  * Auth logic and gates are unchanged.
  */
 export default function WelcomeIntroScreen() {
+  const { height: SCREEN_H } = useContentDimensions();
+  const HERO_H = Math.round(SCREEN_H * 0.58);
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();

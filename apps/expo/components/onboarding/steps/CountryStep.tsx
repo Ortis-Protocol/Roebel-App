@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Dimensions, StyleSheet, Text, View } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/context/ThemeContext';
 import { COUNTRIES, STATES, usePlacePrefs } from '@/lib/place-prefs';
@@ -8,7 +9,6 @@ import { SnapWheel } from '@/components/onboarding/SnapWheel';
 import { SwapFade } from '@/components/onboarding/SwapFade';
 import { FlagCircle } from '@/components/onboarding/FlagCircle';
 
-const SCREEN_W = Dimensions.get('window').width;
 const ITEM = 120;
 const CIRCLE = 108;
 
@@ -17,6 +17,7 @@ const CIRCLE = 108;
  * with "bald". Most people just tap Weiter.
  */
 export function CountryStep({ mode, onDone, onBack, stepIndex, stepCount }: StepProps) {
+  const { width: SCREEN_W } = useContentDimensions();
   const { colors } = useTheme();
   const { prefs, save } = usePlacePrefs();
   const initial = Math.max(0, COUNTRIES.findIndex((c) => c.code === (prefs.country || 'DE')));

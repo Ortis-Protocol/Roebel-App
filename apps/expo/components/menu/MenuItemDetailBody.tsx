@@ -6,8 +6,9 @@
  * `preview` = the row the user tapped. Name, price, description and the already-cached list
  * thumbnail render at once; only the parts that need the detail fetch show skeletons.
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
 import MenuImage, { prefetchMenuImages } from '@/components/MenuImage';
@@ -49,7 +50,7 @@ export default function MenuItemDetailBody({
   photoTopInset?: number;
 }) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { item: loaded, loading, userVote, isSignedIn, setVote, clearVote } = useMenuItemDetail(itemId);
   // The hook keeps the previous dish while the next one loads: only trust a matching id.
   const item = loaded && loaded.id === itemId ? loaded : null;

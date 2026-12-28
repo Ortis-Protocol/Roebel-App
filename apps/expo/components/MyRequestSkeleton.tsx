@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { View, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import { Skeleton } from '@/components/SkeletonLoader';
 import { useTheme } from '@/context/ThemeContext';
 
@@ -8,7 +9,7 @@ const COL_GAP = 12;
 
 export default function MyRequestSkeleton() {
   const { colors, isDark } = useTheme();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const contentWidth = screenWidth - SECTION_PADDING * 2;
   const orgCardWidth = (contentWidth - COL_GAP) / 2;
 

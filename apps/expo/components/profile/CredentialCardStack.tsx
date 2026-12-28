@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useRef } from 'react';
-import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Animated, {
   Easing,
@@ -108,7 +109,7 @@ type Props = {
  * before. With register cards each visible band is its own button.
  */
 export default function CredentialCardStack({ cards, onPress, holder = null, animateFront = true }: Props) {
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
   const reveal = useWalletReveal(); // before the early return (hook order)
   const cardWidth = screenWidth - 32;
   if (cards.length === 0) return null;

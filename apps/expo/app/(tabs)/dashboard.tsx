@@ -4,6 +4,7 @@
  * range pills 7/28/90/365 Tage + Zeitraum (default 28 Tage).
  */
 import React, { useMemo, useState } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
@@ -32,6 +33,7 @@ type Section = (typeof SECTIONS)[number];
 export default function DashboardTab() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
   const scrollChrome = useScrollChrome();
   const navHideStyle = useNavHideStyle(scrollChrome.visible);
   const allowed = useShellGuard('dashboard');
@@ -68,7 +70,7 @@ export default function DashboardTab() {
       <Animated.ScrollView
         onScroll={scrollChrome.onScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: glassBarFootprint(insets.bottom) + 24 }}
+        contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: (rail ? insets.bottom : glassBarFootprint(insets.bottom)) + 24 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         stickyHeaderIndices={[1]}
       >

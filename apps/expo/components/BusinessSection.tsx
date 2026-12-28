@@ -1,21 +1,22 @@
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { ArrowRight02Icon } from './Icons';
 import BusinessCardCompact from './BusinessCardCompact';
 import type { BusinessRecord } from '@/lib/types';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const GRID_GAP = 12;
 const GRID_PADDING = 16;
-const CARD_WIDTH = (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP) / 2;
 
 type Props = {
   businesses: BusinessRecord[];
 };
 
 export default function BusinessSection({ businesses }: Props) {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const CARD_WIDTH = (SCREEN_WIDTH - GRID_PADDING * 2 - GRID_GAP) / 2;
   const router = useRouter();
   const { colors } = useTheme();
 

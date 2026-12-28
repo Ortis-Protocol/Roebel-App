@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter, type Href } from 'expo-router';
@@ -173,8 +174,11 @@ function Assistant({ navExpanded }: { navExpanded: SharedValue<boolean> }) {
 
   const consumeStarter = useCallback(() => setStarter(null), []);
   const navStyle = useNavBarStyle();
+  const rail = useNavRail();
   const glassFootprint = chatting ? glassCompactBarFootprint : glassBarFootprint;
-  const bottomBar = navStyle === 'glass' ? glassFootprint(insets.bottom) : standardBarFootprint(insets.bottom);
+  const bottomBar = rail
+    ? Math.max(insets.bottom, 8)
+    : navStyle === 'glass' ? glassFootprint(insets.bottom) : standardBarFootprint(insets.bottom);
   const hasUnread = boot.threads.some((th) => th.unread && th.id !== threadId);
 
   const history = boot.isConnected ? (

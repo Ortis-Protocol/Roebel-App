@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useEffect } from 'react';
-import { StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   cancelAnimation,
@@ -93,7 +94,7 @@ export type FloatingMascotsProps = {
 
 /** Scattered, gently drifting agent pictures behind the welcome copy (ref 1). Absolute-fill, non-interactive. */
 export function FloatingMascots({ mascots = DEFAULT_MASCOTS, height, style }: FloatingMascotsProps) {
-  const win = useWindowDimensions();
+  const win = useContentDimensions();
   const h = height ?? win.height;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.clip, style]}>

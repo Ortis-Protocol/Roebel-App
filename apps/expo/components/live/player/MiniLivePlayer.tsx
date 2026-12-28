@@ -2,6 +2,7 @@
 // the viewer leaves the live room. Drag to any of the 4 corners (snaps), "Öffnen" goes back into the
 // room, X stops and releases the stream. Hidden on every /live/* route (room, join screen).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -24,6 +25,7 @@ export default function MiniLivePlayer({ player, session, onClose }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
   const { width: screenW, height: screenH } = useWindowDimensions();
   const w = Math.round(Math.min(screenW, screenH) * 0.42);
   const h = Math.round((w * 9) / 16);
@@ -36,9 +38,9 @@ export default function MiniLivePlayer({ player, session, onClose }: Props) {
     const left = MARGIN;
     const right = screenW - w - MARGIN;
     const top = insets.top + 56;
-    const bottom = screenH - h - Math.max(insets.bottom, 8) - BOTTOM_NAV_HEIGHT - MARGIN;
+    const bottom = screenH - h - Math.max(insets.bottom, 8) - (rail ? 0 : BOTTOM_NAV_HEIGHT) - MARGIN;
     return { left, right, top, bottom };
-  }, [screenW, screenH, w, h, insets.top, insets.bottom]);
+  }, [screenW, screenH, w, h, insets.top, insets.bottom, rail]);
 
   const [corner, setCorner] = useState<{ right: boolean; bottom: boolean }>({ right: true, bottom: true });
   const x = useSharedValue(corners.right);

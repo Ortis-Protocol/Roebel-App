@@ -1,3 +1,4 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { memo, useState } from 'react';
 import {
   View,
@@ -5,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
@@ -76,7 +76,7 @@ export function OrgHeroImages({
   onPageChange?: (page: number) => void;
 }) {
   const { colors } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const [page, setPage] = useState(0);
 
   const onMomentumEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {

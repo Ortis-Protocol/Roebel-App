@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import {
   View,
   Text,
@@ -7,7 +8,6 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
-  Dimensions,
   Switch,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -25,7 +25,6 @@ import type { BusinessRecord, BusinessCategory, OpeningHours } from '@/lib/types
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import CheckIcon from '@/assets/icons/check.svg';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 
 type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
@@ -75,6 +74,8 @@ function decode(base64: string): Uint8Array {
 }
 
 export default function BusinessEditScreen() {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const coverSize = { width: SCREEN_WIDTH - 32, height: Math.round(((SCREEN_WIDTH - 32) * 9) / 16) };
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { colors } = useTheme();
@@ -269,9 +270,9 @@ export default function BusinessEditScreen() {
         <View style={styles.coverSection}>
           <Pressable onPress={() => uploadImage([16, 9], 'business-covers', setCoverImageUrl, setUploadingCover)} disabled={uploadingCover}>
             {coverImageUrl ? (
-              <Image source={{ uri: coverImageUrl }} style={styles.coverPreview} contentFit="cover" accessibilityIgnoresInvertColors />
+              <Image source={{ uri: coverImageUrl }} style={[styles.coverPreview, coverSize]} contentFit="cover" accessibilityIgnoresInvertColors />
             ) : (
-              <View style={[styles.coverPlaceholder, { backgroundColor: colors.surface }]}>
+              <View style={[styles.coverPlaceholder, coverSize, { backgroundColor: colors.surface }]}>
                 <Text style={[styles.placeholderText, { color: colors.textTertiary }]}>Titelbild hinzufügen</Text>
               </View>
             )}
@@ -519,13 +520,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   coverPreview: {
-    width: SCREEN_WIDTH - 32,
-    height: Math.round((SCREEN_WIDTH - 32) * 9 / 16),
     borderRadius: 12,
   },
   coverPlaceholder: {
-    width: SCREEN_WIDTH - 32,
-    height: Math.round((SCREEN_WIDTH - 32) * 9 / 16),
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',

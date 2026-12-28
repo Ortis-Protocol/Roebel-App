@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
   Pressable,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
@@ -22,7 +22,6 @@ import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import StarIcon from '@/assets/icons/star.svg';
 import type { BusinessDealRecord, BusinessRecord } from '@/lib/types';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const HERO_HEIGHT = 400;
 
 function formatDate(date: string): string {
@@ -34,6 +33,7 @@ function formatDate(date: string): string {
 }
 
 export default function DealDetailScreen() {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
   const router = useRouter();
   const goBack = useGoBack();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -124,7 +124,7 @@ export default function DealDetailScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Hero Image */}
-        <View style={styles.heroContainer}>
+        <View style={[styles.heroContainer, { width: SCREEN_WIDTH }]}>
           {images.length > 0 ? (
             <ScrollView
               horizontal
@@ -147,7 +147,7 @@ export default function DealDetailScreen() {
                 >
                   <Image
                     source={{ uri }}
-                    style={styles.heroImage}
+                    style={[styles.heroImage, { width: SCREEN_WIDTH }]}
                     contentFit="cover"
                     accessibilityIgnoresInvertColors
                   />
@@ -292,12 +292,10 @@ const styles = StyleSheet.create({
   },
   // Hero
   heroContainer: {
-    width: SCREEN_WIDTH,
     height: HERO_HEIGHT,
     position: 'relative',
   },
   heroImage: {
-    width: SCREEN_WIDTH,
     height: HERO_HEIGHT,
   },
   heroPlaceholder: {

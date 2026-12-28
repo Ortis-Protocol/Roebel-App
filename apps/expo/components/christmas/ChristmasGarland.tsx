@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
-import { StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Garland from '@/assets/illustration/christmas/garland.svg';
 import { useChristmasSeason } from '@/lib/christmas';
 
@@ -14,7 +15,7 @@ type Props = {
 /** Edge-to-edge Christmas garland strip. Renders nothing outside the season. */
 export default function ChristmasGarland({ style, always }: Props) {
   const season = useChristmasSeason();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   if (!season && !always) return null;
   return (
     <View style={[styles.wrap, { height: Math.round(width * RATIO) }, style]} pointerEvents="none" accessible={false}>

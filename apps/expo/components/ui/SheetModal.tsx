@@ -8,9 +8,10 @@
  * instead. Paint the card with the theme `sheet` token so it lifts off the
  * page in dark mode.
  */
+import { ContentFrame } from '@/lib/layout/useLayoutClass';
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Dimensions,
+  useWindowDimensions,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -57,7 +58,6 @@ type Props = {
   dragToDismiss?: boolean;
 };
 
-const OFFSET = Math.min(480, Dimensions.get("window").height * 0.6);
 const DISMISS_DISTANCE = 120;
 const DISMISS_VELOCITY = 500;
 
@@ -72,6 +72,7 @@ export default function SheetModal({
   dragToDismiss,
 }: Props) {
   const { colors } = useTheme();
+  const OFFSET = Math.min(480, useWindowDimensions().height * 0.6);
   const [mounted, setMounted] = useState(visible);
   // 0 closed → 1 open; also follows the finger and drives the SheetStage.
   const progress = useSharedValue(0);
@@ -125,7 +126,7 @@ export default function SheetModal({
             progress.set(withTiming(1, SHEET_OPEN_TIMING));
           }
         }),
-    [canDrag, progress, callDismiss]
+    [canDrag, progress, callDismiss, OFFSET]
   );
 
   const contentStyle = useAnimatedStyle(() => ({
@@ -175,7 +176,7 @@ export default function SheetModal({
               pointerEvents="box-none"
               style={[styles.content, contentContainerStyle, contentStyle]}
             >
-              {children}
+              <ContentFrame sideChrome={0}>{children}</ContentFrame>
             </Animated.View>
           </GestureDetector>
         </Container>

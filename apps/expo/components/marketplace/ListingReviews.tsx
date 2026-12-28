@@ -6,6 +6,7 @@
  *  - all-reviews sheet and write sheet are BottomDrawers, so the page behind
  *    them gets the SheetStage depth effect (scale + growing corner radius).
  */
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { memo, useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -17,7 +18,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -87,7 +87,7 @@ type SectionProps = {
 
 export function ListingReviewsSection({ listingId, side, canWrite, onWrite, before }: SectionProps) {
   const { colors, isDark } = useTheme();
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const { data: reviews = [] } = useListingReviews(listingId);
   const [allOpen, setAllOpen] = useState(false);
 

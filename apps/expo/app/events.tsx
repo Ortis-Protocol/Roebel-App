@@ -1,4 +1,5 @@
 import { usePlaceScope, eventStatuses, withPlace } from '@/lib/place-scope';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   View,
@@ -80,6 +81,7 @@ type DayStart = { date: string; id: string; index: number };
 export default function EventsScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
   const { colors, isDark } = useTheme();
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -383,7 +385,7 @@ export default function EventsScreen() {
                 styles.list,
                 {
                   paddingTop: headerHeight + LIST_TOP_GAP,
-                  paddingBottom: BOTTOM_NAV_HEIGHT + insets.bottom + 24,
+                  paddingBottom: (rail ? 0 : BOTTOM_NAV_HEIGHT) + insets.bottom + 24,
                 },
               ]}
               onScroll={scrollHandler}

@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import ChristmasGarland from '@/components/christmas/ChristmasGarland';
 import SupportBanner from '@/components/christmas/SupportBanner';
 import { useChristmasSeason } from '@/lib/christmas';
@@ -180,6 +181,7 @@ export default function ExploreScreen() {
   const { colors } = useTheme();
   const christmas = useChristmasSeason();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
   const queryClient = useQueryClient();
   // Controls context only changes on track switches, never per playback tick.
   const { track: audioTrack } = useAudioPlayerControls();
@@ -629,7 +631,7 @@ export default function ExploreScreen() {
         )}
 
         {/* Clearance for the now-overlaying glass BottomNavigation (+ mini player) */}
-        <View style={{ height: BOTTOM_NAV_HEIGHT + insets.bottom + 10 + (audioTrack ? 68 : 0) }} />
+        <View style={{ height: (rail ? 0 : BOTTOM_NAV_HEIGHT) + insets.bottom + 10 + (audioTrack ? 68 : 0) }} />
       </Animated.ScrollView>
       </GlassBackdrop>
 
@@ -657,7 +659,7 @@ export default function ExploreScreen() {
       {/* Now-playing bar, floating just above the glass nav (drawn after it: above its fade) */}
       {/* Follows the nav's top edge on scroll (useNavCompanionStyle). */}
       <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, miniPlayerStyle]}>
-        <MiniPlayer style={[styles.miniPlayer, { bottom: BOTTOM_NAV_HEIGHT + insets.bottom + 8 }]} />
+        <MiniPlayer style={[styles.miniPlayer, { bottom: (rail ? 0 : BOTTOM_NAV_HEIGHT) + insets.bottom + 8 }]} />
       </Animated.View>
       </GlassProvider>
     </SafeAreaView>

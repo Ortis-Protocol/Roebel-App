@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useMemo } from 'react';
-import { View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
@@ -19,7 +20,7 @@ const COL_GAP = 12;
 export default function AttesterGrid({ attesters, isLoading }: AttesterGridProps) {
   const { colors, isDark } = useTheme();
   const router = useRouter();
-  const { width: screenWidth } = useWindowDimensions();
+  const { width: screenWidth } = useContentDimensions();
 
   const contentWidth = screenWidth - SECTION_PADDING * 2;
   const orgCardWidth = (contentWidth - COL_GAP) / 2;

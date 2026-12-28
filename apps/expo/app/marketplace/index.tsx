@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import {
   View,
   Text,
@@ -7,7 +8,6 @@ import {
   Pressable,
   RefreshControl,
   ActivityIndicator,
-  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -18,10 +18,8 @@ import MarketplaceCard from '@/components/MarketplaceCard';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import type { MarketplaceListingRecord } from '@/lib/types';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const COLUMN_GAP = 12;
 const PADDING = 16;
-const CARD_WIDTH = (SCREEN_WIDTH - PADDING * 2 - COLUMN_GAP) / 2;
 
 const FILTER_OPTIONS: { key: string; label: string }[] = [
   { key: 'all', label: 'Alle' },
@@ -29,6 +27,8 @@ const FILTER_OPTIONS: { key: string; label: string }[] = [
 ];
 
 export default function MarketplaceListScreen() {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const CARD_WIDTH = (SCREEN_WIDTH - PADDING * 2 - COLUMN_GAP) / 2;
   const router = useRouter();
   const { colors } = useTheme();
 

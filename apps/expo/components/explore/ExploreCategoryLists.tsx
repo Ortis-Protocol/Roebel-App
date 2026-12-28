@@ -1,5 +1,6 @@
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React, { useMemo } from 'react';
-import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
@@ -212,7 +213,7 @@ function ShopsList({ limit }: { limit: number }) {
 type GridItem = { key: string; deal?: BusinessDealWithBusiness; listing?: MarketplaceListingRecord };
 
 function Grid({ items }: { items: GridItem[] }) {
-  const { width } = useWindowDimensions();
+  const { width } = useContentDimensions();
   const cell = { width: (width - 16 * 2 - 12) / 2, marginRight: 0 };
   return (
     <View style={styles.grid}>

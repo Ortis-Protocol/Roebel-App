@@ -11,6 +11,8 @@ export const GLASS_PILL_BORDER = 1;
 export const GLASS_PILL_INSET = 4;
 /** Distance between the pill and the left/right screen edges. */
 export const GLASS_PILL_SIDE_MARGIN = 20;
+/** Widest the pill gets: on a wide window it stays a centred pill instead of stretching. */
+export const GLASS_PILL_MAX_WIDTH = 420;
 /** Space above the pill inside the host's bottom overlay. */
 export const GLASS_PILL_TOP_GAP = 4;
 /** Smallest gap under the pill on devices without a home indicator. */
@@ -72,12 +74,12 @@ export function glassHighlightX(pillWidth: number, tabCount: number, index: numb
 
 /** Content width inside the rim, derived from the window (no layout pass needed). */
 export function glassPillInnerWidth(windowWidth: number): number {
-  return Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2 - GLASS_PILL_BORDER * 2);
+  return Math.max(0, glassPillWidth(windowWidth) - GLASS_PILL_BORDER * 2);
 }
 
-/** Outer width of the pill at full size. */
+/** Outer width of the pill at full size: the window minus the side margins, capped. */
 export function glassPillWidth(windowWidth: number): number {
-  return Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2);
+  return Math.min(GLASS_PILL_MAX_WIDTH, Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2));
 }
 
 /** Outer width of the pill while the user scrolls down; never wider than the full pill. */

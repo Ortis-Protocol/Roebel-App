@@ -5,7 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Animated,
-  Dimensions,
+  useWindowDimensions,
   Modal,
   Image,
   Linking,
@@ -20,7 +20,6 @@ import { useSheetStageVisibility } from '@/components/ui/SheetStage';
 import { useConsent } from '@/context/ConsentContext';
 import { registerDevicePushToken } from '@/hooks/useNotifications';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
 
 type NotificationSheetProps = {
   visible: boolean;
@@ -28,6 +27,7 @@ type NotificationSheetProps = {
 };
 
 export default function NotificationSheet({ visible, onDismiss }: NotificationSheetProps) {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const { colors } = useTheme();
   // Shrinks the page behind (SheetStage); the stage then owns the dim.
   const hasStage = useSheetStageVisibility(visible);

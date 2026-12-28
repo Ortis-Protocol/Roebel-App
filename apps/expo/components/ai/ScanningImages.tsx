@@ -3,15 +3,13 @@
 // uploaded and read, and sharpen in two steps: partly when the upload is done,
 // fully when the analysis has answered. No spinner, no bubble, no caption.
 import React, { useEffect, useRef } from 'react';
-import { Animated, Dimensions, Easing, Image, StyleSheet, View } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useTheme } from '@/context/ThemeContext';
 
 export type ImageStage = 'uploading' | 'analyzing' | 'done';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const SINGLE_WIDTH = Math.round(Math.min(SCREEN_WIDTH * 0.62, 280));
-const MULTI_WIDTH = Math.round(Math.min((SCREEN_WIDTH - 24 - 16) / 3, 150));
 const IMAGE_RATIO = 4 / 3; // height / width
 const BAND = 56;
 
@@ -92,6 +90,9 @@ function ScanningImage({ uri, stage, width }: { uri: string; stage: ImageStage; 
 }
 
 export default function ScanningImages({ uris, stage }: { uris: string[]; stage: ImageStage }) {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const SINGLE_WIDTH = Math.round(Math.min(SCREEN_WIDTH * 0.62, 280));
+  const MULTI_WIDTH = Math.round(Math.min((SCREEN_WIDTH - 24 - 16) / 3, 150));
   const enter = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {

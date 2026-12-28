@@ -1,8 +1,7 @@
 import React from 'react';
-import { View, Text, StyleSheet, Modal, Pressable, Linking, Dimensions } from 'react-native';
+import { View, Text, StyleSheet, Modal, Pressable, Linking, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 
-const SCREEN_HEIGHT = Dimensions.get('window').height;
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
@@ -15,6 +14,7 @@ type Props = {
 };
 
 export default function AnnouncementModal({ visible, announcement, onDismiss }: Props) {
+  const { height: SCREEN_HEIGHT } = useWindowDimensions();
   const router = useRouter();
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
@@ -36,7 +36,7 @@ export default function AnnouncementModal({ visible, announcement, onDismiss }: 
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent>
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Hero image */}
-        <View style={styles.imageContainer}>
+        <View style={[styles.imageContainer, { height: SCREEN_HEIGHT / 3 }]}>
           {announcement.image_url ? (
             <Image source={{ uri: announcement.image_url }} style={styles.image} contentFit="cover" />
           ) : (
@@ -94,7 +94,6 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   imageContainer: {
-    height: SCREEN_HEIGHT / 3,
     position: 'relative',
   },
   image: {

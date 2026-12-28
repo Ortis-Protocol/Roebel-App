@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +24,7 @@ import { useNavHideStyle, useScrollChromeJs } from '@/hooks/useScrollChrome';
 export default function ChatTab() {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const rail = useNavRail();
   const allowed = useShellGuard('chat');
   const inboxOnly = useShellTabs().includes('search');
   // The bar slides away while the list scrolls down and returns on scroll up (like Austausch).
@@ -31,10 +33,10 @@ export default function ChatTab() {
   const chrome = useMemo(
     () => ({
       showBack: false,
-      bottomExtra: glassBarFootprint(insets.bottom) - insets.bottom,
+      bottomExtra: rail ? 0 : glassBarFootprint(insets.bottom) - insets.bottom,
       onScroll: scroll.onScroll,
     }),
-    [insets.bottom, scroll.onScroll]
+    [insets.bottom, scroll.onScroll, rail]
   );
   if (!allowed) return <View style={[styles.flex, { backgroundColor: colors.background }]} />;
   return (

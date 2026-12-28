@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Dimensions, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import Animated, {
   useAnimatedStyle,
@@ -33,7 +34,6 @@ const STATE_PHOTOS: Record<StateCode, number> = {
   th: require('@/assets/images/onboarding/states/th.jpg'),
 };
 
-const SCREEN_W = Dimensions.get('window').width;
 const ITEM = 120;
 const PHOTO = 112;
 const TICK_GAP = 12;
@@ -41,6 +41,7 @@ const TICKS_PER_ITEM = 5;
 
 /** Ruler of ticks under the carousel; slides with the gesture (UI thread). */
 function Ruler({ progress, color, strong }: { progress: { value: number }; color: string; strong: string }) {
+  const { width: SCREEN_W } = useContentDimensions();
   const reduce = useReducedMotion();
   const count = STATES.length * TICKS_PER_ITEM + 40;
   const style = useAnimatedStyle(() => ({
@@ -61,7 +62,7 @@ function Ruler({ progress, color, strong }: { progress: { value: number }; color
           />
         ))}
       </Animated.View>
-      <View style={[styles.needleBase, { backgroundColor: strong }]} />
+      <View style={[styles.needleBase, { left: SCREEN_W / 2 - 1, backgroundColor: strong }]} />
     </View>
   );
 }
@@ -79,6 +80,7 @@ export function StateStep({
   stepCount,
   onChangeCountry,
 }: StepProps & { onChangeCountry?: () => void }) {
+  const { width: SCREEN_W } = useContentDimensions();
   const { colors } = useTheme();
   const reduce = useReducedMotion();
   const { prefs, save } = usePlacePrefs();
@@ -210,5 +212,5 @@ const styles = StyleSheet.create({
   ruler: { position: 'absolute', top: 6, flexDirection: 'row', alignItems: 'flex-start' },
   tick: { width: 1, height: 10, marginRight: TICK_GAP - 1 },
   tickMajor: { height: 18, width: 2, marginRight: TICK_GAP - 2 },
-  needleBase: { position: 'absolute', left: SCREEN_W / 2 - 1, top: 0, width: 2, height: 28, borderRadius: 1 },
+  needleBase: { position: 'absolute', top: 0, width: 2, height: 28, borderRadius: 1 },
 });

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { View, Text, ScrollView, ActivityIndicator, Pressable, StyleSheet, Dimensions } from 'react-native';
+import { useContentDimensions } from '@/lib/layout/useLayoutClass';
+import { View, Text, ScrollView, ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -10,14 +11,14 @@ import OrderMenuItemGrid from '@/components/order/OrderMenuItemGrid';
 import { formatMenuPrice } from '@/lib/utils';
 import type { SpecialMenuWithDetails, MenuItemRecord } from '@/lib/types';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
 const COVER_HEIGHT = 180;
 const LOGO_SIZE = 64;
 const GRID_GAP = 12;
 const GRID_PAD = 16;
-const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
 
 export default function OrderMenuScreen() {
+  const { width: SCREEN_WIDTH } = useContentDimensions();
+  const ITEM_WIDTH = (SCREEN_WIDTH - GRID_PAD * 2 - GRID_GAP) / 2;
   const router = useRouter();
   const { slug, table } = useLocalSearchParams<{ slug: string; table: string }>();
   const { colors, isDark } = useTheme();
@@ -70,11 +71,11 @@ export default function OrderMenuScreen() {
           {restaurant.cover_image_url ? (
             <Image
               source={{ uri: restaurant.cover_image_url }}
-              style={[styles.coverImage, { backgroundColor: restaurant.background_color }]}
+              style={[styles.coverImage, { width: SCREEN_WIDTH, backgroundColor: restaurant.background_color }]}
               contentFit="cover"
             />
           ) : (
-            <View style={[styles.coverImage, { backgroundColor: restaurant.background_color }]} />
+            <View style={[styles.coverImage, { width: SCREEN_WIDTH, backgroundColor: restaurant.background_color }]} />
           )}
 
           <View style={styles.logoContainer}>
@@ -167,7 +168,7 @@ export default function OrderMenuScreen() {
                           created_at: '',
                         };
                         return (
-                          <View key={smi.id} style={styles.gridItem}>
+                          <View key={smi.id} style={{ width: ITEM_WIDTH }}>
                             <OrderMenuItemGrid
                               item={asMenuItem}
                               quantity={cartQuantities[smi.id] || 0}
@@ -177,7 +178,7 @@ export default function OrderMenuScreen() {
                         );
                       })}
                       {/* Odd-count spacer */}
-                      {cat.special_menu_items.length % 2 !== 0 && <View style={styles.gridItem} />}
+                      {cat.special_menu_items.length % 2 !== 0 && <View style={{ width: ITEM_WIDTH }} />}
                     </View>
                   </View>
                 ))}
@@ -203,7 +204,7 @@ export default function OrderMenuScreen() {
                 </Text>
                 <View style={styles.grid}>
                   {items.map((item) => (
-                    <View key={item.id} style={styles.gridItem}>
+                    <View key={item.id} style={{ width: ITEM_WIDTH }}>
                       <OrderMenuItemGrid
                         item={item}
                         quantity={cartQuantities[item.id] || 0}
@@ -212,7 +213,7 @@ export default function OrderMenuScreen() {
                     </View>
                   ))}
                   {/* Odd-count spacer */}
-                  {items.length % 2 !== 0 && <View style={styles.gridItem} />}
+                  {items.length % 2 !== 0 && <View style={{ width: ITEM_WIDTH }} />}
                 </View>
               </View>
             );
@@ -260,7 +261,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   coverImage: {
-    width: SCREEN_WIDTH,
     height: COVER_HEIGHT,
   },
   logoContainer: {
@@ -339,9 +339,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: GRID_GAP,
-  },
-  gridItem: {
-    width: ITEM_WIDTH,
   },
 
   // Empty
