@@ -6,7 +6,6 @@
  * no JS re-render per scroll frame.
  */
 import {
-  Easing,
   useAnimatedScrollHandler,
   useAnimatedStyle,
   useSharedValue,
@@ -89,17 +88,5 @@ export function useNavCompanionStyle(visible: SharedValue<boolean>) {
     useNavBarStyle() === 'glass' ? GLASS_PILL_HEIGHT - GLASS_PILL_COMPACT_HEIGHT : BOTTOM_NAV_HEIGHT;
   return useAnimatedStyle(() => ({
     transform: [{ translateY: withTiming(visible.value ? 0 : drop, NAV_SLIDE) }],
-  }));
-}
-
-/**
- * Fade + drop for pills floating above the nav ("Account wechseln", Erkunden's Karte pill):
- * scrolling down fades them out, scrolling up brings them back. Same timing as MapFAB.
- */
-export function usePillFadeStyle(visible: SharedValue<boolean>) {
-  return useAnimatedStyle(() => ({
-    opacity: withTiming(visible.value ? 1 : 0, { duration: 350, easing: visible.value ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic) }),
-    transform: [{ translateY: withTiming(visible.value ? 0 : 80, { duration: 400, easing: visible.value ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic) }) }],
-    pointerEvents: visible.value ? 'auto' : 'none',
   }));
 }

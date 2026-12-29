@@ -1,17 +1,10 @@
 import React from 'react';
 import { useNavRail } from '@/lib/layout/useLayoutClass';
-import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import ReanimatedAnimated, {
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-  withTiming,
-  Easing,
-  type SharedValue,
-} from 'react-native-reanimated';
+import { useSharedValue, type SharedValue } from 'react-native-reanimated';
 import ContrastPill from '@/components/ContrastPill';
+import ScrollFadePill from '@/components/ScrollFadePill';
 import { LocationIcon } from '@/components/Icons';
 import { contrastPillBottom } from '@/lib/contrast-pill';
 
@@ -45,47 +38,15 @@ export default function MapFAB({
   // Fallback for callers that don't drive show/hide — created unconditionally
   // to satisfy the rules of hooks, only actually used when `visible` is omitted.
   const alwaysVisible = useSharedValue(true);
-  const visibleShared = visible ?? alwaysVisible;
-
-  const fabTranslateY = useDerivedValue(() =>
-    withTiming(visibleShared.value ? 0 : 80, {
-      duration: 400,
-      easing: visibleShared.value ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
-    })
-  );
-  const fabOpacity = useDerivedValue(() =>
-    withTiming(visibleShared.value ? 1 : 0, {
-      duration: 350,
-      easing: visibleShared.value ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
-    })
-  );
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: fabTranslateY.value }],
-    opacity: fabOpacity.value,
-    pointerEvents: visibleShared.value ? 'auto' : 'none',
-  }));
 
   return (
-    <ReanimatedAnimated.View
-      style={[styles.container, { bottom: contrastPillBottom(insets.bottom, rail) + bottomOffset }, animatedStyle]}
-    >
+    <ScrollFadePill visible={visible ?? alwaysVisible} bottom={contrastPillBottom(insets.bottom, rail) + bottomOffset}>
       <ContrastPill
         label={label}
         onPress={() => router.push(href as any)}
         leading={icon ?? ((p) => <LocationIcon size={17} color={p.active} />)}
         accessibilityLabel={accessibilityLabel ?? `${label} öffnen`}
       />
-    </ReanimatedAnimated.View>
+    </ScrollFadePill>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    zIndex: 10,
-  },
-});

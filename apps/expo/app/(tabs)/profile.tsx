@@ -56,6 +56,7 @@ import TallyDutyCard from '@/components/profile/TallyDutyCard';
 import MyTasksCard from '@/components/profile/MyTasksCard';
 import SwitchIcon from '@/assets/icons/arrow-data-transfer-horizontal.svg';
 import ContrastPill from '@/components/ContrastPill';
+import ScrollFadePill from '@/components/ScrollFadePill';
 import { useAccountSwitchFlow } from '@/context/AccountSwitchFlowContext';
 import { activeSwitchKey, decideSwitchStart, pillAvatarAccount, switchTargets } from '@/lib/account-switch-flow';
 import { useCreatorMode } from '@/lib/navigation/creator-mode';
@@ -64,7 +65,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import Animated, { Extrapolation, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import ScreenTransition from '@/components/skeleton/ScreenTransition';
 import { ProfileEntrySkeleton } from '@/components/skeleton/EntrySkeletons';
-import { useNavHideStyle, usePillFadeStyle, useScrollChrome } from '@/hooks/useScrollChrome';
+import { useNavHideStyle, useScrollChrome } from '@/hooks/useScrollChrome';
 
 /** How far the header's fade reaches below the bar itself. */
 const HEADER_FADE = 28;
@@ -104,7 +105,6 @@ export default function ProfileScreen() {
   const [headerHeight, setHeaderHeight] = useState(56);
   const chrome = useScrollChrome();
   const navHideStyle = useNavHideStyle(chrome.visible);
-  const pillFadeStyle = usePillFadeStyle(chrome.visible);
   const headerFadeStyle = useAnimatedStyle(() => ({
     opacity: interpolate(chrome.y.value, [8, 56], [0, 1], Extrapolation.CLAMP),
   }));
@@ -464,10 +464,7 @@ export default function ProfileScreen() {
         {/* Fades out on scroll-down like Erkunden's Karte pill; floats just above the glass bar
             (drawn after it: above its fade). */}
         {isConnected && canSwitch ? (
-          <Animated.View
-            style={[styles.switchPill, { bottom: contrastPillBottom(insets.bottom, rail) }, pillFadeStyle]}
-            pointerEvents="box-none"
-          >
+          <ScrollFadePill visible={chrome.visible} bottom={contrastPillBottom(insets.bottom, rail)}>
             <ContrastPill
               label="Account wechseln"
               hintKey="hint.accountSwitchPill.v1"
@@ -476,7 +473,7 @@ export default function ProfileScreen() {
               leading={(p) => <SwitchPillAvatar account={pillAccount} personalAvatarUrl={personalAvatarUrl} ring={p.solid} />}
               trailing={(p) => <SwitchIcon width={18} height={18} color={p.active} />}
             />
-          </Animated.View>
+          </ScrollFadePill>
         ) : null}
 
         {/* Closes itself once the login lands (no effect needed). */}
@@ -551,7 +548,6 @@ const styles = StyleSheet.create({
   emptySubtitle: { fontSize: 14, fontFamily: 'MonaSans-Regular', marginBottom: 12 },
   primaryButton: { height: 48, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
   primaryButtonText: { fontSize: 14, fontFamily: 'MonaSansSemiCondensed-Bold' },
-  switchPill: { position: 'absolute', left: 0, right: 0, alignItems: 'center', zIndex: 9 },
   pillAvatar: { width: 26, height: 26, borderRadius: 13, borderWidth: 2 },
   pillAvatarFallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: '#1C1917' },
   pillAvatarInitial: { color: '#FFFFFF', fontFamily: 'MonaSans-SemiBold', fontSize: 13 },
