@@ -112,7 +112,9 @@ async function refreshPlace(db: Admin, place: { ags: string; name: string }, dry
   const elements = await fetchElements(place.ags)
   const venues = elements.map((e) => toVenue(e, place.name)).filter((v): v is OsmVenue => v !== null)
   const stored = [...(await loadStored(db, "restaurants", place.ags)), ...(await loadStored(db, "businesses", place.ags))]
-  const plan = planRefresh(venues, stored)
+  const { data: blocked, error: blockedError } = await db.from("listing_blocklist").select("listing_url").limit(PAGE)
+  if (blockedError) throw new Error(`blocklist: ${blockedError.message}`)
+  const plan = planRefresh(venues, stored, new Set((blocked ?? []).map((b) => (b as { listing_url: string }).listing_url)))
   const result: PlaceRefreshResult = {
     ...place,
     found: venues.length,

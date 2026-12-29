@@ -27,6 +27,11 @@ export type BookingAction = "booking_connect" | "booking_disconnect";
 export const ORGANISER_SCOPE = "roebel-organiser-v1" as const;
 export type OrganiserAction = "claim_info" | "claim_start";
 
+/** Restaurant and business entries (OSP-19): claim, edit, publish, give back. Mirrored in apps/expo/lib/signed-request.ts. */
+export const LISTING_SCOPE = "roebel-listing-v1" as const;
+export type ListingAction =
+  | "claim_info" | "claim_start" | "claim_check" | "claim_confirm" | "claim_dispute" | "claim_release" | "profile_get" | "profile_save";
+
 /** "Mitglied werden": citizens join an organisation as members; own scope like the others. Mirrored in
  *  apps/expo/lib/signed-request.ts. */
 export const ORG_MEMBERS_SCOPE = "roebel-orgmembers-v1" as const;

@@ -180,7 +180,8 @@ export interface VenuePlan {
   blocked: string | null
 }
 
-export function planRefresh(current: OsmVenue[], stored: StoredVenue[]): VenuePlan {
+/** blocked: entries a business had removed; they are never created again. */
+export function planRefresh(current: OsmVenue[], stored: StoredVenue[], blocked: ReadonlySet<string> = new Set()): VenuePlan {
   const plan: VenuePlan = { insert: [], update: [], remove: [], blocked: null }
   const cached = stored.filter(isCacheRow)
   const key = (table: VenueTable, url: string | null) => `${table} ${url}`
@@ -191,7 +192,7 @@ export function planRefresh(current: OsmVenue[], stored: StoredVenue[]): VenuePl
   const wanted = new Set<string>()
   for (const v of current) {
     const k = key(v.table, v.source_url)
-    if (claimed.has(v.source_url) || wanted.has(k)) continue
+    if (claimed.has(v.source_url) || blocked.has(v.source_url) || wanted.has(k)) continue
     wanted.add(k)
     const row = cachedByKey.get(k)
     if (!row) {

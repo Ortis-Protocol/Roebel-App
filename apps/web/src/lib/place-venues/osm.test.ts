@@ -58,3 +58,9 @@ test("the cap allows a fifth and blocks more", () => {
 test("overpassQuery refuses anything but an AGS", () => {
   assert.throws(() => overpassQuery('1"];'));
 });
+
+test("an entry the business had removed is not created again", () => {
+  const v = many(3);
+  const plan = planRefresh(v, [], new Set([v[1].source_url]));
+  assert.deepEqual(plan.insert.map((x) => x.source_url), [v[0].source_url, v[2].source_url]);
+});
