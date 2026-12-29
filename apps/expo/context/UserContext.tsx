@@ -7,6 +7,7 @@ import { getUserEmail, getProfiles } from 'thirdweb/wallets/in-app';
 import { client } from '@/constants/thirdweb';
 import { useVerificationContext } from '@/context/VerificationContext';
 import { useConsent } from '@/context/ConsentContext';
+import { analyticsIdFor } from '@/lib/analytics-id';
 import { setSentryUser } from '@/lib/sentry-init';
 import { Events, track } from '@/lib/analytics';
 import { upsertUser, updateUserProfile, updateUserTier, fetchUserByWallet, updateUserOnboarding } from '@/lib/supabase-users';
@@ -185,19 +186,28 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   }, [account?.address, wallet, router, autoConnectFinished, restoreFailed]);
 
   // Identify user in Sentry on login (consent-aware via setSentryUser);
-  // reset on logout. PostHog identify is handled by <PostHogTelemetry />,
+  // reset on logout. The id is the salted hash from lib/analytics-id, never the
+  // wallet address. PostHog identify is handled by <PostHogTelemetry />,
   // which only mounts when analytics consent is granted (so it stays inside
   // the actual <PostHogProvider> and never calls usePostHog without one).
   useEffect(() => {
+    let cancelled = false;
     if (user?.wallet_address) {
       if (consent.preferences.crash) {
-        setSentryUser({ id: user.wallet_address, segment: user.tier });
-        sentryIdentifiedFor.current = user.wallet_address;
+        const { wallet_address: walletAddress, tier } = user;
+        void analyticsIdFor(walletAddress).then((id) => {
+          if (cancelled || !id) return;
+          setSentryUser({ id, segment: tier });
+          sentryIdentifiedFor.current = walletAddress;
+        });
       }
     } else if (sentryIdentifiedFor.current) {
       setSentryUser(null);
       sentryIdentifiedFor.current = null;
     }
+    return () => {
+      cancelled = true;
+    };
   }, [
     user?.wallet_address,
     user?.tier,

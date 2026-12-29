@@ -540,7 +540,7 @@ In the mobile app (Expo/React Native) we use two consent-based services. Both ar
 - Stack traces and error messages
 - IP address (for spam protection and geo-correlation)
 - User agent and device context (OS, app version, locale, hardware model)
-- Pseudonymous wallet address as user ID
+- Salted hash as user ID, different on each device — not your wallet address. Older app versions still send the pseudonymous wallet address
 - Breadcrumbs (internal navigation and network events leading up to the crash)
 
 **Not processed:** message contents, form input, passwords, or wallet keys.
