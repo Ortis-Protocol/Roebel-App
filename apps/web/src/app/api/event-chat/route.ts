@@ -7,8 +7,9 @@ import { containsProfanity } from "@/components/live/profanity";
 import { MINUTE_MS, takeAll } from "@/lib/rate-limit";
 import { sharedLimiters } from "@/lib/rate-limit/server";
 import {
-  BODY_MAX, cleanBody, isEmoji, isUuid, parsePhotos, photoFolder, PHOTOS_MAX, previewText, REPORTS_TO_HIDE,
+  BODY_MAX, cleanBody, isEmoji, isUuid, mentionsMecky, parsePhotos, photoFolder, PHOTOS_MAX, previewText, REPORTS_TO_HIDE,
 } from "@/lib/event-chat/rules";
+import { answerMention } from "@/lib/event-chat/mecky";
 import {
   BUCKET, chatsEnabled, isActive, joinChat, loadEvent, loadInbox, loadMember, loadMessages, loadPeople, loadPhotos,
   memberCount, organiserWallets, pingChat, pushChat,
@@ -16,6 +17,8 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+// Mecky's answer to an "@Mecky" message is written after the response (see `send`).
+export const maxDuration = 60;
 
 const sendLimiters = sharedLimiters([
   { name: "event-chat-burst", limit: 6, windowMs: 10_000 },
@@ -34,7 +37,7 @@ const reactLimiters = sharedLimiters([{ name: "event-chat-react", limit: 60, win
 //   photos { before? }                          → { photos, next_before }
 //   members {}                                  → { people }
 //   upload { count }                            → { uploads: [{ path, token }] }
-//   send { id, body, photos?, reply_to_id? }    → { id }
+//   send { id, body, photos?, reply_to_id? }    → { id }                      ("@Mecky …" gets an answer in the chat)
 //   react { message_id, emoji, on }             → { on }
 //   delete { message_id }                       → { deleted }                 (own message, or organiser)
 //   report { message_id }                       → { reported }
@@ -160,7 +163,12 @@ async function handle(request: Request, b: Record<string, unknown>) {
         .insert({ id, event_id: eventId, member_id: me.id, body, photos, reply_to_id: replyTo });
       // 23505: the first attempt did arrive and only its answer was lost.
       if (error && error.code !== "23505") throw new Error(error.message);
-      if (!error) after(() => announce(me.id));
+      if (!error) {
+        after(async () => {
+          await announce(me.id);
+          if (mentionsMecky(body)) await answerMention(admin, { eventId, messageId: id, memberId: me.id, wallet, body });
+        });
+      }
       return jsonOk({ id });
     }
 
@@ -179,6 +187,7 @@ async function handle(request: Request, b: Record<string, unknown>) {
     case "delete": {
       const msg = await messageOf(b.message_id);
       if (!msg) return jsonFail(404, "NOT_FOUND", "Nachricht nicht gefunden.");
+      // An answer from Mecky belongs to the person who asked: they may delete it, like the organiser.
       if (msg.member_id !== me.id && !isOrganiser) return jsonFail(403, "FORBIDDEN", "Das kannst du nicht löschen.");
       // The content goes, not just its visibility: text is blanked and the photo files are removed.
       const paths = ((msg.photos ?? []) as { path: string }[]).map((p) => p.path);
@@ -194,7 +203,7 @@ async function handle(request: Request, b: Record<string, unknown>) {
     case "report": {
       const msg = await messageOf(b.message_id);
       if (!msg) return jsonFail(404, "NOT_FOUND", "Nachricht nicht gefunden.");
-      if (msg.member_id === me.id) return jsonOk({ reported: true });
+      if (msg.member_id === me.id && !msg.bot_slug) return jsonOk({ reported: true });
       await admin.from("event_chat_reports").upsert({ message_id: msg.id, member_id: me.id }, { ignoreDuplicates: true }).throwOnError();
       const { count } = await admin.from("event_chat_reports").select("message_id", { count: "exact", head: true }).eq("message_id", msg.id);
       if ((count ?? 0) >= REPORTS_TO_HIDE) {
@@ -220,7 +229,7 @@ async function handle(request: Request, b: Record<string, unknown>) {
 
   async function messageOf(id: unknown) {
     if (!isUuid(id)) return null;
-    const { data } = await admin.from("event_chat_messages").select("id, member_id, photos, deleted_at")
+    const { data } = await admin.from("event_chat_messages").select("id, member_id, photos, deleted_at, bot_slug")
       .eq("id", id).eq("event_id", eventId).maybeSingle().throwOnError();
     return data;
   }

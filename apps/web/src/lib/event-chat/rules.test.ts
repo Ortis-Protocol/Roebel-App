@@ -1,7 +1,7 @@
 // npx tsx --test src/lib/event-chat/rules.test.ts
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chatName, cleanBody, groupReactions, isEmoji, parsePhotos, photoFolder, previewText } from "./rules";
+import { chatName, cleanBody, groupReactions, isEmoji, mentionsMecky, parsePhotos, photoFolder, previewText, withoutMention } from "./rules";
 
 const EVENT = "65e89958-0000-4000-8000-000000000001";
 const MEMBER = "65e89958-0000-4000-8000-000000000002";
@@ -44,4 +44,19 @@ test("preview and body", () => {
   assert.equal(previewText("x".repeat(200), 0).length, 140);
   assert.equal(cleanBody("  a\r\n\n\n\nb "), "a\n\nb");
   assert.equal(cleanBody(5), "");
+});
+
+test("Mecky is addressed with @Mecky as a word of its own", () => {
+  for (const yes of ["@Mecky wann geht es los?", "Sag mal @mecky, gibt es Parkplätze?", "Danke!\n@MECKY: und morgen?", "(@Mecky)"]) {
+    assert.equal(mentionsMecky(yes), true, yes);
+  }
+  for (const no of ["Mecky weiß das", "@meckyfan kommt auch", "schreib an info@mecky.de", "@@mecky", ""]) {
+    assert.equal(mentionsMecky(no), false, no);
+  }
+});
+
+test("the address is taken out of the question", () => {
+  assert.equal(withoutMention("@Mecky, wann geht es los?"), "wann geht es los?");
+  assert.equal(withoutMention("Sag mal @mecky gibt es Parkplätze?"), "Sag mal gibt es Parkplätze?");
+  assert.equal(withoutMention("@Mecky"), "");
 });

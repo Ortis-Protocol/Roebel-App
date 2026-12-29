@@ -1,7 +1,7 @@
 // Event chats, server side (service role). The route does HTTP; this file does the data.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { chatName, groupReactions, PAGE_SIZE, previewText, type ChatPhoto, type ReactionRow } from "./rules";
+import { chatName, groupReactions, MECKY, PAGE_SIZE, previewText, type ChatPhoto, type ReactionRow } from "./rules";
 
 export const BUCKET = "event-chat";
 const SIGNED_URL_SECONDS = 24 * 60 * 60;
@@ -32,10 +32,16 @@ interface MessageRow {
   reply_to_id: string | null;
   created_at: string;
   deleted_at: string | null;
+  /** Set on an answer from Mecky; member_id is then the person who asked. */
+  bot_slug: string | null;
 }
 
+/** Shown to every app version as a normal chat member, so old versions need no update. */
+const siteOrigin = (): string => (process.env.NEXT_PUBLIC_SITE_URL || "https://www.roebel.app").replace(/\/$/, "");
+const botFace = () => ({ name: MECKY.name, avatar_url: `${siteOrigin()}/agents/mecky/tile.webp` });
+
 const MEMBER_COLS = "id, event_id, wallet, muted, last_read_at, left_at, removed_at";
-const MESSAGE_COLS = "id, member_id, body, photos, reply_to_id, created_at, deleted_at";
+const MESSAGE_COLS = "id, member_id, body, photos, reply_to_id, created_at, deleted_at, bot_slug";
 
 /** supabase-js returns errors instead of throwing; here every failed read is a failed request. */
 function must<T>(r: { data: T; error: { message: string } | null }): T {
@@ -151,24 +157,28 @@ export async function present(admin: SupabaseClient, rows: MessageRow[], me: Mem
   const people = await loadPeople(admin, [...rows, ...replies].map((r) => r.member_id), organisers);
   const replyById = new Map(replies.map((r) => [r.id, r]));
   const grouped = groupReactions(reactions, me.id);
+  const nameOf = (m: MessageRow) => (m.bot_slug ? MECKY.name : people.get(m.member_id)?.name ?? "Mitglied");
   return rows.map((r) => {
-    const p = people.get(r.member_id);
+    const bot = r.bot_slug ? botFace() : null;
+    const p = bot ? undefined : people.get(r.member_id);
     const quoted = r.reply_to_id ? replyById.get(r.reply_to_id) : undefined;
     const deleted = !!r.deleted_at;
     return {
       id: r.id,
-      member_id: r.member_id,
-      name: p?.name ?? "Mitglied",
+      // An answer from Mecky gets its own sender id, so the app does not merge it with the asker's bubbles.
+      member_id: bot ? MECKY.memberId : r.member_id,
+      name: bot?.name ?? p?.name ?? "Mitglied",
       username: p?.username ?? null,
-      avatar_url: p?.avatar_url ?? null,
+      avatar_url: bot?.avatar_url ?? p?.avatar_url ?? null,
       organiser: p?.organiser ?? false,
-      own: r.member_id === me.id,
+      own: !bot && r.member_id === me.id,
+      bot: !!bot,
       body: deleted ? "" : r.body,
       photos: deleted ? [] : r.photos.flatMap((x) => (urls.has(x.path) ? [{ ...x, url: urls.get(x.path)! }] : [])),
       reply_to: quoted && !deleted
         ? {
             id: quoted.id,
-            name: people.get(quoted.member_id)?.name ?? "Mitglied",
+            name: nameOf(quoted),
             text: quoted.deleted_at ? "Nachricht gelöscht" : previewText(quoted.body, quoted.photos.length),
           }
         : null,
@@ -200,14 +210,14 @@ export async function loadPhotos(admin: SupabaseClient, eventId: string, organis
 export async function loadInbox(admin: SupabaseClient, wallet: string) {
   const rows = (must(await admin.rpc("event_chat_inbox", { p_wallet: wallet })) ?? []) as {
     event_id: string; title: string; image_url: string | null; event_date: string | null; muted: boolean; unread: number;
-    last_at: string; last_body: string | null; last_photos: number | null; last_member_id: string | null; last_wallet: string | null;
+    last_at: string; last_body: string | null; last_photos: number | null; last_member_id: string | null; last_wallet: string | null; last_bot?: string | null;
   }[];
   const people = await loadPeople(admin, rows.map((r) => r.last_member_id).filter((x): x is string => !!x), new Set());
   return rows.map((r) => ({
     event_id: r.event_id, title: r.title, image_url: r.image_url, event_date: r.event_date,
     muted: r.muted, unread: Number(r.unread), last_at: r.last_at,
     preview: r.last_member_id
-      ? `${r.last_wallet === wallet ? "Du" : people.get(r.last_member_id)?.name ?? "Mitglied"}: ${previewText(r.last_body, r.last_photos ?? 0)}`
+      ? `${r.last_bot ? MECKY.name : r.last_wallet === wallet ? "Du" : people.get(r.last_member_id)?.name ?? "Mitglied"}: ${previewText(r.last_body, r.last_photos ?? 0)}`
       : null,
   }));
 }
@@ -234,7 +244,7 @@ export async function pingChat(eventId: string): Promise<void> {
 }
 
 /** type 'direct_message' makes the hub respect the person's "Nachrichten" push setting; data.type routes the tap. */
-export async function pushChat(wallets: string[], event: ChatEvent, body: string): Promise<void> {
+export async function pushChat(wallets: string[], event: Pick<ChatEvent, "id" | "title">, body: string): Promise<void> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   // An empty list would be a broadcast to every device.

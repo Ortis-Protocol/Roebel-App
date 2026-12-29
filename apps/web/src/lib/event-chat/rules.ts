@@ -82,3 +82,16 @@ export function chatName(user: { username?: string | null; display_name?: string
   }
   return "Mitglied";
 }
+
+/** The one agent people can address in an event chat. */
+export const MECKY = { slug: "mecky", name: "Mecky", memberId: "bot:mecky" } as const;
+
+/** "@Mecky" as a word of its own, any case; "@meckyfan" or a mail address does not count. */
+export function mentionsMecky(body: string): boolean {
+  return /(^|[^\p{L}\p{N}_.@])@mecky(?![\p{L}\p{N}_])/iu.test(body);
+}
+
+/** The question without the address, for the model. */
+export function withoutMention(body: string): string {
+  return body.replace(/(^|[^\p{L}\p{N}_.@])@mecky(?![\p{L}\p{N}_])[,:]?/giu, "$1").replace(/[ \t]{2,}/g, " ").trim();
+}
