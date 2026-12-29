@@ -4,17 +4,28 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs, useFocusEffect, usePathname } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
-import { goToTab, tabForPath } from '@/lib/navigation/goToTab';
+import { goToTab, tabForPath, type MainTab } from '@/lib/navigation/goToTab';
 import { startTabFor } from '@/lib/navigation/start-tab';
 import { useAssistantUnreadWatcher } from '@/lib/chat/assistant-unread';
 import { useShellTabs } from '@/lib/navigation/useShellTabs';
 import { warmSectionCode } from '@/components/sections/registry';
 import FreezeHidden from '@/components/navigation/FreezeHidden';
+import SectionNavHost from '@/components/navigation/SectionNav';
 import NavRail from '@/components/navigation/NavRail';
 import PageFrame from '@/components/layout/PageFrame';
 import { tabPageMaxWidth } from '@/lib/layout/page-width';
 import { ContentFrame } from '@/lib/layout/useLayoutClass';
 import { navRailFootprint, usesNavRail } from '@/lib/layout/layout-class';
+
+/** Route file → section. */
+const TAB_OF_ROUTE: Record<string, MainTab> = {
+  index: 'home',
+  search: 'search',
+  explore: 'explore',
+  dashboard: 'dashboard',
+  'chat-tab': 'chat',
+  profile: 'profile',
+};
 
 /**
  * The main sections: Austausch (`/`), Suche (`/search`, the AI assistant), Erkunden (`/explore`), Dashboard (`/dashboard`), Chat
@@ -32,8 +43,9 @@ import { navRailFootprint, usesNavRail } from '@/lib/layout/layout-class';
  * Deliberately no preloaded pages: the first open of a section must always show its skeleton (Max).
  * Only their CODE is loaded ahead, once the app is idle.
  *
- * The system tab bar is hidden: every section draws components/BottomNavigation itself, which
- * switches via lib/navigation/goToTab.
+ * The system tab bar is hidden: every section describes its own components/BottomNavigation, which
+ * switches via lib/navigation/goToTab. The glass bar is drawn beside the page, outside the freeze
+ * (components/navigation/SectionNav), so its selected pill never stops moving with the others.
  *
  * Wide windows (an unfolded Fold, a tablet — lib/layout/layout-class): the navigation is ONE rail
  * on the left, drawn here beside the sections; their bottom bars render nothing then. The
@@ -84,7 +96,9 @@ export default function TabsLayout() {
       // Wide windows: each section in its own centred column (lib/layout/page-width).
       screenLayout={({ route, children }) => (
         <PageFrame maxWidth={tabPageMaxWidth(route.name)}>
-          <FreezeHidden routeKey={route.key}>{children}</FreezeHidden>
+          <SectionNavHost tab={TAB_OF_ROUTE[route.name] ?? 'home'}>
+            <FreezeHidden routeKey={route.key}>{children}</FreezeHidden>
+          </SectionNavHost>
         </PageFrame>
       )}
       screenOptions={{

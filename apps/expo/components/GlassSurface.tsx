@@ -39,6 +39,11 @@ export function GlassProvider({ children }: { children: React.ReactNode }) {
   return <GlassTargetContext.Provider value={ref}>{children}</GlassTargetContext.Provider>;
 }
 
+/** Hands a screen's blur target to glass drawn outside that screen (components/navigation/SectionNav). */
+export function GlassTargetProvider({ target, children }: { target: RefObject<ViewInstance | null> | null; children: React.ReactNode }) {
+  return <GlassTargetContext.Provider value={target}>{children}</GlassTargetContext.Provider>;
+}
+
 /**
  * Wraps the scrollable content that glass chrome floats over. On Android
  * this is the surface the frost samples its pixels from; on iOS and web
