@@ -1,5 +1,6 @@
 "use server"
 
+import { readAllPrivateFields } from "@/lib/private/fields"
 import { adminDb } from "@/lib/auth/admin-db"
 import {
   getCitizenRegistry,
@@ -204,6 +205,7 @@ export async function getUsersAdminData(): Promise<{
       activityResult,
       ledgerResult,
       registry,
+      contacts,
     ] = await Promise.all([
       supabase.from("users").select("*").order("created_at", { ascending: false }),
       supabase.from("roebel_points_card").select("*"),
@@ -223,6 +225,7 @@ export async function getUsersAdminData(): Promise<{
         console.error("[users-admin] CitizenNFT chain scan failed:", error)
         return null
       }),
+      readAllPrivateFields(supabase),
     ])
 
     if (usersResult.error) {
@@ -274,15 +277,16 @@ export async function getUsersAdminData(): Promise<{
       const wallet = String(u.wallet_address ?? "")
       const card = cardsByWallet.get(wallet.toLowerCase())
       const holder = holderByWallet?.get(wallet.toLowerCase()) ?? null
+      const contact = contacts.get(wallet.toLowerCase())
 
       return {
         wallet_address: wallet,
         username: (u.username as string) ?? null,
         display_name: (u.display_name as string) ?? null,
         profile_picture_url: (u.profile_picture_url as string) ?? null,
-        email: maskEmail(u.email as string | null),
+        email: maskEmail(contact?.email ?? null),
         email_verified: !!u.email_verified,
-        phone_number: maskPhone(u.phone_number as string | null),
+        phone_number: maskPhone(contact?.phone_number ?? null),
         phone_verified: !!u.phone_verified,
         auth_provider: (u.auth_provider as string) ?? null,
 

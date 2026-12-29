@@ -2,7 +2,40 @@ import { supabase } from './supabase';
 import { createPersonalAccount } from './supabase-accounts';
 import type { SigningAccount } from './org-membership';
 import { Events, track } from './analytics';
+import { callPrivate } from './private-api';
 import type { UserRecord, UserTier } from './types';
+
+type ContactData = { email: string | null; phone_number: string | null };
+/** Contact data is not part of the public `users` row; it is laid over the own record here. */
+let ownContact: ({ wallet: string } & ContactData) | null = null;
+
+/** The own record including email and phone number, as far as they are known on this device. */
+export function withOwnContact<T extends UserRecord | null>(record: T): T {
+  if (!record || ownContact?.wallet !== record.wallet_address.toLowerCase()) return record;
+  return {
+    ...record,
+    email: ownContact.email ?? record.email,
+    phone_number: ownContact.phone_number ?? record.phone_number,
+  };
+}
+
+/**
+ * Loads the own email and phone number, and stores the login's email when it is new or changed.
+ * Null when they cannot be read right now (never prompts).
+ */
+export async function syncOwnContact(walletAddress: string, loginEmail?: string): Promise<ContactData | null> {
+  const wallet = walletAddress.toLowerCase();
+  if (ownContact?.wallet !== wallet) ownContact = null;
+  if (loginEmail) ownContact = { wallet, email: loginEmail, phone_number: ownContact?.phone_number ?? null };
+  try {
+    const stored = await callPrivate<ContactData>('profile', {}, { wallet });
+    ownContact = { wallet, email: loginEmail ?? stored.email, phone_number: stored.phone_number };
+    if (loginEmail && loginEmail !== stored.email) await callPrivate('profile_email', { email: loginEmail }, { wallet });
+  } catch (error) {
+    console.warn('Own contact data not synced:', error);
+  }
+  return ownContact;
+}
 
 /**
  * Fetch user by wallet address
@@ -20,13 +53,13 @@ export async function fetchUserByWallet(walletAddress: string): Promise<UserReco
     return null;
   }
 
-  return data as UserRecord;
+  return withOwnContact(data as UserRecord);
 }
 
 /**
  * Create or fetch user on login.
  * First login: creates with tier='tourist' and a personal account.
- * Returning login: updates last_login_at and email only (preserves tier).
+ * Returning login: updates last_login_at only (preserves tier). The email is stored by syncOwnContact.
  *
  * `account` is the caller's thirdweb account (in scope on every client-side
  * login path) — it signs the org-membership request that creates the new
@@ -36,7 +69,6 @@ export async function fetchUserByWallet(walletAddress: string): Promise<UserReco
  */
 export async function upsertUser(
   walletAddress: string,
-  email?: string,
   authProvider?: string,
   account?: SigningAccount,
 ): Promise<UserRecord | null> {
@@ -45,9 +77,7 @@ export async function upsertUser(
   // Try to fetch existing user first
   const existing = await fetchUserByWallet(normalizedAddress);
   if (existing) {
-    // Update last_login_at and email if provided
     const updates: Record<string, unknown> = { last_login_at: new Date().toISOString() };
-    if (email) updates.email = email;
     if (authProvider && !existing.auth_provider) updates.auth_provider = authProvider;
 
     const { data, error } = await supabase
@@ -61,7 +91,7 @@ export async function upsertUser(
       console.error('Error updating user login:', error);
       return existing;
     }
-    return data as UserRecord;
+    return withOwnContact(data as UserRecord);
   }
 
   // Create new user with default tier 'tourist'
@@ -70,7 +100,6 @@ export async function upsertUser(
     .insert({
       wallet_address: normalizedAddress,
       tier: 'tourist' as UserTier,
-      ...(email && { email }),
       ...(authProvider && { auth_provider: authProvider }),
     })
     .select()
@@ -114,7 +143,7 @@ export async function updateUserProfile(
     throw error;
   }
 
-  return data as UserRecord;
+  return withOwnContact(data as UserRecord);
 }
 
 /**
@@ -199,7 +228,7 @@ export async function updateUserOnboarding(
     });
   }
 
-  return data as UserRecord;
+  return withOwnContact(data as UserRecord);
 }
 
 /**

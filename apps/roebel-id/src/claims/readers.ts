@@ -21,9 +21,16 @@ export function createReaders(config: Config): { profile: ProfileReader; orgs: O
       // Surface errors instead of swallowing them: a wrong column / RLS failure must not
       // masquerade as "no profile" and silently drop email/name from every token.
       const { data, error } = await supabase.from('users')
-        .select('email, display_name, username, profile_picture_url, tier').eq('wallet_address', address).maybeSingle()
+        .select('display_name, username, profile_picture_url, tier').eq('wallet_address', address).maybeSingle()
       if (error) { console.error('[claims] users read failed', error); throw error }
       if (!data) return null
+      // Contact data lives in users_private; until that table exists the column of `users` is used.
+      let contact = await supabase.from('users_private').select('email').ilike('wallet_address', address).limit(1)
+      if (contact.error?.code === 'PGRST205' || contact.error?.code === '42P01') {
+        contact = await supabase.from('users').select('email').ilike('wallet_address', address).limit(1)
+      }
+      if (contact.error) { console.error('[claims] contact read failed', contact.error); throw contact.error }
+      const email = contact.data?.[0]?.email?.trim() || undefined
       // display_name -> username, matching the app's own convention (see the
       // COALESCE in like_comment_invite_notifications.sql). Without the fallback a
       // citizen who set only a username gets NO name claim, and relying parties
@@ -32,7 +39,7 @@ export function createReaders(config: Config): { profile: ProfileReader; orgs: O
       const name = [data.display_name, data.username]
         .map((v) => (typeof v === 'string' ? v.trim() : ''))
         .find((v) => v.length > 0)
-      return { email: data.email ?? undefined, name, picture: data.profile_picture_url ?? undefined, tier: data.tier ?? undefined }
+      return { email, name, picture: data.profile_picture_url ?? undefined, tier: data.tier ?? undefined }
     },
     orgs: async (address) => {
       const { data, error } = await supabase.from('account_owners').select('account_id, role').eq('wallet_address', address)

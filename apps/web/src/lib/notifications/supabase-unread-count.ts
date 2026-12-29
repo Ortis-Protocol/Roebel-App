@@ -15,7 +15,9 @@ async function requireCount(query: PromiseLike<CountResult>): Promise<number> {
 }
 
 export function createSupabaseUnreadCountSources(
-  supabase: SupabaseClient
+  supabase: SupabaseClient,
+  /** Service-role client; only passed for a verified wallet. */
+  admin: SupabaseClient | null
 ): UnreadNotificationCountSources {
   return {
     async countBroadcastPush(after) {
@@ -37,7 +39,8 @@ export function createSupabaseUnreadCountSources(
     },
 
     async countPersonal(walletAddress, after) {
-      let query = supabase
+      if (!admin) return 0;
+      let query = admin
         .from("notifications")
         .select("id", { count: "exact", head: true })
         .eq("recipient_wallet", walletAddress);
