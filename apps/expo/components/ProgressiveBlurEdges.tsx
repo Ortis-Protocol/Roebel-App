@@ -10,7 +10,10 @@
  * ExpoUI native module) the children render unchanged.
  *
  * The blur covers what this component wraps, not what lies behind it. A
- * SurfaceView inside (video; a map without `surfaceView={false}`) is not blurred.
+ * SurfaceView inside (video, map) is not blurred.
+ *
+ * Not for content that needs pinch: the map lost its zoom inside this wrapper
+ * (Pixel, 2026-12-29), even drawn into a texture view.
  */
 import React, { useState } from 'react';
 import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';

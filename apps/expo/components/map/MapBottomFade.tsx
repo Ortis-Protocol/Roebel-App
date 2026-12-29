@@ -5,9 +5,9 @@
  * thickens toward the bottom instead of starting with a hard line: on iOS a
  * stack of bottom-anchored blur bands (each shorter and stronger than the one
  * above it) under a transparent-to-background wash; on Android the wash
- * alone. On Android 13+ the map blurs its own lower edge under this wash
- * (MapboxMapView `blurBottom`); nothing here samples the map, since a
- * BlurTargetView cannot sample a SurfaceView (the 2026-08-23 crash class).
+ * alone. The map on Android draws into a SurfaceView, which a BlurTargetView
+ * cannot sample (that is the 2026-08-23 crash class), so no blur is attempted
+ * there.
  *
  * Never animated: a UIVisualEffectView under a partially transparent parent
  * drops its blur outright, so fading this with the rest of the chrome would
@@ -18,7 +18,6 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 
-import { PROGRESSIVE_BLUR_SUPPORTED } from '@/components/ProgressiveBlurEdges';
 import { useTheme } from '@/context/ThemeContext';
 import { hexToRgba } from '@/lib/color';
 
@@ -36,8 +35,7 @@ const BLUR_BANDS = [
 ];
 
 const WASH_LOCATIONS = [0, 0.22, 0.55, 1];
-// Lighter where the map itself is blurred, or the wash would hide the blur.
-const WASH_ALPHAS = PROGRESSIVE_BLUR_SUPPORTED ? [0, 0.24, 0.6, 0.84] : [0, 0.42, 0.84, 0.96];
+const WASH_ALPHAS = [0, 0.42, 0.84, 0.96];
 
 export default function MapBottomFade({ height }: Props) {
   const { colors, isDark } = useTheme();

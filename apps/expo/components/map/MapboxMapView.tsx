@@ -1,6 +1,5 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { PROGRESSIVE_BLUR_SUPPORTED, ProgressiveBlurEdges } from '@/components/ProgressiveBlurEdges';
 import { useTheme } from '@/context/ThemeContext';
 import {
   ROEBEL_CENTER,
@@ -31,8 +30,6 @@ import {
 
 type Props = {
   geojson: MapGeoJSON;
-  /** Height of the band at the bottom that goes soft under the map's chrome (Android 13+). */
-  blurBottom?: number;
   onMarkerPress: (id: string, entityType: MapEntityType) => void;
   flyToCoordinate?: [number, number] | null; // [lng, lat]
   // fid ("entityType-id") of the currently selected pin — gets an accent ring
@@ -90,7 +87,6 @@ export default function MapboxMapView({
   markerImages,
   onGroupList,
   town3d,
-  blurBottom = 0,
 }: Props) {
   const { isDark, colors } = useTheme();
   const cameraRef = useRef<any>(null);
@@ -256,7 +252,6 @@ export default function MapboxMapView({
   const accent = colors.primary;
 
   return (
-    <ProgressiveBlurEdges style={styles.container} bottom={blurBottom}>
     <View style={styles.container}>
       {/* Keyed by mode: switching the style under mounted sources left the
           model layer without its source ("Source … is not in style"), so the
@@ -277,8 +272,6 @@ export default function MapboxMapView({
         // shows where the 3D style leaves space. `transparent` is missing from
         // the older map library's types on the Röbel line, hence the cast.
         {...(town3d ? ({ transparent: true, surfaceView: false } as any) : null)}
-        // The blur only reaches a texture view, never a SurfaceView.
-        {...(PROGRESSIVE_BLUR_SUPPORTED && blurBottom > 0 ? { surfaceView: false } : null)}
         onPress={town3d ? handleTownTap : undefined}
         style={styles.map}
         styleURL={town3dStyle ? undefined : styleURL}
@@ -524,7 +517,6 @@ export default function MapboxMapView({
         />
       </Mapbox.MapView>
     </View>
-    </ProgressiveBlurEdges>
   );
 }
 

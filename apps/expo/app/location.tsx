@@ -600,7 +600,6 @@ export default function LocationScreen() {
               flyToCoordinate={flyToCoordinate}
               selectedFeatureId={selectedFeatureId}
               town3d={show3d ? town3d : null}
-              blurBottom={fadeHeight}
               vehiclesGeoJSON={showLiveBuses ? vehiclesGeoJSON : null}
               onVehiclePress={(depId) => {
                 const v = vehicles.find((x) => x.id === depId);
