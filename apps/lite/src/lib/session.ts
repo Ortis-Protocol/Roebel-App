@@ -1,9 +1,9 @@
-import { buildEvent, getPublicKeyHex, type NostrEvent } from "@ortis-protocol/nostr";
+import { buildDelegatedEvent, connectLink, getPublicKeyHex, randomHex, type NostrEvent, type RequestResult } from "@ortis-protocol/nostr";
 import { manifest } from "./data";
 import { grantStatus, type GrantStatus } from "./grantStatus";
 import { outbox } from "./outbox";
 import { client } from "./record";
-import { connectUri, grantProblem, randomHex, requestGrant, type GrantOutcome } from "./grant";
+import { askForGrant, usableGrant } from "./grant";
 import { publishEvent, subscribe, type RelayAnswer } from "./relay";
 
 /**
@@ -46,8 +46,9 @@ function read(): Connection | null {
     const grant = JSON.parse(raw) as NostrEvent;
     const appKey = getPublicKeyHex(fromHex(secret));
     // Stored data is checked like data from the network: a grant for another key or a past date is no grant.
-    if (grantProblem(grant, grant.pubkey, appKey, nowSeconds())) return null;
-    return { member: grant.pubkey, appKey, until: Number(grant.tags.find((t) => t[0] === "until")?.[1]), grant };
+    const usable = usableGrant(grant, appKey, nowSeconds());
+    if ("problem" in usable) return null;
+    return { member: usable.member, appKey, until: usable.until, grant };
   } catch {
     return null;
   }
@@ -101,7 +102,7 @@ export function disconnect(): void {
   emit();
 }
 
-export type Pairing = { uri: string; done: Promise<GrantOutcome>; cancel: () => void };
+export type Pairing = { uri: string; done: Promise<RequestResult>; cancel: () => void };
 
 /** Start asking for a grant. A fresh key every time, so an abandoned attempt leaves nothing usable behind. */
 export function startPairing(onMemberSeen: () => void): Pairing {
@@ -109,10 +110,9 @@ export function startPairing(onMemberSeen: () => void): Pairing {
   crypto.getRandomValues(secretKey);
   const appKey = getPublicKeyHex(secretKey);
   const secret = randomHex(16);
-  const abort = new AbortController();
-  const done = requestGrant({
+  const signal = { cancelled: false };
+  const done = askForGrant({
     appSecretKey: secretKey,
-    appKey,
     secret,
     name: APP_NAME,
     url: APP_URL,
@@ -120,12 +120,12 @@ export function startPairing(onMemberSeen: () => void): Pairing {
       publish: (event) => publishEvent(HANDSHAKE_RELAY, event),
       subscribe: (filter, onEvent) => subscribe(HANDSHAKE_RELAY, filter, onEvent),
     },
-    onMemberSeen,
-    signal: abort.signal,
+    onMember: onMemberSeen,
+    signal,
   }).then((outcome) => {
     if (outcome.status === "granted") {
       localStorage.setItem(KEY_STORE, toHex(secretKey));
-      localStorage.setItem(GRANT_STORE, JSON.stringify(outcome.grant));
+      localStorage.setItem(GRANT_STORE, JSON.stringify(outcome.event));
       current = read();
       endedBy = null;
       status = "pending";
@@ -133,7 +133,13 @@ export function startPairing(onMemberSeen: () => void): Pairing {
     }
     return outcome;
   });
-  return { uri: connectUri(appKey, HANDSHAKE_RELAY, secret, APP_NAME, APP_URL), done, cancel: () => abort.abort() };
+  return {
+    uri: connectLink({ appKey, relay: HANDSHAKE_RELAY, secret, name: APP_NAME, url: APP_URL }),
+    done,
+    cancel: () => {
+      signal.cancelled = true;
+    },
+  };
 }
 
 async function townRelay(): Promise<string | null> {
@@ -157,7 +163,7 @@ export async function publishAs(kind: number, content: string, tags: string[][] 
   }
   const relay = await townRelay().catch(() => null);
   if (!relay) return { ok: false, message: "no-relay" };
-  const event = buildEvent(fromHex(secret), kind, content, { tags: [...tags, ["onbehalf", conn.member]] });
+  const event = buildDelegatedEvent(fromHex(secret), conn.member, kind, content, { tags });
   const answer = await publishEvent(relay, event);
   return { ...answer, event };
 }

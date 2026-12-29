@@ -26,7 +26,7 @@ const PROBLEMS: Record<string, string> = {
   declined: "Du hast die Anfrage in der Ortis App abgelehnt. Es wurde nichts verbunden.",
   timeout: "Die Anfrage ist abgelaufen. Starte sie neu und bestätige innerhalb von fünf Minuten.",
   refused: "Die Ortis App hat die Anfrage nicht angenommen. Aktualisiere die Ortis App und versuche es erneut.",
-  invalid: "Die Antwort passte nicht zur Anfrage. Es wurde nichts verbunden. Versuche es erneut.",
+  "bad-answer": "Die Antwort passte nicht zur Anfrage. Es wurde nichts verbunden. Versuche es erneut.",
   "relay-error": "Die Verbindung zur Ortis App kam nicht zustande. Prüfe dein Netz und versuche es erneut.",
 };
 
@@ -52,7 +52,7 @@ function Connect() {
       if (outcome.status === "granted" || outcome.status === "cancelled") return;
       active.current = null;
       setPairing(null);
-      setProblem(PROBLEMS[outcome.status] ?? PROBLEMS.invalid);
+      setProblem(PROBLEMS[outcome.status] ?? PROBLEMS["bad-answer"]);
     });
   };
 
