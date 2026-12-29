@@ -2,9 +2,8 @@
  * The profile's Münzen pill, wired exactly like app/(tabs)/profile.tsx (useDailyMint → MuenzenButton).
  *
  * Passkey session: the pill looks like before (gold "+N Münzen", cooldown clock) and a tap claims
- * right there in the foreground through the provider's one-batch `claimNow` (one fingerprint),
- * pending while the prompt is open, then the usual claim animation. Cancel → claimable again,
- * no retry. thirdweb session: unchanged (optimistic, settlement queue).
+ * right there in the foreground through the provider's one-batch `claimNow` (one fingerprint).
+ * The claim counts and animates at once; cancel or failure → claimable again, no retry. thirdweb session: unchanged (optimistic, settlement queue).
  */
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
@@ -165,29 +164,27 @@ describe('Münzen pill — passkey session', () => {
     expect(pill(r).props.accessibilityLabel).toBe('+2 Münzen abholen');
   });
 
-  it('tap claims once via the one-batch claim, pending while the prompt is open, then animates', async () => {
+  it('tap claims once via the one-batch claim and animates at once, before the claim has landed', async () => {
     const d = deferred<{ received: number; claimedAt: number; streak: number }>();
     mockTaler.claimNow.mockReturnValue(d.promise);
     const r = await render();
 
     await tap(r);
     expect(mockTaler.claimNow).toHaveBeenCalledTimes(1);
-    expect(r.root.findAllByProps({ testID: 'muenzen-pending' }).length).toBeGreaterThan(0);
-    expect(texts(r)).toContain('+2 Münzen'); // still the gold pill while pending
+    expect(r.root.findAllByProps({ testID: 'muenzen-pending' })).toHaveLength(0); // optimistic: no spinner
 
-    // a second tap while pending does nothing
+    // a second tap while the claim is running does nothing
     await tap(r);
     expect(mockTaler.claimNow).toHaveBeenCalledTimes(1);
 
     await act(async () => {
+      await new Promise((res) => setTimeout(res, 60));
+    });
+    expect(texts(r)).toContain('burst:2'); // the usual coin burst with the amount
+    await act(async () => {
       d.resolve({ received: 2, claimedAt: Date.now(), streak: 1 });
       await d.promise;
     });
-    await act(async () => {
-      await new Promise((res) => setTimeout(res, 60));
-    });
-    expect(r.root.findAllByProps({ testID: 'muenzen-pending' })).toHaveLength(0);
-    expect(texts(r)).toContain('burst:2'); // the usual coin burst with the amount
     expect(mockTaler.enqueueSettlement).not.toHaveBeenCalled(); // never the background queue
     expect(mockTaler.dailyMint).not.toHaveBeenCalled();
     expect(alertSpy).not.toHaveBeenCalled();
@@ -219,16 +216,17 @@ describe('Münzen pill — passkey session', () => {
   });
 
   it('cancelled prompt: back to claimable, no alert, no retry', async () => {
+    jest.useFakeTimers();
     const err = Object.assign(new Error('cancelled'), { name: 'PasskeyCancelledError' });
     mockTaler.claimNow.mockRejectedValue(err);
     const r = await render();
     await tap(r);
+    // The coins already flew (optimistic); once that animation is over the pill is gold again.
     await act(async () => {
-      await new Promise((res) => setTimeout(res, 20));
+      await jest.advanceTimersByTimeAsync(1000);
     });
     expect(mockTaler.claimNow).toHaveBeenCalledTimes(1);
     expect(r.root.findAllByProps({ testID: 'muenzen-pending' })).toHaveLength(0);
-    expect(r.root.findAllByProps({ testID: 'coin-burst' })).toHaveLength(0);
     expect(texts(r)).toContain('+2 Münzen');
     expect(alertSpy).not.toHaveBeenCalled();
     expect(Object.keys(mockStore)).toEqual([]); // no cooldown written

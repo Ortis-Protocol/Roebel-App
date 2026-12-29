@@ -1,10 +1,19 @@
 import * as React from 'react';
-import renderer from 'react-test-renderer';
+import renderer, { act } from 'react-test-renderer';
+
+// ThemeContext imports AsyncStorage, which has no native module under jest.
+jest.mock('@/context/ThemeContext', () => {
+  const { lightColors } = jest.requireActual('@/constants/theme');
+  return { useTheme: () => ({ colors: lightColors, isDark: false, effectiveTheme: 'light' }) };
+});
 
 import { ThemedText } from '../ThemedText';
 
 it(`renders correctly`, () => {
-  const tree = renderer.create(<ThemedText>Snapshot test!</ThemedText>).toJSON();
+  let tree!: renderer.ReactTestRenderer;
+  act(() => {
+    tree = renderer.create(<ThemedText>Snapshot test!</ThemedText>);
+  });
 
-  expect(tree).toMatchSnapshot();
+  expect(tree.toJSON()).toMatchSnapshot();
 });

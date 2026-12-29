@@ -98,24 +98,23 @@ describe('useDailyMint', () => {
     expect(h.current().cooldownEnd).not.toBeNull();
   });
 
-  it('passkey session, path "offer": the pill stays pending on the sheet; swiping it away claims nothing', async () => {
+  it('passkey session, path "offer": the claim counts at once; swiping the sheet away takes it back and claims nothing', async () => {
     mockTaler.passkeyClaim = true;
     (mockTaler as any).deviceSessionClaimPath = jest.fn(async () => 'offer');
     (mockTaler as any).declineDeviceSession = jest.fn(async () => undefined);
     try {
       const h = await renderMint();
-      let pending!: boolean | Promise<boolean>;
+      let ok: boolean | Promise<boolean> = false;
       await act(async () => {
-        pending = h.current().claim();
+        ok = h.current().claim();
       });
+      expect(ok).toBe(true); // optimistic: no spinner while the sheet is open
+      expect(h.current().cooldownEnd).not.toBeNull();
       expect(h.current().offerSheet.visible).toBe(true);
       expect(mockTaler.claimNow).not.toHaveBeenCalled();
-      let ok: boolean | null = null;
       await act(async () => {
         h.current().offerSheet.onClose();
-        ok = await pending;
       });
-      expect(ok).toBe(false);
       expect(mockTaler.claimNow).not.toHaveBeenCalled();
       expect(h.current().offerSheet.visible).toBe(false);
       expect(h.current().cooldownEnd).toBeNull();

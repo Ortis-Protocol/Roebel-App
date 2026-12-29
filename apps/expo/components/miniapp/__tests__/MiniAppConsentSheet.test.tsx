@@ -2,6 +2,7 @@
  * The standard connect dialog of every mini app: what the app will see as tappable checks,
  * "Verbinden" reports exactly the checked items, ✕ reports nothing, "Verbunden" replaces the button.
  */
+import 'react-native-gesture-handler/jestSetup';
 import React from 'react';
 import TestRenderer, { act, type ReactTestRenderer } from 'react-test-renderer';
 import type { ConsentKey } from '@ortis-protocol/miniapp-sdk/host';
@@ -17,6 +18,7 @@ jest.mock('@/context/ThemeContext', () => ({
   }),
 }));
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
 jest.mock('expo-image', () => ({ Image: () => null }));
 jest.mock('react-native-svg', () => ({ __esModule: true, default: () => null, Path: () => null }));
 jest.mock('@/components/miniapp/hostIcons', () => ({ CloseIcon: () => null }));

@@ -9,6 +9,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "test": "jest --watchAll",
+    "test:ci": "jest --ci --testTimeout=30000 && tsx --test supabase/functions/*/*.test.ts",
     "lint": "expo lint",
     "eas-build-post-install": "bash ./eas-hooks/eas-build-post-prebuild.sh",
     "export": "NODE_OPTIONS=--max-old-space-size=8192 expo export",
@@ -21,6 +22,11 @@
   "jest": {
     "preset": "jest-expo",
     "resolver": "<rootDir>/jest.resolver.js",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/vendor/",
+      "<rootDir>/supabase/"
+    ],
     "transformIgnorePatterns": [
       "/node_modules/(?!(.pnpm|react-native|@react-native|@react-native-community|expo|@expo|@expo-google-fonts|react-navigation|@react-navigation|@sentry/react-native|native-base|maci-crypto|@zk-kit|circomlibjs|ffjavascript|@ortis-protocol))",
       "/node_modules/react-native-reanimated/plugin/"

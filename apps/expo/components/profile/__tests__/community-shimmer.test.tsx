@@ -4,7 +4,7 @@
  */
 import * as React from 'react';
 import renderer, { act } from 'react-test-renderer';
-import { Image } from 'react-native';
+import { Image } from 'expo-image';
 import { TEMPLATES } from '@roebel/card-design';
 
 jest.mock('@/context/ThemeContext', () => {

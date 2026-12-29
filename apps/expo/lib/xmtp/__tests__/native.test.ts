@@ -16,7 +16,9 @@
 
 let mockSdkEvaluated = false;
 
+// Everything else stays real: Expo's own runtime (fetch) loads through this module too.
 jest.mock('expo-modules-core', () => ({
+  ...jest.requireActual('expo-modules-core'),
   requireOptionalNativeModule: jest.fn(() => null), // old build: module absent
 }));
 

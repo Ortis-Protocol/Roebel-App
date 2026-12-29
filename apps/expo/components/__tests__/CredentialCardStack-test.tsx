@@ -7,6 +7,10 @@ jest.mock('@/context/ThemeContext', () => {
   return { useTheme: () => ({ colors: colors.light, isDark: false }) };
 });
 
+// Outside a navigator: the screen counts as focused once mounted.
+jest.mock('expo-router', () => ({ useFocusEffect: (effect: () => void) => jest.requireActual('react').useEffect(effect, [effect]) }));
+jest.mock('react-native-worklets', () => require('react-native-worklets/src/mock'));
+
 jest.mock('@/components/PressableScale', () => {
   const { Pressable } = require('react-native');
   return { __esModule: true, default: Pressable };
