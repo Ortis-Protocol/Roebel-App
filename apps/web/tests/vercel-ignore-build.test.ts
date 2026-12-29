@@ -205,7 +205,7 @@ test("vercel.json keeps only daily-or-less crons and disables preview branches",
   const paths = config.crons.map((cron) => cron.path);
   for (const gone of removed) assert.equal(paths.includes(gone), false, gone);
   assert.equal(removed.length, 11);
-  assert.equal(config.crons.length, 10);
+  assert.equal(config.crons.length, 11);
   for (const cron of config.crons) {
     assert.equal(runsMoreThanOncePerDay(cron.schedule), false, cron.schedule);
   }
@@ -213,6 +213,7 @@ test("vercel.json keeps only daily-or-less crons and disables preview branches",
   assert.equal(kept.get("/api/cron/app-update-draft"), "0 5 * * 4");
   assert.equal(kept.get("/api/cron/newsletter-draft"), "0 6 * * 5");
   assert.equal(kept.get("/api/cron/event-sources"), "30 4 * * *");
+  assert.equal(kept.get("/api/cron/place-venues"), "0 2 * * 1");
 });
 
 test("generate route maxDuration is the Hobby maximum", () => {
