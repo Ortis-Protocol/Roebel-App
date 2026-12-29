@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 import { createAppNotification } from "@/app/actions/app-notifications"
 
@@ -29,7 +29,7 @@ const alertTypeLabels: Record<string, string> = {
 
 export async function createServiceAlert(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const description = formData.get("description") as string
@@ -80,7 +80,7 @@ export async function createServiceAlert(formData: FormData) {
 
 export async function updateServiceAlert(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const description = formData.get("description") as string
@@ -139,7 +139,7 @@ export async function updateServiceAlert(id: string, formData: FormData) {
 
 export async function deleteServiceAlert(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("service_alerts").delete().eq("id", id)
 
@@ -157,7 +157,7 @@ export async function deleteServiceAlert(id: string) {
 
 export async function resolveServiceAlert(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase
       .from("service_alerts")
@@ -178,7 +178,7 @@ export async function resolveServiceAlert(id: string) {
 
 export async function reactivateServiceAlert(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase
       .from("service_alerts")

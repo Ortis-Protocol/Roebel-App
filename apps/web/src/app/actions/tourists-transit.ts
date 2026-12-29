@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { adminDb } from "@/lib/auth/admin-db";
 import { revalidatePath } from "next/cache";
 import type {
   TransitDepartureRecord,
@@ -13,7 +13,7 @@ const PATH = "/admin/dashboard/tourists/transit";
 // ---------- Lines ----------
 
 export async function listTransitLines() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("transit_lines")
     .select("*")
@@ -26,7 +26,7 @@ export async function upsertTransitLine(
   input: Partial<TransitLineRecord> & { id?: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const payload = { ...input, updated_at: new Date().toISOString() };
     const { data, error } = input.id
       ? await supabase
@@ -51,7 +51,7 @@ export async function upsertTransitLine(
 
 export async function deleteTransitLine(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("transit_lines")
       .delete()
@@ -68,7 +68,7 @@ export async function deleteTransitLine(id: string) {
 // ---------- Stops ----------
 
 export async function listTransitStops(lineId?: string) {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   let q = supabase.from("transit_stops").select("*");
   if (lineId) q = q.eq("line_id", lineId);
   const { data, error } = await q.order("stop_order", { ascending: true });
@@ -80,7 +80,7 @@ export async function upsertTransitStop(
   input: Partial<TransitStopRecord> & { id?: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { data, error } = input.id
       ? await supabase
           .from("transit_stops")
@@ -104,7 +104,7 @@ export async function upsertTransitStop(
 
 export async function deleteTransitStop(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("transit_stops")
       .delete()
@@ -121,7 +121,7 @@ export async function deleteTransitStop(id: string) {
 // ---------- Departures ----------
 
 export async function listTransitDepartures(lineId?: string) {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   let q = supabase.from("transit_departures").select("*");
   if (lineId) q = q.eq("line_id", lineId);
   const { data, error } = await q.order("departure_time", { ascending: true });
@@ -133,7 +133,7 @@ export async function upsertTransitDeparture(
   input: Partial<TransitDepartureRecord> & { id?: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { data, error } = input.id
       ? await supabase
           .from("transit_departures")
@@ -157,7 +157,7 @@ export async function upsertTransitDeparture(
 
 export async function deleteTransitDeparture(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("transit_departures")
       .delete()

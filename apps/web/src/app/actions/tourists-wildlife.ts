@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { adminDb } from "@/lib/auth/admin-db";
 import { revalidatePath } from "next/cache";
 import type {
   WildlifeSeasonalEventRecord,
@@ -13,7 +13,7 @@ const PATH = "/admin/dashboard/tourists/wildlife";
 // ---------- Species ----------
 
 export async function listSpecies() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("wildlife_species")
     .select("*")
@@ -26,7 +26,7 @@ export async function upsertSpecies(
   input: Partial<WildlifeSpeciesRecord> & { id?: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const payload = { ...input, updated_at: new Date().toISOString() };
     const { data, error } = input.id
       ? await supabase
@@ -51,7 +51,7 @@ export async function upsertSpecies(
 
 export async function deleteSpecies(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("wildlife_species")
       .delete()
@@ -68,7 +68,7 @@ export async function deleteSpecies(id: string) {
 // ---------- Seasonal events ----------
 
 export async function listSeasonalEvents() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("wildlife_seasonal_events")
     .select("*")
@@ -81,7 +81,7 @@ export async function upsertSeasonalEvent(
   input: Partial<WildlifeSeasonalEventRecord> & { id?: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { data, error } = input.id
       ? await supabase
           .from("wildlife_seasonal_events")
@@ -105,7 +105,7 @@ export async function upsertSeasonalEvent(
 
 export async function deleteSeasonalEvent(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("wildlife_seasonal_events")
       .delete()
@@ -122,7 +122,7 @@ export async function deleteSeasonalEvent(id: string) {
 // ---------- Sightings ----------
 
 export async function listSightings() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("wildlife_sightings")
     .select("*")
@@ -133,7 +133,7 @@ export async function listSightings() {
 
 export async function setSightingVisibility(id: string, isVisible: boolean) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("wildlife_sightings")
       .update({ is_visible: isVisible })
@@ -153,7 +153,7 @@ export async function verifySighting(
   note?: string,
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("wildlife_sightings")
       .update({
@@ -172,7 +172,7 @@ export async function verifySighting(
 
 export async function deleteSighting(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("wildlife_sightings")
       .delete()
