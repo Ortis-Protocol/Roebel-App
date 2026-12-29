@@ -4,7 +4,7 @@
  * Another app never gets the member's own key. It gets a key of its own that
  * may write only what the member allowed, only until a date, and that the
  * member can end here. Three things happen on this screen:
- *   1. connect: paste or scan the app's link, then read what it asks for,
+ *   1. connect: paste or scan the app's link, then read what it asks for (AppConnectSheet),
  *   2. decide: "Erlauben" is the only way a permission is ever signed,
  *   3. manage: stop an app (posts stay), or open what it wrote to delete single
  *      entries or the app with all of them (app-entries.tsx).
@@ -13,32 +13,27 @@
  * person can judge. Name, website, the list of rights and the end date are.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { CameraView, useCameraPermissions } from 'expo-camera';
-import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { RelayClient } from '@ortis-protocol/nostr';
 
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
+import { AppConnectSheet, type AppConnectState } from '@/components/chat/connect/AppConnectSheet';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import { type NostrIdentity, getRegisteredAt, loadStoredIdentity } from '@/lib/nostr/identity';
 import { roebelRelayPort } from '@/lib/nostr/publish';
 import { fetchAppKeysEnabled } from '@/lib/supabase-app-settings';
 import { hostOf, parseConnectUri } from '@/lib/nostr/app-keys/connect';
 import { type GrantRow, formatDay, kindLabels, loadGrants, stopGrant } from '@/lib/nostr/app-keys/grants';
-import { type GrantProposal, type SessionResult, runGrantSession } from '@/lib/nostr/app-keys/session';
+import { type SessionResult, runGrantSession } from '@/lib/nostr/app-keys/session';
 
-const BARCODE_SETTINGS: { barcodeTypes: 'qr'[] } = { barcodeTypes: ['qr'] };
+/** Each step stays readable even when the app answers at once. */
+const MIN_STEP_MS = 1300;
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, Math.max(0, ms)));
 const unixNow = () => Math.floor(Date.now() / 1000);
-
-type Mode =
-  | { name: 'list' }
-  | { name: 'connect' }
-  | { name: 'waiting' }
-  | { name: 'decide'; proposal: GrantProposal }
-  | { name: 'saving' };
 
 /** What to tell the member when a connection did not end in a permission. */
 function resultMessage(result: SessionResult): string | null {
@@ -69,18 +64,13 @@ export default function ConnectedAppsScreen() {
   const [identity, setIdentity] = useState<NostrIdentity | null | undefined>(undefined);
   const [grants, setGrants] = useState<GrantRow[] | null>(null);
   const [loadError, setLoadError] = useState(false);
-  const [mode, setMode] = useState<Mode>({ name: 'list' });
-  const [link, setLink] = useState('');
-  const [scanning, setScanning] = useState(false);
+  const [sheet, setSheet] = useState<AppConnectState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [permission, requestPermission] = useCameraPermissions();
 
-  /** The running connection, so leaving the screen or tapping "Abbrechen" stops it. */
-  const signal = useRef<{ cancelled: boolean } | null>(null);
+  /** The running connection. `cancelled` stops it; `hidden` only closes the sheet while an allowed app is being saved. */
+  const signal = useRef<{ cancelled: boolean; hidden: boolean } | null>(null);
   const decision = useRef<((yes: boolean) => void) | null>(null);
-  /** The camera reports the same code many times a second; only the first starts a connection. */
-  const connecting = useRef(false);
 
   const reload = useCallback(async (current: NostrIdentity) => {
     setLoadError(false);
@@ -121,29 +111,32 @@ export default function ConnectedAppsScreen() {
     }, [reload]),
   );
 
-  const cancel = useCallback(() => {
-    if (signal.current) signal.current.cancelled = true;
+  const closeSheet = useCallback(() => {
+    const running = signal.current;
+    // Already allowed: the permission still has to reach the node, only the sheet goes.
+    if (running && sheet?.phase === 'saving') running.hidden = true;
+    else if (running) running.cancelled = true;
     decision.current?.(false);
     decision.current = null;
-    setScanning(false);
-    setMode({ name: 'list' });
-  }, []);
+    setSheet(null);
+  }, [sheet?.phase]);
 
   const connect = useCallback(
     async (raw: string) => {
       if (!identity) return;
       const request = parseConnectUri(raw);
       if (!request) {
-        setNotice('Das ist kein Verbindungslink einer App. Er beginnt mit „nostrconnect://“.');
+        setSheet({ phase: 'intro', message: 'Das ist kein Verbindungslink einer App. Er beginnt mit „nostrconnect://“.' });
         return;
       }
-      if (connecting.current) return;
-      connecting.current = true;
-      setNotice(null);
-      setScanning(false);
-      setMode({ name: 'waiting' });
-      const mine = { cancelled: false };
+      // The camera reports the same code many times a second; only the first starts a connection.
+      if (signal.current && !signal.current.cancelled && !signal.current.hidden) return;
+      const mine = { cancelled: false, hidden: false };
       signal.current = mine;
+      const startedAt = Date.now();
+      let app = { name: request.name, url: request.url };
+      setNotice(null);
+      setSheet({ phase: 'waiting', ...app });
       const client = new RelayClient(request.relays[0], { timeoutMs: 8000 });
       let result: SessionResult;
       try {
@@ -152,49 +145,66 @@ export default function ConnectedAppsScreen() {
           identity,
           relay: { publish: (e) => client.publish(e), query: (f) => client.query(f as never) },
           signal: mine,
-          approve: (proposal) =>
-            new Promise<boolean>((resolve) => {
+          approve: async (proposal) => {
+            await pause(startedAt + MIN_STEP_MS - Date.now());
+            if (mine.cancelled) return false;
+            // The name and website shown are the ones in the signed request; the link's are a fallback.
+            app = { name: proposal.name ?? request.name, url: proposal.url ?? request.url };
+            return new Promise<boolean>((resolve) => {
               decision.current = resolve;
-              // The name and website shown are the ones in the signed request; the link's are a fallback.
-              setMode({
-                name: 'decide',
-                proposal: { ...proposal, name: proposal.name ?? request.name, url: proposal.url ?? request.url },
-              });
-            }),
+              setSheet({ phase: 'decide', ...app, kinds: proposal.kinds, until: proposal.until });
+            });
+          },
         });
       } catch {
         result = { status: 'relay-error', message: 'failed' };
       } finally {
         client.close();
-        connecting.current = false;
       }
-      decision.current = null;
-      if (mine.cancelled) return;
+      const finish = () => {
+        if (signal.current === mine) signal.current = null;
+      };
 
       if (result.status !== 'granted') {
-        setNotice(resultMessage(result));
-        setMode({ name: 'list' });
+        finish();
+        if (mine.cancelled) return;
+        const message = resultMessage(result);
+        if (result.status === 'declined' || mine.hidden) {
+          setSheet(null);
+          setNotice(message);
+        } else {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
+          setSheet({ phase: 'error', ...app, message });
+        }
         return;
       }
       // The app has its signed permission; the node only honours it once it is on the node's relay.
-      setMode({ name: 'saving' });
       let saved = { ok: false, message: '' };
       try {
-        saved = await roebelRelayPort().publish(result.grant);
+        [saved] = await Promise.all([roebelRelayPort().publish(result.grant), pause(MIN_STEP_MS)]);
       } catch {
         saved = { ok: false, message: '' };
       }
-      setNotice(
-        saved.ok
-          ? 'Erlaubt. Es kann ein paar Minuten dauern, bis die App schreiben kann.'
-          : 'Die Erlaubnis konnte nicht gespeichert werden. Die App kann deshalb noch nicht schreiben. Bitte später erneut verbinden.',
-      );
-      setLink('');
-      setMode({ name: 'list' });
+      finish();
+      const failed = 'Die Erlaubnis konnte nicht gespeichert werden. Die App kann deshalb noch nicht schreiben. Bitte später erneut verbinden.';
+      if (mine.hidden || mine.cancelled) {
+        setNotice(saved.ok ? 'Erlaubt. Es kann ein paar Minuten dauern, bis die App schreiben kann.' : failed);
+      } else {
+        Haptics.notificationAsync(saved.ok ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error).catch(() => {});
+        setSheet((cur) => (saved.ok ? { ...cur, ...app, phase: 'done' } : { phase: 'error', ...app, message: failed }));
+      }
       await reload(identity);
     },
     [identity, reload],
   );
+
+  const decide = useCallback((yes: boolean) => {
+    const resolve = decision.current;
+    if (!resolve) return;
+    decision.current = null;
+    setSheet((cur) => (yes && cur ? { ...cur, phase: 'saving' } : null));
+    resolve(yes);
+  }, []);
 
   // Opened by a link: start the connection once. Nothing is signed by this,
   // the member still decides on the next view.
@@ -246,13 +256,11 @@ export default function ConnectedAppsScreen() {
     </View>
   );
 
-  const primaryButton = (label: string, onPress: () => void, disabled = false) => (
+  const primaryButton = (label: string, onPress: () => void) => (
     <Pressable
       onPress={onPress}
-      disabled={disabled}
       accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, opacity: disabled ? 0.5 : pressed ? 0.85 : 1 }]}
+      style={({ pressed }) => [styles.primary, { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 }]}
     >
       <Text style={[styles.primaryText, { color: colors.primaryForeground }]}>{label}</Text>
     </Pressable>
@@ -275,82 +283,6 @@ export default function ConnectedAppsScreen() {
           Sie ist dein Ausweis für öffentliche Beiträge. Erst damit kannst du einer anderen App erlauben, in deinem Namen zu schreiben.
         </Text>
         {primaryButton('Nostr-Identität einrichten', () => router.push('/settings/nostr' as any))}
-      </View>
-    );
-  } else if (mode.name === 'decide') {
-    const { proposal } = mode;
-    const host = hostOf(proposal.url);
-    body = (
-      <View style={styles.block}>
-        <Text style={[styles.lead, { color: colors.textPrimary }]}>{proposal.name ?? 'Eine App'} möchte in deinem Namen schreiben</Text>
-        {host ? <Text style={[styles.text, { color: colors.textSecondary }]}>{host}</Text> : null}
-        <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
-          <Text style={[styles.cardLabel, { color: colors.textSecondary }]}>Die App darf</Text>
-          {kindLabels(proposal.kinds).map((label) => (
-            <Text key={label} style={[styles.cardLine, { color: colors.textPrimary }]}>• {label}</Text>
-          ))}
-          <Text style={[styles.cardLabel, styles.cardLabelGap, { color: colors.textSecondary }]}>Gültig bis</Text>
-          <Text style={[styles.cardLine, { color: colors.textPrimary }]}>{formatDay(proposal.until)}</Text>
-        </View>
-        <Text style={[styles.text, { color: colors.textSecondary }]}>
-          Die App bekommt nicht deinen Schlüssel. Sie kann dein Profil nicht ändern, nichts von dir löschen und nicht abstimmen. Du kannst sie hier jederzeit beenden.
-        </Text>
-        {primaryButton('Erlauben', () => decision.current?.(true))}
-        {textButton('Ablehnen', () => decision.current?.(false))}
-      </View>
-    );
-  } else if (mode.name === 'waiting' || mode.name === 'saving') {
-    body = (
-      <View style={styles.block}>
-        <ActivityIndicator color={colors.primary} />
-        <Text style={[styles.text, styles.center, { color: colors.textSecondary }]}>
-          {mode.name === 'waiting' ? 'Warte auf die Anfrage der App …' : 'Erlaubnis wird gespeichert …'}
-        </Text>
-        {mode.name === 'waiting' ? textButton('Abbrechen', cancel) : null}
-      </View>
-    );
-  } else if (mode.name === 'connect') {
-    body = (
-      <View style={styles.block}>
-        <Text style={[styles.lead, { color: colors.textPrimary }]}>App verbinden</Text>
-        <Text style={[styles.text, { color: colors.textSecondary }]}>
-          Die andere App zeigt dir einen Link oder einen QR-Code. Füge den Link hier ein oder scanne den Code. Danach siehst du, was die App darf, und entscheidest.
-        </Text>
-        {scanning ? (
-          permission?.granted ? (
-            <View style={styles.camera}>
-              <CameraView
-                style={StyleSheet.absoluteFill}
-                facing="back"
-                barcodeScannerSettings={BARCODE_SETTINGS}
-                onBarcodeScanned={({ data }) => {
-                  if (parseConnectUri(data)) void connect(data);
-                  else setNotice('Das ist kein Verbindungscode einer App.');
-                }}
-              />
-            </View>
-          ) : (
-            textButton('Kamera erlauben', () => void requestPermission().catch(() => undefined), colors.primary)
-          )
-        ) : (
-          <TextInput
-            value={link}
-            onChangeText={setLink}
-            placeholder="nostrconnect://…"
-            placeholderTextColor={colors.textTertiary}
-            autoCapitalize="none"
-            autoCorrect={false}
-            multiline
-            style={[styles.input, { color: colors.textPrimary, borderColor: colors.border, backgroundColor: colors.surface }]}
-            accessibilityLabel="Verbindungslink der App"
-          />
-        )}
-        {scanning ? null : primaryButton('Verbinden', () => void connect(link), link.trim().length === 0)}
-        {scanning
-          ? textButton('Link einfügen statt scannen', () => setScanning(false))
-          : textButton('Aus der Zwischenablage einfügen', () => void Clipboard.getStringAsync().then((value) => setLink(value.trim())).catch(() => undefined))}
-        {scanning ? null : textButton('QR-Code scannen', () => { setNotice(null); setScanning(true); })}
-        {textButton('Abbrechen', cancel)}
       </View>
     );
   } else {
@@ -390,7 +322,7 @@ export default function ConnectedAppsScreen() {
             </View>
           ))
         )}
-        {primaryButton('App verbinden', () => { setNotice(null); setMode({ name: 'connect' }); })}
+        {primaryButton('App verbinden', () => { setNotice(null); setSheet({ phase: 'intro' }); })}
       </View>
     );
   }
@@ -406,6 +338,15 @@ export default function ConnectedAppsScreen() {
         ) : null}
         {body}
       </ScrollView>
+      {sheet ? (
+        <AppConnectSheet
+          state={sheet}
+          onClose={closeSheet}
+          onConnect={(link) => void connect(link)}
+          onDecide={decide}
+          onRetry={() => setSheet({ phase: 'intro' })}
+        />
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -420,18 +361,14 @@ const styles = StyleSheet.create({
   loader: { marginTop: 32 },
   lead: { fontFamily: fontFamily.semiBold, fontSize: 20, lineHeight: 26 },
   text: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 22 },
-  center: { textAlign: 'center' },
   notice: { borderWidth: 1, borderRadius: 12, padding: 14 },
   card: { borderWidth: 1, borderRadius: 14, padding: 16, gap: 4 },
   cardTitle: { fontFamily: fontFamily.semiBold, fontSize: 16 },
   cardSub: { fontFamily: fontFamily.regular, fontSize: 13, lineHeight: 18 },
-  cardLabel: { fontFamily: fontFamily.medium, fontSize: 13 },
   cardLabelGap: { marginTop: 10 },
   cardLine: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 22 },
   rowActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 20, marginTop: 8 },
   rowBusy: { marginTop: 12, alignSelf: 'flex-start' },
-  input: { borderWidth: 1, borderRadius: 12, padding: 14, minHeight: 88, fontFamily: fontFamily.regular, fontSize: 14, textAlignVertical: 'top' },
-  camera: { height: 300, borderRadius: 16, overflow: 'hidden', backgroundColor: '#000' },
   primary: { minHeight: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 20 },
   primaryText: { fontFamily: fontFamily.semiBold, fontSize: 16 },
   textButton: { minHeight: 44, justifyContent: 'center', alignSelf: 'center' },

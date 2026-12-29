@@ -1,21 +1,19 @@
 import React, { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Image } from 'expo-image';
 import { Feather } from '@expo/vector-icons';
 import Animated, {
   Easing, cancelAnimation, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSpring, withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import type { ConnectorService } from '@/lib/chat/connector-catalog';
+import { OrtisMark } from '@/components/brand/OrtisMark';
 import { haloShadow, useChatTokens } from '../tokens';
-import { ServiceLogo } from './ServiceLogo';
-
-const APP_ICON = require('@/assets/images/icon.png');
 
 /** link = side by side, orbit = circling while we work, done = the service alone with a check, broken = apart. */
 export type ScenePose = 'link' | 'orbit' | 'done' | 'broken';
 
-const DISC = 64;
+/** Diameter of both logos; `logo` has to be drawn at this size. */
+export const SCENE_LOGO = 64;
+const DISC = SCENE_LOGO;
 const HEIGHT = 150;
 const SIDE = 78;
 const ORBIT_X = 33;
@@ -57,8 +55,8 @@ function Dot({ index, pulse, color }: { index: number; pulse: SharedValue<number
   return <Animated.View style={[styles.dot, { backgroundColor: color }, style]} />;
 }
 
-/** The two logos of the connect sheet. Everything runs on the UI thread. */
-export function ConnectScene({ service, pose, accent }: { service: ConnectorService; pose: ScenePose; accent: string }) {
+/** Ortis and the other side (`logo`) in the connect sheet. Everything runs on the UI thread. */
+export function ConnectScene({ logo, pose, accent }: { logo: React.ReactNode; pose: ScenePose; accent: string }) {
   const t = useChatTokens();
   const reduce = useReducedMotion();
   const angle = useSharedValue(0.2);
@@ -119,10 +117,12 @@ export function ConnectScene({ service, pose, accent }: { service: ConnectorServ
         <Dot index={3} pulse={pulse} color={accent} />
       </Animated.View>
       <Animated.View style={[styles.disc, haloShadow(t, true), { backgroundColor: t.sheetBackground }, appStyle]}>
-        <Image source={APP_ICON} style={styles.appIcon} contentFit="cover" accessible={false} />
+        <View style={[styles.ortis, { borderColor: t.separator }]}>
+          <OrtisMark size={36} />
+        </View>
       </Animated.View>
       <Animated.View style={[styles.disc, haloShadow(t, true), { backgroundColor: t.sheetBackground }, serviceStyle]}>
-        <ServiceLogo service={service} size={DISC} />
+        {logo}
       </Animated.View>
       <Animated.View style={[styles.check, { backgroundColor: t.check, borderColor: t.sheetBackground }, checkStyle]}>
         <Feather name="check" size={16} color="#FFFFFF" />
@@ -135,7 +135,11 @@ const styles = StyleSheet.create({
   stage: { height: HEIGHT, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
   halo: { position: 'absolute', width: 112, height: 112, borderRadius: 56 },
   disc: { position: 'absolute', width: DISC, height: DISC, borderRadius: DISC / 2 },
-  appIcon: { width: DISC, height: DISC, borderRadius: DISC / 2 },
+  // Black on white in every theme, like the app icon.
+  ortis: {
+    width: DISC, height: DISC, borderRadius: DISC / 2, borderWidth: StyleSheet.hairlineWidth, backgroundColor: '#FFFFFF',
+    alignItems: 'center', justifyContent: 'center',
+  },
   line: { position: 'absolute', flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 5, height: 5, borderRadius: 2.5 },
   lock: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginHorizontal: 2 },
