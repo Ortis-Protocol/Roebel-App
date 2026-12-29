@@ -35,6 +35,10 @@ const appNames = new Map<string, string>();
 /** The app a delegated event was written with, for display next to the author. */
 export const appNameOf = (eventId: string): string | null => appNames.get(eventId) ?? null;
 
+const signers = new Map<string, string>();
+/** The app key that signed a delegated event. Only that key, or the member, can delete it. */
+export const signerOf = (eventId: string): string | null => signers.get(eventId) ?? null;
+
 /** Show each valid delegated event as the member's own; drop the invalid ones. */
 export async function resolveDelegated(
   events: RecordEvent[],
@@ -69,6 +73,7 @@ export async function resolveDelegated(
     if (!member || !grant || !covers(grant, ev)) continue;
     const name = one(grant, "name");
     if (name) appNames.set(ev.id, name.slice(0, 80));
+    signers.set(ev.id, ev.pubkey);
     out.push({ ...ev, pubkey: member });
   }
   return out;

@@ -216,3 +216,9 @@ a.row { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: va
 .composer-foot .muted { min-width: 0; }
 .hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--rail); border-radius: var(--r); font-size: 0.875rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
+.post-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; }
+.post-actions .button { min-height: 36px; }
+.more { margin-top: 8px; }
+.more summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 0.875rem; }
+.more summary::before { content: "+"; width: 16px; }
+.more[open] summary::before { content: "−"; }

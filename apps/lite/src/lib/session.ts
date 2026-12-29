@@ -1,5 +1,8 @@
 import { buildEvent, getPublicKeyHex, type NostrEvent } from "@ortis-protocol/nostr";
 import { manifest } from "./data";
+import { grantStatus, type GrantStatus } from "./grantStatus";
+import { outbox } from "./outbox";
+import { client } from "./record";
 import { connectUri, grantProblem, randomHex, requestGrant, type GrantOutcome } from "./grant";
 import { publishEvent, subscribe, type RelayAnswer } from "./relay";
 
@@ -58,8 +61,40 @@ export const connectionStore = {
   get: () => current,
 };
 
+/** Why the last connection ended without the person ending it here. Shown once on "Konto". */
+let endedBy: "stopped" | "removed" | null = null;
+export const endedReason = () => endedBy;
+
+let status: GrantStatus | null = null;
+let checkedAt = 0;
+export const grantStatusStore = { subscribe: connectionStore.subscribe, get: () => status };
+
+/** Ask the record whether the permission still stands, and let go of the key when it does not. */
+export async function refreshStatus(force = false): Promise<void> {
+  const conn = current;
+  if (!conn || (!force && Date.now() - checkedAt < 30_000)) return;
+  checkedAt = Date.now();
+  let next: GrantStatus;
+  try {
+    next = await grantStatus((f) => client.events(f), conn.member, conn.appKey, conn.grant.created_at, nowSeconds());
+  } catch {
+    return; // An unreachable node says nothing about the permission.
+  }
+  if (current?.appKey !== conn.appKey) return;
+  if (next === "stopped" || next === "removed") {
+    disconnect();
+    endedBy = next;
+  } else {
+    status = next;
+  }
+  emit();
+}
+
 /** Forget the key on this device. The grant itself is ended in the Ortis app. */
 export function disconnect(): void {
+  endedBy = null;
+  status = null;
+  outbox.clear();
   localStorage.removeItem(KEY_STORE);
   localStorage.removeItem(GRANT_STORE);
   current = null;
@@ -92,6 +127,8 @@ export function startPairing(onMemberSeen: () => void): Pairing {
       localStorage.setItem(KEY_STORE, toHex(secretKey));
       localStorage.setItem(GRANT_STORE, JSON.stringify(outcome.grant));
       current = read();
+      endedBy = null;
+      status = "pending";
       emit();
     }
     return outcome;

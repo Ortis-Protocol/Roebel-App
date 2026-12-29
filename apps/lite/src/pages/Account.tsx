@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import qrcode from "qrcode-generator";
 import { profiles } from "../lib/data";
 import { dateFromUnix } from "../lib/format";
-import { connectionStore, disconnect, HANDSHAKE_RELAY, startPairing, type Pairing } from "../lib/session";
+import { connectionStore, disconnect, endedReason, grantStatusStore, HANDSHAKE_RELAY, refreshStatus, startPairing, type Pairing } from "../lib/session";
 import { useData } from "../lib/useData";
 import { Avatar, Section } from "../ui";
 
@@ -112,12 +112,30 @@ function Connect() {
 export function AccountPage() {
   const conn = useSyncExternalStore(connectionStore.subscribe, connectionStore.get);
   const people = useData("profiles", profiles);
+  const status = useSyncExternalStore(grantStatusStore.subscribe, grantStatusStore.get);
   const [confirming, setConfirming] = useState(false);
+  const appKey = conn?.appKey;
+
+  // While this page is open, follow the permission: it becomes usable, or it ends.
+  useEffect(() => {
+    if (!appKey) return;
+    void refreshStatus(true);
+    const timer = setInterval(() => void refreshStatus(), 31_000);
+    return () => clearInterval(timer);
+  }, [appKey]);
 
   if (!conn) {
+    const ended = endedReason();
     return (
       <article className="detail">
         <h1>Schreiben mit Ortis Lite</h1>
+        {ended && (
+          <p className="note" role="status">
+            {ended === "removed"
+              ? "Du hast Ortis Lite in der Ortis App entfernt. Der Knoten löscht, was Ortis Lite in deinem Namen geschrieben hat."
+              : "Du hast die Erlaubnis in der Ortis App beendet. Deine bisherigen Beiträge bleiben stehen."}
+          </p>
+        )}
         <Connect />
       </article>
     );
@@ -138,7 +156,8 @@ export function AccountPage() {
         <dt>Darf</dt><dd>Beiträge und Antworten schreiben, auf Beiträge reagieren</dd>
         <dt>Gilt bis</dt><dd>{dateFromUnix(conn.until)}</dd>
       </dl>
-      <p className="muted">Nach dem Verbinden dauert es bis zu sechs Minuten, bis der Knoten Beiträge annimmt.</p>
+      {status === "pending" && <p className="note" role="status">Der Knoten übernimmt deine Erlaubnis gerade. Das dauert bis zu sechs Minuten, danach kannst du schreiben.</p>}
+      {status === "unknown" && <p className="note" role="status">Der Knoten kennt diese Erlaubnis nicht. Trenne die Verbindung und verbinde Ortis Lite neu.</p>}
       <p><a href="#/feed">Zu den Beiträgen</a></p>
       <Section title="Verbindung trennen">
         <p className="muted">

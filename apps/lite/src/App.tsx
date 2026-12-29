@@ -1,7 +1,8 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { manifest } from "./lib/data";
 import { verificationStore } from "./lib/record";
 import { useRoute, type Route } from "./lib/router";
+import { refreshStatus } from "./lib/session";
 import { useData } from "./lib/useData";
 import { CalendarPage, EventPage } from "./pages/Calendar";
 import { FeedPage, PostPage } from "./pages/Feed";
@@ -58,6 +59,16 @@ export function App() {
   const node = useData("manifest", manifest);
   const checks = useSyncExternalStore(verificationStore.subscribe, verificationStore.get);
   const { title, body } = page(route);
+
+  // The member may have ended our permission in the Ortis app since the last visit.
+  useEffect(() => {
+    const check = () => {
+      if (document.visibilityState === "visible") void refreshStatus();
+    };
+    check();
+    document.addEventListener("visibilitychange", check);
+    return () => document.removeEventListener("visibilitychange", check);
+  }, []);
   const active = OWNER[route.parts[0] ?? "feed"];
   const town = (node.data as { name?: string } | undefined)?.name;
 

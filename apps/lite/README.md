@@ -129,8 +129,13 @@ Things to know before changing it:
   list every minute, so the first post can be refused for up to six minutes after approval.
 - **Delegated events are checked here too** ([`src/lib/delegation.ts`](src/lib/delegation.ts)):
   an event with an `onbehalf` tag is shown as the member's only with a matching grant.
-- **Own posts are shown from memory** until the index serves them; they are gone on reload
-  if the index has not caught up.
+- **Own changes are shown from this tab** ([`src/lib/outbox.ts`](src/lib/outbox.ts)) for up to
+  15 minutes, until the index has caught up. The index reads the relay every two minutes.
+- **The app lets go of its key when the member ends the permission**
+  ([`src/lib/grantStatus.ts`](src/lib/grantStatus.ts)). It checks on start, when the tab
+  becomes visible, and after a refused post.
+- **Deleting** works for what this installation wrote. Anything older, or written with
+  another app, is deleted in the Ortis app.
 
 ## Still not possible
 

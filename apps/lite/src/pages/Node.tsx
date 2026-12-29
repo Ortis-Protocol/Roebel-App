@@ -1,6 +1,6 @@
 import { Fragment, useState, useSyncExternalStore } from "react";
 import { manifest } from "../lib/data";
-import { dateFromUnix } from "../lib/format";
+import { dateFromUnix, shortKey } from "../lib/format";
 import { DEFAULT_NODE_URL, getNodeUrl, nodeStats, setNodeUrl, verificationStore } from "../lib/record";
 import { useData } from "../lib/useData";
 import { Async, Section } from "../ui";
@@ -8,6 +8,11 @@ import { Async, Section } from "../ui";
 const KIND_LABELS: Record<number, string> = {
   0: "Profile", 1: "Beiträge und Antworten", 5: "Löschungen", 6: "Geteilte Beiträge", 7: "Reaktionen", 11: "Forenthemen", 1111: "Forenantworten",
   30018: "Kleinanzeigen", 30023: "Artikel und Nachrichten", 30402: "Angebote", 31923: "Termine und Kino", 32100: "Vorschläge", 32101: "Speisekarten", 32102: "Hinweise der Stadt",
+};
+
+const CONTRACT_LABELS: Record<string, string> = {
+  citizenNft: "Bürgerkarte", attesterNft: "Bestätiger", governor: "Abstimmungen", timelock: "Wartefrist",
+  maci: "Geheime Wahl", safe: "Gemeinschaftskonto", gatekeeper: "Wahlzugang",
 };
 
 type Manifest = { name?: string; chain?: { chainId?: number }; contracts?: Record<string, string>; services?: { chat?: { nostr?: { relay?: string } } } };
@@ -49,16 +54,28 @@ export function NodePage() {
             const m = raw as Manifest;
             const relay = m.services?.chat?.nostr?.relay;
             return (
+              <>
               <dl className="facts">
                 <dt>Ort</dt><dd>{m.name ?? "Unbenannt"}</dd>
                 <dt>Register</dt><dd className="mono">{getNodeUrl()}</dd>
                 {relay && (<><dt>Relay</dt><dd className="mono">{relay}</dd></>)}
                 {m.chain?.chainId && (<><dt>Blockchain</dt><dd>{m.chain.chainId === 100 ? "Gnosis" : `Kette ${m.chain.chainId}`}</dd></>)}
-                {Object.entries(m.contracts ?? {}).map(([name, address]) => (
-                  <Fragment key={name}><dt>{name}</dt><dd className="mono">{m.chain?.chainId === 100
-                    ? <a href={`https://gnosisscan.io/address/${address}`} target="_blank" rel="noopener noreferrer">{address}</a> : address}</dd></Fragment>
-                ))}
               </dl>
+              {Object.keys(m.contracts ?? {}).length > 0 && (
+                <details className="more">
+                  <summary>Verträge auf der Blockchain</summary>
+                  <dl className="facts">
+                    {Object.entries(m.contracts ?? {}).map(([name, address]) => (
+                      <Fragment key={name}>
+                        <dt>{CONTRACT_LABELS[name] ?? name}</dt>
+                        <dd className="mono">{m.chain?.chainId === 100
+                          ? <a href={`https://gnosisscan.io/address/${address}`} target="_blank" rel="noopener noreferrer">{shortKey(address)}</a> : shortKey(address)}</dd>
+                      </Fragment>
+                    ))}
+                  </dl>
+                </details>
+              )}
+              </>
             );
           }}
         </Async>
