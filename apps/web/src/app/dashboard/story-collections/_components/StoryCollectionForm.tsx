@@ -14,6 +14,7 @@ import type {
   StoryCollection,
   StorySlide,
 } from "@/lib/supabase-story-collections";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -136,6 +137,7 @@ export function StoryCollectionForm({
       slides: validSlides,
     };
 
+    await ensureOwnerSession(wallet);
     const res =
       mode === "create"
         ? await createStoryCollection(payload)

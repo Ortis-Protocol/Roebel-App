@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { adminDb } from "@/lib/auth/admin-db";
 import { revalidatePath } from "next/cache";
 import type {
   TourCompletionRecord,
@@ -13,7 +13,7 @@ const PATH = "/admin/dashboard/tourists/tours";
 // ---------- Tours ----------
 
 export async function listTours() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("tours")
     .select("*")
@@ -23,7 +23,7 @@ export async function listTours() {
 }
 
 export async function getTour(id: string) {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("tours")
     .select("*")
@@ -37,7 +37,7 @@ export async function upsertTour(
   input: Partial<TourRecord> & { id?: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const payload = { ...input, updated_at: new Date().toISOString() };
     const { data, error } = input.id
       ? await supabase
@@ -59,7 +59,7 @@ export async function upsertTour(
 
 export async function deleteTour(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase.from("tours").delete().eq("id", id);
     if (error) throw error;
     revalidatePath(PATH);
@@ -73,7 +73,7 @@ export async function deleteTour(id: string) {
 // "Mecky's Tipp heute" is exclusive — clear all others, then set the chosen tour.
 export async function setMeckysTipp(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error: clearError } = await supabase
       .from("tours")
       .update({ is_meckys_tipp_today: false })
@@ -95,7 +95,7 @@ export async function setMeckysTipp(id: string) {
 // ---------- Tour stops ----------
 
 export async function listTourStops(tourId: string) {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("tour_stops")
     .select("*")
@@ -109,7 +109,7 @@ export async function upsertTourStop(
   input: Partial<TourStopRecord> & { id?: string; tour_id: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { data, error } = input.id
       ? await supabase
           .from("tour_stops")
@@ -133,7 +133,7 @@ export async function upsertTourStop(
 
 export async function deleteTourStop(id: string, tourId: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase.from("tour_stops").delete().eq("id", id);
     if (error) throw error;
     revalidatePath(`${PATH}/${tourId}`);
@@ -147,7 +147,7 @@ export async function deleteTourStop(id: string, tourId: string) {
 // ---------- Read-only completions ----------
 
 export async function listTourCompletions(tourId: string) {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("tour_completions")
     .select("*")

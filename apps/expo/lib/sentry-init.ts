@@ -12,6 +12,8 @@
 import * as Sentry from '@sentry/react-native';
 import Constants from 'expo-constants';
 
+import { scrubAddresses, scrubEvent } from '@/lib/scrub-addresses';
+
 const BUFFER_MAX = 20;
 
 type BufferedError = {
@@ -73,6 +75,11 @@ export function initSentryWithBufferReplay(): void {
       // consented to crash reporting (this code only runs after that), and the
       // Datenschutzerklärung documents the SCC/DPF transfer to Sentry US.
       sendDefaultPii: true,
+      // No wallet address or transaction hash leaves the device. Breadcrumbs are
+      // cleaned one by one as well: the native SDK keeps its own copy, and a
+      // native crash is sent without passing through beforeSend.
+      beforeBreadcrumb: (breadcrumb) => scrubAddresses(breadcrumb),
+      beforeSend: (event) => scrubEvent(event),
     });
     initialized = true;
 

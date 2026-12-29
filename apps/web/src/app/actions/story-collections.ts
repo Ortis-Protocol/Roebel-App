@@ -1,12 +1,17 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { ownerWallet } from "@/lib/venues/actor";
 import { revalidatePath } from "next/cache";
 
 async function assertCanWrite(
   accountId: string,
   walletAddress: string
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  if ((await ownerWallet()) !== walletAddress.toLowerCase()) {
+    return { ok: false, error: "Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu." };
+  }
   const supabase = await createClient();
 
   const { data: account, error: accErr } = await supabase
@@ -68,7 +73,7 @@ export async function createStoryCollection(input: {
   slides: SlideInput[];
 }) {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     if (!input.account_id || !input.wallet_address || !input.title) {
       return { success: false, error: "Pflichtfelder fehlen" };
@@ -136,7 +141,7 @@ export async function updateStoryCollection(
   }
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     if (!input.account_id || !input.wallet_address || !input.title) {
       return { success: false, error: "Pflichtfelder fehlen" };
@@ -210,7 +215,7 @@ export async function deleteStoryCollection(
   wallet_address: string
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     const guard = await assertCanWrite(account_id, wallet_address);
     if (!guard.ok) return { success: false, error: guard.error };
@@ -243,7 +248,7 @@ export async function setStoryCollectionFlags(
   }
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = createAdminClient();
 
     const guard = await assertCanWrite(account_id, wallet_address);
     if (!guard.ok) return { success: false, error: guard.error };

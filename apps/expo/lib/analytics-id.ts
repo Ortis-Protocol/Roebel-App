@@ -1,5 +1,5 @@
 /**
- * The id PostHog knows a person by. Never the wallet address (OSP-20, section 7).
+ * The id PostHog and Sentry know a person by. Never the wallet address (OSP-20, section 7).
  *
  * A plain hash of the address would not help: citizens' addresses are public on
  * the chain, so anyone could hash them all and look the person up. The hash is

@@ -14,6 +14,7 @@ import {
   deleteStoryCollection,
   setStoryCollectionFlags,
 } from "@/app/actions/story-collections";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,6 +59,7 @@ export default function StoryCollectionsListPage() {
   const handleDelete = async (id: string) => {
     if (!wallet?.address) return;
     const t = toast.loading("Wird gelöscht...");
+    await ensureOwnerSession(wallet);
     const res = await deleteStoryCollection(id, activeAccount.id, wallet.address);
     if (res.success) {
       toast.success("Gelöscht", { id: t });
@@ -73,6 +75,7 @@ export default function StoryCollectionsListPage() {
     value: boolean
   ) => {
     if (!wallet?.address) return;
+    await ensureOwnerSession(wallet);
     const res = await setStoryCollectionFlags(c.id, activeAccount.id, wallet.address, {
       [field]: value,
     });

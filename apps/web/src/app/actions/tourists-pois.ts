@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { adminDb } from "@/lib/auth/admin-db";
 import { revalidatePath } from "next/cache";
 import type {
   AdvisoryRecord,
@@ -14,7 +14,7 @@ const TOURISTS_POIS_PATH = "/admin/dashboard/tourists/pois";
 // ---------- POIs ----------
 
 export async function listPois() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("pois")
     .select("*")
@@ -25,7 +25,7 @@ export async function listPois() {
 
 export async function upsertPoi(input: Partial<PoiRecord> & { id?: string }) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const payload = {
       ...input,
       updated_at: new Date().toISOString(),
@@ -49,7 +49,7 @@ export async function upsertPoi(input: Partial<PoiRecord> & { id?: string }) {
 
 export async function deletePoi(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase.from("pois").delete().eq("id", id);
     if (error) throw error;
     revalidatePath(TOURISTS_POIS_PATH);
@@ -63,7 +63,7 @@ export async function deletePoi(id: string) {
 // ---------- Advisories ----------
 
 export async function listAdvisories() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("daily_advisories")
     .select("*")
@@ -76,7 +76,7 @@ export async function upsertAdvisory(
   input: Partial<AdvisoryRecord> & { id?: string },
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { data, error } = input.id
       ? await supabase
           .from("daily_advisories")
@@ -100,7 +100,7 @@ export async function upsertAdvisory(
 
 export async function deleteAdvisory(id: string) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const { error } = await supabase
       .from("daily_advisories")
       .delete()
@@ -117,7 +117,7 @@ export async function deleteAdvisory(id: string) {
 // ---------- Help requests ----------
 
 export async function listHelpRequests() {
-  const supabase = await createClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("help_requests")
     .select("*")
@@ -131,7 +131,7 @@ export async function setHelpRequestStatus(
   status: HelpRequestStatus,
 ) {
   try {
-    const supabase = await createClient();
+    const supabase = await adminDb();
     const updates: Record<string, unknown> = { status };
     if (status === "responded") updates.responded_at = new Date().toISOString();
     if (status === "resolved") updates.resolved_at = new Date().toISOString();

@@ -541,7 +541,7 @@ In der mobilen App (Expo/React Native) verwenden wir zwei einwilligungsbasierte 
 - Stack-Traces und Fehlermeldungen
 - IP-Adresse (zur Spam-Abwehr und Geo-Korrelation)
 - User-Agent und Geräte-Kontext (OS, App-Version, Sprache, Hardware-Modell)
-- Pseudonyme Wallet-Adresse als User-ID
+- Kennung aus einem Hash mit Zufallswert als User-ID, pro Gerät verschieden — nicht deine Wallet-Adresse. Ältere App-Versionen übermitteln noch die pseudonyme Wallet-Adresse
 - Breadcrumbs (interne Navigations- und Netzwerkereignisse vor dem Absturz)
 
 **Nicht verarbeitet:** Nachrichteninhalte, Formulareingaben, Passwörter oder Wallet-Schlüssel.

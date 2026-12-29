@@ -1,6 +1,7 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
+import { requireAdminActor } from "@/lib/venues/actor"
 import { revalidatePath } from "next/cache"
 import type { MeckyDraft } from "@/types/mecky"
 import {
@@ -20,6 +21,7 @@ export async function triggerMeckyGeneration(
   count?: number
 }> {
   try {
+    await requireAdminActor()
     const result = await generateMeckyDrafts({ skipDedup: true, window })
 
     revalidatePath("/admin/dashboard/mecky")
@@ -44,6 +46,7 @@ export async function submitMeckyLink(
   notes?: string
 ): Promise<{ success: boolean; message: string }> {
   try {
+    await requireAdminActor()
     const result = await createMeckyDraftFromLink(url, notes)
     revalidatePath("/admin/dashboard/mecky")
     return { success: result.success, message: result.message }
@@ -61,7 +64,7 @@ export async function getMeckyDrafts(
   status?: string
 ): Promise<{ success: boolean; data?: MeckyDraft[]; error?: string }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     let query = supabase
       .from("mecky_drafts")
@@ -87,7 +90,7 @@ export async function approveMeckyDraft(
   draftId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     // 1. Fetch the draft
     const { data: draft, error: fetchError } = await supabase
@@ -166,7 +169,7 @@ export async function rejectMeckyDraft(
   draftId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase
       .from("mecky_drafts")
@@ -192,7 +195,7 @@ export async function deleteMeckyDraft(
   draftId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     // Fetch the draft to find out if it was already published as a post
     const { data: draft, error: fetchError } = await supabase
