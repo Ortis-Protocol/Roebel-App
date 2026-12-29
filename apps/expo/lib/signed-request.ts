@@ -63,7 +63,7 @@ export type OrgHandoverAction = 'handover_status' | 'handover_start' | 'handover
 export const VENUE_SCOPE = 'roebel-venue-v1';
 export type VenueAction =
   | 'row_create' | 'row_update' | 'row_delete' | 'deal_boost' | 'business_create' | 'business_update' | 'business_link'
-  | 'restaurant_create';
+  | 'restaurant_create' | 'event_update' | 'event_delete' | 'listing_create' | 'listing_update';
 export type SignedAction = VenueAction | TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction | OrgHandoverAction;
 
 export interface SigningAccount {

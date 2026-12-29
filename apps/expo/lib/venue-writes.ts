@@ -1,4 +1,4 @@
-// Writes to restaurants, menus, businesses and deals. The public app key may only read these
+// Writes to restaurants, menus, businesses, deals, events and marketplace listings. The public app key may only read these
 // tables; the web server (apps/web /api/venues/manage) checks the signer's role and writes.
 import { Alert } from 'react-native';
 import { postSigned, VENUE_SCOPE, type SigningAccount, type VenueAction } from './signed-request';

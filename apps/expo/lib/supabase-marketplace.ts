@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { venueWrite, type VenueSigner } from './venue-writes';
 import type { MarketplaceListingRecord } from './types';
 import { trackEvent } from './analytics/track';
 
@@ -133,9 +134,7 @@ export async function fetchExploreListings(limit = 6): Promise<MarketplaceListin
 /**
  * Create a new marketplace listing
  */
-export async function createMarketplaceListing(listing: {
-  seller_wallet_address: string;
-  account_id?: string;
+export async function createMarketplaceListing(signer: VenueSigner, listing: {
   title: string;
   description: string;
   price: number;
@@ -147,22 +146,7 @@ export async function createMarketplaceListing(listing: {
   listing_type?: 'product' | 'service';
   booking_event_type_uri?: string | null;
 }): Promise<MarketplaceListingRecord | null> {
-  const { data, error } = await supabase
-    .from('marketplace_listings')
-    .insert({
-      ...listing,
-      status: 'active',
-      listing_type: listing.listing_type || 'product',
-    })
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error creating marketplace listing:', error);
-    throw error;
-  }
-
-  return data as MarketplaceListingRecord;
+  return venueWrite<MarketplaceListingRecord>(signer, 'listing_create', { fields: listing });
 }
 
 /**
@@ -223,7 +207,7 @@ export async function fetchOrgListings(
  */
 export async function createOrgListing(
   accountId: string,
-  sellerWalletAddress: string,
+  signer: VenueSigner,
   listing: {
     title: string;
     description: string;
@@ -237,60 +221,25 @@ export async function createOrgListing(
     booking_event_type_uri?: string | null;
   }
 ): Promise<MarketplaceListingRecord | null> {
-  const { data, error } = await supabase
-    .from('marketplace_listings')
-    .insert({
-      ...listing,
-      account_id: accountId,
-      seller_wallet_address: sellerWalletAddress,
-      status: 'active',
-    })
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error creating org listing:', error);
-    throw error;
-  }
-
-  return data as MarketplaceListingRecord;
+  return venueWrite<MarketplaceListingRecord>(signer, 'listing_create', { account_id: accountId, fields: listing });
 }
 
 /**
  * Update a marketplace listing
  */
 export async function updateListing(
+  signer: VenueSigner,
   id: string,
   updates: Partial<Pick<MarketplaceListingRecord, 'title' | 'description' | 'price' | 'price_type' | 'category' | 'condition' | 'media_urls' | 'status' | 'booking_event_type_uri'>>
 ): Promise<MarketplaceListingRecord | null> {
-  const { data, error } = await supabase
-    .from('marketplace_listings')
-    .update({ ...updates, updated_at: new Date().toISOString() })
-    .eq('id', id)
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error updating listing:', error);
-    throw error;
-  }
-
-  return data as MarketplaceListingRecord;
+  return venueWrite<MarketplaceListingRecord>(signer, 'listing_update', { id, fields: updates });
 }
 
 /**
  * Delete (soft) a marketplace listing
  */
-export async function deleteListing(id: string): Promise<void> {
-  const { error } = await supabase
-    .from('marketplace_listings')
-    .update({ status: 'deleted', updated_at: new Date().toISOString() })
-    .eq('id', id);
-
-  if (error) {
-    console.error('Error deleting listing:', error);
-    throw error;
-  }
+export async function deleteListing(signer: VenueSigner, id: string): Promise<void> {
+  await venueWrite(signer, 'listing_update', { id, fields: { status: 'deleted' } });
 }
 
 /**

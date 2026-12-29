@@ -81,10 +81,9 @@ export default function CreateListingReviewScreen() {
 
       let listing;
       if (state.accountId) {
-        listing = await createOrgListing(state.accountId, walletAddress, listingData as any);
+        listing = await createOrgListing(state.accountId, account, listingData as any);
       } else {
-        listing = await createMarketplaceListing({
-          seller_wallet_address: walletAddress,
+        listing = await createMarketplaceListing(account, {
           ...listingData,
         });
       }

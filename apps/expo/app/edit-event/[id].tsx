@@ -18,6 +18,7 @@ import { useAccount } from '@/context/AccountContext';
 import { useActiveAccount } from 'thirdweb/react';
 import { useSnackbar } from '@/context/SnackbarContext';
 import { supabase } from '@/lib/supabase';
+import { venueWrite, venueWriteOrAlert } from '@/lib/venue-writes';
 import { EventRecord } from '@/lib/types';
 import { ArrowLeftIcon, EyeIcon, HeartIcon } from '@/components/Icons';
 import { CATEGORIES } from '@/lib/constants';
@@ -173,29 +174,27 @@ export default function EditEventScreen() {
 
     setSaving(true);
 
-    const { error } = await supabase
-      .from('events')
-      .update({
-        title: title.trim(),
-        description: description.trim() || null,
-        date,
-        time: time || null,
-        end_time: endTime || null,
-        location: location.trim(),
-        category,
-        organizer_name: organizerName.trim(),
-        organizer_email: organizerEmail.trim(),
-        organizer_phone: organizerPhone.trim() || null,
-        website_url: websiteUrl.trim() || null,
-        ticket_price: ticketPrice ? parseFloat(ticketPrice.replace(',', '.')) : null,
-        status: 'pending',
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', id);
-
-    if (error) {
+    try {
+      await venueWrite(account, 'event_update', {
+        id,
+        fields: {
+          title: title.trim(),
+          description: description.trim() || null,
+          date,
+          time: time || null,
+          end_time: endTime || null,
+          location: location.trim(),
+          category,
+          organizer_name: organizerName.trim(),
+          organizer_email: organizerEmail.trim(),
+          organizer_phone: organizerPhone.trim() || null,
+          website_url: websiteUrl.trim() || null,
+          ticket_price: ticketPrice ? parseFloat(ticketPrice.replace(',', '.')) : null,
+        },
+      });
+    } catch (error) {
       setSaving(false);
-      Alert.alert('Fehler', 'Änderungen konnten nicht gespeichert werden.');
+      Alert.alert('Nicht gespeichert', error instanceof Error ? error.message : 'Bitte versuche es erneut.');
       return;
     }
 
@@ -243,7 +242,7 @@ export default function EditEventScreen() {
           text: 'Löschen',
           style: 'destructive',
           onPress: async () => {
-            await supabase.from('events').delete().eq('id', id);
+            if (!(await venueWriteOrAlert(account, 'event_delete', { id }))) return;
             showSnackbar({
               message: 'Veranstaltung gelöscht',
               duration: 4000,
@@ -253,7 +252,7 @@ export default function EditEventScreen() {
         },
       ]
     );
-  }, [id]);
+  }, [id, account]);
 
   const editable = canEditEvents(role);
 

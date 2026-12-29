@@ -16,6 +16,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useQuery } from '@tanstack/react-query';
 import { useListingDetail } from '@/hooks/useDetailQueries';
 import { trackListingOpen } from '@/lib/queries/detailQueries';
@@ -83,6 +84,7 @@ export default function ListingDetailScreen() {
   const heroHeight = Math.round(windowHeight * HERO_RATIO);
   const { user } = useUser();
   const { activeAccount } = useAccount();
+  const account = useActiveAccount();
 
   const { listing, isLoading, notFound } = useListingDetail(typeof id === 'string' ? id : undefined);
   // Booking switched on for this listing (editor) and the seller's Calendly still connected →
@@ -186,7 +188,7 @@ export default function ListingDetailScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await deleteListing(listing.id);
+              await deleteListing(account, listing.id);
               router.back();
             } catch (error: any) {
               Alert.alert('Fehler', error?.message || 'Löschen fehlgeschlagen.');
