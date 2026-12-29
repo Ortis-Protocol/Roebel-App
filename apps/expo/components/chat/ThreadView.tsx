@@ -46,6 +46,7 @@ import {
   ThreadSkeleton,
   TypingIndicator,
   VoiceScreen,
+  WorkingGlow,
   chatFont,
   chatSize,
   formatDayStamp,
@@ -774,6 +775,8 @@ export function ThreadView({
         height={overlayHeight + bottomOffset + 24}
         focused={composerFocused && keyboardHeight > 0}
       />
+      {/* A first message on its way (starter) already counts as working. */}
+      <WorkingGlow active={th.isStreaming || !!starter?.autoSend} />
       {showScrollDown ? (
         <ScrollToBottomButton
           onPress={scrollToBottom}
@@ -828,7 +831,6 @@ export function ThreadView({
           onPickFile={() => soon()}
           onStartRecording={voice.start}
           onFocusChange={setComposerFocused}
-          working={th.isStreaming}
           mentionCandidates={mentionCandidates}
           onMention={(c) => setMentions((prev) => (prev.some((p) => p.id === c.id) ? prev : [...prev, c]))}
         />

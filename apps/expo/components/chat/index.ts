@@ -18,7 +18,7 @@ export * from './CalendarEventCard';
 export * from './ApprovalCard';
 export * from './ReviewScreen';
 export * from './SubmissionWave';
-export * from './ComposerBeam';
+export * from './WorkingGlow';
 export * from './ComposerFade';
 export * from './VoiceScreen';
 export * from './SubmissionTiles';

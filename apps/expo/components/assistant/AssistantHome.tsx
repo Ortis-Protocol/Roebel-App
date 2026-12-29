@@ -10,6 +10,7 @@ import {
   MessageParts,
   TypingIndicator,
   VoiceScreen,
+  WorkingGlow,
   chatFont,
   chatSize,
   useChatTokens,
@@ -221,6 +222,7 @@ export function AssistantHome({
         focused={composerFocused && keyboardHeight > 0}
         reach={intro || starting ? undefined : 'page'}
       />
+      <WorkingGlow active={!!starting} />
 
       <View
         style={[styles.bottom, { bottom: bottomOffset }]}
@@ -239,7 +241,6 @@ export function AssistantHome({
           onPickFile={() => showSnackbar({ message: 'Bald verfügbar' })}
           onStartRecording={voiceEnabled && !starting ? voice.start : undefined}
           onFocusChange={setComposerFocused}
-          working={!!starting}
         />
       </View>
       <VoiceScreen voice={voice} agentName="Mecky" />
@@ -313,7 +314,8 @@ const styles = StyleSheet.create({
   note: { fontFamily: chatFont.regular, fontSize: 13, lineHeight: 18, marginTop: 8 },
   headerGap: { flex: 1 },
   chat: { flex: 1 },
-  starting: { paddingHorizontal: chatSize.screenPadH, paddingTop: 16, gap: 8 },
-  typing: { marginTop: 8 },
+  // From the bottom up, like the thread that takes over: top-aligned messages would jump down then.
+  starting: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: chatSize.screenPadH, paddingTop: 16, gap: 8 },
+  typing: { marginTop: 8, marginBottom: 6 },
   bottom: { position: 'absolute', left: 0, right: 0 },
 });

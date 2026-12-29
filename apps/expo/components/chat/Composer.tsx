@@ -15,7 +15,6 @@ import { Feather, Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { AttachMenu } from './AttachMenu';
-import { ComposerBeam } from './ComposerBeam';
 import { GlassCircleButton } from './GlassCircleButton';
 import { MentionPopover, type MentionCandidate } from './MentionPopover';
 import { chatFont, chatSize, haloShadow, useChatTokens } from './tokens';
@@ -41,8 +40,6 @@ export type ComposerProps = {
   onStartRecording?: () => void;
   /** Send tapped while recording → stop and transcribe/send. */
   onStopRecording?: () => void;
-  /** The assistant is working on a reply: a beam runs round the pill. */
-  working?: boolean;
   /** Red pill tapped → discard the recording. Falls back to onStopRecording. */
   onCancelRecording?: () => void;
   /** Bots offered after typing "@". */
@@ -84,7 +81,6 @@ export function Composer({
   onStartRecording,
   onStopRecording,
   onCancelRecording,
-  working = false,
   mentionCandidates = [],
   onMention,
   value,
@@ -178,7 +174,6 @@ export function Composer({
             haloShadow(t),
           ]}
         >
-          <ComposerBeam active={working && !recording} radius={chatSize.composer / 2} />
           {hasImages ? (
             <View style={styles.images}>
               {images.map((img, i) => (
