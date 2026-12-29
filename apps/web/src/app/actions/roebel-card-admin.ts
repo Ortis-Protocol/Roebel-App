@@ -1,5 +1,6 @@
 "use server";
 
+import type { createAdminClient } from "@/lib/supabase/admin"
 import { adminDb } from "@/lib/auth/admin-db";
 import { revalidatePath } from "next/cache";
 import type {
