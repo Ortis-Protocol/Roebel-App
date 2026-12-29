@@ -26,6 +26,8 @@ const LIGHT: Layers = {
   folds: require('@/assets/chat-glow/light-folds.webp'),
 };
 
+/** Overall strength of the light, 0 to 1. */
+const STRENGTH = 0.68;
 const CYCLE_MS = 9000;
 const FADE_IN_MS = 500;
 const FADE_OUT_MS = 700;
@@ -72,7 +74,7 @@ function Glow({ active, startsLit }: { active: boolean; startsLit: boolean }) {
 
   // Whole multiples of the cycle only: anything else would jump when it repeats.
   const glowStyle = useAnimatedStyle(() => ({
-    opacity: shown.get(),
+    opacity: STRENGTH * shown.get(),
     transform: [{ scaleY: (0.7 + 0.3 * shown.get()) * (0.93 + 0.07 * Math.sin(TAU * 2 * phase.get())) }],
   }));
   const aStyle = useAnimatedStyle(() => ({ opacity: 0.6 + 0.4 * Math.sin(TAU * phase.get()) }));

@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
   StyleSheet,
-  Text,
   View,
   type DimensionValue,
   type LayoutChangeEvent,
@@ -18,6 +17,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import { ShimmerText } from './ShimmerText';
 import { chatDarkTokens, chatFont, chatSize, useChatTokens } from './tokens';
 
 /**
@@ -68,18 +68,17 @@ function useSweepWidth() {
 }
 
 /** The moving light band; parent must be `overflow: hidden`. */
-function Sweep({ width, inverse, tone }: { width: number; inverse?: boolean; tone?: 'auto' | 'dark' }) {
+function Sweep({ width, tone }: { width: number; tone?: 'auto' | 'dark' }) {
   const themed = useChatTokens();
   const t = tone === 'dark' ? chatDarkTokens : themed;
   useEffect(() => subscribeSweep(), []);
   const style = useAnimatedStyle(() => ({
     transform: [{ translateX: sweepOffset(sweepProgress.value, width) }],
   }));
-  const band = inverse ? t.skeletonHighlightInverse : t.skeletonHighlight;
   return (
     <AnimatedGradient
       pointerEvents="none"
-      colors={['transparent', band, 'transparent']}
+      colors={['transparent', t.skeletonHighlight, 'transparent']}
       start={{ x: 0, y: 0.4 }}
       end={{ x: 1, y: 0.6 }}
       style={[styles.sweep, style]}
@@ -121,14 +120,14 @@ export type ShimmerLineProps = {
   style?: StyleProp<ViewStyle>;
   /** Label color; defaults to textSecondary. */
   color?: string;
-  /** Sweep tuned for black / primaryButton surfaces. */
+  /** For black / primaryButton surfaces: the light is the label colour itself. */
   inverse?: boolean;
   accessibilityLabel?: string;
 };
 
 /**
  * Small inline loading affordance. With `label` it renders the (dimmed)
- * label with a band sweeping across it, so a busy button still says what
+ * label with light running through its letters, so a busy button still says what
  * it is doing; without a label it is a short rounded bar.
  */
 export function ShimmerLine({
@@ -142,7 +141,6 @@ export function ShimmerLine({
   accessibilityLabel,
 }: ShimmerLineProps) {
   const t = useChatTokens();
-  const { width: w, onLayout } = useSweepWidth();
   if (!label) {
     return (
       <View
@@ -160,13 +158,15 @@ export function ShimmerLine({
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={accessibilityLabel ?? label}
-      onLayout={onLayout}
       style={[styles.labelWrap, style]}
     >
-      <Text numberOfLines={1} style={[styles.label, { color: color ?? t.textSecondary }, textStyle, styles.dim]}>
-        {label}
-      </Text>
-      {w > 0 ? <Sweep width={w} inverse={inverse} /> : null}
+      <ShimmerText
+        label={label}
+        color={color ?? t.textSecondary}
+        highlight={inverse ? (color ?? t.primaryButtonText) : t.textPrimary}
+        restOpacity={inverse ? 0.55 : 0.7}
+        textStyle={[styles.label, textStyle]}
+      />
     </View>
   );
 }
@@ -315,9 +315,8 @@ export function FileSheetSkeleton({ style }: { style?: StyleProp<ViewStyle> }) {
 const styles = StyleSheet.create({
   block: { overflow: 'hidden' },
   sweep: { position: 'absolute', top: 0, bottom: 0, left: 0, width: SWEEP_WIDTH },
-  labelWrap: { overflow: 'hidden', alignSelf: 'center' },
+  labelWrap: { alignSelf: 'center' },
   label: { fontFamily: chatFont.medium, fontSize: 14 },
-  dim: { opacity: 0.7 },
   listRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 23, paddingVertical: 15, minHeight: 80, gap: 17 },
   listBody: { flex: 1, marginLeft: 0, minWidth: 0 },
   listTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginTop: 6 },
