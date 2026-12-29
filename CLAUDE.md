@@ -164,6 +164,8 @@ The protocol layer is the **Ortis Protocol**; the Expo app is one interface for 
 **OSP-n** (formerly NSP-n), packages are `@ortis-protocol/*` (formerly `@netizen-labs/*`).
 Specs live in their own repo, [`Ortis-Protocol/osps`](https://github.com/Ortis-Protocol/osps) (one numbered file each; OSP-0, 4, 9, 12, 13, 14, 15, 16 (delegated app keys, live on the node) and the drafts OSP-18 (posts and places, not implemented) and OSP-17 (organisation
 membership, campaigns, sponsors, handover; publisher dataset `orgtools`, live on the node since 2026-12-29)
+and OSP-20 (privacy: public / sealed / off the record, sealed events and group keys in `@ortis-protocol/nostr` 0.3.0;
+the relay rule for sealed events is in the protocol repo and not deployed; docs at docs.ortis.app/privacy)
 have full text, the rest are stubs). The matching files under `docs/superpowers/specs/` are frozen design records:
 change a spec in `osps`, not here.
 
