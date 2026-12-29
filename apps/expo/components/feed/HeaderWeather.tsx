@@ -3,6 +3,7 @@ import { Text, View, StyleSheet, Pressable, type ImageSourcePropType } from 'rea
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
+import { Bone } from '@/components/skeleton/Skeleton';
 import { fetchCurrentConditions, getWeatherIcon, weatherIconColors } from '@/lib/weather';
 
 type WeatherState =
@@ -60,7 +61,7 @@ export function HeaderWeather({ fallbackSource, fallbackTintColor }: Props) {
         accessibilityLabel="Wetter öffnen"
         hitSlop={8}
       >
-        <View style={[styles.skeleton, { backgroundColor: colors.skeleton }]} />
+        <Bone width={56} height={28} />
       </Pressable>
     );
   }
@@ -106,11 +107,6 @@ const styles = StyleSheet.create({
   fallback: {
     width: 84,
     height: 36,
-  },
-  skeleton: {
-    width: 56,
-    height: 28,
-    borderRadius: 8,
   },
   container: {
     height: 36,

@@ -25,8 +25,9 @@ import { GLASS_BLUR_AVAILABLE, useGlassTarget } from '@/components/GlassSurface'
 
 const AnimatedBlurView = Animated.createAnimatedComponent(BlurView);
 
-export const ENTRY_MIN_MS = 350;
-const ENTRY_FADE_MS = 220;
+/** Short: the section's shell (components/sections/DeferredSection) already showed the skeleton. */
+export const ENTRY_MIN_MS = 120;
+const ENTRY_FADE_MS = 180;
 /** Detail screens fade out (no slide) in ~220 ms: a short hold, then the blur loosens. */
 const RETURN_HOLD_MS = 80;
 const RETURN_MS = 650;

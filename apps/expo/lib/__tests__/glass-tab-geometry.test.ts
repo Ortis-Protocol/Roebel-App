@@ -1,10 +1,10 @@
 import {
   GLASS_HIGHLIGHT_HEIGHT,
+  GLASS_PILL_COMPACT_SCALE,
   GLASS_PILL_INSET,
   glassBarFootprint,
   glassHighlightX,
   glassPillBottomGap,
-  glassPillCompactWidth,
   glassPillInnerWidth,
   glassPillWidth,
   glassTabWidth,
@@ -65,9 +65,9 @@ describe('glass tab geometry', () => {
 
   it('shrinks the pill on scroll but keeps 48 px slots, and never grows it', () => {
     expect(glassPillWidth(412)).toBe(372);
-    expect(glassPillCompactWidth(412, 5)).toBe(270);
-    expect((glassPillCompactWidth(320, 5) - 10) / 5).toBeGreaterThanOrEqual(48);
-    expect(glassPillCompactWidth(200, 5)).toBe(glassPillWidth(200));
+    expect(GLASS_PILL_COMPACT_SCALE).toBeLessThan(1);
+    // Five tabs on a 360 pt phone.
+    expect(((glassPillWidth(360) - 10) / 5) * GLASS_PILL_COMPACT_SCALE).toBeGreaterThanOrEqual(48);
     // Wide windows: a centred pill, never a stretched one.
     expect(glassPillWidth(560)).toBe(420);
     expect(glassPillInnerWidth(560)).toBe(418);

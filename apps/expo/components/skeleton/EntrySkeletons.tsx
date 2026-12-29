@@ -11,7 +11,7 @@
  *   Austausch FeedList top padding, HomeStoryBar row, FeedPostSkeleton.
  *
  * Text bones (TextBone) hold an invisible copy of the real text style, so line
- * heights match by construction. All bones share one top-to-bottom sweep.
+ * heights match by construction. All bones share one sweep.
  */
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import React from 'react';
@@ -22,7 +22,7 @@ import { HeroCarouselSkeleton } from '@/components/SkeletonLoader';
 import ExploreSearchBar from '@/components/ExploreSearchBar';
 import ExploreCategoryTabs from '@/components/ExploreCategoryTabs';
 import FeedPostSkeleton from '@/components/feed/FeedPostSkeleton';
-import { CARD_PEEK_STEP, STACK_TOP, stackHeight } from '@/components/profile/CredentialCardStack';
+import { CARD_PEEK_STEP, STACK_TOP, stackHeight } from '@/components/profile/card-stack-geometry';
 import { POSTER_ASPECT_RATIO, POSTER_CARD_WIDTH, POSTER_RADIUS } from '@/constants/poster';
 import { CARD_ASPECT } from '@/components/profile/credential-art';
 

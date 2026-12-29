@@ -1,5 +1,5 @@
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { startTransition, useState, useRef, useCallback, useEffect } from 'react';
 import { useNavRail } from '@/lib/layout/useLayoutClass';
 import { HorizontalRailLockProvider } from './HorizontalRailLock';
 import {
@@ -12,7 +12,7 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import type { ScrollViewInstance } from 'react-native';
+import type { ScrollViewInstance, ViewInstance } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useFocusEffect } from 'expo-router';
 import Animated, {
@@ -33,6 +33,7 @@ import { deletePost, pinPost, DuplicateReportError } from '@/lib/supabase-posts'
 import { isPostPinned, pinErrorMessage } from '@/lib/utils/pin';
 import type { FeedType, PostRecord } from '@/lib/types/feed';
 import BottomNavigation, { BOTTOM_NAV_HEIGHT } from '@/components/BottomNavigation';
+import { useHeightBeforePaint } from '@/hooks/useHeightBeforePaint';
 import { useNavBarStyle } from '@/lib/nav-bar-style';
 import { useNavBlurBand } from '@/hooks/useNavBlurBand';
 import { useNavHideStyle } from '@/hooks/useScrollChrome';
@@ -232,13 +233,14 @@ export default function FeedHome() {
   // The glass pill mirrors the row swiped last.
   const reflection = useCreateNavReflection();
 
-  const [headerHeight, setHeaderHeight] = useState(0);
+  const headerRef = useRef<ViewInstance>(null);
+  const [headerHeight, setHeaderHeight] = useHeightBeforePaint(headerRef, 0);
   const headerTranslateY = useSharedValue(0);
 
   const onHeaderLayout = useCallback((e: LayoutChangeEvent) => {
     const next = e.nativeEvent.layout.height;
     setHeaderHeight((prev) => (prev === next ? prev : next));
-  }, []);
+  }, [setHeaderHeight]);
 
   const headerAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
@@ -324,8 +326,9 @@ export default function FeedHome() {
   const [screenFocused, setScreenFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
-      setScreenFocused(true);
-      return () => setScreenFocused(false);
+      // Low priority: it re-renders four lists, and the tab switch itself must come first.
+      startTransition(() => setScreenFocused(true));
+      return () => startTransition(() => setScreenFocused(false));
     }, [])
   );
 
@@ -521,6 +524,7 @@ export default function FeedHome() {
 
   const appHeader = (
     <Animated.View
+      ref={headerRef as never}
       onLayout={onHeaderLayout}
       style={[
         styles.headerWrapper,

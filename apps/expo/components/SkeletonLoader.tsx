@@ -23,7 +23,7 @@ type SkeletonProps = {
 
 /** A skeleton block lit by the screen-wide top-to-bottom sweep (components/skeleton/Skeleton). */
 export function Skeleton({ width = '100%', height = 20, borderRadius = 4, style }: SkeletonProps) {
-  return <Bone width={width as any} height={height as any} radius={borderRadius} style={[styles.skeleton, style]} />;
+  return <Bone width={width as any} height={height as any} radius={borderRadius} style={style} />;
 }
 
 /** Same as Skeleton (kept for existing callers: dish and sponsoring images). */
@@ -88,7 +88,7 @@ function HeroCardBones({ width, height }: { width: number; height: number }) {
         { width, height, borderColor: isDark ? colors.border : colors.borderSecondary, backgroundColor: colors.background },
       ]}
     >
-      <View style={[styles.heroCardImage, { backgroundColor: colors.skeleton }]} />
+      <Bone radius={18} style={styles.heroCardImage} />
       <View style={styles.heroCardContent}>
         <Skeleton width="82%" height={26} borderRadius={6} />
         <Skeleton width="55%" height={26} borderRadius={6} style={{ marginTop: 8 }} />
@@ -120,13 +120,9 @@ export function HeroCarouselSkeleton() {
   return (
     <View style={styles.heroBlock}>
     <ShimmerGroup style={[styles.heroCarouselSkeleton, { height: cardHeight }]}>
-      <View
-        style={[styles.heroCarouselPeek, styles.heroPeekCard, { width: HERO_CAROUSEL_PEEK, height: cardHeight * 0.92, backgroundColor: colors.skeleton }]}
-      />
+      <Bone width={HERO_CAROUSEL_PEEK} height={cardHeight * 0.92} radius={24} style={styles.heroCarouselPeek} />
       <HeroCardBones width={cardWidth} height={cardHeight} />
-      <View
-        style={[styles.heroCarouselPeek, styles.heroPeekCard, { width: HERO_CAROUSEL_PEEK, height: cardHeight * 0.92, backgroundColor: colors.skeleton }]}
-      />
+      <Bone width={HERO_CAROUSEL_PEEK} height={cardHeight * 0.92} radius={24} style={styles.heroCarouselPeek} />
     </ShimmerGroup>
       <View style={styles.heroPagination}>
         <View style={[styles.heroDot, styles.heroDotActive, { backgroundColor: colors.skeleton }]} />
@@ -452,14 +448,10 @@ export function MovieDetailSkeleton() {
 
 const styles = StyleSheet.create({
   heroCardBones: { borderRadius: 24, borderWidth: 1, padding: 8, overflow: 'hidden' },
-  heroCardImage: { flex: 1, width: '100%', borderRadius: 18 },
+  heroCardImage: { flex: 1, width: '100%' },
   heroCardContent: { paddingHorizontal: 16, paddingVertical: 24 },
   heroCardDivider: { height: 1, width: '100%', marginTop: 16, marginBottom: 16 },
   heroCardBottom: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  heroPeekCard: { borderRadius: 24 },
-  skeleton: {
-    opacity: 0.7,
-  },
   eventCardSkeleton: {
     borderRadius: 16,
     marginHorizontal: 16,

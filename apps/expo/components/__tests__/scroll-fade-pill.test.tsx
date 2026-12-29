@@ -6,7 +6,9 @@ let mockReact: ((next: boolean, previous: boolean | null) => void) | null = null
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: 'AnimatedView' },
-  Easing: { out: (f: unknown) => f, in: (f: unknown) => f, cubic: (t: number) => t },
+  Extrapolation: { CLAMP: 'clamp' },
+  interpolate: () => 1,
+  useDerivedValue: (fn: () => number) => ({ value: fn() }),
   runOnJS: (fn: unknown) => fn,
   useAnimatedReaction: (_: unknown, react: typeof mockReact) => {
     mockReact = react;
@@ -14,6 +16,11 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedStyle: (fn: () => object) => fn(),
   withTiming: (v: number) => v,
 }));
+
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 24, left: 0, right: 0 }) }));
+jest.mock('@/lib/layout/useLayoutClass', () => ({ useNavRail: () => false }));
+jest.mock('@/lib/nav-bar-style', () => ({ useNavBarStyle: () => 'glass' }));
+jest.mock('@/lib/navigation/nav-compact', () => ({ NAV_SLIDE: {} }));
 
 import ScrollFadePill from '../ScrollFadePill';
 

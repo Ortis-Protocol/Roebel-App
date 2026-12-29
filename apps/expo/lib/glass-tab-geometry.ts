@@ -22,8 +22,12 @@ export const GLASS_PILL_SAFE_GAP = 6;
 
 /** Pill height while the user scrolls down: "a little bit" lower, still a 48 px touch target. */
 export const GLASS_PILL_COMPACT_HEIGHT = 52;
-/** Slot per tab in the compact pill. */
-export const GLASS_COMPACT_SLOT = 52;
+/**
+ * The compact pill is the full pill scaled as ONE piece around its bottom centre. Laying it out
+ * smaller moved highlight and icons on their own, and they visibly drifted sideways against each
+ * other (Max 2026-12-29).
+ */
+export const GLASS_PILL_COMPACT_SCALE = GLASS_PILL_COMPACT_HEIGHT / GLASS_PILL_HEIGHT;
 
 export const GLASS_HIGHLIGHT_HEIGHT = GLASS_PILL_HEIGHT - GLASS_PILL_BORDER * 2 - GLASS_PILL_INSET * 2;
 
@@ -80,10 +84,4 @@ export function glassPillInnerWidth(windowWidth: number): number {
 /** Outer width of the pill at full size: the window minus the side margins, capped. */
 export function glassPillWidth(windowWidth: number): number {
   return Math.min(GLASS_PILL_MAX_WIDTH, Math.max(0, windowWidth - GLASS_PILL_SIDE_MARGIN * 2));
-}
-
-/** Outer width of the pill while the user scrolls down; never wider than the full pill. */
-export function glassPillCompactWidth(windowWidth: number, tabCount: number): number {
-  const compact = tabCount * GLASS_COMPACT_SLOT + (GLASS_PILL_INSET + GLASS_PILL_BORDER) * 2;
-  return Math.min(glassPillWidth(windowWidth), compact);
 }

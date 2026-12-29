@@ -1,90 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import {
   StyleSheet,
   View,
   type DimensionValue,
-  type LayoutChangeEvent,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import Animated, {
-  cancelAnimation,
-  Easing,
-  makeMutable,
-  useAnimatedStyle,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
+import { Bone } from '@/components/skeleton/Skeleton';
 import { ShimmerText } from './ShimmerText';
 import { chatDarkTokens, chatFont, chatSize, useChatTokens } from './tokens';
 
 /**
- * Chat-suite shimmer skeletons. Technique mirrors components/feed/Shimmer
- * (reanimated sweep + expo-linear-gradient band), but the clock is ONE
- * module-level shared value so every block in the chat suite sweeps in
- * phase without needing a provider. The loop runs only while at least one
- * block is mounted (ref-counted).
+ * Chat-suite skeletons in the chat colours. Blocks use the app-wide light (components/skeleton);
+ * labels shimmer in their letters only (ShimmerText).
  */
-
-const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);
-
-const SWEEP_DURATION_MS = 1300;
-const SWEEP_WIDTH = 110;
-
-const sweepProgress = makeMutable(0);
-let subscribers = 0;
-
-function subscribeSweep() {
-  subscribers += 1;
-  if (subscribers === 1) {
-    sweepProgress.value = 0;
-    sweepProgress.value = withRepeat(
-      withTiming(1, { duration: SWEEP_DURATION_MS, easing: Easing.inOut(Easing.ease) }),
-      -1,
-      false,
-    );
-  }
-  return () => {
-    subscribers = Math.max(0, subscribers - 1);
-    if (subscribers === 0) cancelAnimation(sweepProgress);
-  };
-}
-
-/** Band x-offset for a block of `width` at loop progress `p` (0→1). */
-function sweepOffset(p: number, width: number): number {
-  'worklet';
-  return -SWEEP_WIDTH + p * (width + SWEEP_WIDTH * 2);
-}
-
-function useSweepWidth() {
-  const [width, setWidth] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => {
-    const w = e.nativeEvent.layout.width;
-    setWidth((prev) => (prev === w ? prev : w));
-  };
-  return { width, onLayout };
-}
-
-/** The moving light band; parent must be `overflow: hidden`. */
-function Sweep({ width, tone }: { width: number; tone?: 'auto' | 'dark' }) {
-  const themed = useChatTokens();
-  const t = tone === 'dark' ? chatDarkTokens : themed;
-  useEffect(() => subscribeSweep(), []);
-  const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: sweepOffset(sweepProgress.value, width) }],
-  }));
-  return (
-    <AnimatedGradient
-      pointerEvents="none"
-      colors={['transparent', t.skeletonHighlight, 'transparent']}
-      start={{ x: 0, y: 0.4 }}
-      end={{ x: 1, y: 0.6 }}
-      style={[styles.sweep, style]}
-    />
-  );
-}
 
 export type ShimmerBlockProps = {
   width?: DimensionValue;
@@ -95,19 +25,11 @@ export type ShimmerBlockProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-/** A single grey skeleton shape with the synced sweep. */
+/** A single grey skeleton shape, lit by the app's one skeleton light. */
 export function ShimmerBlock({ width = '100%', height, radius = 6, tone = 'auto', style }: ShimmerBlockProps) {
   const themed = useChatTokens();
   const t = tone === 'dark' ? chatDarkTokens : themed;
-  const { width: w, onLayout } = useSweepWidth();
-  return (
-    <View
-      onLayout={onLayout}
-      style={[styles.block, { width, height, borderRadius: radius, backgroundColor: t.skeleton }, style]}
-    >
-      {w > 0 ? <Sweep width={w} tone={tone} /> : null}
-    </View>
-  );
+  return <Bone width={width} height={height} radius={radius} color={t.skeleton} highlight={t.skeletonHighlight} style={style} />;
 }
 
 export type ShimmerLineProps = {
@@ -313,8 +235,6 @@ export function FileSheetSkeleton({ style }: { style?: StyleProp<ViewStyle> }) {
 }
 
 const styles = StyleSheet.create({
-  block: { overflow: 'hidden' },
-  sweep: { position: 'absolute', top: 0, bottom: 0, left: 0, width: SWEEP_WIDTH },
   labelWrap: { alignSelf: 'center' },
   label: { fontFamily: chatFont.medium, fontSize: 14 },
   listRow: { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 23, paddingVertical: 15, minHeight: 80, gap: 17 },

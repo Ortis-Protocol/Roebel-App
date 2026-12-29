@@ -12,7 +12,8 @@ jest.mock('@/components/PressableScale', () => {
   return { __esModule: true, default: Pressable };
 });
 
-import CredentialCardStack, { stackHeight } from '../profile/CredentialCardStack';
+import CredentialCardStack from '../profile/CredentialCardStack';
+import { stackHeight } from '../profile/card-stack-geometry';
 import { buildProfile } from '@/lib/credreg/model';
 
 const cardsFor = (isCitizen: boolean, isAttester: boolean) => buildProfile({ isCitizen, isAttester, held: [], nowSec: 0 }).cards;

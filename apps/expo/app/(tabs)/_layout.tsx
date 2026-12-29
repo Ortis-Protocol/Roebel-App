@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { BackHandler, Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Tabs, useFocusEffect, usePathname } from 'expo-router';
@@ -7,6 +7,9 @@ import { useAccount } from '@/context/AccountContext';
 import { goToTab, tabForPath } from '@/lib/navigation/goToTab';
 import { startTabFor } from '@/lib/navigation/start-tab';
 import { useAssistantUnreadWatcher } from '@/lib/chat/assistant-unread';
+import { useShellTabs } from '@/lib/navigation/useShellTabs';
+import { warmSectionCode } from '@/components/sections/registry';
+import FreezeHidden from '@/components/navigation/FreezeHidden';
 import NavRail from '@/components/navigation/NavRail';
 import PageFrame from '@/components/layout/PageFrame';
 import { tabPageMaxWidth } from '@/lib/layout/page-width';
@@ -21,11 +24,13 @@ import { navRailFootprint, usesNavRail } from '@/lib/layout/layout-class';
  * A tab navigator keeps each section MOUNTED once it has been opened (Max 2026-11-21: switching
  * felt slow). Before, the sections were plain stack routes: every switch to Erkunden / Profil
  * popped and re-created the screen (fetches, Skia cards, layout) and showed a skeleton each time.
- * Now the FIRST open of a section mounts it behind its matched skeleton (ScreenTransition), and
- * every later switch only reveals the screen that is already there. Hidden sections are frozen
- * (`freezeOnBlur`), so they cost nothing while out of sight.
+ * Now the FIRST open of a section paints its skeleton at once and builds the page behind it
+ * (components/sections/DeferredSection), and every later switch only reveals the screen that is
+ * already there. Hidden sections are frozen (components/navigation/FreezeHidden), so they cost
+ * nothing while out of sight.
  *
- * Deliberately no preloading: the first open of a section must always show its skeleton (Max).
+ * Deliberately no preloaded pages: the first open of a section must always show its skeleton (Max).
+ * Only their CODE is loaded ahead, once the app is idle.
  *
  * The system tab bar is hidden: every section draws components/BottomNavigation itself, which
  * switches via lib/navigation/goToTab.
@@ -46,6 +51,8 @@ export default function TabsLayout() {
   const { activeAccount } = useAccount();
   const pathname = usePathname();
   useAssistantUnreadWatcher();
+  const shellTabs = useShellTabs();
+  useEffect(() => warmSectionCode(shellTabs), [shellTabs]);
 
   // Only while a section is on screen: a detail page on top handles Back itself.
   useFocusEffect(
@@ -76,12 +83,13 @@ export default function TabsLayout() {
       backBehavior="none"
       // Wide windows: each section in its own centred column (lib/layout/page-width).
       screenLayout={({ route, children }) => (
-        <PageFrame maxWidth={tabPageMaxWidth(route.name)}>{children}</PageFrame>
+        <PageFrame maxWidth={tabPageMaxWidth(route.name)}>
+          <FreezeHidden routeKey={route.key}>{children}</FreezeHidden>
+        </PageFrame>
       )}
       screenOptions={{
         headerShown: false,
         lazy: true,
-        freezeOnBlur: true,
         animation: 'none',
         sceneStyle: { backgroundColor: colors.background },
       }}

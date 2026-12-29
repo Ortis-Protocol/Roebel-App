@@ -1,43 +1,19 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-} from 'react-native-reanimated';
 import { Skeleton } from '@/components/SkeletonLoader';
-
-function PulseRow({ children }: { children: React.ReactNode }) {
-  const opacity = useSharedValue(0.6);
-
-  useEffect(() => {
-    opacity.value = withRepeat(
-      withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }),
-      -1,
-      true
-    );
-  }, [opacity]);
-
-  const style = useAnimatedStyle(() => ({ opacity: opacity.value }));
-  return <Animated.View style={style}>{children}</Animated.View>;
-}
 
 export default function ConversationRowSkeleton() {
   return (
-    <PulseRow>
-      <View style={styles.row}>
-        <Skeleton width={56} height={56} borderRadius={20} />
-        <View style={styles.body}>
-          <View style={styles.topRow}>
-            <Skeleton width="50%" height={15} borderRadius={4} />
-            <Skeleton width={36} height={12} borderRadius={4} />
-          </View>
-          <Skeleton width="78%" height={13} borderRadius={4} style={{ marginTop: 8 }} />
+    <View style={styles.row}>
+      <Skeleton width={56} height={56} borderRadius={20} />
+      <View style={styles.body}>
+        <View style={styles.topRow}>
+          <Skeleton width="50%" height={15} borderRadius={4} />
+          <Skeleton width={36} height={12} borderRadius={4} />
         </View>
+        <Skeleton width="78%" height={13} borderRadius={4} style={{ marginTop: 8 }} />
       </View>
-    </PulseRow>
+    </View>
   );
 }
 

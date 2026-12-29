@@ -17,23 +17,15 @@ import Animated, {
 import PressableScale from '@/components/PressableScale';
 import type { RegisterCard } from '@/lib/credreg/model';
 import CredentialCard from './CredentialCard';
+import { BACK_CARD_SCALE, CARD_PEEK_FRONT, CARD_PEEK_STEP, STACK_TOP, stackHeight } from './card-stack-geometry';
 import type { Holder } from '@/lib/card-design/holder-values';
-
-/** Visible height of the front card above the content sheet. */
-export const CARD_PEEK_FRONT = 64;
-/** Vertical offset between stacked cards. */
-export const CARD_PEEK_STEP = 44;
-/** Gap between the header and the first card. */
-export const STACK_TOP = 12;
-/** Cards behind the front one are drawn narrower (centred) for depth. */
-export const BACK_CARD_SCALE = 0.93;
 
 /**
  * Wallet reveal (Max 2026-11-21): the cards appear LAST — they wait until the screen (and on the
  * first open the entry skeleton) is shown, then rise from behind the sheet one after another — and
  * disappear FIRST: on blur they sink behind the sheet faster than the screen fades out.
  */
-const REVEAL_DELAY_FIRST_MS = 620; // entry skeleton min (350) + its fade (220) + a beat
+const REVEAL_DELAY_FIRST_MS = 360; // entry skeleton min (120) + its fade (180) + a beat
 const REVEAL_DELAY_MS = 120;
 const REVEAL_MS = 420;
 const HIDE_MS = 150; // < the 220 ms screen fade
@@ -86,9 +78,6 @@ function RevealCard({
   return <Animated.View style={[styles.card, style, animated]}>{children}</Animated.View>;
 }
 
-export function stackHeight(count: number): number {
-  return CARD_PEEK_STEP * Math.max(0, count - 1) + CARD_PEEK_FRONT;
-}
 
 type Props = {
   /** Back → front (the profile model's order). */

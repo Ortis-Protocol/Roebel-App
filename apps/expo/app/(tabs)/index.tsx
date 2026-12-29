@@ -23,7 +23,8 @@ import NotificationPromptDrawer from '@/components/NotificationPromptDrawer';
 import { useNotificationsContext } from '@/context/NotificationsContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
-import FeedHome from '@/components/feed/FeedHome';
+import DeferredSection from '@/components/sections/DeferredSection';
+import { HomeShell } from '@/components/sections/SectionShells';
 import { useLivestream } from '@/hooks/useLivestream';
 import { useAnnouncements } from '@/hooks/useAnnouncements';
 import LivestreamBanner from '@/components/LivestreamBanner';
@@ -124,7 +125,7 @@ export default function HomeScreen() {
 
   return (
     <>
-      <FeedHome />
+      <DeferredSection tab="home" shell={<HomeShell />} />
       <NotificationSheet visible={showNotificationSheet} onDismiss={handleNotificationDismiss} />
     </>
   );

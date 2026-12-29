@@ -43,7 +43,7 @@ jest.mock('@/lib/nav-bar-style', () => ({ useNavBarStyle: () => 'glass' }));
 jest.mock('@/lib/navigation/useShellGuard', () => ({ useShellGuard: () => true }));
 jest.mock('@/lib/chat/api', () => ({ ChatApiError: class ChatApiError extends Error {} }));
 
-import SearchTab from '@/app/(tabs)/search';
+import SearchTab from '@/components/sections/SearchSection';
 
 const question = { text: 'Was ist los?', images: [] };
 let r: TestRenderer.ReactTestRenderer;

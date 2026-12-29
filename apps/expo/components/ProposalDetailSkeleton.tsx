@@ -6,42 +6,16 @@
  * rendered as glaring white boxes in dark mode.
  */
 
-import React, { useEffect, useRef } from 'react';
-import { View, StyleSheet, Animated } from 'react-native';
+import React from 'react';
+import { View, StyleSheet, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Bone } from '@/components/skeleton/Skeleton';
 import { useTheme } from '@/context/ThemeContext';
 
+const SkeletonBox = ({ width, height, style }: { width: DimensionValue; height: number; style?: StyleProp<ViewStyle> }) => (
+  <Bone width={width} height={height} radius={4} style={style} />
+);
+
 export default function ProposalDetailSkeleton() {
-  const { colors } = useTheme();
-  const shimmerAnim = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmerAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(shimmerAnim, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  }, [shimmerAnim]);
-
-  const opacity = shimmerAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.3, 0.7],
-  });
-
-  const SkeletonBox = ({ width, height, style }: { width: string | number; height: number; style?: any }) => (
-    <Animated.View
-      style={[styles.skeleton, { width, height, opacity, backgroundColor: colors.skeleton }, style]}
-    />
-  );
-
   return (
     <View style={styles.container}>
       {/* Status Badge */}
@@ -115,9 +89,6 @@ export default function ProposalDetailSkeleton() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-  },
-  skeleton: {
-    borderRadius: 4,
   },
   statusContainer: {
     paddingHorizontal: 20,

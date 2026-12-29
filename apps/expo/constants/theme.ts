@@ -115,7 +115,7 @@ export const lightColors = {
   tabIconDefault: '#A8A29E',
   tabIconActive: '#000000',
   cardPlaceholder: '#E7E5E4',
-  skeleton: '#E7E5E4',
+  skeleton: '#EDEBE9',
   pressedOverlay: '#FAFAF9',
   switchTrackOff: '#D6D3D1',
   categoryBackground: '#F5F5F4',

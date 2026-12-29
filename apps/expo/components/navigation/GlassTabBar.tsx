@@ -20,40 +20,36 @@
  * pressed, before the next screen renders.
  *
  * Behind the pill a soft fade into the page background (Uber-style) keeps
- * the icons readable over busy content. Scrolling down fades it out and
- * shrinks the pill (narrower, a little lower); scrolling up or reaching the
- * top brings both back. The pill itself never leaves the screen
- * (Max 2026-12-18). Real width and height, not a scale: icons keep their
- * shape and the Android blur keeps sampling the right area.
+ * the icons readable over busy content (NavScrim). Scrolling down fades it out
+ * and shrinks the pill; scrolling up or reaching the top brings both back. The
+ * pill itself never leaves the screen (Max 2026-12-18). It shrinks as ONE piece,
+ * scaled around its bottom centre: glass, highlight and icons cannot drift
+ * against each other, and nothing is laid out per frame.
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, {
-  interpolate,
   useAnimatedReaction,
   useAnimatedStyle,
-  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { LinearGradient } from 'expo-linear-gradient';
 import GlassSurface from '@/components/GlassSurface';
+import { ScrimFade } from '@/components/navigation/NavScrim';
 import NavReflection from '@/components/navigation/NavReflection';
 import { useTheme } from '@/context/ThemeContext';
 import { LiquidGlassView, useLiquidGlass } from '@/lib/liquidGlass';
 import {
   GLASS_HIGHLIGHT_HEIGHT,
   GLASS_PILL_BORDER,
-  GLASS_PILL_COMPACT_HEIGHT,
+  GLASS_PILL_COMPACT_SCALE,
   GLASS_PILL_HEIGHT,
   GLASS_PILL_INSET,
   GLASS_PILL_TOP_GAP,
-  GLASS_SCRIM_REACH,
   glassBarFootprint,
   glassPillBottomGap,
-  glassPillCompactWidth,
   glassPillWidth,
 } from '@/lib/glass-tab-geometry';
 import { glassPillPalette } from '@/lib/glass-pill-palette';
@@ -92,15 +88,8 @@ type Props<K extends string> = {
 
 const ICON_SIZE = 26;
 
-/** `#rrggbb` + alpha byte; other colour formats fall back to clear / the colour itself. */
-function withAlpha(color: string, alpha: string): string {
-  if (/^#[0-9a-f]{6}$/i.test(color)) return `${color}${alpha}`;
-  return alpha === '00' ? 'transparent' : color;
-}
-
 export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPress, scrim = true, scrimColor, softScrim = false, follow = true, focused = true, expanded }: Props<K>) {
-  const { colors, isDark, variant } = useTheme();
-  const fade = scrimColor ?? colors.background;
+  const { isDark, variant } = useTheme();
   const insets = useSafeAreaInsets();
   const reduceMotion = useReducedMotion();
   const liquid = useLiquidGlass();
@@ -113,7 +102,7 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
   const { width: windowWidth } = useWindowDimensions();
   const tabCount = tabs.length;
   const fullWidth = glassPillWidth(windowWidth);
-  const compactWidth = glassPillCompactWidth(windowWidth, tabCount);
+  const tabWidth = Math.max(0, (fullWidth - (GLASS_PILL_INSET + GLASS_PILL_BORDER) * 2) / tabCount);
 
   // The bar on screen sets the shared size from its host's scroll latch.
   useAnimatedReaction(
@@ -134,19 +123,9 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
     },
     [follow],
   );
-  const pillWidth = useDerivedValue(
-    () => interpolate(compact.value, [0, 1], [fullWidth, compactWidth]),
-    [fullWidth, compactWidth],
-  );
-  const pillStyle = useAnimatedStyle(() => {
-    const height = interpolate(compact.value, [0, 1], [GLASS_PILL_HEIGHT, GLASS_PILL_COMPACT_HEIGHT]);
-    return {
-      width: pillWidth.value,
-      height,
-      borderRadius: height / 2,
-    };
-  }, [fullWidth, compactWidth]);
-  const scrimStyle = useAnimatedStyle(() => ({ opacity: 1 - compact.value }));
+  const pillStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: 1 - compact.value * (1 - GLASS_PILL_COMPACT_SCALE) }],
+  }));
 
   // Catches selections that did not come from a press (Android Back, deep links, a detail page's
   // bar). A press already moved the highlight, so this is then a no-op.
@@ -157,17 +136,11 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
   const highlightStyle = useAnimatedStyle(() => {
     'worklet';
     const i = highlightIndex.value;
-    const tabWidth = Math.max(0, (pillWidth.value - (GLASS_PILL_INSET + GLASS_PILL_BORDER) * 2) / tabCount);
-    const height =
-      GLASS_HIGHLIGHT_HEIGHT - compact.value * (GLASS_PILL_HEIGHT - GLASS_PILL_COMPACT_HEIGHT);
     return {
-      width: tabWidth,
-      height,
-      borderRadius: height / 2,
       opacity: i < 0 ? 0 : 1,
       transform: [{ translateX: GLASS_PILL_INSET + Math.max(0, i) * tabWidth }],
     };
-  }, [fullWidth, compactWidth, tabCount]);
+  }, [tabWidth]);
 
   // Keyboard: Android resizes the window, which would lift the floating
   // pill onto the keyboard. Slide it away instead (never fade — Liquid
@@ -211,24 +184,9 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
       ]}
       pointerEvents={keyboardUp ? 'none' : 'box-none'}
     >
-      {scrim && (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.scrim, { height: footprint + GLASS_SCRIM_REACH }, scrimStyle]}
-        >
-          <LinearGradient
-            colors={
-              softScrim
-                ? [withAlpha(fade, '00'), withAlpha(fade, '33'), withAlpha(fade, '80'), withAlpha(fade, 'B3')]
-                : [withAlpha(fade, '00'), withAlpha(fade, '80'), withAlpha(fade, 'E6'), withAlpha(fade, 'FF')]
-            }
-            locations={[0, 0.3, 0.65, 1]}
-            style={StyleSheet.absoluteFill}
-          />
-        </Animated.View>
-      )}
+      {scrim && <ScrimFade color={scrimColor} soft={softScrim} compact={compact} />}
       <View style={styles.slot} pointerEvents="box-none">
-      <Animated.View style={[{ boxShadow: palette.shadow } as object, pillStyle]}>
+      <Animated.View style={[styles.shell, { width: fullWidth, boxShadow: palette.shadow } as object, pillStyle]}>
         <View style={[styles.pill, { borderColor: palette.rim }]}>
           {liquid && LiquidGlassView ? (
             <LiquidGlassView
@@ -247,11 +205,11 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
           )}
 
           {/* Colours of the row swiped last, moving with it. */}
-          <NavReflection pillWidth={pillWidth} />
+          <NavReflection pillWidth={fullWidth} />
 
           <Animated.View
             pointerEvents="none"
-            style={[styles.highlight, { backgroundColor: palette.highlight }, highlightStyle]}
+            style={[styles.highlight, { width: tabWidth, backgroundColor: palette.highlight }, highlightStyle]}
           />
 
           <View style={styles.row}>
@@ -289,17 +247,16 @@ const styles = StyleSheet.create({
   container: {
     alignItems: 'stretch',
   },
-  /** Keeps the bar's footprint while the pill shrinks towards its bottom edge. */
+  /** The bar's footprint; the pill shrinks inside it towards its bottom edge. */
   slot: {
     height: GLASS_PILL_HEIGHT,
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
-  scrim: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+  shell: {
+    height: GLASS_PILL_HEIGHT,
+    borderRadius: GLASS_PILL_HEIGHT / 2,
+    transformOrigin: ['50%', '100%', 0],
   },
   pill: {
     flex: 1,
@@ -312,6 +269,8 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     top: GLASS_PILL_INSET,
+    height: GLASS_HIGHLIGHT_HEIGHT,
+    borderRadius: GLASS_HIGHLIGHT_HEIGHT / 2,
   },
   row: {
     flexDirection: 'row',

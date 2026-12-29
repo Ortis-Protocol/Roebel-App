@@ -58,7 +58,6 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 10,
-    opacity: 0.7,
   },
   authorRow: {
     flexDirection: 'row',

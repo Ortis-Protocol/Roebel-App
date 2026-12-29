@@ -1,94 +1,55 @@
 /**
  * Skeleton placeholders for the Mini App store while `fetchLiveMiniApps()` is
  * in flight. Mirrors the real layout — featured hero + two row sections — so
- * the shell doesn't jump when content arrives. One shared opacity pulse drives
- * every bone (native-driven, so it's cheap).
+ * the shell doesn't jump when content arrives. All bones share the
+ * app's one skeleton light.
  */
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
-import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Animated,
-  StyleSheet,
-  type ViewStyle,
-  type StyleProp,
-} from 'react-native';
-import { useTheme } from '@/context/ThemeContext';
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Bone } from '@/components/skeleton/Skeleton';
 
 const HERO_RATIO = 0.7;
 const HERO_RADIUS = 24;
 
-/** Shared, looping opacity pulse for a skeleton screen. */
-function usePulse() {
-  const value = useRef(new Animated.Value(0.5)).current;
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(value, { toValue: 1, duration: 750, useNativeDriver: true }),
-        Animated.timing(value, { toValue: 0.5, duration: 750, useNativeDriver: true }),
-      ]),
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [value]);
-  return value;
-}
-
-function Bone({
-  opacity,
-  color,
-  style,
-}: {
-  opacity: Animated.Value;
-  color: string;
-  style?: StyleProp<ViewStyle>;
-}) {
-  return <Animated.View style={[{ backgroundColor: color, opacity }, style]} />;
-}
-
 /** One placeholder row: squircle icon + two text lines + pill button. */
-function SkeletonRow({ opacity, color }: { opacity: Animated.Value; color: string }) {
+function SkeletonRow() {
   return (
     <View style={styles.row}>
-      <Bone opacity={opacity} color={color} style={styles.rowIcon} />
+      <Bone style={styles.rowIcon} />
       <View style={styles.rowBody}>
-        <Bone opacity={opacity} color={color} style={styles.lineName} />
-        <Bone opacity={opacity} color={color} style={styles.lineDesc} />
+        <Bone style={styles.lineName} />
+        <Bone style={styles.lineDesc} />
       </View>
-      <Bone opacity={opacity} color={color} style={styles.rowPill} />
+      <Bone style={styles.rowPill} />
     </View>
   );
 }
 
 export default function MiniAppStoreSkeleton() {
-  const { colors } = useTheme();
   const { width } = useContentDimensions();
-  const opacity = usePulse();
-  const bone = colors.surfaceSecondary;
   const heroW = width - 32;
 
   return (
     <View style={styles.container}>
       {/* Featured hero */}
       <Bone
-        opacity={opacity}
-        color={bone}
         style={[styles.hero, { width: heroW, height: Math.round(heroW * HERO_RATIO) }]}
       />
 
       {/* Top-Apps */}
       <View style={styles.section}>
-        <Bone opacity={opacity} color={bone} style={styles.sectionTitle} />
+        <Bone style={styles.sectionTitle} />
         {[0, 1, 2].map((i) => (
-          <SkeletonRow key={`top-${i}`} opacity={opacity} color={bone} />
+          <SkeletonRow key={`top-${i}`} />
         ))}
       </View>
 
       {/* Neu & bemerkenswert */}
       <View style={styles.section}>
-        <Bone opacity={opacity} color={bone} style={styles.sectionTitle} />
+        <Bone style={styles.sectionTitle} />
         {[0, 1, 2].map((i) => (
-          <SkeletonRow key={`new-${i}`} opacity={opacity} color={bone} />
+          <SkeletonRow key={`new-${i}`} />
         ))}
       </View>
     </View>

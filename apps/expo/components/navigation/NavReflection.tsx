@@ -13,7 +13,6 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
 import { MOTION_DURATION, MOTION_EASING } from '@/constants/motion';
 import { useTheme } from '@/context/ThemeContext';
@@ -27,8 +26,8 @@ const CROSS_FADE = { duration: MOTION_DURATION.sheet, easing: MOTION_EASING.ease
 const STRENGTH = { light: 0.6, dark: 0.85 } as const;
 
 type Props = {
-  /** The pill's current outer width (it shrinks on scroll). */
-  pillWidth: SharedValue<number>;
+  /** The pill's outer width at full size (scrolling scales the pill as a whole). */
+  pillWidth: number;
 };
 
 export default function NavReflection({ pillWidth }: Props) {
@@ -101,9 +100,9 @@ function Layer({
 
   const moveStyle = useAnimatedStyle(() => {
     const offset = loop > 0 ? ((x.value % loop) + loop) % loop : x.value;
-    const pillLeft = (windowWidth - pillWidth.value) / 2 + GLASS_PILL_BORDER;
+    const pillLeft = (windowWidth - pillWidth) / 2 + GLASS_PILL_BORDER;
     return { transform: [{ translateX: -offset - pillLeft }] };
-  }, [x, loop, windowWidth]);
+  }, [x, loop, windowWidth, pillWidth]);
 
   const tiles: number[] = [];
   for (let i = Math.max(0, tile - 1); i <= Math.min(tileCount - 1, tile + 1); i++) tiles.push(i);
