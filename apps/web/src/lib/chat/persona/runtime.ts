@@ -5,6 +5,7 @@
 // Tools use pack 'memory', so every bot that may remember also knows the wiki.
 import { z } from "zod";
 import { db, isUuid } from "../store";
+import { openRows, sealText } from "../sealed";
 import type { HarnessTool, ToolRegistry } from "../harness/types";
 import { stripCitations } from "./classify";
 import * as store from "./store";
@@ -85,26 +86,35 @@ export async function personaSystemBlock(wallet: string): Promise<string | null>
 
 export const MAX_SKILLS = 40;
 
+// Name, description and body of a skill are stored sealed under the person's data key (../sealed.ts).
+const SKILL_TEXT = ["name", "description", "body"] as const;
+const openSkills = (rows: SkillRow[]): Promise<SkillRow[]> => openRows(rows, [], [...SKILL_TEXT]);
+async function sealSkill<T extends Partial<Record<(typeof SKILL_TEXT)[number], string>>>(wallet: string, fields: T): Promise<T> {
+  const out: Record<string, unknown> = { ...fields };
+  for (const f of SKILL_TEXT) if (typeof out[f] === "string") out[f] = await sealText(wallet, out[f] as string);
+  return out as T;
+}
+
 export async function listSkills(wallet: string, opts: { enabledOnly?: boolean } = {}): Promise<SkillRow[]> {
   let q = db().from("chat_skills").select("*").eq("wallet", wallet);
   if (opts.enabledOnly) q = q.eq("enabled", true);
   const res = await q.order("created_at");
   if (res.error) throw new Error(`[chat/skills] list: ${res.error.message}`);
-  return res.data as SkillRow[];
+  return openSkills(res.data as SkillRow[]);
 }
 
 export async function createSkill(wallet: string, input: { name: string; description: string; body: string }): Promise<SkillRow> {
-  const res = await db().from("chat_skills").insert({ wallet, ...input }).select("*").single();
+  const res = await db().from("chat_skills").insert({ wallet, ...(await sealSkill(wallet, input)) }).select("*").single();
   if (res.error) throw new Error(`[chat/skills] create: ${res.error.message}`);
-  return res.data as SkillRow;
+  return (await openSkills([res.data as SkillRow]))[0];
 }
 
 export async function updateSkill(wallet: string, id: string, patch: Partial<{ name: string; description: string; body: string; enabled: boolean }>): Promise<SkillRow | null> {
   if (!isUuid(id)) return null;
-  const res = await db().from("chat_skills").update({ ...patch, updated_at: new Date().toISOString() })
+  const res = await db().from("chat_skills").update({ ...(await sealSkill(wallet, patch)), updated_at: new Date().toISOString() })
     .eq("wallet", wallet).eq("id", id).select("*").maybeSingle();
   if (res.error) throw new Error(`[chat/skills] update: ${res.error.message}`);
-  return res.data as SkillRow | null;
+  return res.data ? (await openSkills([res.data as SkillRow]))[0] : null;
 }
 
 export async function deleteSkill(wallet: string, id: string): Promise<boolean> {

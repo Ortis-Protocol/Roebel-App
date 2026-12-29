@@ -25,7 +25,8 @@ export async function GET(request: Request) {
     ]);
     if (threadsRes.error) throw new Error(threadsRes.error.message);
     if (filesRes.error) throw new Error(filesRes.error.message);
-    const threads = new Map((threadsRes.data as { id: string; title: string; topic: string | null }[]).map((t) => [t.id, t.topic || t.title]));
+    const threadRows = await openRows(threadsRes.data as { id: string; title: string; topic: string | null }[], [], ["topic"]);
+    const threads = new Map(threadRows.map((t) => [t.id, t.topic || t.title]));
     const routines = new Map(((routinesRes.data ?? []) as { thread_id: string; title: string }[]).map((r) => [r.thread_id, r.title]));
 
     const files: LibraryFile[] = (filesRes.data as { id: string; name: string; ext: string; size: number; thread_id: string; created_at: string }[]).map((f) => ({

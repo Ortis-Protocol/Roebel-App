@@ -12,7 +12,12 @@
 // because the master key is not in the database. What it does not protect: the running server can
 // read a person's data for as long as their delegation exists. That is the chosen trade-off.
 //
-// Old rows stay readable: every open* function passes plain values through unchanged.
+// Old rows stay readable: every open* function passes plain values through unchanged, and
+// sealed-backfill.ts seals them once their owner's sealing is on.
+//
+// Still readable in the database, on purpose: who owns a row, when it was written, which bot and
+// tool, statuses and schedules (the queues and daily limits filter on them), the names of chat
+// files, wiki page slugs (the key pages are found by) and the list of removed wiki entries.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getConversationKey, getPublicKeyHex, nip44Encrypt } from "@ortis-protocol/nostr";
@@ -267,6 +272,19 @@ export async function openRows<R extends object>(rows: R[], jsonFields: (keyof R
     for (const f of textFields) if (isSealedText(row[f])) row[f] = (await openText(row[f] as string)) as R[keyof R];
   }
   return rows;
+}
+
+/** True for a value this module wrote sealed (text or json column). */
+export const isSealedValue = (v: unknown): boolean => isSealedText(v) || sealedCell(v) !== null;
+
+/** sealText for a column that may be null. */
+export async function sealTextOrNull(wallet: string, text: string | null | undefined): Promise<string | null> {
+  return text == null ? null : sealText(wallet, text);
+}
+
+/** sealJson for a column that may be null. */
+export async function sealJsonOrNull(wallet: string, value: unknown): Promise<unknown> {
+  return value == null ? null : sealJson(wallet, value);
 }
 
 /** Tests only. */

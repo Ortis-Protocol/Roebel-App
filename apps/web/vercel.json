@@ -49,6 +49,10 @@
       "schedule": "0 3 * * *"
     },
     {
+      "path": "/api/cron/seal-user-data",
+      "schedule": "20 3 * * *"
+    },
+    {
       "path": "/api/cron/event-sources",
       "schedule": "30 4 * * *"
     },

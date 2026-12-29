@@ -1,6 +1,6 @@
 // Persona data access (service role). Every function scopes by wallet.
 import { db, isUuid } from "../store";
-import { openRows, openText, sealJson, sealText } from "../sealed";
+import { openJson, openRows, sealJson, sealJsonOrNull, sealText } from "../sealed";
 import type { RoutineSchedule } from "../types";
 import type {
   Checkpoint, ImportMeta, Page, PageFact, PageKind, PageMeta, PageSource, PersonMeta, PersonaStage, PersonaState,
@@ -72,12 +72,12 @@ export async function deletePage(wallet: string, slug: string): Promise<boolean>
 // ---- updates ---------------------------------------------------------------------
 
 export async function addUpdate(wallet: string, text: string): Promise<void> {
-  must(await db().from("persona_updates").insert({ wallet, text: text.slice(0, 2000) }), "add update");
+  must(await db().from("persona_updates").insert({ wallet, text: await sealText(wallet, text.slice(0, 2000)) }), "add update");
 }
 
 export async function listUpdates(wallet: string, limit = 30): Promise<PersonaUpdate[]> {
   const res = await db().from("persona_updates").select("at, text").eq("wallet", wallet).order("at", { ascending: false }).limit(limit);
-  return must(res, "list updates") as PersonaUpdate[];
+  return openRows(must(res, "list updates") as PersonaUpdate[], [], ["text"]);
 }
 
 // ---- job -------------------------------------------------------------------------
@@ -90,16 +90,19 @@ export interface JobRow {
 
 export async function getJob(wallet: string): Promise<JobRow | null> {
   const res = await db().from("persona_jobs").select("*").eq("wallet", wallet).maybeSingle();
-  return must(res, "get job") as JobRow | null;
+  const job = must(res, "get job") as JobRow | null;
+  // The checkpoint holds the working set of a running build (mail excerpts); it is stored sealed.
+  if (job) job.checkpoint = await openJson(job.checkpoint);
+  return job;
 }
 
 export async function startJob(wallet: string, mode: "full" | "refresh", since: string | null): Promise<JobRow> {
   const now = new Date().toISOString();
   const res = await db().from("persona_jobs").upsert({
     wallet, state: "building", mode, stage: "collect", progress: 0.02, error: null, attempts: 0,
-    checkpoint: { mode, since }, lease_until: null, started_at: now, updated_at: now,
+    checkpoint: await sealJson(wallet, { mode, since }), lease_until: null, started_at: now, updated_at: now,
   }, { onConflict: "wallet" }).select("*").single();
-  return must(res, "start job") as JobRow;
+  return { ...(must(res, "start job") as JobRow), checkpoint: { mode, since } as Checkpoint };
 }
 
 /**
@@ -130,7 +133,7 @@ export async function patchJob(wallet: string, patch: Partial<{
   if (patch.progress !== undefined) update.progress = patch.progress;
   if (patch.error !== undefined) update.error = patch.error;
   if (patch.attempts !== undefined) update.attempts = patch.attempts;
-  if (patch.checkpoint !== undefined) update.checkpoint = patch.checkpoint;
+  if (patch.checkpoint !== undefined) update.checkpoint = await sealJsonOrNull(wallet, patch.checkpoint);
   if (patch.leaseUntil !== undefined) update.lease_until = patch.leaseUntil;
   if (patch.builtAt !== undefined) update.built_at = patch.builtAt;
   must(await db().from("persona_jobs").update(update).eq("wallet", wallet), "patch job");
@@ -195,15 +198,20 @@ export const toSuggestion = (r: SuggestionRow): Suggestion => ({
   quick: Boolean(r.quick), fresh: Boolean(r.fresh),
 });
 
+// What a suggestion says (titles, reason, prompt, people) is stored sealed; kind, status and order are not.
+const SUGGESTION_TEXT = ["group_title", "title", "reason", "prompt", "section_title"] as const;
+const openSuggestions = (rows: SuggestionRow[]): Promise<SuggestionRow[]> => openRows(rows, ["people"], [...SUGGESTION_TEXT]);
+
 export async function listSuggestionRows(wallet: string): Promise<SuggestionRow[]> {
   const res = await db().from("persona_suggestions").select("*").eq("wallet", wallet).eq("status", "new").order("sort");
-  return must(res, "list suggestions") as SuggestionRow[];
+  return openSuggestions(must(res, "list suggestions") as SuggestionRow[]);
 }
 
 export async function getSuggestionRow(wallet: string, id: string): Promise<SuggestionRow | null> {
   if (!isUuid(id)) return null;
   const res = await db().from("persona_suggestions").select("*").eq("wallet", wallet).eq("id", id).maybeSingle();
-  return must(res, "get suggestion") as SuggestionRow | null;
+  const row = must(res, "get suggestion") as SuggestionRow | null;
+  return row ? (await openSuggestions([row]))[0] : null;
 }
 
 export async function setSuggestionStatus(wallet: string, id: string, status: "dismissed" | "started"): Promise<void> {
@@ -214,7 +222,13 @@ export async function setSuggestionStatus(wallet: string, id: string, status: "d
 export async function replaceSuggestions(wallet: string, items: Omit<SuggestionRow, "id" | "wallet" | "status">[]): Promise<void> {
   must(await db().from("persona_suggestions").delete().eq("wallet", wallet).eq("status", "new"), "clear suggestions");
   if (!items.length) return;
-  must(await db().from("persona_suggestions").insert(items.map((s) => ({ ...s, wallet, status: "new" }))), "insert suggestions");
+  const rows = await Promise.all(items.map(async (s) => {
+    const row: Record<string, unknown> = { ...s, wallet, status: "new" };
+    for (const f of SUGGESTION_TEXT) if (typeof row[f] === "string") row[f] = await sealText(wallet, row[f] as string);
+    if (Array.isArray(row.people)) row.people = await sealJson(wallet, row.people);
+    return row;
+  }));
+  must(await db().from("persona_suggestions").insert(rows), "insert suggestions");
 }
 
 // ---- tombstones ------------------------------------------------------------------

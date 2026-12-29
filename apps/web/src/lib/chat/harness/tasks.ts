@@ -3,6 +3,7 @@
 // task-mode note for the model) + the agent_tasks store. The worker that runs
 // a tick lives in task-worker.ts; the tools in packs/tasks.ts.
 import { db } from "../store";
+import { openRows, sealJson, sealText } from "../sealed";
 import * as store from "../store";
 import type { ChatPart } from "../types";
 
@@ -248,6 +249,13 @@ function must<T>(res: { data: T | null; error: { message: string } | null }, wha
   return res.data as T;
 }
 
+// Title, goal, steps, checkpoint, result and error of a task are stored sealed under the person's
+// data key (../sealed.ts); status and timing stay readable for the worker's queue.
+async function openTask<T extends TaskRow | null>(row: T): Promise<T> {
+  if (row) await openRows([row as TaskRow], ["steps", "checkpoint"], ["title", "goal", "result", "error"]);
+  return row;
+}
+
 export async function createTask(input: {
   wallet: string; threadId: string; botId: string | null; title: string; goal: string; steps: string[];
 }): Promise<TaskRow> {
@@ -255,26 +263,26 @@ export async function createTask(input: {
     wallet: input.wallet,
     thread_id: input.threadId,
     bot_id: input.botId && store.isUuid(input.botId) ? input.botId : null,
-    title: clip(input.title, 120) || "Aufgabe",
-    goal: clip(input.goal, 4000),
-    steps: normalizeSteps(input.steps),
+    title: await sealText(input.wallet, clip(input.title, 120) || "Aufgabe"),
+    goal: await sealText(input.wallet, clip(input.goal, 4000)),
+    steps: await sealJson(input.wallet, normalizeSteps(input.steps)),
     checkpoint: {},
     status: "queued",
   }).select("*").single();
-  return must(res, "create") as TaskRow;
+  return openTask(must(res, "create") as TaskRow);
 }
 
 export async function getTask(wallet: string, id: string): Promise<TaskRow | null> {
   if (!store.isUuid(id)) return null;
   const res = await db().from("agent_tasks").select("*").eq("id", id).eq("wallet", wallet).maybeSingle();
-  return must(res, "get") as TaskRow | null;
+  return openTask(must(res, "get") as TaskRow | null);
 }
 
 /** Worker-side read (no wallet scope; ids come from our own queue). */
 export async function getTaskById(id: string): Promise<TaskRow | null> {
   if (!store.isUuid(id)) return null;
   const res = await db().from("agent_tasks").select("*").eq("id", id).maybeSingle();
-  return must(res, "get by id") as TaskRow | null;
+  return openTask(must(res, "get by id") as TaskRow | null);
 }
 
 export async function activeTaskCount(wallet: string): Promise<number> {
@@ -311,7 +319,7 @@ export async function claimTask(row: TaskRow, now: Date): Promise<TaskRow | null
     next_tick_at: new Date(now.getTime() + LEASE_MS).toISOString(),
     updated_at: now.toISOString(),
   }).eq("id", row.id).eq("status", row.status).eq("attempts", row.attempts).select("*").maybeSingle();
-  return must(res, "claim") as TaskRow | null;
+  return openTask(must(res, "claim") as TaskRow | null);
 }
 
 export interface TaskPatch {
@@ -332,16 +340,22 @@ export interface TaskPatch {
 export async function updateTask(id: string, from: TaskStatus | TaskStatus[], patch: TaskPatch): Promise<TaskRow | null> {
   const update: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (patch.status) update.status = patch.status;
-  if (patch.steps) update.steps = patch.steps;
-  if (patch.checkpoint) update.checkpoint = patch.checkpoint;
-  if (patch.result !== undefined) update.result = patch.result === null ? null : clip(patch.result, 4000);
-  if (patch.error !== undefined) update.error = patch.error === null ? null : clip(patch.error, 1000);
+  if (patch.steps || patch.checkpoint || patch.result != null || patch.error != null) {
+    const owner = must(await db().from("agent_tasks").select("wallet").eq("id", id).maybeSingle(), "owner") as { wallet: string } | null;
+    if (!owner) return null;
+    if (patch.steps) update.steps = await sealJson(owner.wallet, patch.steps);
+    if (patch.checkpoint) update.checkpoint = await sealJson(owner.wallet, patch.checkpoint);
+    if (patch.result != null) update.result = await sealText(owner.wallet, clip(patch.result, 4000));
+    if (patch.error != null) update.error = await sealText(owner.wallet, clip(patch.error, 1000));
+  }
+  if (patch.result === null) update.result = null;
+  if (patch.error === null) update.error = null;
   if (patch.attempts !== undefined) update.attempts = patch.attempts;
   if (patch.nextTickAt) update.next_tick_at = patch.nextTickAt.toISOString();
   if (patch.messageId) update.message_id = patch.messageId;
   const froms = Array.isArray(from) ? from : [from];
   const res = await db().from("agent_tasks").update(update).eq("id", id).in("status", froms).select("*").maybeSingle();
-  return must(res, "update") as TaskRow | null;
+  return openTask(must(res, "update") as TaskRow | null);
 }
 
 /**
