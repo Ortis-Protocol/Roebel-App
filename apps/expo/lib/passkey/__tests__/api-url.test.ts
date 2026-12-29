@@ -2,6 +2,7 @@
  * OTA exports run from worktrees whose .env may lack EXPO_PUBLIC_PASSKEY_API_URL. Every passkey
  * write (Münzen claim, sponsor, bundler) needs the URL, so a missing env var must not break them.
  */
+/* eslint-disable expo/no-dynamic-env-var -- runs in Node, where nothing is inlined */
 const ENV_KEY = 'EXPO_PUBLIC_PASSKEY_API_URL';
 
 function loadConstants(value: string | undefined) {

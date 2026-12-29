@@ -12,6 +12,7 @@
  *   npx tsx scripts/capture-screens.ts
  */
 
+// eslint-disable-next-line import/no-unresolved -- installed by hand, see Prerequisites
 import { chromium, type Page, type Browser } from 'playwright';
 import { createClient } from '@supabase/supabase-js';
 import * as fs from 'fs';

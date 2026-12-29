@@ -6,6 +6,7 @@
  *   node zk/fetch-artifacts.mjs            # depths 4, 8, 10 (the benchmark groups)
  *   node zk/fetch-artifacts.mjs 1 2 … 20   # any depths
  */
+import { Buffer } from 'node:buffer';
 import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

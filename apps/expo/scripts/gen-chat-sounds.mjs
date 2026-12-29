@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Synthesises the chat notification tones (assets/audio/chat/*.wav). No samples, no licences:
 // every tone is additive synthesis with simple envelopes. Run: node apps/expo/scripts/gen-chat-sounds.mjs
+import { Buffer } from 'node:buffer';
 import fs from 'node:fs';
 import path from 'node:path';
 

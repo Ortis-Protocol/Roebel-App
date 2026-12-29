@@ -15,7 +15,6 @@ import { ConfirmSheet, type ConfirmOptions } from './ConfirmSheet';
 import { chatSize } from './tokens';
 
 export type { ChatMenuItem } from '@/lib/chat/sheets';
-export type { ConfirmOptions } from './ConfirmSheet';
 
 export type OpenMenuOptions = {
   /** Flat list (one group) or several groups (separate rounded containers). */

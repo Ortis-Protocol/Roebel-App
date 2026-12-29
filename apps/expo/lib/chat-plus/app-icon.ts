@@ -1,5 +1,6 @@
 // Alternate app icons. The native module only exists in builds made after expo-alternate-app-icons
 // was added, so it is looked up optionally — an OTA onto an older build reports "unsupported".
+// eslint-disable-next-line import/no-unresolved -- ships with expo (transitive)
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 type AltIconsModule = {

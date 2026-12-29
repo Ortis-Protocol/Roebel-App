@@ -8,6 +8,7 @@
  * module-evaluation time.
  */
 
+// eslint-disable-next-line import/no-unresolved -- ships with expo (transitive)
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 export type XmtpSdk = typeof import('@xmtp/react-native-sdk');
