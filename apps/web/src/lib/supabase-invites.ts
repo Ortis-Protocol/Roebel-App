@@ -6,11 +6,9 @@
  * message from the caller's wallet, verified server-side before anything is
  * written. See apps/web/src/lib/org-membership/client.ts.
  *
- * Reads prefer the same edge function / a dedicated RPC, with a read-only
- * fallback to the direct invite_tokens query for the deploy window before
- * supabase/migrations/20260802_account_membership_lockdown.sql lands (see
- * the "Fallback" section below). Writes NEVER fall back — they require the
- * edge function, full stop.
+ * Reads go through the same edge function, or through an RPC that needs to be
+ * given the invite's token or id. invite_tokens is never read directly: its anon
+ * read access is being closed (docs/SECURITY_FINDINGS_2026-07-28.md).
  */
 
 import { supabase } from "./supabase";
@@ -115,24 +113,7 @@ export async function revokeInvite(account: SigningAccount, inviteId: string): P
   }
 }
 
-// ── Fallback (read-only) ───────────────────────────────────────────
-// The edge-function actions and the get_invite_by_token RPC above are only
-// live once supabase/migrations/20260801_membership_functions.sql (the RPC)
-// and the org-membership edge function are both deployed. Until then, direct
-// queries against invite_tokens still work under the pre-lockdown RLS
-// policies. These three helpers are the ONLY places in this file allowed to
-// touch invite_tokens directly, and only for reads — writes never fall back,
-// they require the edge function. Once
-// supabase/migrations/20260802_account_membership_lockdown.sql closes
-// anon-key reads on invite_tokens, these fallbacks stop working (by design,
-// per that migration's header) and should be deleted.
-
-function isRpcMissingError(error: { code?: string } | null): boolean {
-  if (!error) return false;
-  // PGRST202: PostgREST "no matching function" (schema cache miss).
-  // 42883: Postgres "undefined function" (function genuinely doesn't exist).
-  return error.code === "PGRST202" || error.code === "42883";
-}
+// ── Reads ───────────────────────────────────────────────────────────
 
 /**
  * Normalize the get_invite_by_token RPC result. The RPC's Postgres function
@@ -149,41 +130,6 @@ export function normalizeInviteRpcRow(data: unknown): InviteToken | null {
   if (!row || typeof row !== "object") return null;
   if (!(row as { id?: unknown }).id) return null;
   return row as InviteToken;
-}
-
-async function fallbackFetchInviteRow(token: string): Promise<InviteToken | null> {
-  const { data, error } = await supabase
-    .from("invite_tokens")
-    .select("*")
-    .eq("token", token)
-    .maybeSingle();
-  if (error || !data) return null;
-  return data as InviteToken;
-}
-
-async function fallbackFetchPendingInvites(accountId: string): Promise<InviteToken[]> {
-  const { data, error } = await supabase
-    .from("invite_tokens")
-    .select("*")
-    .eq("account_id", accountId)
-    .eq("status", "pending")
-    .order("created_at", { ascending: false });
-  if (error) return [];
-  return data as InviteToken[];
-}
-
-async function fallbackHasPendingInvite(
-  accountId: string,
-  walletAddress: string
-): Promise<boolean> {
-  const { data } = await supabase
-    .from("invite_tokens")
-    .select("id")
-    .eq("account_id", accountId)
-    .eq("invited_wallet", walletAddress.toLowerCase())
-    .eq("status", "pending")
-    .maybeSingle();
-  return !!data;
 }
 
 // ── Queries ─────────────────────────────────────────────────────────
@@ -209,8 +155,7 @@ async function enrichInvitesWithUsers(
 /**
  * Fetch pending invites for an account (owner/admin action). Signed by
  * `account`; prefers the edge function's "list_invites" action, which
- * enforces the owner/admin gate server-side. Falls back to the direct query
- * only when the edge function is unreachable/not deployed yet.
+ * enforces the owner/admin gate server-side.
  */
 export async function fetchPendingInvites(
   account: SigningAccount,
@@ -222,10 +167,6 @@ export async function fetchPendingInvites(
     return enrichInvitesWithUsers(res.data ?? []);
   }
 
-  if (res.code === "NETWORK_ERROR") {
-    return enrichInvitesWithUsers(await fallbackFetchPendingInvites(accountId));
-  }
-
   console.error("fetchPendingInvites error:", res.code, res.message);
   return [];
 }
@@ -234,23 +175,16 @@ export async function fetchPendingInvites(
  * Fetch an invite by its bearer token. NOT signed — knowledge of the token
  * is the credential, matching the anon-callable get_invite_by_token RPC
  * (the one RPC in this pair of migrations that takes no wallet parameter).
- * Falls back to the direct query if the RPC hasn't been deployed yet.
  */
 export async function fetchInviteByToken(
   token: string
 ): Promise<InviteTokenWithAccount | null> {
-  let invite: InviteToken | null = null;
-
   const { data, error } = await supabase.rpc("get_invite_by_token", { p_token: token });
-  if (!error) {
-    invite = normalizeInviteRpcRow(data);
-  } else if (isRpcMissingError(error)) {
-    invite = await fallbackFetchInviteRow(token);
-  } else {
+  if (error) {
     console.error("fetchInviteByToken rpc error:", error);
     return null;
   }
-
+  const invite = normalizeInviteRpcRow(data);
   if (!invite) return null;
 
   const { data: account } = await supabase
@@ -276,8 +210,7 @@ export async function fetchInviteByToken(
  * Check if the SIGNER already has a pending invite for this account (answers
  * for the signer only — the edge function does not accept an arbitrary
  * wallet to check, which would otherwise leak other wallets' invite status).
- * Signed by `account`. Falls back to the direct query only when the edge
- * function is unreachable/not deployed yet.
+ * Signed by `account`.
  */
 export async function hasPendingInvite(
   account: SigningAccount,
@@ -288,10 +221,6 @@ export async function hasPendingInvite(
   });
 
   if (res.ok) return !!res.data?.pending;
-
-  if (res.code === "NETWORK_ERROR") {
-    return fallbackHasPendingInvite(accountId, account.address);
-  }
 
   console.error("hasPendingInvite error:", res.code, res.message);
   return false;

@@ -3,7 +3,7 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-nati
 import { Image } from 'expo-image';
 import { useTheme } from '@/context/ThemeContext';
 import OrgRoleBadge from '@/components/OrgRoleBadge';
-import { supabase } from '@/lib/supabase';
+import { fetchInviteStatus } from '@/lib/supabase-invites';
 import type { UserNotification, OrgRole, InviteTokenStatus } from '@/lib/types';
 
 type Props = {
@@ -27,15 +27,9 @@ export default function InviteNotificationCard({ notification, onAccept, onDecli
   useEffect(() => {
     if (!invitationId) return;
     let cancelled = false;
-    (async () => {
-      const { data } = await (supabase.from('invite_tokens') as any)
-        .select('status')
-        .eq('id', invitationId)
-        .maybeSingle();
-      if (!cancelled && data?.status) {
-        setServerStatus(data.status as InviteTokenStatus);
-      }
-    })();
+    void fetchInviteStatus(invitationId).then((status) => {
+      if (!cancelled && status) setServerStatus(status);
+    });
     return () => {
       cancelled = true;
     };
