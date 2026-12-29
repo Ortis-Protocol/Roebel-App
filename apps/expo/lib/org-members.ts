@@ -13,6 +13,9 @@ export type MemberDues = {
   amount_cents: number | null;
   interval: DuesInterval | null;
 };
+/** Mitgliedsausweis: not asked · waiting for the organisation · waiting for the member · accepted and valid. */
+export type MemberCredentialState = 'none' | 'requested' | 'offered' | 'held';
+export type MemberCredential = { state: MemberCredentialState };
 export type MembershipInfo = { enabled: boolean; require_approval: boolean; questions: string[]; member_count: number; dues: DuesOffer | null };
 export type MembershipSettings = {
   enabled: boolean; require_approval: boolean; questions: string[]; welcome_message: string | null;
@@ -28,10 +31,13 @@ export type MembershipPerson = {
   display_name: string | null;
   avatar_url: string | null;
   dues: MemberDues | null;
+  credential?: MemberCredentialState | null;
 };
 export type MembershipAdminList = {
   settings: MembershipSettings; dues_available: boolean; payments_ready: boolean;
   requests: MembershipPerson[]; members: MembershipPerson[];
+  /** Ausweis types the organisation can hand to members; empty when it has none. */
+  credential_types?: { typeId: string; name: string }[];
 };
 /** member_status: the org's dues offer merged with this member's own dues (null when the org takes none). */
 export type OwnDues = DuesOffer & Partial<MemberDues>;
@@ -57,7 +63,11 @@ function call<T>(account: SigningAccount, action: OrgMembersAction, orgId: strin
 }
 
 export const membershipStatus = (account: SigningAccount, orgId: string) =>
-  call<{ status: MembershipStatus | null; welcome_message: string | null; dues: OwnDues | null }>(account, 'member_status', orgId);
+  call<{ status: MembershipStatus | null; welcome_message: string | null; dues: OwnDues | null; credential?: MemberCredential | null }>(account, 'member_status', orgId);
+
+/** Asks the organisation for a Mitgliedsausweis, or takes the wish back. The member still accepts the Ausweis later. */
+export const requestMemberCredential = (account: SigningAccount, orgId: string, want: boolean) =>
+  call<{ credential: MemberCredential | null }>(account, 'member_credential', orgId, { want });
 
 export const joinOrg = (account: SigningAccount, orgId: string, answers: string[]) =>
   call<{ status: 'pending' | 'active'; welcome_message: string | null }>(account, 'member_join', orgId, { answers });
@@ -94,7 +104,7 @@ export const listMemberships = (account: SigningAccount, orgId: string) =>
   call<MembershipAdminList>(account, 'admin_list', orgId);
 
 export const decideMembership = (account: SigningAccount, orgId: string, wallet: string, decision: 'approve' | 'decline' | 'remove') =>
-  call<{ status: MembershipStatus }>(account, 'admin_decide', orgId, { wallet, decision });
+  call<{ status: MembershipStatus; credential_held?: boolean }>(account, 'admin_decide', orgId, { wallet, decision });
 
 export const saveMembershipSettings = (account: SigningAccount, orgId: string, settings: MembershipSettings) =>
   call<{ settings: MembershipSettings }>(account, 'admin_settings_save', orgId, settings);

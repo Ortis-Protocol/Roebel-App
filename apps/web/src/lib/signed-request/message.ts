@@ -32,6 +32,7 @@ export type OrganiserAction = "claim_info" | "claim_start";
 export const ORG_MEMBERS_SCOPE = "roebel-orgmembers-v1" as const;
 export type OrgMembersAction =
   | "member_status" | "member_join" | "member_leave" | "member_dues_start" | "member_dues_cancel"
+  | "member_credential"
   | "admin_list" | "admin_decide" | "admin_settings_save";
 
 /** Sponsoren of an organisation (admin side; the list itself is public). Mirrored in apps/expo/lib/signed-request.ts. */

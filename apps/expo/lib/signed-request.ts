@@ -45,6 +45,7 @@ export type OrganiserAction = 'claim_info' | 'claim_start';
 export const ORG_MEMBERS_SCOPE = 'roebel-orgmembers-v1';
 export type OrgMembersAction =
   | 'member_status' | 'member_join' | 'member_leave' | 'member_dues_start' | 'member_dues_cancel'
+  | 'member_credential'
   | 'admin_list' | 'admin_decide' | 'admin_settings_save';
 /** Kasse / group fund (apps/web /api/org-fund); signed under ORG_FUND_SCOPE. */
 export const ORG_FUND_SCOPE = 'roebel-orgfund-v1';

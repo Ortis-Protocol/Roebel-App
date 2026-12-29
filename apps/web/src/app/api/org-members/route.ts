@@ -12,12 +12,15 @@ import {
 import { duesFromRow, parseDues } from "@/lib/org-dues";
 import { DuesError, cancelDues, duesForMembers, endDuesQuietly, ownDues, startDuesCheckout } from "@/lib/org-dues-stripe";
 import { connectedAccountRow } from "@/lib/tickets/connect-status";
+import { credentialDeps } from "@/lib/credentials/runtime";
+import { memberCredentials } from "@/lib/org-member-credential";
 
 export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const WALLET_RE = /^0x[a-f0-9]{40}$/;
 const ACTIONS: readonly OrgMembersAction[] = [
   "member_status", "member_join", "member_leave", "member_dues_start", "member_dues_cancel",
+  "member_credential",
   "admin_list", "admin_decide", "admin_settings_save",
 ];
 type Admin = ReturnType<typeof createAdminClient>;
@@ -38,6 +41,22 @@ async function activeCount(admin: Admin, orgId: string): Promise<number> {
   const { count } = await admin.from("org_memberships").select("id", { count: "exact", head: true })
     .eq("account_id", orgId).eq("status", "active");
   return count ?? 0;
+}
+
+/**
+ * The Mitgliedsausweis side of a membership, or null when the credential register is off, not
+ * configured or not answering: membership works without it and never fails because of it.
+ */
+async function loadCredentials(admin: Admin, orgId: string, members: { wallet: string; requestedAt: string | null }[]) {
+  try {
+    const { data } = await admin.from("app_settings").select("value").eq("key", "credentials_enabled").maybeSingle();
+    if (String(data?.value ?? "").trim() !== "true") return null;
+    const deps = credentialDeps();
+    return deps ? await memberCredentials(deps.store, orgId, members, Date.now()) : null;
+  } catch (err) {
+    console.error("[org-members] credentials", err instanceof Error ? err.message : "failed");
+    return null;
+  }
 }
 
 /** Push to a set of wallets; never fails the request (a missed push is not worth a 500). */
@@ -72,13 +91,14 @@ export async function GET(request: NextRequest) {
 }
 
 // POST signed (scope roebel-orgmembers-v1); every action names { org_account_id }:
-//   member_status                                  → { status, welcome_message? }
+//   member_status                                  → { status, welcome_message?, dues, credential }
 //   member_join     { answers: string[] }          → { status, welcome_message? }
 //   member_leave                                   → { status }
 //   member_dues_start                              → { url, id } (Stripe Checkout, subscription)
 //   member_dues_cancel                             → { dues } (runs to the end of the paid period)
-//   admin_list      (owner/admin)                  → { settings, requests, members }
-//   admin_decide    (owner/admin) { wallet, decision: approve|decline|remove } → { status }
+//   member_credential { want: boolean }            → { credential } (asks for a Mitgliedsausweis, or takes it back)
+//   admin_list      (owner/admin)                  → { settings, requests, members, credential_types }
+//   admin_decide    (owner/admin) { wallet, decision: approve|decline|remove } → { status, credential_held }
 //   admin_settings_save (owner/admin) { enabled, require_approval, questions, welcome_message } → { settings }
 export async function POST(request: NextRequest) {
   const v = await verifySignedRequest<OrgMembersAction>(await request.json().catch(() => null), {
@@ -97,9 +117,14 @@ export async function POST(request: NextRequest) {
   const wallet = v.wallet.toLowerCase();
 
   const rowOf = async (w: string) => {
-    const { data } = await admin.from("org_memberships").select("id, status")
+    const { data } = await admin.from("org_memberships").select("id, status, credential_requested_at")
       .eq("account_id", orgId).eq("wallet_address", w).maybeSingle();
-    return data as { id: string; status: MembershipStatus } | null;
+    return data as { id: string; status: MembershipStatus; credential_requested_at: string | null } | null;
+  };
+  // { state } for one member, or null when this organisation has no membership credential to give.
+  const credentialOf = async (w: string, requestedAt: string | null) => {
+    const c = await loadCredentials(admin, orgId, [{ wallet: w, requestedAt }]);
+    return c?.types.length ? { state: c.states.get(w) ?? "none" } : null;
   };
 
   // ── Member side ──────────────────────────────────────────────────────────
@@ -112,7 +137,24 @@ export async function POST(request: NextRequest) {
         ...(await ownDues(admin, orgId, wallet).catch(() => null)),
       }
       : null;
-    return jsonOk({ status: row?.status ?? null, welcome_message: settings?.welcome_message ?? null, dues });
+    const credential = row?.status === "active" ? await credentialOf(wallet, row.credential_requested_at) : null;
+    return jsonOk({ status: row?.status ?? null, welcome_message: settings?.welcome_message ?? null, dues, credential });
+  }
+
+  if (v.action === "member_credential") {
+    if (typeof v.payload.want !== "boolean") return jsonFail(400, "BAD_REQUEST", "want fehlt");
+    const want = v.payload.want;
+    const row = await rowOf(wallet);
+    if (row?.status !== "active") return jsonFail(409, "NOT_MEMBER", "Du bist kein Mitglied.");
+    const current = await credentialOf(wallet, row.credential_requested_at);
+    // Taking the wish back always works, also while the register is off.
+    if (want && !current) return jsonFail(409, "NOT_AVAILABLE", "Diese Organisation stellt gerade keine Mitgliedsausweise aus.");
+    if (want && current?.state !== "none") return jsonOk({ credential: current });
+    const requestedAt = want ? new Date().toISOString() : null;
+    const { error } = await admin.from("org_memberships").update({ credential_requested_at: requestedAt })
+      .eq("id", row.id).eq("status", "active");
+    if (error) return jsonFail(500, "DB_ERROR", "Das hat nicht geklappt. Bitte versuche es erneut.");
+    return jsonOk({ credential: await credentialOf(wallet, requestedAt) });
   }
 
   if (v.action === "member_dues_start" || v.action === "member_dues_cancel") {
@@ -142,6 +184,7 @@ export async function POST(request: NextRequest) {
     const { error } = await admin.from("org_memberships").upsert({
       account_id: orgId, wallet_address: wallet, status: outcome.status, answers: answers.value,
       created_at: now, decided_at: outcome.status === "active" ? now : null, decided_by: null,
+      credential_requested_at: null,
     }, { onConflict: "account_id,wallet_address" });
     if (error) return jsonFail(500, "DB_ERROR", "Das hat nicht geklappt. Bitte versuche es erneut.");
 
@@ -161,7 +204,7 @@ export async function POST(request: NextRequest) {
     // A withdrawn request disappears; an ended membership is kept as 'left' so the org's list stays honest.
     const { error } = row.status === "pending"
       ? await admin.from("org_memberships").delete().eq("id", row.id)
-      : await admin.from("org_memberships").update({ status: "left", decided_at: new Date().toISOString(), decided_by: wallet }).eq("id", row.id);
+      : await admin.from("org_memberships").update({ status: "left", decided_at: new Date().toISOString(), decided_by: wallet, credential_requested_at: null }).eq("id", row.id);
     if (error) return jsonFail(500, "DB_ERROR", "Das hat nicht geklappt. Bitte versuche es erneut.");
     // Leaving ends the dues with the paid period (no refund, no further charge).
     if (row.status === "active") await endDuesQuietly(admin, orgId, wallet);
@@ -176,7 +219,7 @@ export async function POST(request: NextRequest) {
   if (v.action === "admin_list") {
     const settings = await loadSettings(admin, orgId);
     const { data: rows, error } = await admin.from("org_memberships")
-      .select("wallet_address, status, answers, created_at, decided_at")
+      .select("wallet_address, status, answers, created_at, decided_at, credential_requested_at")
       .eq("account_id", orgId).in("status", ["pending", "active"]).order("created_at", { ascending: false }).limit(1000);
     if (error) return jsonFail(500, "DB_ERROR", "Liste konnte nicht geladen werden.");
     const wallets = (rows ?? []).map((r) => r.wallet_address as string);
@@ -186,18 +229,22 @@ export async function POST(request: NextRequest) {
     const byWallet = new Map((users ?? []).map((u) => [String(u.wallet_address).toLowerCase(), u]));
     const activeWallets = (rows ?? []).filter((r) => r.status === "active").map((r) => r.wallet_address as string);
     const dues = settings.dues_enabled ? await duesForMembers(admin, orgId, activeWallets).catch(() => null) : null;
+    const credentials = await loadCredentials(admin, orgId, (rows ?? []).filter((r) => r.status === "active")
+      .map((r) => ({ wallet: r.wallet_address as string, requestedAt: r.credential_requested_at as string | null })));
     const people = (rows ?? []).map((r) => {
       const u = byWallet.get(r.wallet_address as string);
       return {
         wallet: r.wallet_address, status: r.status, answers: r.answers, created_at: r.created_at, decided_at: r.decided_at,
         username: u?.username ?? null, display_name: u?.display_name ?? null, avatar_url: u?.profile_picture_url ?? null,
         dues: dues?.get(r.wallet_address as string) ?? null,
+        credential: credentials?.states.get(String(r.wallet_address).toLowerCase()) ?? null,
       };
     });
     return jsonOk({
       settings,
       dues_available: await assertTicketsEnabled(admin, "org_dues_enabled", v.wallet),
       payments_ready: !!(await connectedAccountRow(admin, orgId))?.charges_enabled,
+      credential_types: credentials?.types ?? [],
       requests: people.filter((p) => p.status === "pending"),
       members: people.filter((p) => p.status === "active"),
     });
@@ -213,14 +260,19 @@ export async function POST(request: NextRequest) {
     const next = decisionOutcome(row?.status ?? null, decision);
     if (!row || !next) return jsonFail(409, "BAD_STATE", "Diese Anfrage ist nicht mehr offen.");
     const { error } = await admin.from("org_memberships")
-      .update({ status: next, decided_at: new Date().toISOString(), decided_by: wallet }).eq("id", row.id).eq("status", row.status);
+      .update({
+        status: next, decided_at: new Date().toISOString(), decided_by: wallet,
+        ...(next === "removed" ? { credential_requested_at: null } : {}),
+      }).eq("id", row.id).eq("status", row.status);
     if (error) return jsonFail(500, "DB_ERROR", "Das hat nicht geklappt. Bitte versuche es erneut.");
     if (next === "removed") await endDuesQuietly(admin, orgId, target);
     if (next === "active") {
       await notify(admin, [target], `Willkommen bei ${org.name}!`, "Deine Mitgliedsanfrage wurde angenommen.",
         { type: "org_member_welcome", orgId });
     }
-    return jsonOk({ status: next });
+    // Ending the membership does not end an issued credential: the admin revokes it separately.
+    const left = next === "removed" ? await credentialOf(target, null) : null;
+    return jsonOk({ status: next, credential_held: left?.state === "held" || left?.state === "offered" });
   }
 
   // admin_settings_save

@@ -5,7 +5,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { fetchAccountById } from '@/lib/supabase-accounts';
@@ -14,8 +14,10 @@ import { openEvent } from '@/lib/navigation/openDetail';
 import { canSignSilently } from '@/lib/signed-request';
 import { isOrgChatEnabled, isOrgSpaceEnabled } from '@/lib/supabase-app-settings';
 import {
-  cancelDues, formatDuesAmount, membershipStatus, openDuesCheckout, startDues, type OwnDues,
+  cancelDues, formatDuesAmount, membershipStatus, openDuesCheckout, requestMemberCredential, startDues,
+  type MemberCredential, type OwnDues,
 } from '@/lib/org-members';
+import { useCredentialsGate } from '@/lib/credreg/gate';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 import { GroupChatStack, useOrgChatFaces } from '@/components/org/GroupChatStack';
 
@@ -46,12 +48,15 @@ export default function MembershipWelcomeScreen() {
   const [spaceOn, setSpaceOn] = useState(false);
   const [chatOn, setChatOn] = useState(false);
   const chatFaces = useOrgChatFaces(id, isActive && chatOn);
+  const [credential, setCredential] = useState<MemberCredential | null>(null);
+  const [asking, setAsking] = useState(false);
+  const credentialsOn = useCredentialsGate();
 
   // Silent reads only: a screen that opens should never ask for Face ID.
   const loadStatus = useCallback(async () => {
     if (!id || !signer || !(await canSignSilently(signer))) return;
     const r = await membershipStatus(signer, id);
-    if (r.ok) { setWelcome(r.data.welcome_message); setDues(r.data.dues); setIsActive(r.data.status === 'active'); }
+    if (r.ok) { setWelcome(r.data.welcome_message); setDues(r.data.dues); setCredential(r.data.credential ?? null); setIsActive(r.data.status === 'active'); }
     if (r.ok && r.data.status === 'active') {
       const [space, chat] = await Promise.all([
         isOrgSpaceEnabled({ walletAddress: signer.address }),
@@ -70,9 +75,11 @@ export default function MembershipWelcomeScreen() {
     void fetchEventsByAccount(id, 3).then((rows) => {
       if (!cancelled) setEvents((rows as EventRow[]).filter((e) => e.date >= today).slice(0, 3));
     });
-    void loadStatus();
     return () => { cancelled = true; };
-  }, [id, loadStatus]);
+  }, [id]);
+
+  // On focus, so the Ausweis card is right after accepting the invitation.
+  useFocusEffect(useCallback(() => { void loadStatus(); }, [loadStatus]));
 
   const pay = async () => {
     if (!signer || !id) return;
@@ -84,6 +91,15 @@ export default function MembershipWelcomeScreen() {
     setPaying(false);
     if (result === 'paid') Alert.alert('Danke!', 'Dein Mitgliedsbeitrag ist eingerichtet.');
     else if (result === 'pending') Alert.alert('Zahlung wird geprüft', 'Bei Lastschrift kann das ein paar Tage dauern. Wir zeigen es hier, sobald es durch ist.');
+  };
+
+  const askCredential = async (want: boolean) => {
+    if (!signer || !id || asking) return;
+    setAsking(true);
+    const r = await requestMemberCredential(signer, id, want);
+    setAsking(false);
+    if (!r.ok) { Alert.alert('Nicht möglich', r.message); return; }
+    setCredential(r.data.credential);
   };
 
   const confirmCancel = () => {
@@ -182,6 +198,33 @@ export default function MembershipWelcomeScreen() {
               <Text style={[styles.cardBody, { color: colors.textSecondary }]}>
                 Zahle bequem per Karte oder Lastschrift. Kündbar jederzeit zum Ende des Zeitraums. Schon bar bezahlt? Dann musst du hier nichts tun.
               </Text>
+            )}
+          </View>
+        ) : null}
+
+        {isActive && credentialsOn && credential ? (
+          <View style={[styles.card, { backgroundColor: colors.surface }]}>
+            <Text style={[styles.cardLabel, { color: colors.textTertiary }]}>Mitgliedsausweis</Text>
+            <Text style={[styles.cardBody, { color: colors.textSecondary }]}>
+              {credential.state === 'held'
+                ? 'Du hast einen gültigen Mitgliedsausweis.'
+                : credential.state === 'offered'
+                  ? 'Dein Ausweis ist ausgestellt. Du musst ihn nur noch annehmen.'
+                  : credential.state === 'requested'
+                    ? `Angefragt. ${name ?? 'Die Organisation'} stellt ihn aus, dann bekommst du eine Nachricht.`
+                    : `Damit kannst du zeigen, dass du Mitglied bist, ohne dass jemand bei ${name ?? 'der Organisation'} nachfragen muss. Beim Annehmen entscheidest du, ob er privat bleibt oder öffentlich ist. Öffentlich bleibt im Verlauf für immer sichtbar.`}
+            </Text>
+            {credential.state === 'held' || credential.state === 'offered' ? (
+              <Pressable onPress={() => router.push('/credentials' as never)} accessibilityRole="button" hitSlop={6}>
+                <Text style={[styles.link, { color: colors.primary }]}>{credential.state === 'held' ? 'Ansehen' : 'Ausweis annehmen'}</Text>
+              </Pressable>
+            ) : (
+              <Pressable onPress={() => void askCredential(credential.state === 'none')} disabled={asking}
+                accessibilityRole="button" accessibilityState={{ busy: asking }} hitSlop={6} style={{ opacity: asking ? 0.5 : 1 }}>
+                <Text style={[styles.link, { color: credential.state === 'none' ? colors.primary : colors.textSecondary }]}>
+                  {credential.state === 'none' ? 'Ausweis anfragen' : 'Anfrage zurücknehmen'}
+                </Text>
+              </Pressable>
             )}
           </View>
         ) : null}
