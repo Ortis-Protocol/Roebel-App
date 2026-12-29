@@ -544,8 +544,13 @@ async function mirrorPostToNostr(post: PostRecord): Promise<void> {
  * NOTE: account-managed posts (where the deleter is an account manager, not the
  * original author) are not supported — the RPC accepts a single wallet only.
  * Tracked as a follow-up.
+ *
+ * The post's public copy on the node goes too: in the background, and retried
+ * later when the node cannot be reached (see nostr/post-deletion.ts).
  */
 export async function deletePost(postId: string, walletAddress: string): Promise<void> {
+  // Read first: once the row is gone, nothing says where the copy is.
+  const removeCopy = await preparePublicDeletion(postId, walletAddress);
   const { error } = await supabase.rpc('delete_owned_post', {
     p_post_id: postId,
     p_wallet: walletAddress,
@@ -554,6 +559,24 @@ export async function deletePost(postId: string, walletAddress: string): Promise
   if (error) {
     console.error('[deletePost] rpc error', error);
     throw error;
+  }
+  void removeCopy?.().catch((err) => console.warn('[nostr] public copy not deleted', (err as Error)?.message));
+}
+
+/** Never blocks deleting the feed post: any problem here means "no public copy known". */
+async function preparePublicDeletion(postId: string, walletAddress: string): Promise<(() => Promise<void>) | null> {
+  try {
+    const { data: post } = await supabase
+      .from('posts')
+      .select('id, content, created_at, via_app')
+      .eq('id', postId)
+      .maybeSingle();
+    if (!post) return null;
+    const { publicCopyOf, deletePublicCopy } = await import('./nostr/publish');
+    const copy = await publicCopyOf(post);
+    return copy ? () => deletePublicCopy(postId, walletAddress, copy) : null;
+  } catch {
+    return null;
   }
 }
 

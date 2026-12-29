@@ -12,6 +12,7 @@ import {
   buildProfileEvent,
   KIND_FORUM_REPLY,
 } from '@ortis-protocol/nostr';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '../supabase';
 import { type NostrIdentity, getRegisteredAt, loadStoredIdentity } from './identity';
 import {
@@ -20,6 +21,7 @@ import {
   officialThreadTags,
   type OfficialThreadFields,
 } from './forum-tags';
+import { type PublicCopy, type TaskStore, addDeletion, flushDeletions } from './post-deletion';
 import { parseVoteSourceId, selectUnpublished, type LedgerRow } from './forum-sweep';
 
 /**
@@ -422,6 +424,44 @@ export async function publishDeletions(eventIds: string[], reason = 'Konto gelö
   }
 }
 
+const DELETIONS_KEY = 'nostr_post_deletions_v1';
+const deletionStore: TaskStore = {
+  load: async () => JSON.parse((await AsyncStorage.getItem(DELETIONS_KEY)) ?? '[]'),
+  save: (tasks) => AsyncStorage.setItem(DELETIONS_KEY, JSON.stringify(tasks)),
+};
+
+/** Where a feed post lives on the node, or null when it was never published. Read BEFORE deleting the row. */
+export async function publicCopyOf(post: {
+  id: string;
+  content: string | null;
+  created_at: string;
+  via_app?: string | null;
+}): Promise<PublicCopy | null> {
+  if (post.via_app) {
+    return {
+      type: 'app-post',
+      createdAtSec: Math.floor(Date.parse(post.created_at) / 1000),
+      content: post.content ?? '',
+    };
+  }
+  const event = (await publishedEventOf('post', post.id)) ?? (await publishedEventOf('repost', post.id));
+  return event ? { type: 'event', ...event } : null;
+}
+
+/** Ask the node to delete a post's public copy; retried by the sweep below until it answers. */
+export async function deletePublicCopy(postId: string, walletAddress: string, copy: PublicCopy): Promise<void> {
+  await addDeletion(deletionStore, { postId, wallet: walletAddress.toLowerCase(), copy });
+  await flushPostDeletions(walletAddress);
+}
+
+function flushPostDeletions(walletAddress: string): Promise<void> {
+  return flushDeletions(walletAddress, {
+    store: deletionStore,
+    relay: roebelRelayPort(),
+    identity: loadStoredIdentity,
+  });
+}
+
 /**
  * NIP-62 "request to vanish" — the account-deletion signal. Unlike the kind-5
  * above it is not limited to the ids THIS device remembers: it asks for every
@@ -789,6 +829,7 @@ async function retryForumPublications(identity: NostrIdentity, walletAddress: st
 export async function retryPendingPublications(walletAddress?: string): Promise<void> {
   const identity = await loadStoredIdentity();
   if (!identity) return;
+  if (walletAddress) await flushPostDeletions(walletAddress);
   if (walletAddress) await ensureProfilePublished(walletAddress);
   await repairMisdatedMirrors(identity);
   try {
