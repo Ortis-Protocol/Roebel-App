@@ -52,9 +52,9 @@ Deno.serve(async () => {
         .from("nostr_app_posts").select("event_id").in("event_id", candidates.map((c) => c.eventId));
       if (error) throw new Error(error.message);
       const seen = new Set((known ?? []).map((k) => k.event_id));
-      const fresh = candidates.filter((c) => !seen.has(c.eventId)).reverse(); // oldest first, for the rate limits
+      const unseen = candidates.filter((c) => !seen.has(c.eventId)).reverse(); // oldest first, for the rate limits
 
-      for (const post of fresh) {
+      for (const post of unseen) {
         const { events: grants } = await readIndex({ kinds: "32120", authors: post.member, d: post.appKey, limit: "1" });
         const { data, error: importError } = await db.rpc("import_app_post", {
           p_event_id: post.eventId,
@@ -96,12 +96,22 @@ Deno.serve(async () => {
       restored += data.restored;
     }
 
-    // 3. Moderation: every app post is checked, whoever wrote it. Pending ones are retried.
-    const { data: pending, error: pendingError } = await db
+    // 3. Moderation: every app post is checked, whoever wrote it. Checks that failed
+    //    ("unchecked: ...", see moderate-post) are retried every 30 minutes for all posts,
+    //    ten at random so that a few hopeless ones cannot block the rest.
+    const { data: fresh, error: freshError } = await db
       .from("posts").select("id").not("via_app", "is", null).eq("moderation_status", "pending")
-      .eq("status", "published").order("created_at", { ascending: false }).limit(10);
-    if (pendingError) throw new Error(pendingError.message);
-    await Promise.all((pending ?? []).map(async ({ id }) => {
+      .is("moderation_reason", null).eq("status", "published").limit(10);
+    if (freshError) throw new Error(freshError.message);
+    const pending = fresh ?? [];
+    if (new Date().getUTCMinutes() % 30 < 2) {
+      const { data: failed, error: failedError } = await db
+        .from("posts").select("id").eq("moderation_status", "pending").like("moderation_reason", "unchecked: %")
+        .eq("status", "published").limit(500);
+      if (failedError) throw new Error(failedError.message);
+      pending.push(...(failed ?? []).sort(() => Math.random() - 0.5).slice(0, 10));
+    }
+    await Promise.all(pending.map(async ({ id }) => {
       const res = await fetch(`${url}/functions/v1/moderate-post`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
@@ -112,7 +122,7 @@ Deno.serve(async () => {
       await res?.body?.cancel();
     }));
 
-    return json(200, { enabled: settings.enabled, ...counts, hidden, restored, moderated: pending?.length ?? 0 });
+    return json(200, { enabled: settings.enabled, ...counts, hidden, restored, moderated: pending.length });
   } catch (e) {
     console.error("[import-app-posts]", e instanceof Error ? e.message : e);
     return json(500, { error: "import_failed" });

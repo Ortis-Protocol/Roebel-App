@@ -8,6 +8,10 @@
  * after a non-citizen post lands. Idempotent: skips work if the post already
  * has a non-pending moderation_status.
  *
+ * When the check itself fails (bad key, outage, unreadable answer) the post stays
+ * 'pending' and visible, with "unchecked: <why>" as moderation_reason. The
+ * import-app-posts job calls this function again for such posts every 30 minutes.
+ *
  * Env:
  *   ANTHROPIC_API_KEY         - required
  *   SUPABASE_URL              - injected by Supabase
@@ -21,18 +25,10 @@
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
 import { anthropicUsage, recordAiUsage } from '../_shared/ai-usage.ts';
+import { type ModerationLabel, parseVerdict, unchecked, UNCHECKED_PREFIX, type Verdict } from './verdict.ts';
 
 const MODEL = 'claude-haiku-4-5-20251001';
 const ANTHROPIC_URL = 'https://api.anthropic.com/v1/messages';
-
-type ModerationLabel =
-  | 'clean'
-  | 'hate'
-  | 'sexual'
-  | 'harassment'
-  | 'spam_ad'
-  | 'off_topic'
-  | 'other_bad';
 
 const FLAGGED_LABELS: ReadonlySet<ModerationLabel> = new Set([
   'hate',
@@ -78,41 +74,17 @@ Klatsch im neutralen Sinne) sind "clean". Tourismus-Inhalte sind "clean".
 Kritik an lokalen Themen ist "clean", solange sie nicht in Hass kippt.
 Antworten in deutscher oder englischer Sprache sind beide "clean".`;
 
-function parseLabel(raw: string): { label: ModerationLabel; reason: string } {
-  const cleaned = raw.trim();
-  // Strip optional code fences
-  const stripped = cleaned.replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
-  try {
-    const parsed = JSON.parse(stripped);
-    const label = (parsed.label || 'clean') as ModerationLabel;
-    const reason = String(parsed.reason || '').slice(0, 200);
-    if (
-      label === 'clean' || label === 'hate' || label === 'sexual' ||
-      label === 'harassment' || label === 'spam_ad' || label === 'off_topic' ||
-      label === 'other_bad'
-    ) {
-      return { label, reason };
-    }
-    return { label: 'clean', reason: 'unknown label, treated as clean' };
-  } catch {
-    return { label: 'clean', reason: 'unparsable response, treated as clean' };
-  }
-}
-
 interface ContentBlock {
   type: 'text' | 'image';
   text?: string;
   source?: { type: 'url'; url: string };
 }
 
-async function classify(content: string, mediaUrls: string[]): Promise<{
-  label: ModerationLabel;
-  reason: string;
-}> {
+async function classify(content: string, mediaUrls: string[]): Promise<Verdict> {
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
   if (!apiKey) {
-    console.error('[moderate-post] ANTHROPIC_API_KEY not set; defaulting to clean');
-    return { label: 'clean', reason: 'no api key configured' };
+    console.error('[moderate-post] ANTHROPIC_API_KEY not set');
+    return unchecked('no api key configured');
   }
 
   const blocks: ContentBlock[] = [];
@@ -142,18 +114,19 @@ async function classify(content: string, mediaUrls: string[]): Promise<{
       'anthropic-version': '2023-06-01',
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(25_000),
   });
 
   if (!res.ok) {
     const text = await res.text();
     console.error('[moderate-post] anthropic error', res.status, text);
-    return { label: 'clean', reason: `anthropic ${res.status}, treated as clean` };
+    return unchecked(`anthropic ${res.status}`);
   }
 
   const data = await res.json();
   await recordAiUsage({ feature: 'moderation', provider: 'anthropic', model: MODEL, ...anthropicUsage(data?.usage) });
   const text: string = data?.content?.[0]?.text ?? '';
-  return parseLabel(text);
+  return parseVerdict(text);
 }
 
 serve(async (req: Request) => {
@@ -205,10 +178,25 @@ serve(async (req: Request) => {
     return json(200, { skipped: true, reason: 'already moderated' });
   }
 
-  const { label, reason } = await classify(
+  const verdict = await classify(
     post.content || '',
     Array.isArray(post.media_urls) ? post.media_urls : []
-  );
+  ).catch((err): Verdict => {
+    console.error('[moderate-post] check failed', err instanceof Error ? err.message : err);
+    return unchecked('service not reachable');
+  });
+
+  if (!verdict.checked) {
+    // Only while still pending: a check that succeeded meanwhile must not be undone.
+    const { error } = await supabase
+      .from('posts')
+      .update({ moderation_reason: UNCHECKED_PREFIX + verdict.why })
+      .eq('id', postId)
+      .eq('moderation_status', 'pending');
+    if (error) console.error('[moderate-post] failed to note the failed check', error.message);
+    return json(200, { unchecked: true, reason: verdict.why });
+  }
+  const { label, reason } = verdict;
 
   const isFlagged = FLAGGED_LABELS.has(label);
   const update: Record<string, unknown> = {
