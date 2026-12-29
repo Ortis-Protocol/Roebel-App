@@ -197,7 +197,7 @@ export async function readOrgChainState(
 
 /**
  * The Nostr key the node signs this org's public events with, from the
- * publisher's own ledger (service-role written). Never taken from the relay:
+ * publisher's own ledger (only the service role may write org_profile rows). Never taken from the relay:
  * anyone with write access could post a profile that claims to be the org.
  */
 export async function readOrgNodeNostrKey(accountId: string): Promise<string | null> {
@@ -207,7 +207,9 @@ export async function readOrgNodeNostrKey(accountId: string): Promise<string | n
     .eq('source_type', 'org_profile')
     .eq('source_id', accountId)
     .maybeSingle();
-  const key = typeof data?.pubkey_hex === 'string' ? data.pubkey_hex.toLowerCase() : '';
+  // The table is not in the generated Supabase types.
+  const hex = (data as { pubkey_hex?: unknown } | null)?.pubkey_hex;
+  const key = typeof hex === 'string' ? hex.toLowerCase() : '';
   return /^[0-9a-f]{64}$/.test(key) ? key : null;
 }
 
