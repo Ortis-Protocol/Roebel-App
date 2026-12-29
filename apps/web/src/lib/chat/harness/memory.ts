@@ -3,6 +3,7 @@
 // Tools: remember / recall / forget (risk 'private').
 import { z } from "zod";
 import { db, isUuid } from "../store";
+import { openText, sealText } from "../sealed";
 import type { HarnessTool, ToolRegistry } from "./types";
 
 export const MAX_FACT_CHARS = 500;
@@ -18,7 +19,8 @@ export interface MemoryItem {
 
 interface MemoryRow { id: string; wallet: string; bot_id: string | null; fact: string; created_at: string }
 
-const toItem = (r: MemoryRow): MemoryItem => ({ id: r.id, botId: r.bot_id, fact: r.fact, createdAt: r.created_at });
+/** Facts are stored sealed under the person's data key (../sealed.ts); old rows are plain. */
+const toItem = async (r: MemoryRow): Promise<MemoryItem> => ({ id: r.id, botId: r.bot_id, fact: await openText(r.fact), createdAt: r.created_at });
 
 /** Normalises a fact: single spaces, trimmed, ≤ 500 chars. Empty → null. */
 export function cleanFact(raw: string): string | null {
@@ -33,7 +35,7 @@ export async function listMemories(wallet: string, limit = MAX_MEMORIES_PER_WALL
   const res = await db().from("agent_memory").select("*").eq("wallet", wallet)
     .order("created_at", { ascending: false }).limit(limit);
   if (res.error) throw new Error(`[harness/memory] list: ${res.error.message}`);
-  return (res.data as MemoryRow[]).map(toItem);
+  return Promise.all((res.data as MemoryRow[]).map(toItem));
 }
 
 /** Memories visible to `botId`: its own + shared (bot_id null), newest first. */
@@ -42,11 +44,11 @@ export async function memoriesForBot(wallet: string, botId: string, limit = CONT
     .or(`bot_id.eq.${botId},bot_id.is.null`)
     .order("created_at", { ascending: false }).limit(limit);
   if (res.error) throw new Error(`[harness/memory] for bot: ${res.error.message}`);
-  return (res.data as MemoryRow[]).map(toItem);
+  return Promise.all((res.data as MemoryRow[]).map(toItem));
 }
 
 export async function addMemory(wallet: string, botId: string | null, fact: string): Promise<MemoryItem> {
-  const res = await db().from("agent_memory").insert({ wallet, bot_id: botId, fact }).select("*").single();
+  const res = await db().from("agent_memory").insert({ wallet, bot_id: botId, fact: await sealText(wallet, fact) }).select("*").single();
   if (res.error) throw new Error(`[harness/memory] add: ${res.error.message}`);
   return toItem(res.data as MemoryRow);
 }

@@ -107,8 +107,7 @@ export async function linkPushContext(wallet: string, title: string, text: strin
   const name = (title.trim() || "Kontext aus Claude").slice(0, 80);
   const existing = (await store.listImports(wallet)).find((i) => i.kind === "claude" && i.title === name);
   if (existing) {
-    const res = await db().from("persona_imports").update({ content, updated_at: new Date().toISOString() }).eq("wallet", wallet).eq("id", existing.id);
-    if (res.error) throw new Error(`[chat/persona] update import: ${res.error.message}`);
+    await store.updateImportContent(wallet, existing.id, content);
     return { replaced: true, chars: content.length };
   }
   if ((await store.listImports(wallet)).length >= MAX_IMPORTS) throw new Error("Es sind schon 12 Importe gespeichert. Aktualisiere einen vorhandenen (gleicher Titel) oder lösch einen in Ortis Studio.");

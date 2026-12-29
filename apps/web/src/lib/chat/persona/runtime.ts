@@ -72,7 +72,7 @@ export async function personaSystemBlock(wallet: string): Promise<string | null>
     ]);
     if (rowsRes.error) throw new Error(rowsRes.error.message);
     // Bodies are only needed for the core and notes rows; drop the rest before formatting.
-    const rows = (rowsRes.data as PageRow[]).map((r) => (r.slug === "_core" || r.slug === "notes" ? r : { ...r, body: "" }));
+    const rows = (await store.openPages(rowsRes.data as PageRow[])).map((r) => (r.slug === "_core" || r.slug === "notes" ? r : { ...r, body: "" }));
     const blocks = [formatPersonaBlock(rows, job?.built_at ?? null), formatSkillsBlock(skills)].filter(Boolean);
     return blocks.length ? blocks.join("\n\n") : null;
   } catch (err) {

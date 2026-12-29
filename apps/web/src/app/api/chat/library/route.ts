@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import * as store from "@/lib/chat/store";
+import { openRows } from "@/lib/chat/sealed";
 import { handleError, requireWallet, unauthorized } from "../_lib/http";
 
 export const runtime = "nodejs";
@@ -35,11 +36,18 @@ export async function GET(request: Request) {
     // Generated images live as message parts.
     const threadIds = [...threads.keys()];
     if (threadIds.length) {
-      const imgRes = await db.from("chat_messages").select("id, thread_id, parts, created_at")
-        .in("thread_id", threadIds.slice(0, 200)).contains("parts", [{ type: "generated_image" }])
+      // Sealed messages keep the kinds of their parts readable beside the ciphertext (lib/chat/sealed.ts).
+      const imageRows = (match: unknown) => db.from("chat_messages").select("id, thread_id, parts, created_at")
+        .in("thread_id", threadIds.slice(0, 200)).contains("parts", match as never)
         .order("created_at", { ascending: false }).limit(120);
-      if (!imgRes.error) {
-        for (const m of imgRes.data as { id: string; thread_id: string; parts: unknown; created_at: string }[]) {
+      const [plainRes, sealedRes] = await Promise.all([
+        imageRows([{ type: "generated_image" }]), imageRows([{ kinds: ["generated_image"] }]),
+      ]);
+      if (!plainRes.error && !sealedRes.error) {
+        type ImgRow = { id: string; thread_id: string; parts: unknown; created_at: string };
+        const rows = await openRows([...(plainRes.data as ImgRow[]), ...(sealedRes.data as ImgRow[])], ["parts"]);
+        rows.sort((x, y) => y.created_at.localeCompare(x.created_at));
+        for (const m of rows.slice(0, 120)) {
           for (const p of store.partsOf(m.parts)) {
             if (p.type !== "generated_image") continue;
             const img = p as unknown as { imageId: string; url?: string | null; title?: string | null; prompt?: string | null; status?: string };

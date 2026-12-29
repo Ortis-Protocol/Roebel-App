@@ -1,5 +1,6 @@
 // Persona data access (service role). Every function scopes by wallet.
 import { db, isUuid } from "../store";
+import { openRows, openText, sealJson, sealText } from "../sealed";
 import type { RoutineSchedule } from "../types";
 import type {
   Checkpoint, ImportMeta, Page, PageFact, PageKind, PageMeta, PageSource, PersonMeta, PersonaStage, PersonaState,
@@ -31,27 +32,36 @@ export const toPerson = (r: PageRow): PersonMeta => ({
   description: r.meta?.description ?? r.summary, priority: r.meta?.priority ?? 0,
 });
 
+// Title, summary, body, facts, sources and meta of a page are stored sealed under the person's
+// data key (../sealed.ts). The slug stays readable: it is the key the pages are found by.
+export const openPages = (rows: PageRow[]): Promise<PageRow[]> =>
+  openRows(rows, ["facts", "sources", "meta"], ["title", "summary", "body"]);
+
 export async function listPageRows(wallet: string, opts: { withBody?: boolean } = {}): Promise<PageRow[]> {
   const cols = opts.withBody ? "*" : "wallet, slug, kind, title, summary, parent, meta, edited_by_user, created_at, updated_at";
   const res = await db().from("persona_pages").select(cols).eq("wallet", wallet).order("created_at");
-  return must(res, "list pages") as unknown as PageRow[];
+  return openPages(must(res, "list pages") as unknown as PageRow[]);
 }
 
 export async function getPageRow(wallet: string, slug: string): Promise<PageRow | null> {
   const res = await db().from("persona_pages").select("*").eq("wallet", wallet).eq("slug", slug).maybeSingle();
-  return must(res, "get page") as PageRow | null;
+  const row = must(res, "get page") as PageRow | null;
+  return row ? (await openPages([row]))[0] : null;
 }
 
 export async function upsertPage(wallet: string, page: {
   slug: string; kind: PageKind; title: string; summary: string; parent?: string | null; body: string;
   facts?: PageFact[]; sources?: PageSource[]; meta?: PageRow["meta"]; editedByUser?: boolean;
 }): Promise<PageRow> {
+  const [title, summary, body, facts, sources, meta] = await Promise.all([
+    sealText(wallet, page.title.slice(0, 120)), sealText(wallet, page.summary.slice(0, 400)), sealText(wallet, page.body.slice(0, 40_000)),
+    sealJson(wallet, page.facts ?? []), sealJson(wallet, page.sources ?? []), sealJson(wallet, page.meta ?? {}),
+  ]);
   const res = await db().from("persona_pages").upsert({
-    wallet, slug: page.slug, kind: page.kind, title: page.title.slice(0, 120), summary: page.summary.slice(0, 400),
-    parent: page.parent ?? null, body: page.body.slice(0, 40_000), facts: page.facts ?? [], sources: page.sources ?? [],
-    meta: page.meta ?? {}, edited_by_user: page.editedByUser ?? false, updated_at: new Date().toISOString(),
+    wallet, slug: page.slug, kind: page.kind, title, summary, parent: page.parent ?? null, body, facts, sources, meta,
+    edited_by_user: page.editedByUser ?? false, updated_at: new Date().toISOString(),
   }, { onConflict: "wallet,slug" }).select("*").single();
-  return must(res, "upsert page") as PageRow;
+  return (await openPages([must(res, "upsert page") as PageRow]))[0];
 }
 
 export async function deletePage(wallet: string, slug: string): Promise<boolean> {
@@ -145,14 +155,15 @@ interface ImportRow { id: string; kind: ImportMeta["kind"]; title: string; conte
 
 export async function listImports(wallet: string, opts: { withContent?: boolean } = {}): Promise<(ImportMeta & { content?: string })[]> {
   const res = await db().from("persona_imports").select("id, kind, title, content, created_at").eq("wallet", wallet).order("created_at");
-  return (must(res, "list imports") as ImportRow[]).map((r) => ({
+  const rows = await openRows(must(res, "list imports") as ImportRow[], [], ["content"]);
+  return rows.map((r) => ({
     id: r.id, kind: r.kind, title: r.title, chars: (r.content ?? "").length, createdAt: r.created_at,
     ...(opts.withContent ? { content: r.content ?? "" } : {}),
   }));
 }
 
 export async function addImport(wallet: string, kind: ImportMeta["kind"], title: string, content: string): Promise<ImportMeta> {
-  const res = await db().from("persona_imports").insert({ wallet, kind, title: title.slice(0, 80), content })
+  const res = await db().from("persona_imports").insert({ wallet, kind, title: title.slice(0, 80), content: await sealText(wallet, content) })
     .select("id, kind, title, created_at").single();
   const r = must(res, "add import") as ImportRow;
   return { id: r.id, kind: r.kind, title: r.title, chars: content.length, createdAt: r.created_at };
@@ -162,6 +173,12 @@ export async function deleteImport(wallet: string, id: string): Promise<boolean>
   if (!isUuid(id)) return false;
   const res = await db().from("persona_imports").delete().eq("wallet", wallet).eq("id", id).select("id");
   return (must(res, "delete import") as unknown[]).length > 0;
+}
+
+export async function updateImportContent(wallet: string, id: string, content: string): Promise<void> {
+  const res = await db().from("persona_imports").update({ content: await sealText(wallet, content), updated_at: new Date().toISOString() })
+    .eq("wallet", wallet).eq("id", id);
+  if (res.error) throw new Error(`[chat/persona] update import: ${res.error.message}`);
 }
 
 // ---- suggestions -----------------------------------------------------------------

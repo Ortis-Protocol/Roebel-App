@@ -12,6 +12,7 @@ import type {
 import { effectiveTier, quotaWindowStart, sumTokens } from "./quota";
 import { patchImagePart } from "./harness/parts";
 import type { GeneratedImagePart } from "./harness/parts";
+import { openRows, openText, sealParts, sealText } from "./sealed";
 
 let client: SupabaseClient | null = null;
 export function db(): SupabaseClient {
@@ -22,6 +23,21 @@ export function db(): SupabaseClient {
 function must<T>(res: { data: T | null; error: { message: string } | null }, what: string): T {
   if (res.error) throw new Error(`[chat/store] ${what}: ${res.error.message}`);
   return res.data as T;
+}
+
+// Message parts, file contents and thread previews are stored sealed under the owner's data key
+// (sealed.ts). They are opened here, so everything outside this file sees plain values.
+const ownerByThread = new Map<string, string>();
+
+async function threadOwner(threadId: string): Promise<string> {
+  const hit = ownerByThread.get(threadId);
+  if (hit) return hit;
+  const res = await db().from("chat_threads").select("owner_wallet").eq("id", threadId).maybeSingle();
+  const wallet = (must(res, "thread owner") as { owner_wallet: string } | null)?.owner_wallet;
+  if (!wallet) throw new Error("[chat/store] thread owner: not found");
+  if (ownerByThread.size > 5000) ownerByThread.clear();
+  ownerByThread.set(threadId, wallet);
+  return wallet;
 }
 
 // ---- rows ------------------------------------------------------------------
@@ -209,7 +225,7 @@ async function mapMessages(rows: MessageRow[]): Promise<ChatMessage[]> {
   }
   if (missing.length) {
     const res = await db().from("chat_messages").select("id, parts").in("id", missing);
-    for (const r of must(res, "reply previews") as { id: string; parts: unknown }[]) {
+    for (const r of await openRows(must(res, "reply previews") as { id: string; parts: unknown }[], ["parts"])) {
       previews.set(r.id, previewOfParts(partsOf(r.parts), 80));
     }
   }
@@ -295,7 +311,7 @@ export async function listThreads(wallet: string): Promise<ChatThread[]> {
   const res = await db().from("chat_threads").select(THREAD_SELECT)
     .eq("owner_wallet", wallet).eq("archived", false)
     .order("last_message_at", { ascending: false }).limit(200);
-  const rows = must(res, "threads") as ThreadRow[];
+  const rows = await openRows(must(res, "threads") as ThreadRow[], [], ["last_message_preview"]);
   const routines = await activeRoutinesByThread(wallet);
   return rows.map((r) => rowToThread(r, routines));
 }
@@ -304,6 +320,7 @@ export async function getThread(wallet: string, id: string): Promise<ChatThread 
   if (!isUuid(id)) return null;
   const res = await db().from("chat_threads").select(THREAD_SELECT).eq("id", id).eq("owner_wallet", wallet).maybeSingle();
   const row = must(res, "thread") as ThreadRow | null;
+  if (row) await openRows([row], [], ["last_message_preview"]);
   return row ? rowToThread(row, await activeRoutinesByThread(wallet, id)) : null;
 }
 
@@ -331,7 +348,8 @@ export async function createThread(wallet: string, bots: BotRow[]): Promise<Chat
 }
 
 export async function touchThread(threadId: string, preview: string, at: string, opts: { read?: boolean } = {}): Promise<void> {
-  const patch: Record<string, unknown> = { last_message_at: at, last_message_preview: preview.slice(0, 200) };
+  const sealedPreview = await sealText(await threadOwner(threadId), preview.slice(0, 200));
+  const patch: Record<string, unknown> = { last_message_at: at, last_message_preview: sealedPreview };
   if (opts.read) patch.last_read_at = at;
   must(await db().from("chat_threads").update(patch).eq("id", threadId), "touch thread");
 }
@@ -355,7 +373,7 @@ export async function listMessages(threadId: string, opts: { before?: string | n
   let q = db().from("chat_messages").select("*").eq("thread_id", threadId)
     .order("created_at", { ascending: false }).limit(limit + 1);
   if (opts.before) q = q.lt("created_at", opts.before);
-  const rows = must(await q, "messages") as MessageRow[];
+  const rows = await openRows(must(await q, "messages") as MessageRow[], ["parts"]);
   const hasMore = rows.length > limit;
   const page = rows.slice(0, limit).reverse();
   return { messages: await mapMessages(page), hasMore };
@@ -365,7 +383,7 @@ export async function listMessages(threadId: string, opts: { before?: string | n
 export async function recentMessageRows(threadId: string, n = 30): Promise<MessageRow[]> {
   const res = await db().from("chat_messages").select("*").eq("thread_id", threadId)
     .order("created_at", { ascending: false }).limit(n);
-  return (must(res, "recent messages") as MessageRow[]).reverse();
+  return (await openRows(must(res, "recent messages") as MessageRow[], ["parts"])).reverse();
 }
 
 export async function getMessageRow(wallet: string, id: string): Promise<MessageRow | null> {
@@ -375,6 +393,7 @@ export async function getMessageRow(wallet: string, id: string): Promise<Message
   const row = must(res, "message") as (MessageRow & { chat_threads?: unknown }) | null;
   if (!row) return null;
   delete row.chat_threads;
+  await openRows([row], ["parts"]);
   return row;
 }
 
@@ -388,15 +407,18 @@ export async function insertMessage(input: {
     thread_id: input.threadId,
     role: input.role,
     bot_id: input.botId ?? null,
-    parts: input.parts,
+    parts: await sealParts(await threadOwner(input.threadId), input.parts),
     reply_to_id: input.replyToId ?? null,
   }).select("*").single();
-  return must(res, "insert message") as MessageRow;
+  return { ...(must(res, "insert message") as MessageRow), parts: input.parts };
 }
 
 export async function updateMessageParts(id: string, parts: ChatPart[]): Promise<MessageRow> {
-  const res = await db().from("chat_messages").update({ parts }).eq("id", id).select("*").single();
-  return must(res, "update parts") as MessageRow;
+  const at = must(await db().from("chat_messages").select("thread_id").eq("id", id).maybeSingle(), "message thread") as { thread_id: string } | null;
+  if (!at) throw new Error("[chat/store] update parts: message not found");
+  const res = await db().from("chat_messages").update({ parts: await sealParts(await threadOwner(at.thread_id), parts) })
+    .eq("id", id).select("*").single();
+  return { ...(must(res, "update parts") as MessageRow), parts };
 }
 
 /**
@@ -411,6 +433,7 @@ export async function patchStoredImagePart(
   const res = await db().from("chat_messages").select("id, parts").eq("id", messageId).maybeSingle();
   const row = must(res, "message parts") as { id: string; parts: unknown } | null;
   if (!row) return null;
+  await openRows([row], ["parts"]);
   const hit = patchImagePart(partsOf(row.parts), imageId, patch);
   if (!hit) return null;
   await updateMessageParts(row.id, hit.parts);
@@ -425,14 +448,14 @@ export async function setMessageReactions(id: string, reactions: Record<string, 
 
 export async function createFile(wallet: string, threadId: string, name: string, ext: string, content: string) {
   const res = await db().from("chat_files").insert({
-    owner_wallet: wallet, thread_id: threadId, name, ext, content, size: byteLength(content),
+    owner_wallet: wallet, thread_id: threadId, name, ext, content: await sealText(wallet, content), size: byteLength(content),
   }).select("id, name, ext, size").single();
   return must(res, "create file") as { id: string; name: string; ext: string; size: number };
 }
 
 export async function updateFileContent(wallet: string, threadId: string, id: string, content: string) {
   const res = await db().from("chat_files")
-    .update({ content, size: byteLength(content), updated_at: new Date().toISOString() })
+    .update({ content: await sealText(wallet, content), size: byteLength(content), updated_at: new Date().toISOString() })
     .eq("id", id).eq("thread_id", threadId).eq("owner_wallet", wallet)
     .select("id, name, ext, size").maybeSingle();
   return must(res, "update file") as { id: string; name: string; ext: string; size: number } | null;
@@ -442,7 +465,9 @@ export async function getFile(wallet: string, id: string) {
   if (!isUuid(id)) return null;
   const res = await db().from("chat_files").select("id, name, ext, size, content")
     .eq("id", id).eq("owner_wallet", wallet).maybeSingle();
-  return must(res, "file") as { id: string; name: string; ext: string; size: number; content: string } | null;
+  const file = must(res, "file") as { id: string; name: string; ext: string; size: number; content: string } | null;
+  if (file) file.content = await openText(file.content);
+  return file;
 }
 
 export async function listThreadFiles(threadId: string) {
