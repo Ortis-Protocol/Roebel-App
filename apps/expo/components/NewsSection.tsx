@@ -1,10 +1,11 @@
 import React, { memo, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, type StyleProp, type TextStyle } from 'react-native';
+import { View, Text, StyleSheet, Pressable, type StyleProp, type TextStyle } from 'react-native';
 import { NewsArticle } from '@/lib/types';
 import NewsCard from './NewsCard';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { RAIL_LIST_PROPS } from './railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
 import { ArrowRight02Icon } from './Icons';
 import { useRailLockTouchHandlers } from '@/components/feed/HorizontalRailLock';
 
@@ -16,6 +17,7 @@ type Props = {
 
 const renderNewsCard = ({ item }: { item: NewsArticle }) => <NewsCard article={item} compact={true} />;
 const articleKey = (article: NewsArticle) => article.id;
+const articleImage = (article: NewsArticle) => article.cover_image_url;
 
 function NewsSection({ articles, titleStyle }: Props) {
   // In the Austausch feed: locks the tab pager while a finger is on this rail.
@@ -52,8 +54,11 @@ function NewsSection({ articles, titleStyle }: Props) {
           <ArrowRight02Icon size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={articleImage}
+        cardWidth={300}
+        cardAspect={300 / 188}
+        gap={12}
         {...railLockHandlers}
         data={recentArticles}
         renderItem={renderNewsCard}

@@ -1,9 +1,11 @@
 import React, { memo } from 'react';
-import { View, Text, StyleSheet, FlatList } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { EventRecord } from '@/lib/types';
 import HorizontalEventCard from './HorizontalEventCard';
 import { useTheme } from '@/context/ThemeContext';
 import { RAIL_LIST_PROPS } from './railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
+import { POSTER_ASPECT_RATIO, POSTER_CARD_WIDTH } from '@/constants/poster';
 import { useInterestPreviews } from '@/hooks/useInterestPreviews';
 
 type Props = {
@@ -13,6 +15,7 @@ type Props = {
 
 const renderEventCard = ({ item }: { item: EventRecord }) => <HorizontalEventCard event={item} />;
 const eventKey = (event: EventRecord) => event.id;
+const eventImage = (event: EventRecord) => event.image_url;
 
 function ThisWeekEventsHorizontal({ events }: Props) {
   const { colors } = useTheme();
@@ -25,8 +28,11 @@ function ThisWeekEventsHorizontal({ events }: Props) {
       <View style={styles.header}>
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Diese Woche</Text>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={eventImage}
+        cardWidth={POSTER_CARD_WIDTH}
+        cardAspect={POSTER_ASPECT_RATIO}
+        gap={12}
         data={events}
         renderItem={renderEventCard}
         keyExtractor={eventKey}

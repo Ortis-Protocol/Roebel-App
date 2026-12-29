@@ -1,10 +1,12 @@
 import React, { memo, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, type StyleProp, type TextStyle } from 'react-native';
+import { View, Text, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { EventRecord } from '@/lib/types';
 import { isEventInRoebel, isEventTodayOrFuture } from '@/lib/utils';
 import HorizontalEventCard from './HorizontalEventCard';
 import { useTheme } from '@/context/ThemeContext';
 import { RAIL_LIST_PROPS } from './railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
+import { POSTER_ASPECT_RATIO, POSTER_CARD_WIDTH } from '@/constants/poster';
 import { useInterestPreviews } from '@/hooks/useInterestPreviews';
 
 type Props = {
@@ -15,6 +17,7 @@ type Props = {
 
 const renderEventCard = ({ item }: { item: EventRecord }) => <HorizontalEventCard event={item} />;
 const eventKey = (event: EventRecord) => event.id;
+const eventImage = (event: EventRecord) => event.image_url;
 
 function NearbyEventsSection({ events, titleStyle }: Props) {
   const { colors } = useTheme();
@@ -38,8 +41,11 @@ function NearbyEventsSection({ events, titleStyle }: Props) {
       <View style={styles.header}>
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }, titleStyle]}>In der Nähe</Text>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={eventImage}
+        cardWidth={POSTER_CARD_WIDTH}
+        cardAspect={POSTER_ASPECT_RATIO}
+        gap={12}
         data={nearbyEvents}
         renderItem={renderEventCard}
         keyExtractor={eventKey}

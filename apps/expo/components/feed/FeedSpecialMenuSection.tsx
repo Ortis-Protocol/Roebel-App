@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { View, Text, Pressable, FlatList, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { View, Text, Pressable, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import MenuImage, { prefetchMenuImages } from '@/components/MenuImage';
-import { placeCardStyles } from '@/components/GastroCard';
+import { PLACE_CARD_WIDTH, PLACE_COVER_HEIGHT, placeCardStyles } from '@/components/GastroCard';
 import GlassTag, { GlassTagText } from '@/components/GlassTag';
 import { RAIL_LIST_PROPS } from '@/components/railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
 import { formatMenuPrice, hasMenuPrice } from '@/lib/utils';
 import { transformedImageUrl } from '@/lib/image-url';
 import { dishDayLabel, resolveDishDay, toIsoDay } from '@/lib/special-menu-days';
@@ -33,6 +34,7 @@ type Dish = {
 const LOGO_SIZE = 20;
 
 const dishKey = (dish: Dish) => dish.item.id;
+const dishImage = (dish: Dish) => dish.item.image_thumb_url || dish.item.image_url;
 
 /**
  * Mittagstisch rail: one photo card per dish of every active weekly menu
@@ -133,8 +135,12 @@ export default function FeedSpecialMenuSection({ menus, gutter = 24, containerSt
   return (
     <View style={[styles.container, { backgroundColor: colors.background }, containerStyle]}>
       <Text style={[styles.title, { color: colors.textPrimary, paddingHorizontal: gutter }, titleStyle]}>Mittagstisch</Text>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={dishImage}
+        cardWidth={PLACE_CARD_WIDTH}
+        cardAspect={PLACE_CARD_WIDTH / PLACE_COVER_HEIGHT}
+        gap={14}
+        inset={gutter}
         data={dishes}
         renderItem={renderItem}
         keyExtractor={dishKey}

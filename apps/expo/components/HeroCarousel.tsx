@@ -1,7 +1,7 @@
 import { useFitHeight } from '@/lib/layout/useLayoutClass';
 import { useContentDimensions } from '@/lib/layout/useLayoutClass';
 import { openEvent } from '@/lib/navigation/openDetail';
-import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import React, { memo, useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { View, StyleSheet, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -20,6 +20,8 @@ import { useTheme } from '@/context/ThemeContext';
 import { softShadow } from '@/lib/shadow';
 import HeroEventCard from '@/components/HeroEventCard';
 import { transformedImageUrl } from '@/lib/image-url';
+import { useNavReflection, type ReflectionSource } from '@/lib/navigation/nav-reflection';
+import { loopedCards } from '@/lib/navigation/reflection-strip';
 import {
   HERO_AMBIENT_MAX_OPACITY,
   HERO_AMBIENT_MAX_OPACITY_DARK,
@@ -100,6 +102,34 @@ export default function HeroCarousel({ events, showPagination = false, container
     [interval, count]
   );
 
+  // The glass pill mirrors the deck (components/navigation/NavReflection), from the first moment on:
+  // it is what the screen opens with. Later the row swiped last takes over.
+  const reflection = useNavReflection();
+  const reflectionId = useId();
+  const reflectionSource = useMemo<ReflectionSource>(() => {
+    const deck = Array.from({ length: slots }, (_, slot) => events[slot % count].image_url ?? null);
+    const looped = slots > 1;
+    return {
+      id: reflectionId,
+      x: offset,
+      loop: looped ? loopLength : 0,
+      uris: loopedCards(deck),
+      layout: {
+        start: layout.sideInset - (looped ? interval : 0),
+        cardWidth: layout.cardWidth,
+        interval,
+        cardAspect: layout.cardWidth / cardHeight,
+      },
+    };
+  }, [reflectionId, offset, slots, events, count, loopLength, layout, interval, cardHeight]);
+  useEffect(() => {
+    if (!reflection || count === 0) return;
+    if (reflection.get()) reflection.update(reflectionSource);
+    else reflection.show(reflectionSource);
+  }, [reflection, reflectionSource, count]);
+  useEffect(() => () => reflection?.hide(reflectionId), [reflection, reflectionId]);
+  const showReflection = () => reflection?.show(reflectionSource);
+
   // Built per render on purpose (RNGH's documented pattern): wrapping it in
   // useMemo trips the React Compiler's immutability rule on the shared-value
   // writes, and this component only re-renders on a pagination dot flip.
@@ -115,6 +145,7 @@ export default function HeroCarousel({ events, showPagination = false, container
       // still in flight is caught where it is.
       cancelAnimation(offset);
       dragStart.set(offset.get() + e.translationX);
+      runOnJS(showReflection)();
     })
     .onUpdate((e) => {
       offset.set(dragStart.get() - e.translationX);

@@ -1,3 +1,4 @@
+import { useNavReflection } from '@/lib/navigation/nav-reflection';
 import {
   useAnimatedScrollHandler,
   useSharedValue,
@@ -22,6 +23,8 @@ const PARALLAX_RATE = 0.55;
 /** Scroll handler shared by every Austausch tab page (FeedList, Röbel in Zahlen). */
 export function useFeedChromeScroll({ headerTranslateY, headerHeight = 0, chromeHidden }: Options) {
   const prevScrollY = useSharedValue(0);
+  // Distances, not offsets: every tab page scrolls on its own, the reflection sees one movement.
+  const reflectionTravel = useNavReflection()?.travel;
   // Guards the reset-at-top timing so bounce frames don't restart it.
   const resettingAtTop = useSharedValue(false);
 
@@ -42,6 +45,7 @@ export function useFeedChromeScroll({ headerTranslateY, headerHeight = 0, chrome
       const y = e.contentOffset.y;
       const dy = y - prevScrollY.value;
       prevScrollY.value = y;
+      if (reflectionTravel) reflectionTravel.value += dy;
 
       if (y <= 0) {
         // At the top / overscroll: chrome always fully visible.

@@ -38,6 +38,7 @@ import { useNavBlurBand } from '@/hooks/useNavBlurBand';
 import { useNavHideStyle } from '@/hooks/useScrollChrome';
 import { NAV_SLIDE } from '@/lib/navigation/nav-compact';
 import GlassSurface, { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
+import { NavReflectionProvider, useCreateNavReflection } from '@/lib/navigation/nav-reflection';
 import ScreenTransition from '@/components/skeleton/ScreenTransition';
 import { FeedEntrySkeleton } from '@/components/skeleton/EntrySkeletons';
 import FeedTabBar, { type FeedTabKey } from './FeedTabBar';
@@ -227,6 +228,9 @@ export default function FeedHome() {
   const { width: screenWidth } = useContentDimensions();
   const insets = useSafeAreaInsets();
   const rail = useNavRail();
+
+  // The glass pill mirrors the row swiped last.
+  const reflection = useCreateNavReflection();
 
   const [headerHeight, setHeaderHeight] = useState(0);
   const headerTranslateY = useSharedValue(0);
@@ -589,6 +593,7 @@ export default function FeedHome() {
       edges={['left', 'right']}
       style={[styles.container, { backgroundColor: colors.background }]}
     >
+      <NavReflectionProvider value={reflection}>
       <GlassProvider>
       {/* Bottom safe-area band sits beneath the floating bottom nav
           (zIndex 9 < 10) so when the nav slides away on scroll the
@@ -793,6 +798,7 @@ export default function FeedHome() {
         <BottomNavigation activeTab="home" onTabPress={handleNavTabPress} transparent expanded={navExpanded} softScrim={navBlurBand > 0 && activeTab !== 'zahlen'} />
       </Animated.View>
       </GlassProvider>
+      </NavReflectionProvider>
     </SafeAreaView>
   );
 }

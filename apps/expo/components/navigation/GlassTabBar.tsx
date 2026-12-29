@@ -33,12 +33,14 @@ import Animated, {
   interpolate,
   useAnimatedReaction,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { LinearGradient } from 'expo-linear-gradient';
 import GlassSurface from '@/components/GlassSurface';
+import NavReflection from '@/components/navigation/NavReflection';
 import { useTheme } from '@/context/ThemeContext';
 import { LiquidGlassView, useLiquidGlass } from '@/lib/liquidGlass';
 import {
@@ -132,10 +134,14 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
     },
     [follow],
   );
+  const pillWidth = useDerivedValue(
+    () => interpolate(compact.value, [0, 1], [fullWidth, compactWidth]),
+    [fullWidth, compactWidth],
+  );
   const pillStyle = useAnimatedStyle(() => {
     const height = interpolate(compact.value, [0, 1], [GLASS_PILL_HEIGHT, GLASS_PILL_COMPACT_HEIGHT]);
     return {
-      width: interpolate(compact.value, [0, 1], [fullWidth, compactWidth]),
+      width: pillWidth.value,
       height,
       borderRadius: height / 2,
     };
@@ -151,8 +157,7 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
   const highlightStyle = useAnimatedStyle(() => {
     'worklet';
     const i = highlightIndex.value;
-    const width = interpolate(compact.value, [0, 1], [fullWidth, compactWidth]);
-    const tabWidth = Math.max(0, (width - (GLASS_PILL_INSET + GLASS_PILL_BORDER) * 2) / tabCount);
+    const tabWidth = Math.max(0, (pillWidth.value - (GLASS_PILL_INSET + GLASS_PILL_BORDER) * 2) / tabCount);
     const height =
       GLASS_HIGHLIGHT_HEIGHT - compact.value * (GLASS_PILL_HEIGHT - GLASS_PILL_COMPACT_HEIGHT);
     return {
@@ -240,6 +245,9 @@ export default function GlassTabBar<K extends string>({ tabs, activeKey, onTabPr
               <GlassSurface androidExperimentalBlur />
             </>
           )}
+
+          {/* Colours of the row swiped last, moving with it. */}
+          <NavReflection pillWidth={pillWidth} />
 
           <Animated.View
             pointerEvents="none"

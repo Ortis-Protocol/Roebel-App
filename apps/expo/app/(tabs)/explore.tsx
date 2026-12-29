@@ -42,6 +42,7 @@ import { GlassBackdrop, GlassProvider } from '@/components/GlassSurface';
 import { ProgressiveBlurEdges } from '@/components/ProgressiveBlurEdges';
 import { useNavBlurBand } from '@/hooks/useNavBlurBand';
 import { navCompact } from '@/lib/navigation/nav-compact';
+import { NavReflectionProvider, useCreateNavReflection } from '@/lib/navigation/nav-reflection';
 import ExploreSearchBar from '@/components/ExploreSearchBar';
 import ExploreCategoryTabs, { type ExploreMode } from '@/components/ExploreCategoryTabs';
 import { ExploreEventWhenPills, ExploreEventsList } from '@/components/explore/ExploreEvents';
@@ -329,6 +330,10 @@ export default function ExploreScreen() {
     growPending.value = false;
   }, [listLimit, growPending]);
 
+  // The glass pill mirrors the row swiped last.
+  const reflection = useCreateNavReflection();
+  const reflectionTravel = reflection.travel;
+
   const scrollHandler = useAnimatedScrollHandler({
     onScroll: (event) => {
       const currentY = event.contentOffset.y;
@@ -340,6 +345,7 @@ export default function ExploreScreen() {
         fabVisible.value = true;
       }
       lastScrollY.value = currentY;
+      reflectionTravel.value = currentY;
       if (
         listActive.value &&
         !growPending.value &&
@@ -537,6 +543,7 @@ export default function ExploreScreen() {
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'left', 'right']}
     >
+      <NavReflectionProvider value={reflection}>
       <GlassProvider>
       {/* GlassBackdrop: the surface the frosted bottom nav samples on
           Android. Passthrough View on web; the nav overlay stays OUTSIDE. */}
@@ -669,6 +676,7 @@ export default function ExploreScreen() {
         <MiniPlayer style={[styles.miniPlayer, { bottom: (rail ? 0 : BOTTOM_NAV_HEIGHT) + insets.bottom + 8 }]} />
       </Animated.View>
       </GlassProvider>
+      </NavReflectionProvider>
     </SafeAreaView>
   );
 }

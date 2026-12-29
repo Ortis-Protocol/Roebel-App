@@ -1,13 +1,14 @@
 import React, { memo, useCallback } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
-import { placeCardStyles } from '@/components/GastroCard';
+import { PLACE_CARD_WIDTH, PLACE_COVER_HEIGHT, placeCardStyles } from '@/components/GastroCard';
 import { RAIL_LIST_PROPS } from '@/components/railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
 import { ArrowRight02Icon, HeartFilledIcon } from '@/components/Icons';
 import GlassTag, { GlassTagText } from '@/components/GlassTag';
 import {
@@ -65,6 +66,7 @@ function RentalCard({ rental }: { rental: VacationRental }) {
 
 const renderItem = ({ item }: { item: VacationRental }) => <RentalCard rental={item} />;
 const keyExtractor = (item: VacationRental) => item.id;
+const rentalImage = (item: VacationRental) => item.images[0];
 
 /** Ferienwohnungen rail on Erkunden; hidden while there is nothing to show. */
 function VacationRentalSection() {
@@ -93,8 +95,11 @@ function VacationRentalSection() {
           <ArrowRight02Icon size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={rentalImage}
+        cardWidth={PLACE_CARD_WIDTH}
+        cardAspect={PLACE_CARD_WIDTH / PLACE_COVER_HEIGHT}
+        gap={14}
         data={data}
         renderItem={renderItem}
         keyExtractor={keyExtractor}

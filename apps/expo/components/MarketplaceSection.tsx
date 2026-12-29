@@ -1,8 +1,9 @@
 import React, { memo, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { RAIL_LIST_PROPS } from './railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
 import { useShuffled } from '@/hooks/useShuffled';
 import { ArrowRight02Icon } from './Icons';
 import MarketplaceCard from './MarketplaceCard';
@@ -62,8 +63,11 @@ function MarketplaceSection({ listings, deals }: Props) {
           <ArrowRight02Icon size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={railItemImage}
+        cardWidth={RAIL_CARD_STYLE.width}
+        cardAspect={1}
+        gap={12}
         data={railItems}
         renderItem={renderRailItem}
         keyExtractor={railItemKey}
@@ -113,6 +117,8 @@ const renderRailItem = ({ item }: { item: RailItem }) =>
     <MarketplaceCard listing={item.data} compact style={RAIL_CARD_STYLE} />
   );
 const railItemKey = (item: RailItem) => item.id;
+const railItemImage = (item: RailItem) =>
+  item.kind === 'deal' ? item.data.image_url : item.data.media_urls?.[0];
 const dealKey = (deal: BusinessDealWithBusiness) => deal.id;
 const listingKey = (listing: MarketplaceListingRecord) => listing.id;
 const EMPTY_DEALS: BusinessDealWithBusiness[] = [];

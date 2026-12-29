@@ -1,5 +1,5 @@
 import React, { memo, useCallback } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { imageFade } from '@/lib/image-fade';
 import { useRouter } from 'expo-router';
@@ -16,6 +16,7 @@ import {
 } from '@/lib/audio-content';
 import { useAudioPlayerControls, useAudioPlaybackStatus } from '@/context/AudioPlayerContext';
 import { RAIL_LIST_PROPS } from '@/components/railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
 
 export const AUDIO_SHOWS_QUERY_KEY = ['explore', 'audio-shows'] as const;
 
@@ -94,6 +95,7 @@ function CardPlayButton({ show }: { show: AudioShowWithEpisodes }) {
 
 const renderItem = ({ item }: { item: AudioShowWithEpisodes }) => <AudioCard show={item} />;
 const keyExtractor = (item: AudioShowWithEpisodes) => item.id;
+const showImage = (item: AudioShowWithEpisodes) => item.cover_url;
 
 function AudioSection() {
   const { colors } = useTheme();
@@ -110,8 +112,11 @@ function AudioSection() {
       <View style={styles.header}>
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Hören</Text>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={showImage}
+        cardWidth={CARD_SIZE}
+        cardAspect={1}
+        gap={12}
         data={data}
         renderItem={renderItem}
         keyExtractor={keyExtractor}

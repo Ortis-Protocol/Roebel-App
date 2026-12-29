@@ -1,10 +1,11 @@
 import React, { memo, useMemo } from 'react';
-import { View, Text, StyleSheet, FlatList, Pressable, type StyleProp, type TextStyle } from 'react-native';
+import { View, Text, StyleSheet, Pressable, type StyleProp, type TextStyle } from 'react-native';
 import { MovieRecord } from '@/lib/types';
 import MovieCard from './MovieCard';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { RAIL_LIST_PROPS } from './railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
 import { ArrowRight02Icon } from './Icons';
 import { useRailLockTouchHandlers } from '@/components/feed/HorizontalRailLock';
 
@@ -16,6 +17,7 @@ type Props = {
 
 const renderMovieCard = ({ item }: { item: MovieRecord }) => <MovieCard movie={item} compact={true} />;
 const movieKey = (movie: MovieRecord) => movie.id;
+const movieImage = (movie: MovieRecord) => movie.cover_image_url;
 
 function MovieSection({ movies, titleStyle }: Props) {
   // In the Austausch feed: locks the tab pager while a finger is on this rail.
@@ -59,8 +61,11 @@ function MovieSection({ movies, titleStyle }: Props) {
           <ArrowRight02Icon size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={movieImage}
+        cardWidth={240}
+        cardAspect={2 / 3}
+        gap={12}
         {...railLockHandlers}
         data={upcomingMovies}
         renderItem={renderMovieCard}

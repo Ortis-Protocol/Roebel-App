@@ -1,13 +1,14 @@
 import React, { memo, useCallback, useMemo } from 'react';
-import { View, Text, FlatList, Pressable, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
+import { View, Text, Pressable, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { RestaurantRecord } from '@/lib/types';
-import GastroCard from './GastroCard';
+import GastroCard, { PLACE_CARD_WIDTH, PLACE_COVER_HEIGHT } from './GastroCard';
 import { fetchAccountRatingSummaries } from '@/lib/supabase-ratings';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { useShuffled } from '@/hooks/useShuffled';
 import { RAIL_LIST_PROPS } from './railListProps';
+import ReflectiveRail from '@/components/navigation/ReflectiveRail';
 import { ArrowRight02Icon } from './Icons';
 import { useRailLockTouchHandlers } from '@/components/feed/HorizontalRailLock';
 
@@ -69,8 +70,11 @@ function RestaurantSection({ restaurants: fetched, titleStyle }: Props) {
           <ArrowRight02Icon size={20} color={colors.textPrimary} />
         </Pressable>
       </View>
-      <FlatList
-        horizontal
+      <ReflectiveRail
+        imageOf={restaurantImage}
+        cardWidth={PLACE_CARD_WIDTH}
+        cardAspect={PLACE_CARD_WIDTH / PLACE_COVER_HEIGHT}
+        gap={14}
         {...railLockHandlers}
         data={restaurants}
         renderItem={renderItem}
@@ -112,5 +116,8 @@ const styles = StyleSheet.create({
 });
 
 const restaurantKey = (restaurant: RestaurantRecord) => restaurant.id;
+// Same pick as GastroCard: the org account's cover first. A logo-only card stays clear.
+const restaurantImage = (restaurant: RestaurantRecord) =>
+  restaurant.account?.cover_url || restaurant.cover_image_url;
 
 export default memo(RestaurantSection);
