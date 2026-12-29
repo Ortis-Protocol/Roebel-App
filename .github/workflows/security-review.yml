@@ -34,6 +34,10 @@ jobs:
     # Dependabot runs do not receive the repo's Actions secrets.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: write # delete the "already reviewed" marker after a failed review
     steps:
       - uses: actions/checkout@v4
         with:
@@ -53,11 +57,18 @@ jobs:
       # key). Without this step that looks like "reviewed, nothing found".
       - name: Fail if the review did not run
         if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARKER: claudecode-${{ github.repository_id }}-pr-${{ github.event.pull_request.number }}-
         run: |
           f=claudecode-results.json
           if [ ! -f "$f" ]; then
             echo "::notice::No new review: this pull request was already reviewed once."
           elif [ ! -s "$f" ] || jq -e '.error' "$f" >/dev/null; then
+            # The action marks a pull request as reviewed before it starts. Undo that,
+            # or the next push would skip the review and turn green.
+            gh cache list -R "$GITHUB_REPOSITORY" --key "$MARKER" --json id -q '.[].id' \
+              | xargs -r -n1 gh cache delete -R "$GITHUB_REPOSITORY" || true
             echo "::error::The security review did not run. Check the credit and validity of ANTHROPIC_API_KEY."
             exit 1
           fi
