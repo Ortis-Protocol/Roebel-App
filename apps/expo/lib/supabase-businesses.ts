@@ -28,7 +28,7 @@ export async function fetchBusinessBySlug(slug: string): Promise<BusinessRecord 
     .select('*')
     .eq('slug', slug)
     // 'seeded' = town-agent row of a place outside Röbel (only the place-scoped lists link to it)
-    .in('status', ['published', 'seeded'])
+    .in('status', ['published', 'seeded', 'claimed'])
     .single();
 
   if (error) {

@@ -61,6 +61,9 @@ export function routeForNotification(data: NotificationData): string | null {
     case 'org_handover':
       // Someone asks the person to take over an organisation (or answered the person's request).
       return str(data.handoverId) && `/uebergabe/${data.handoverId}`;
+    case 'listing_dispute':
+      // Somebody else says an entry the person took over is theirs (OSP-19).
+      return str(data.accountId) && `/listing/profile?account=${data.accountId}`;
     case 'org_invite':
       return '/notifications';
     case 'sponsoring':

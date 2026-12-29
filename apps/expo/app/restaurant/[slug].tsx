@@ -28,18 +28,19 @@ export default function RestaurantDetailScreen() {
 
   // If this restaurant is linked to an org account, prefer the unified gastro account view.
   React.useEffect(() => {
-    if (restaurant && (restaurant as any).account_id) {
+    // A claimed entry (OSP-19) stays here: this page carries its source, mark and edit link.
+    if (restaurant && restaurant.status !== 'claimed' && (restaurant as any).account_id) {
       router.replace(`/account/${(restaurant as any).account_id}`);
     }
   }, [restaurant, router]);
 
   async function onRefresh() { setRefreshing(true); await refetch(); setRefreshing(false); }
 
-  const openStatus = restaurant ? isRestaurantOpen(restaurant.opening_hours) : null;
+  const openStatus = restaurant ? isRestaurantOpen(restaurant.opening_hours ?? restaurant.account?.opening_hours ?? null) : null;
   const activeSpecialMenus = restaurant?.special_menus?.filter(menu => menu.status === 'published') || [];
 
-  // Ortis town agents: collected from public sources, no menu and not run by the owner.
-  const seeded = (restaurant as any)?.status === 'seeded';
+  // Collected from public sources (OSP-19), taken over by the owner or not: no menu.
+  const isListing = restaurant?.status === 'seeded' || restaurant?.status === 'claimed';
 
   if (loading) return (<><Stack.Screen options={{ headerShown: false }} /><CollapsingHeroScreen heroHeight={HERO_HEIGHT} onBack={() => router.back()} loading /></>);
 
@@ -69,7 +70,7 @@ export default function RestaurantDetailScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
         <View style={styles.infoSection}>
-          {seeded ? <SeededVenueNote sourceUrl={(restaurant as any).source_url} /> : <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>Speisekarte</Text>}
+          {isListing ? <View style={styles.listingNote}><SeededVenueNote table="restaurants" venue={restaurant} /></View> : <Text style={[styles.menuTitle, { color: colors.textPrimary }]}>Speisekarte</Text>}
           {restaurant.description && <Text style={[styles.description, { color: colors.textPrimary }]}>{restaurant.description}</Text>}
           {(restaurant.address || restaurant.phone) && (
             <View style={styles.contactRow}>
@@ -154,6 +155,7 @@ const styles = StyleSheet.create({
     fontFamily: 'MonaSans-Medium',
     marginBottom: 16,
   },
+  listingNote: { marginBottom: 16 },
   description: {
     fontSize: 16,
     fontFamily: 'MonaSans-Regular',

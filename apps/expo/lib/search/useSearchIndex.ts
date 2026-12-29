@@ -78,7 +78,7 @@ export async function fetchSearchIndex(): Promise<SearchDocInput[]> {
           .from('restaurants')
           .select('id,name,slug,description,logo_url,cover_image_url,address,is_featured,place_ags')
           // 'seeded' = town-agent rows of other places; the engine filters on placeAgs
-          .in('status', ['published', 'seeded'])
+          .in('status', ['published', 'seeded', 'claimed'])
           .limit(100)
       ),
       rows(

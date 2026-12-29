@@ -218,11 +218,11 @@ export function newsStatuses(scope: Pick<PlaceScope, 'enabled'>): string[] {
 
 /**
  * Restaurant and business statuses to read. 'seeded' = collected by a town agent from public
- * sources, not yet claimed by the owner; only places outside Röbel have such rows
+ * sources, not yet claimed by the owner; 'claimed' = the owner took it over (OSP-19). Only places outside Röbel have such rows
  * (migration 20261228_venues_place_scope keeps 'published' for Röbel).
  */
 export function venueStatuses(scope: Pick<PlaceScope, 'enabled'>): string[] {
-  return scope.enabled ? ['published', 'seeded'] : ['published'];
+  return scope.enabled ? ['published', 'seeded', 'claimed'] : ['published'];
 }
 
 /**

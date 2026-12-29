@@ -183,6 +183,7 @@ export default function NotificationsInboxScreen() {
         // Weekly follower digest (follower_digest) for org owners/admins.
         if (typeof data.accountId === 'string') router.push(`/account/${data.accountId}` as any);
         break;
+      case 'listing_dispute':
       case 'credential_invite':
       case 'credential_action':
       case 'credential_letters':

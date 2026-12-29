@@ -19,6 +19,7 @@ describe('routeForNotification', () => {
     expect(routeForNotification({ type: 'org_chat', orgId: 'o1' })).toBe('/event/org-o1/chat');
     expect(routeForNotification({ type: 'chat_thread', threadId: 'ch1' })).toBe('/chat/ch1');
     expect(routeForNotification({ type: 'org_invite' })).toBe('/notifications');
+    expect(routeForNotification({ type: 'listing_dispute', accountId: 'a1' })).toBe('/listing/profile?account=a1');
     expect(routeForNotification({ type: 'org_member_request', orgId: 'o1' })).toBe('/org/memberships?org=o1');
     expect(routeForNotification({ type: 'org_member_welcome', orgId: 'o1' })).toBe('/mitglied/o1');
     expect(routeForNotification({ type: 'org_campaign_support', campaignId: 'c1' })).toBe('/aktion/c1');

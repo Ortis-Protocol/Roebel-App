@@ -213,6 +213,13 @@ export async function readOrgNodeNostrKey(accountId: string): Promise<string | n
   return /^[0-9a-f]{64}$/.test(key) ? key : null;
 }
 
+/** Does the organisation's Safe authorise this Nostr key right now? Throws when the chain is unreachable. */
+export function isOrgKeyAuthorized(orgId: Hex, pubkey: string): Promise<boolean> {
+  return client.readContract({
+    address: orgRegistryGnosisAddress as Address, abi: registryAbi, functionName: 'isNostrKeyAuthorized', args: [orgId, `0x${pubkey}`],
+  });
+}
+
 export async function isDeployed(address: Address): Promise<boolean> {
   return isContract(address);
 }

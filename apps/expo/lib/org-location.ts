@@ -1,6 +1,7 @@
 import type { Account, MemberWithProfile, BusinessRecord, RestaurantRecord } from './types';
 import { fetchRestaurantByAccount } from './supabase-restaurants';
 import { fetchBusinessesByOwner } from './supabase-businesses';
+import { fetchClaimedVenue } from './claimed-venue';
 
 export type OrgLocation = {
   lat: number;
@@ -32,6 +33,7 @@ function belongsToOrg(orgName: string, businessName: string): boolean {
 /**
  * Try to resolve a map-displayable location for an organisation account.
  * - the account's own coordinates win (Vereine, Fraktionen, die Stadt).
+ * - an entry the org took over (OSP-19) comes next: the link is explicit.
  * - sub_type === 'restaurant': uses the restaurants row linked by account_id.
  * - other org types: walks the owner-role members and returns a business that
  *   has coordinates AND actually belongs to this org by name.
@@ -54,6 +56,18 @@ export async function resolveOrgLocation(
       entityId: account.id,
       slug: account.slug,
     };
+  }
+
+  // Accounts made by a claim carry no sub_type, so everyone else skips the extra read.
+  if (!account.sub_type) {
+    const claimed = await fetchClaimedVenue(account.id);
+    if (claimed && claimed.venue.latitude != null && claimed.venue.longitude != null) {
+      const { venue } = claimed;
+      const base = { lat: venue.latitude!, lon: venue.longitude!, address: venue.address, entityId: venue.id, slug: venue.slug };
+      return claimed.table === 'restaurants'
+        ? { ...base, entityType: 'restaurant', restaurant: claimed.venue }
+        : { ...base, entityType: 'business', business: claimed.venue };
+    }
   }
 
   if (account.sub_type === 'restaurant') {

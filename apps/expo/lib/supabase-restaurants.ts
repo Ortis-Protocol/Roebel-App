@@ -35,6 +35,7 @@ export async function fetchRestaurantBySlug(slug: string): Promise<RestaurantWit
     .from('restaurants')
     .select(`
       *,
+      account:account_id (opening_hours),
       menu_categories (
         *,
         menu_items (*)
@@ -74,7 +75,7 @@ export async function fetchRestaurantByAccount(accountId: string): Promise<Resta
     .from('restaurants')
     .select('*')
     .eq('account_id', accountId)
-    .eq('status', 'published')
+    .in('status', ['published', 'claimed'])
     .maybeSingle();
 
   if (error) {

@@ -20,6 +20,7 @@ import { fetchMerchantAccount } from '@/lib/merchant/registry';
 import { useActiveAccount } from 'thirdweb/react';
 import { isRestaurantOpen } from '@/lib/utils';
 import { fetchBusinessBySlug } from '@/lib/supabase-businesses';
+import { useAccount } from '@/context/AccountContext';
 import SeededVenueNote from '@/components/place/SeededVenueNote';
 import { fetchDealsByBusiness } from '@/lib/supabase-deals';
 import MeckyNotFound from '@/components/MeckyNotFound';
@@ -62,6 +63,7 @@ export default function BusinessDetailScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { colors } = useTheme();
   const account = useActiveAccount();
+  const { ownedAccounts } = useAccount();
 
   const [business, setBusiness] = useState<BusinessRecord | null>(null);
   const [deals, setDeals] = useState<BusinessDealRecord[]>([]);
@@ -135,7 +137,9 @@ export default function BusinessDetailScreen() {
 
   const openStatus = business ? isRestaurantOpen(business.opening_hours) : null;
   const categoryLabel = business ? (BUSINESS_CATEGORY_LABELS[business.category] || 'Sonstiges') : '';
-  const isOwner = !!account?.address && !!business?.owner_wallet_address &&
+  // A claimed entry (OSP-19) belongs to an organisation and is edited on its own screen.
+  const claimed = business?.status === 'claimed';
+  const isOwner = claimed ? ownedAccounts.some((a) => a.id === business?.account_id) : !!account?.address && !!business?.owner_wallet_address &&
     account.address.toLowerCase() === business.owner_wallet_address.toLowerCase();
   const currentDay = getCurrentDayKey();
 
@@ -208,7 +212,7 @@ export default function BusinessDetailScreen() {
                 {
                   key: 'edit',
                   accessibilityLabel: 'Bearbeiten',
-                  onPress: () => router.push(`/business/edit/${business.slug}` as any),
+                  onPress: () => router.push((claimed ? `/listing/profile?account=${business.account_id}` : `/business/edit/${business.slug}`) as any),
                   renderIcon: (c: string) => <Ionicons name="create-outline" size={21} color={c} />,
                 },
               ]
@@ -255,7 +259,7 @@ export default function BusinessDetailScreen() {
             <Text style={[styles.bio, { color: colors.textPrimary }]}>{business.description}</Text>
           ) : null}
 
-          {business.status === 'seeded' ? <SeededVenueNote sourceUrl={(business as any).source_url} /> : null}
+          <SeededVenueNote table="businesses" venue={business} />
 
           {/* Quick actions */}
           <View style={styles.actionRow}>

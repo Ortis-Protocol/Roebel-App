@@ -41,6 +41,10 @@ export type CredentialAction =
 /** Ortis organiser profiles (apps/web/src/lib/signed-request/message.ts); signed under ORGANISER_SCOPE. */
 export const ORGANISER_SCOPE = 'roebel-organiser-v1';
 export type OrganiserAction = 'claim_info' | 'claim_start';
+/** Restaurant and business entries, OSP-19 (apps/web /api/listings/claim); signed under LISTING_SCOPE. */
+export const LISTING_SCOPE = 'roebel-listing-v1';
+export type ListingAction =
+  | 'claim_info' | 'claim_start' | 'claim_check' | 'claim_confirm' | 'claim_dispute' | 'profile_get' | 'profile_save' | 'claim_release';
 /** "Mitglied werden" (apps/web /api/org-members); signed under ORG_MEMBERS_SCOPE. */
 export const ORG_MEMBERS_SCOPE = 'roebel-orgmembers-v1';
 export type OrgMembersAction =
@@ -62,7 +66,7 @@ export type OrgSponsorsAction = 'admin_list' | 'admin_save' | 'admin_remove' | '
 /** Inhaberschaft übergeben (apps/web /api/org-handover); signed under ORG_HANDOVER_SCOPE. */
 export const ORG_HANDOVER_SCOPE = 'roebel-orghandover-v1';
 export type OrgHandoverAction = 'handover_status' | 'handover_start' | 'handover_cancel' | 'handover_view' | 'handover_accept' | 'handover_decline';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction | OrgHandoverAction;
+export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction | OrgHandoverAction | ListingAction;
 
 export interface SigningAccount {
   address: string;

@@ -7,6 +7,7 @@ import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { isStripeConnectEnabled } from '@/lib/supabase-app-settings';
 import BottomDrawer from '@/components/BottomDrawer';
+import { fetchClaimedVenue } from '@/lib/claimed-venue';
 import OrgSafeSection from '@/components/org/OrgSafeSection';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
@@ -20,6 +21,18 @@ export default function OrgSettingsScreen() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [stripeEnabled, setStripeEnabled] = useState(false);
+  const [listingOf, setListingOf] = useState<string | null>(null);
+  const activeId = activeAccount?.id;
+  const hasListing = !!activeId && listingOf === activeId;
+
+  // "Eintrag" only for organisations that took over a restaurant or business entry (OSP-19).
+  useEffect(() => {
+    let cancelled = false;
+    if (activeId) fetchClaimedVenue(activeId).then((v) => !cancelled && setListingOf(v ? activeId : null)).catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId]);
 
   // Guard: this screen is only valid for org accounts.
   useEffect(() => {
@@ -114,6 +127,25 @@ export default function OrgSettingsScreen() {
               ]}
             >
               <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Mini-Apps verwalten</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {canManage && hasListing && (
+          <View style={[styles.section, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>Eintrag</Text>
+            <Text style={[styles.sectionBody, { color: colors.textSecondary }]}>
+              Adresse, Öffnungszeiten und was davon öffentlich ist.
+            </Text>
+            <Pressable
+              onPress={() => router.push(`/listing/profile?account=${activeAccount.id}` as any)}
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.primaryButton,
+                { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+              ]}
+            >
+              <Text style={[styles.primaryButtonText, { color: colors.onPrimary }]}>Eintrag bearbeiten</Text>
             </Pressable>
           </View>
         )}

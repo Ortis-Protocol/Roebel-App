@@ -183,7 +183,9 @@ export type RestaurantRecord = {
   opening_hours: OpeningHours | null;
   latitude: number | null;
   longitude: number | null;
-  status: 'pending' | 'approved' | 'rejected' | 'published' | 'seeded';
+  status: 'pending' | 'approved' | 'rejected' | 'published' | 'seeded' | 'claimed';
+  /** Where an automatically created entry came from. */
+  source_url?: string | null;
   is_featured: boolean;
   sort_order: number;
   created_at: string;
@@ -223,7 +225,10 @@ export type BusinessRecord = {
   cover_image_url: string | null;
   logo_url: string | null;
   gallery_images: string[] | null;
-  status: 'pending' | 'published' | 'rejected' | 'seeded';
+  status: 'pending' | 'published' | 'rejected' | 'seeded' | 'claimed';
+  account_id?: string | null;
+  /** Where an automatically created entry came from. */
+  source_url?: string | null;
   admin_notes: string | null;
   is_featured: boolean;
   created_at: string;
