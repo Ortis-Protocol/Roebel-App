@@ -4,6 +4,7 @@
 // DB triggers (pushes, counters, notifications) fire as they do for the app.
 // preview() validates gates + input before a card exists; execute() re-checks.
 // Wallet addresses never appear in summaries, previews or tool outputs.
+import { readPrivateFields } from "@/lib/private/fields";
 import { z } from "zod";
 import { startOfZonedDay } from "../../time";
 import { ToolInputError } from "../errors";
@@ -62,10 +63,13 @@ function authorName(ctx: HarnessContext): string {
 /** DB seam (tests replace these). */
 export const actionsDeps = {
   async userRow(wallet: string): Promise<{ is_verified_citizen: boolean | null; tier: string | null; email: string | null; display_name: string | null } | null> {
-    const res = await (await adminDb()).from("users").select("is_verified_citizen, tier, email, display_name")
-      .eq("wallet_address", wallet.toLowerCase()).limit(1).maybeSingle();
+    const admin = await adminDb();
+    const [res, contact] = await Promise.all([
+      admin.from("users").select("is_verified_citizen, tier, display_name").eq("wallet_address", wallet.toLowerCase()).limit(1).maybeSingle(),
+      readPrivateFields(admin, wallet),
+    ]);
     if (res.error) throw new Error(`[actions] users: ${res.error.message}`);
-    return res.data as never;
+    return (res.data ? { ...res.data, email: contact.email } : null) as never;
   },
   /** The wallet's personal account id (account_owners → accounts.account_type='personal'). */
   async personalAccountId(wallet: string): Promise<string | null> {

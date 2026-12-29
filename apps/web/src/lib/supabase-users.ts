@@ -477,7 +477,9 @@ export async function getPublicProfile(
         : null,
       interests: canSee(privacy.interests) ? row.interests ?? [] : [],
       vereine: canSee(privacy.vereine) ? row.vereine ?? [] : [],
-      email: canSee(privacy.email) ? row.email ?? null : null,
+      // Filled in by the API route, only for people who made it public.
+      email: null,
+      email_public: privacy.email === "public",
       total_votes_cast: canSee(privacy.voting_history)
         ? Number(row.total_votes_cast ?? 0)
         : undefined,

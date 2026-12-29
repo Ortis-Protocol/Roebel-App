@@ -1,6 +1,7 @@
 "use server"
 
 import { revalidatePath } from "next/cache"
+import { readAllPrivateFields } from "@/lib/private/fields"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { isAuthenticated } from "@/lib/auth/session"
 import { resend, EMAIL_CONFIG } from "@/lib/resend"
@@ -334,14 +335,10 @@ export async function inviteAppUsers(): Promise<{
 }> {
   await guard()
   const supabase = createAdminClient()
-  const { data: users } = await supabase
-    .from("users")
-    .select("wallet_address, email")
-    .not("email", "is", null)
-    .neq("email", "")
+  const users = [...(await readAllPrivateFields(supabase))].map(([wallet_address, p]) => ({ wallet_address, email: p.email }))
   const { data: subs } = await supabase.from("newsletter_subscribers").select("email")
   const existingSet = new Set((subs ?? []).map((r) => r.email))
-  const targets = (users ?? []).filter(
+  const targets = users.filter(
     (u) => u.email && EMAIL_RE.test(u.email) && !existingSet.has(u.email.toLowerCase())
   )
 

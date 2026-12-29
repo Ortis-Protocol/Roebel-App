@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react"
 import { useActiveAccount } from "thirdweb/react"
+import { privateToken } from "@/lib/private/client"
 import { startVisiblePoller } from "@/lib/visible-poller"
 import {
   LAST_VIEWED_NOTIFICATIONS_KEY,
@@ -17,7 +18,7 @@ export function useUnreadNotifications(pollingInterval: number = 60000) {
   const fetchUnreadCount = useCallback(
     async (signal: AbortSignal) => {
       try {
-        const payload: { since?: string; wallet?: string } = {}
+        const payload: { since?: string } = {}
         const lastViewed = localStorage.getItem(LAST_VIEWED_NOTIFICATIONS_KEY)
         if (lastViewed) {
           const parsed = new Date(lastViewed)
@@ -25,11 +26,11 @@ export function useUnreadNotifications(pollingInterval: number = 60000) {
             payload.since = parsed.toISOString()
           }
         }
-        if (walletAddress) payload.wallet = walletAddress
+        const token = walletAddress ? await privateToken().catch(() => null) : null
 
         const response = await fetch("/api/notifications/unread-count", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
           body: JSON.stringify(payload),
           cache: "no-store",
           signal,

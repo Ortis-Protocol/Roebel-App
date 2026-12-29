@@ -15,15 +15,16 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import type { Dm } from '@xmtp/react-native-sdk';
 import { supabase } from '@/lib/supabase';
+import { subscribePrivateChanges } from '@/lib/private-live';
 import { useAccount } from '@/context/AccountContext';
 import { useUser } from '@/context/UserContext';
 import { useXmtp } from '@/context/XmtpContext';
 import { useRoebelTaler } from '@/hooks/useRoebelTaler';
 import {
+  fetchConversation,
   fetchMessages,
   sendMessage as sendMsg,
   sendPaymentMessage as sendPaymentMsg,
-  hydrateMessageSticker,
   safeDisplayName,
   type Message,
   type MessageStickerRef,
@@ -99,7 +100,6 @@ export function useConversation(conversationId: string) {
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [consent, setConsent] = useState<'allowed' | 'denied' | 'unknown'>('allowed');
 
-  const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const dmRef = useRef<Dm<any> | null>(null);
   const xmtpOldestNsRef = useRef<number | null>(null);
   const lastReceiptNsRef = useRef<number>(0);
@@ -146,21 +146,13 @@ export function useConversation(conversationId: string) {
     // Chain B — peer hydration (incl. XMTP rail fields)
     (async () => {
       try {
-        const { data: convoRow } = await supabase
-          .from('conversations' as any)
-          .select('participant_one_account_id, participant_two_account_id')
-          .eq('id', conversationId)
-          .single();
-
-        const convo = convoRow as {
-          participant_one_account_id: string | null;
-          participant_two_account_id: string | null;
-        } | null;
+        const convo = await fetchConversation(conversationId);
+        if (cancelled) return;
 
         const peerId =
-          convo?.participant_one_account_id === myAccountId
-            ? convo?.participant_two_account_id
-            : convo?.participant_one_account_id;
+          convo.participant_one_account_id === myAccountId
+            ? convo.participant_two_account_id
+            : convo.participant_one_account_id;
 
         if (!peerId || cancelled) return;
 
@@ -309,36 +301,26 @@ export function useConversation(conversationId: string) {
   }, [xmtp, xmtpReady, peerAccount, threadIds, myAccountType]);
 
   // ── Live updates ─────────────────────────────────────────────────
-  // Supabase realtime (unchanged behavior)
+  // Supabase rail: the signal carries no content, the newest messages are fetched.
   useEffect(() => {
     if (!conversationId) return;
-
-    const channel = supabase
-      .channel(`chat-${conversationId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'direct_messages',
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        async (payload) => {
-          const newMsg = payload.new as Message;
-          const enriched = await hydrateMessageSticker(newMsg);
-          setSupabaseMessages((prev) => {
-            if (prev.some((m) => m.id === enriched.id)) return prev;
-            return [enriched, ...prev];
-          });
-        }
-      )
-      .subscribe();
-
-    channelRef.current = channel;
-
+    let cancelled = false;
+    const unsubscribe = subscribePrivateChanges((change) => {
+      if (change.type === 'notification') return;
+      if (change.type === 'message' && change.conversationId && change.conversationId !== conversationId) return;
+      void fetchMessages(conversationId, 30, undefined, {}).then((newest) => {
+        if (cancelled || newest.length === 0) return;
+        setSupabaseMessages((prev) => {
+          const known = new Set(prev.map((m) => m.id));
+          const added = newest.filter((m) => !known.has(m.id));
+          if (added.length === 0) return prev;
+          return [...added, ...prev].sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
+        });
+      });
+    });
     return () => {
-      supabase.removeChannel(channel);
-      channelRef.current = null;
+      cancelled = true;
+      unsubscribe();
     };
   }, [conversationId]);
 
@@ -471,11 +453,11 @@ export function useConversation(conversationId: string) {
             firePush(pushBodyForMessage({ content: text, sticker_reward_id: sticker }));
             await refreshXmtpThread();
           } else {
-            // Supabase rail: realtime delivers it too, the DB trigger sends the push.
+            // Supabase rail: the DB trigger sends the push.
             const row = await sendMsg(conversationId, myAccountId, text, draft.stickerRewardId);
             if (!row) throw new Error('direct message insert failed');
             setSupabaseMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [row, ...prev]));
-            // Auto-created organiser profile: its AI agent answers (realtime delivers the reply).
+            // Auto-created organiser profile: its AI agent answers (the live signal brings the reply).
             if (peerAccount?.isUnclaimed && text) requestAgentReply(conversationId, peerAccount.id);
           }
           textDrafts.current.delete(id);
@@ -576,13 +558,14 @@ export function useConversation(conversationId: string) {
           const txHash = await sendTaler(peerWallet, amountRaw);
           try {
             if (!viaXmtp) {
-              // Supabase rail: realtime delivers the row, the DB trigger pushes.
+              // Supabase rail: the DB trigger pushes.
               const row = await sendPaymentMsg(conversationId, myAccountId, {
                 txHash: txHash || '',
                 networkId: 'eip155:100',
                 amount: amountDecimal,
               });
               if (!row) throw new Error('payment receipt insert failed');
+              setSupabaseMessages((prev) => (prev.some((m) => m.id === row.id) ? prev : [row, ...prev]));
               return;
             }
             await sendXmtpTransactionReference(dm!, {

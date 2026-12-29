@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { supabase } from '@/lib/supabase';
+import { subscribePrivateChanges } from '@/lib/private-live';
 import { useAccount } from '@/context/AccountContext';
 import { useXmtp } from '@/context/XmtpContext';
 import {
@@ -184,10 +184,14 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
   accountTypeRef.current = activeAccountType;
   xmtpRef.current = xmtp;
 
-  const loadConversations = useCallback(async (accountId: string) => {
+  const loadConversations = useCallback(async (accountId: string, interactive = false) => {
     setIsLoading(true);
     try {
-      let convos = await fetchConvos(accountId);
+      // Not reachable right now: go on with the last known list instead of an empty one.
+      let convos = await fetchConvos(accountId, { interactive }).catch(async (err) => {
+        console.warn('Inbox not loaded:', err);
+        return (await loadCachedInbox(accountId)) ?? [];
+      });
 
       const handle = xmtpRef.current;
       if (handle && accountTypeRef.current === 'personal') {
@@ -248,7 +252,8 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
   const refreshConversations = useCallback(async () => {
     const id = accountIdRef.current;
     if (!id) return;
-    await Promise.all([loadConversations(id), loadUnreadCount(id)]);
+    await loadConversations(id, true);
+    await loadUnreadCount(id);
   }, [loadConversations, loadUnreadCount]);
 
   const handleMarkRead = useCallback((conversationId: string) => {
@@ -292,64 +297,23 @@ export function MessagingProvider({ children }: { children: React.ReactNode }) {
     if (id) loadConversations(id);
   }, [xmtpReady, xmtp, loadConversations]);
 
-  // Realtime (Supabase rail): any new direct_messages insert triggers a
-  // refetch scoped to the active account.
+  // Live updates (Supabase rail): a new message reloads the active account's inbox. A burst
+  // triggers ONE reload, at most 400 ms after its first message.
   useEffect(() => {
     if (!activeAccountId) return;
-
-    const channel = supabase
-      .channel(`messaging-realtime-${activeAccountId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'direct_messages' },
-        (payload) => {
-          const current = accountIdRef.current;
-          if (!current) return;
-
-          // Instant optimistic patch when the conversation is already
-          // visible — no network needed to show the new preview/badge.
-          const row = payload.new as any;
-          if (row?.conversation_id) {
-            setConversations((prev) => {
-              const idx = prev.findIndex((c) => c.id === row.conversation_id);
-              if (idx === -1) return prev;
-              const updated = {
-                ...prev[idx],
-                lastMessage: row,
-                hasUnread:
-                  row.sender_account_id !== current ? true : prev[idx].hasUnread,
-              };
-              const next = [...prev];
-              next[idx] = updated;
-              next.sort((a, b) => {
-                const ta = a.lastMessage?.created_at ?? a.created_at;
-                const tb = b.lastMessage?.created_at ?? b.created_at;
-                return new Date(tb).getTime() - new Date(ta).getTime();
-              });
-              return next;
-            });
-          }
-
-          // Authoritative reload, coalesced WITHOUT re-arming: a burst of
-          // inserts triggers ONE refetch, at most 1.2s after the first
-          // insert of the burst (bounded staleness) — a steady insert stream
-          // must not postpone the reload indefinitely.
-          if (!supabaseReloadTimerRef.current) {
-            supabaseReloadTimerRef.current = setTimeout(() => {
-              supabaseReloadTimerRef.current = null;
-              const id = accountIdRef.current;
-              if (id) {
-                loadConversations(id);
-                loadUnreadCount(id);
-              }
-            }, 1200);
-          }
+    const unsubscribe = subscribePrivateChanges((change) => {
+      if (change.type === 'notification' || supabaseReloadTimerRef.current) return;
+      supabaseReloadTimerRef.current = setTimeout(() => {
+        supabaseReloadTimerRef.current = null;
+        const id = accountIdRef.current;
+        if (id) {
+          loadConversations(id);
+          loadUnreadCount(id);
         }
-      )
-      .subscribe();
-
+      }, 400);
+    });
     return () => {
-      supabase.removeChannel(channel);
+      unsubscribe();
       if (supabaseReloadTimerRef.current) {
         clearTimeout(supabaseReloadTimerRef.current);
         supabaseReloadTimerRef.current = null;

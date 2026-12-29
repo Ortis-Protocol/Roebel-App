@@ -91,7 +91,7 @@ serve(async (req: Request) => {
 
   const { data: userRow, error: userError } = await supabase
     .from('users')
-    .select('email, username')
+    .select('username')
     .eq('wallet_address', wallet)
     .maybeSingle();
 
@@ -104,7 +104,16 @@ serve(async (req: Request) => {
     return fail('USER_NOT_FOUND', 404);
   }
 
-  const rawEmail = typeof userRow.email === 'string' ? userRow.email.trim() : '';
+  // Contact data lives in users_private; until that table exists the column of `users` is used.
+  let contact = await supabase.from('users_private').select('email').ilike('wallet_address', wallet).limit(1);
+  if (contact.error?.code === 'PGRST205' || contact.error?.code === '42P01') {
+    contact = await supabase.from('users').select('email').ilike('wallet_address', wallet).limit(1);
+  }
+  if (contact.error) {
+    console.error('contact lookup failed:', contact.error);
+    return fail('INTERNAL', 500, contact.error.message);
+  }
+  const rawEmail = String(contact.data?.[0]?.email ?? '').trim();
   if (!rawEmail) {
     return fail('NO_EMAIL_ON_USER', 422);
   }
