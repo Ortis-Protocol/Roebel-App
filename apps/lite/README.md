@@ -21,7 +21,8 @@ pnpm dev                          # http://localhost:5180
 ```
 
 `pnpm test` runs the tests (no network needed) and `pnpm build` type-checks and builds.
-`test/rules.test.ts` enforces what it can of the rules below.
+GitHub runs both on every pull request that touches `apps/lite`. `test/rules.test.ts`
+enforces what it can of the rules below.
 
 `pnpm build` writes `dist/`. Host that folder anywhere (any static host, or IPFS): paths are
 relative and routing uses the URL hash, so no server rewrites are needed.

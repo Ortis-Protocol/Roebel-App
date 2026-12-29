@@ -1,0 +1,38 @@
+name: Lite
+
+# apps/lite is outside the pnpm workspace and has its own lockfile, so the main
+# CI never sees it. This needs no secrets and runs the same on forks.
+on:
+  push:
+    branches: [main]
+    paths: ["apps/lite/**", ".github/workflows/lite.yml"]
+  pull_request:
+    paths: ["apps/lite/**", ".github/workflows/lite.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/lite
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: apps/lite/pnpm-lock.yaml
+      - run: pnpm install --ignore-workspace --frozen-lockfile
+      - name: Test
+        run: pnpm test
+      - name: Typecheck and build
+        run: pnpm build
