@@ -1,12 +1,12 @@
 // Org owners/admins: membership requests, the member list and the "Mitglied werden" settings.
 // Club members only; the org team (account_owners) stays on /org/manage. Opened from the team
 // screen or a push (?org=<id>); without the param it uses the active org account.
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { FormInput, ListSkeleton } from '@/components/org/OrgUI';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
@@ -16,6 +16,9 @@ import {
 } from '@/lib/org-members';
 import { parseEuroInput } from '@/lib/org-fund';
 import { isOrgSpaceEnabled } from '@/lib/supabase-app-settings';
+import { prepareBatch } from '@/lib/credreg/api';
+import { useCredentialsGate } from '@/lib/credreg/gate';
+import { submittedMessage } from '@/lib/credreg/org';
 import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 
 const EMPTY_ILLUSTRATION = require('@/assets/illustration/membership-requests.webp');
@@ -60,6 +63,34 @@ export default function OrgMembershipsScreen() {
 
   useEffect(() => { void load(); }, [load]);
 
+  // Back from confirming the Ausweise: the list has changed.
+  const issued = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (!issued.current) return;
+    issued.current = false;
+    void load();
+  }, [load]));
+
+  const credentialsOn = useCredentialsGate();
+  const [issuing, setIssuing] = useState(false);
+  const wantCredential = (data?.members ?? []).filter((m) => m.credential === 'requested');
+
+  /** One batch for everyone who asked: one confirmation, however many people. */
+  const issueCredentials = async (typeId: string) => {
+    if (!signer || !orgId || issuing) return;
+    setIssuing(true);
+    const r = await prepareBatch(signer, {
+      accountId: orgId,
+      typeId: typeId as `0x${string}`,
+      recipients: wantCredential.map((m) => ({ kind: 'account', wallet: m.wallet, displayName: personName(m) })),
+      source: 'people',
+    });
+    setIssuing(false);
+    if (!r.ok) { Alert.alert('Nicht möglich', submittedMessage(r)); return; }
+    issued.current = true;
+    router.push({ pathname: '/org/credentials/approve/[id]', params: { id: r.data.actionId, org: orgId } } as never);
+  };
+
   const refresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   const decide = async (p: MembershipPerson, decision: 'approve' | 'decline' | 'remove') => {
@@ -68,6 +99,12 @@ export default function OrgMembershipsScreen() {
     const r = await decideMembership(signer, orgId, p.wallet, decision);
     setDeciding(null);
     if (!r.ok) Alert.alert('Nicht möglich', r.message);
+    else if (r.data.credential_held) {
+      Alert.alert('Der Ausweis gilt noch', `${personName(p)} ist kein Mitglied mehr, hat aber noch einen Mitgliedsausweis. Widerrufe ihn unter „Mitglieder & Ausweise“.`, [
+        { text: 'Später', style: 'cancel' },
+        { text: 'Zu den Ausweisen', onPress: () => router.push('/org/credentials' as never) },
+      ]);
+    }
     await load();
   };
 
@@ -175,6 +212,24 @@ export default function OrgMembershipsScreen() {
             <Text style={[styles.hint, { color: colors.textSecondary }]}>
               {`${data.members.filter((m) => m.dues?.standing === 'paid').length} von ${data.members.length} zahlen ihren Beitrag über die App. Barzahlungen tragt ihr in der Kasse ein.`}
             </Text>
+          ) : null}
+          {credentialsOn && wantCredential.length && data.credential_types?.length ? (
+            <View style={[styles.credentialCard, { backgroundColor: colors.surface }]}>
+              <Text style={[styles.switchTitle, { color: colors.textPrimary }]}>
+                {wantCredential.length === 1 ? '1 Mitglied möchte einen Ausweis' : `${wantCredential.length} Mitglieder möchten einen Ausweis`}
+              </Text>
+              <Text style={[styles.switchSub, { color: colors.textSecondary }]}>
+                Du bestätigst einmal für alle. Jedes Mitglied nimmt seinen Ausweis selbst an und entscheidet, ob er öffentlich ist.
+              </Text>
+              {data.credential_types.map((t) => (
+                <Pressable key={t.typeId} onPress={() => void issueCredentials(t.typeId)} disabled={issuing} accessibilityRole="button"
+                  style={[styles.credentialBtn, { backgroundColor: colors.primary, opacity: issuing ? 0.6 : 1 }]}>
+                  <Text style={[styles.primaryText, { color: colors.onPrimary }]}>
+                    {data.credential_types!.length > 1 ? `„${t.name}“ ausstellen` : 'Ausweise ausstellen'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           ) : null}
           {data.members.map((p) =>
             personRow(p, (
@@ -364,5 +419,7 @@ const styles = StyleSheet.create({
   duesRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 },
   duesInput: { width: 90 },
   multiline: { minHeight: 96, textAlignVertical: 'top' },
+  credentialCard: { borderRadius: 16, padding: 16, gap: 8, marginVertical: 8 },
+  credentialBtn: { borderRadius: 999, paddingVertical: 12, alignItems: 'center', marginTop: 4 },
   saveBtn: { borderRadius: 999, paddingVertical: 14, alignItems: 'center', marginTop: 16 },
 });
