@@ -71,12 +71,7 @@ export default function NewsDetailScreen() {
         logNewsView(typedArticleData.slug, typedArticleData.title);
 
         // Increment view count
-        const newViewCount = typedArticleData.view_count + 1;
-        // @ts-ignore - Supabase type issue with update
-        await supabase
-          .from('news_articles')
-          .update({ view_count: newViewCount })
-          .eq('id', typedArticleData.id);
+        await supabase.rpc('increment_news_views' as never, { p_article_id: typedArticleData.id } as never);
 
         // Fetch related articles (same category, exclude current article)
         if (typedArticleData.category) {

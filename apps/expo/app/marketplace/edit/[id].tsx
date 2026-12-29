@@ -4,6 +4,7 @@ import { fetchBookingInfo, type BookingEventType } from '@/lib/booking';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { fetchListingById, updateListing, deleteListing } from '@/lib/supabase-marketplace';
@@ -56,6 +57,7 @@ const CONDITION_LABELS: Record<string, string> = Object.fromEntries(
 );
 
 export default function MarketplaceEditScreen() {
+  const account = useActiveAccount();
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, isDark } = useTheme();
@@ -154,7 +156,7 @@ export default function MarketplaceEditScreen() {
     }
     setSaving(true);
     try {
-      const updated = await updateListing(listing.id, {
+      const updated = await updateListing(account, listing.id, {
         title: title.trim(),
         description: description.trim() || undefined,
         price: priceType === 'free' ? 0 : parseFloat(price) || 0,
@@ -188,7 +190,7 @@ export default function MarketplaceEditScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await deleteListing(listing!.id);
+              await deleteListing(account, listing!.id);
               router.back();
             } catch (error: any) {
               Alert.alert('Fehler', error?.message || 'Löschen fehlgeschlagen.');

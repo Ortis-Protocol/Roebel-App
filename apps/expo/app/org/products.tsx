@@ -3,6 +3,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { ScrollView, View, Text, StyleSheet, Pressable, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { useUser } from '@/context/UserContext';
@@ -16,6 +17,7 @@ export default function OrgProductsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
   const { activeAccount } = useAccount();
+  const account = useActiveAccount();
   const { user } = useUser();
   const [listings, setListings] = useState<MarketplaceListingRecord[]>([]);
   const [refreshing, setRefreshing] = useState(false);
@@ -54,10 +56,11 @@ export default function OrgProductsScreen() {
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteListing(id);
+      await deleteListing(account, id);
       setListings(prev => prev.filter(l => l.id !== id));
     } catch (error) {
       console.error('Error deleting product:', error);
+      Alert.alert('Nicht gelöscht', error instanceof Error ? error.message : 'Bitte versuche es erneut.');
     }
   };
 

@@ -4,11 +4,13 @@ jest.mock('../signed-request', () => ({ VENUE_SCOPE: 'roebel-venue-v1', postSign
 jest.mock('../supabase', () => ({
   supabase: { from: () => { throw new Error('no direct table access'); }, rpc: (...a: unknown[]) => (mockRpc as any)(...a) },
 }));
+jest.mock('@/lib/place-scope', () => ({ contentPlaceAgs: () => '13070064' }));
 jest.mock('../analytics/track', () => ({ trackEvent: jest.fn() }));
 
 import { Alert } from 'react-native';
 import { createMenuItem, deleteMenuCategory, updateMenuItem } from '../supabase-menu';
 import { createDeal, incrementDealViews } from '../supabase-deals';
+import { createOrgListing, deleteListing } from '../supabase-marketplace';
 
 const signer = { address: '0xABC', signMessage: async () => '0x' };
 const mockAlert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
@@ -44,4 +46,16 @@ it('a deal without a status starts as a draft, and a refusal reaches the screen'
 it('counts views through the counter function', async () => {
   await incrementDealViews('d1');
   expect(mockRpc).toHaveBeenCalledWith('increment_deal_views', { deal_id: 'd1' });
+});
+
+it('listings go through the server, and a refusal reaches the screen', async () => {
+  mockPost.mockResolvedValue({ ok: true, data: { id: 'l1' } });
+  await createOrgListing('org1', signer, { title: 'Honig', price: 7, neighborhood: undefined } as never);
+  expect(mockPost).toHaveBeenLastCalledWith('/api/venues/manage', signer, 'listing_create',
+    { account_id: 'org1', fields: { title: 'Honig', price: 7, place_ags: '13070064' } }, 'roebel-venue-v1');
+  await deleteListing(signer, 'l1');
+  expect(mockPost).toHaveBeenLastCalledWith('/api/venues/manage', signer, 'listing_update', { id: 'l1', fields: { status: 'deleted' } }, 'roebel-venue-v1');
+  mockPost.mockResolvedValue({ ok: false, code: 'FORBIDDEN', message: 'Nein' });
+  jest.spyOn(console, 'error').mockImplementation(() => {});
+  await expect(deleteListing(signer, 'l1')).rejects.toThrow('Nein');
 });
