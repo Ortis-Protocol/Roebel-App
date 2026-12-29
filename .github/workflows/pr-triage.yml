@@ -2,15 +2,17 @@ name: PR triage
 
 # Two jobs:
 #   label   — path-based labels (web/expo/contracts/supabase/...) via labeler.
-#             Safe on forks: it only reads the changed-file list, runs no code.
 #   summary — AI summary + checklist comment (missing changeset/tests, risk
-#             flags). Same-repo PRs only, so untrusted forks can't reach the API
-#             key (prompt-injection guard).
+#             flags).
+#
+# Both run for same-repo PRs only: fork PRs get a read-only token and no secrets.
+# Not `pull_request_target`: GitHub blocks it on public repos by default, because
+# it hands write access and secrets to runs started by strangers.
 #
 # Required secret for the summary job: ANTHROPIC_API_KEY.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -23,6 +25,7 @@ concurrency:
 
 jobs:
   label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/labeler@v5
@@ -31,8 +34,10 @@ jobs:
           sync-labels: true
 
   summary:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Dependabot runs do not receive the repo's Actions secrets.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: write
@@ -45,10 +50,14 @@ jobs:
 
       - name: AI PR summary
         uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          model: claude-sonnet-4-6
-          allowed_tools: "Bash(gh pr:*),Bash(git diff:*),Bash(git log:*),Read,Grep,Glob"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: |
+            --model claude-sonnet-4-6
+            --allowedTools "Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(git diff:*),Bash(git log:*),Read,Grep,Glob"
           prompt: |
             Triage pull request #${{ github.event.pull_request.number }} in this
             Turborepo monorepo (web / Expo / Supabase / Solidity contracts).
