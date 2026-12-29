@@ -7,6 +7,7 @@ import { ArrowLeft, ShoppingBag, ClipboardList } from "lucide-react"
 import { useActiveAccount } from "thirdweb/react"
 import { useAccount } from "@/lib/context/AccountContext"
 import { createListing } from "@/app/actions/marketplace"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import type {
   ListingType,
   MarketplaceCategory,
@@ -43,6 +44,7 @@ export default function CreateListingPage() {
     if (!account?.address) return
     setIsSubmitting(true)
 
+    await ensureOwnerSession(account)
     const result = await createListing({
       seller_wallet_address: account.address,
       account_id:

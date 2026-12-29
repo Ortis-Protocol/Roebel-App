@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 import type { PostCategory } from "@/types/post"
 
@@ -25,7 +25,7 @@ export async function getFlaggedPosts(): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data: posts, error } = await supabase
       .from("posts")
@@ -100,7 +100,7 @@ export async function restoreFlaggedPost(
   postId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase.rpc("admin_restore_post", { p_post_id: postId })
     if (error) throw error
 
@@ -117,7 +117,7 @@ export async function deleteFlaggedPost(
   postId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase.rpc("admin_delete_post", { p_post_id: postId })
     if (error) throw error
 

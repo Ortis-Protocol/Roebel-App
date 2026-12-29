@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 import type { Feedback, FeedbackStatus, FeedbackType } from "@/types/feedback"
 import { hasSupabase } from "@/lib/record"
@@ -47,7 +48,7 @@ export async function submitFeedback(formData: FormData) {
     }
 
     // Insert feedback into database
-    const { data, error } = await supabase.from("feedback").insert([feedbackData]).select()
+    const { error } = await supabase.from("feedback").insert([feedbackData])
 
     if (error) {
       console.error("Database error:", error)
@@ -57,7 +58,7 @@ export async function submitFeedback(formData: FormData) {
     // Revalidate the admin dashboard feedback page
     revalidatePath("/admin/dashboard/feedback")
 
-    return { success: true, data }
+    return { success: true }
   } catch (error) {
     console.error("Server error:", error)
     return { success: false, error: "Ein unerwarteter Fehler ist aufgetreten. Bitte versuchen Sie es erneut." }
@@ -66,7 +67,7 @@ export async function submitFeedback(formData: FormData) {
 
 export async function getFeedback() {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase
       .from("feedback")
@@ -84,7 +85,7 @@ export async function getFeedback() {
 
 export async function updateFeedbackStatus(id: string, status: FeedbackStatus) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase
       .from("feedback")
@@ -106,7 +107,7 @@ export async function updateFeedbackStatus(id: string, status: FeedbackStatus) {
 
 export async function deleteFeedback(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("feedback").delete().eq("id", id)
 
@@ -123,7 +124,7 @@ export async function deleteFeedback(id: string) {
 
 export async function getFeedbackStats() {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase.from("feedback").select("status")
 

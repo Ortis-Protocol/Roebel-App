@@ -3,13 +3,15 @@ import assert from "node:assert/strict"
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { cleanFields, VenueError } from "./core"
 import {
-  assertNotListing, boostDeal, createBusiness, createRow, deleteRow, linkBusiness, reorderRows, restaurantForAccount, updateBusiness, updateRow,
+  assertNotListing, boostDeal, createBusiness, createListing, createRow, deleteEvent, deleteRow, updateEvent, updateListing, linkBusiness, reorderRows, restaurantForAccount, updateBusiness, updateRow,
 } from "./service"
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`
 const OWNER = "0x" + "a".repeat(40), MEMBER = "0x" + "b".repeat(40), STRANGER = "0x" + "c".repeat(40)
 const ORG = id(1), OTHER_ORG = id(2), REST = id(10), OTHER_REST = id(11), CAT = id(20), OTHER_CAT = id(21), ITEM = id(30)
 const BIZ = id(40), OLD_BIZ = id(41), SEEDED = id(42), DEAL = id(50), SPECIAL = id(60), SCAT = id(61), SITEM = id(62)
+
+const EVENT = id(70), LOOSE_EVENT = id(71), OWN = id(80), SHOP = id(81), LEFT = id(82)
 
 type R = Record<string, unknown>
 function fakeDb() {
@@ -30,6 +32,15 @@ function fakeDb() {
       { id: BIZ, account_id: ORG, owner_wallet_address: STRANGER, status: "published" },
       { id: OLD_BIZ, account_id: null, owner_wallet_address: OWNER, status: "published" },
       { id: SEEDED, account_id: null, owner_wallet_address: null, status: "seeded", source_url: "https://osm" },
+    ],
+    events: [
+      { id: EVENT, account_id: ORG, title: "Fest", status: "approved", is_popular: true },
+      { id: LOOSE_EVENT, account_id: null, title: "Ohne", status: "approved" },
+    ],
+    marketplace_listings: [
+      { id: OWN, account_id: null, seller_wallet_address: MEMBER, title: "Rad", price: 5, status: "active", sale_enabled: false },
+      { id: SHOP, account_id: ORG, seller_wallet_address: MEMBER, title: "Honig", price: 7, status: "active" },
+      { id: LEFT, account_id: ORG, seller_wallet_address: STRANGER, title: "Alt", price: 7, status: "active" },
     ],
     business_deals: [{ id: DEAL, business_id: BIZ, title: "2 für 1", status: "active" }],
   }
@@ -154,4 +165,41 @@ test("cleanFields refuses wrong values and accepts what people type", () => {
   assert.equal(cleanFields("deal", { media_urls: [] }, "update").image_url, null)
   assert.equal(cleanFields("deal", { media_urls: ["https://a/1.jpg"] }, "update").image_url, "https://a/1.jpg")
   assert.equal(cleanFields("special_menu", { price: null, end_date: "" }, "update").end_date, null)
+})
+
+test("only owners and admins of the organisation change or delete its event, and it goes back to review", async () => {
+  const { db, t } = fakeDb()
+  for (const who of [MEMBER, STRANGER]) {
+    await assert.rejects(updateEvent(db, as(who), EVENT, { title: "X" }), refused("FORBIDDEN"))
+    await assert.rejects(deleteEvent(db, as(who), EVENT), refused("FORBIDDEN"))
+  }
+  await assert.rejects(deleteEvent(db, as(OWNER), LOOSE_EVENT), refused("FORBIDDEN"))
+  await updateEvent(db, as(OWNER), EVENT, { title: "Sommerfest", time: "19:30", status: "approved", is_popular: false, account_id: OTHER_ORG })
+  assert.deepEqual([t.events[0].title, t.events[0].status, t.events[0].is_popular, t.events[0].account_id], ["Sommerfest", "pending", true, ORG])
+  await assert.rejects(updateEvent(db, as(OWNER), EVENT, { time: "25:00" }), refused("BAD_FIELD"))
+  await deleteEvent(db, as(OWNER), EVENT)
+  await deleteEvent(db, { admin: true }, LOOSE_EVENT)
+  assert.equal(t.events.length, 0)
+})
+
+test("a listing is changed by its seller or the organisation's owners and admins", async () => {
+  const { db, t } = fakeDb()
+  await assert.rejects(updateListing(db, as(STRANGER), OWN, { price: 0 }), refused("FORBIDDEN"))
+  await assert.rejects(updateListing(db, as(STRANGER), SHOP, { price: 0 }), refused("FORBIDDEN"))
+  // A seller who is no longer in the organisation has lost its listings.
+  await assert.rejects(updateListing(db, as(STRANGER), LEFT, { price: 0 }), refused("FORBIDDEN"))
+  await updateListing(db, as(MEMBER), OWN, { status: "deleted", sale_enabled: true, seller_wallet_address: STRANGER })
+  assert.deepEqual([t.marketplace_listings[0].status, t.marketplace_listings[0].sale_enabled, t.marketplace_listings[0].seller_wallet_address], ["deleted", false, MEMBER])
+  await updateListing(db, as(MEMBER), SHOP, { price: 8 })
+  await updateListing(db, as(OWNER), LEFT, { price: 9 })
+  assert.equal(t.marketplace_listings[2].price, 9)
+})
+
+test("a new listing belongs to the signer, and to an organisation only when they are in it", async () => {
+  const { db } = fakeDb()
+  const fields = { title: "Stuhl", price: 10, price_type: "fixed", category: "moebel", status: "deleted", seller_wallet_address: STRANGER }
+  const row = await createListing(db, MEMBER, fields)
+  assert.deepEqual([row.seller_wallet_address, row.status], [MEMBER, "active"])
+  assert.equal((await createListing(db, MEMBER, fields, ORG)).account_id, ORG)
+  await assert.rejects(createListing(db, STRANGER, fields, ORG), refused("FORBIDDEN"))
 })

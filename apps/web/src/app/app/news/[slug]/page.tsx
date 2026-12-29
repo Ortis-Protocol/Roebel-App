@@ -142,10 +142,7 @@ export default async function NewsArticlePage({ params }: NewsArticlePageProps) 
   }
 
   // Increment view count
-  await supabase
-    .from("news_articles")
-    .update({ view_count: article.view_count + 1 })
-    .eq("id", article.id)
+  await supabase.rpc("increment_news_views", { p_article_id: article.id })
 
   return (
     <div className="space-y-6">

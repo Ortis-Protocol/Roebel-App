@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Calendar, Users, Clock, CheckCircle, XCircle, MapPin, User, Mail, Phone, Eye, Trash2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
+import { deleteEvent, setEventFlags } from "@/app/actions/manage-events"
 import { useToast } from "@/hooks/use-toast"
 import {
   AlertDialog,
@@ -91,10 +92,8 @@ export default function AdminDashboardPage() {
 
   const handleStatusChange = async (eventId: string, newStatus: "approved" | "rejected") => {
     try {
-      const supabase = createClient()
-      const { error } = await supabase.from("events").update({ status: newStatus }).eq("id", eventId)
-
-      if (error) throw error
+      const result = await setEventFlags(eventId, { status: newStatus })
+      if (!result.success) throw new Error(result.error)
 
       toast({
         title: newStatus === "approved" ? "Event genehmigt" : "Event abgelehnt",
@@ -114,10 +113,8 @@ export default function AdminDashboardPage() {
 
   const handleDelete = async (eventId: string) => {
     try {
-      const supabase = createClient()
-      const { error } = await supabase.from("events").delete().eq("id", eventId)
-
-      if (error) throw error
+      const result = await deleteEvent(eventId)
+      if (!result.success) throw new Error(result.error)
 
       toast({
         title: "Event gelöscht",

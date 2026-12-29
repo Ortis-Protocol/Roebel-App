@@ -20,6 +20,7 @@ import {
   deleteListing,
   updateListingStatus,
 } from "@/app/actions/marketplace"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import type { MarketplaceListing, ListingStatus } from "@/types/marketplace"
 import {
   formatListingPrice,
@@ -56,7 +57,8 @@ export default function MyListingsPage() {
 
   const handleStatusChange = async (id: string, status: ListingStatus) => {
     if (!account?.address) return
-    const result = await updateListingStatus(id, account.address, status)
+    await ensureOwnerSession(account)
+    const result = await updateListingStatus(id, status)
     if (result.success && result.data) {
       setListings(listings.map((l) => (l.id === id ? { ...l, status: result.data!.status } : l)))
     }
@@ -64,7 +66,8 @@ export default function MyListingsPage() {
 
   const handleDelete = async (id: string) => {
     if (!account?.address) return
-    const result = await deleteListing(id, account.address)
+    await ensureOwnerSession(account)
+    const result = await deleteListing(id)
     if (result.success) {
       setListings(listings.filter((l) => l.id !== id))
     }

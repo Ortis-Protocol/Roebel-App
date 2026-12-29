@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 import { createAppNotification } from "@/app/actions/app-notifications"
 
@@ -38,7 +39,7 @@ function generateSlug(title: string): string {
 
 export async function createNewsArticle(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const excerpt = formData.get("excerpt") as string
@@ -99,7 +100,7 @@ export async function createNewsArticle(formData: FormData) {
 
 export async function updateNewsArticle(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const excerpt = formData.get("excerpt") as string
@@ -167,7 +168,7 @@ export async function updateNewsArticle(id: string, formData: FormData) {
 
 export async function deleteNewsArticle(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("news_articles").delete().eq("id", id)
 
@@ -185,7 +186,7 @@ export async function deleteNewsArticle(id: string) {
 
 export async function toggleFeaturedArticle(id: string, is_featured: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("news_articles").update({ is_featured }).eq("id", id)
 
@@ -205,7 +206,7 @@ export async function incrementViewCount(id: string) {
   try {
     const supabase = await createClient()
 
-    const { error } = await supabase.rpc("increment_view_count", { article_id: id })
+    const { error } = await supabase.rpc("increment_news_views", { p_article_id: id })
 
     if (error) throw error
 

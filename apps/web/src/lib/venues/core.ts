@@ -68,7 +68,13 @@ const ITEM = {
   category_id: nullable(uuid),
 }
 
-const FIELDS: Record<RowKind | "business", Record<string, Check>> = {
+/** Kinds with their own rules in the service: a business, an event, a marketplace listing. */
+export type FieldKind = RowKind | "business" | "event" | "listing"
+
+const time: Check = (v) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?$/.test(v) ? v : BAD)
+const calendly: Check = (v) => (typeof v === "string" && /^https:\/\/api\.calendly\.com\/event_types\/[A-Za-z0-9-]+$/.test(v) ? v : BAD)
+
+const FIELDS: Record<FieldKind, Record<string, Check>> = {
   category: { name: required(120), is_active: bool, sort_order: integer },
   item: {
     ...ITEM, price, is_vegan: bool, is_available: bool, sides_required: bool,
@@ -96,16 +102,29 @@ const FIELDS: Record<RowKind | "business", Record<string, Check>> = {
     latitude: nullable(number(-90, 90)), longitude: nullable(number(-180, 180)),
     cover_image_url: nullable(media), logo_url: nullable(media), gallery_images: mediaList(20), opening_hours: hours,
   },
+  event: {
+    title: required(300), description: nullable(text(20_000)), date, time: nullable(time), end_time: nullable(time),
+    location: required(500), category: nullable(text(80)), organizer_name: required(200), organizer_email: required(200),
+    organizer_phone: nullable(text(60)), website_url: nullable(website), ticket_price: nullable(price), image_url: nullable(media),
+  },
+  listing: {
+    title: required(200), description: nullable(text(10_000)), price: number(0, 10_000_000),
+    price_type: oneOf("fixed", "negotiable", "free", "per_hour", "per_project", "on_request"),
+    category: required(80), condition: nullable(oneOf("neu", "wie_neu", "gut", "akzeptabel")), neighborhood: nullable(text(200)),
+    media_urls: mediaList(20), listing_type: oneOf("product", "service", "schwarzes_brett"),
+    status: oneOf("active", "sold", "reserved", "paused", "deleted"), booking_event_type_uri: nullable(calendly),
+  },
 }
 
 /** What a new row must bring along. */
-const REQUIRED: Record<RowKind | "business", string[]> = {
+const REQUIRED: Record<FieldKind, string[]> = {
   category: ["name"], item: ["name", "price"], side: ["name"], variant: ["name", "price"],
   special_menu: ["name"], special_category: ["name"], special_item: ["name"], deal: ["title", "deal_type"], business: ["name"],
+  event: ["title", "date", "location", "organizer_name", "organizer_email"], listing: ["title", "price", "price_type", "category"],
 }
 
 /** Known fields only, each checked. Unknown fields are dropped, a wrong value is refused by name. */
-export function cleanFields(kind: RowKind | "business", raw: unknown, mode: "create" | "update"): Record<string, unknown> {
+export function cleanFields(kind: FieldKind, raw: unknown, mode: "create" | "update"): Record<string, unknown> {
   const input = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {}
   const out: Record<string, unknown> = {}
   for (const [key, check] of Object.entries(FIELDS[kind])) {

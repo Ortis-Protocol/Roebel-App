@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 
 // ── Types ──────────────────────────────────────────────
@@ -101,7 +101,7 @@ function logError(context: string, error: unknown, extra?: Record<string, unknow
 
 export async function createSection(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase
       .from("help_sections")
@@ -129,7 +129,7 @@ export async function createSection(formData: FormData) {
 
 export async function updateSection(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase
       .from("help_sections")
@@ -158,7 +158,7 @@ export async function updateSection(id: string, formData: FormData) {
 
 export async function deleteSection(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase.from("help_sections").delete().eq("id", id)
     if (error) throw error
 
@@ -175,7 +175,7 @@ export async function deleteSection(id: string) {
 
 export async function togglePublishSection(id: string, isPublished: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase
       .from("help_sections")
       .update({ is_published: isPublished })
@@ -201,7 +201,7 @@ export async function togglePublishSection(id: string, isPublished: boolean) {
 
 export async function createCollection(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const sectionId = (formData.get("section_id") as string) || null
 
@@ -235,7 +235,7 @@ export async function createCollection(formData: FormData) {
 
 export async function updateCollection(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const sectionId = (formData.get("section_id") as string) || null
 
@@ -270,7 +270,7 @@ export async function updateCollection(id: string, formData: FormData) {
 
 export async function deleteCollection(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase.from("help_collections").delete().eq("id", id)
     if (error) throw error
 
@@ -287,7 +287,7 @@ export async function deleteCollection(id: string) {
 
 export async function togglePublishCollection(id: string, isPublished: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase
       .from("help_collections")
       .update({ is_published: isPublished })
@@ -313,7 +313,7 @@ export async function togglePublishCollection(id: string, isPublished: boolean) 
 
 export async function createItem(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const stepsRaw = formData.get("steps") as string
     const steps = stepsRaw ? JSON.parse(stepsRaw) : null
@@ -357,7 +357,7 @@ export async function createItem(formData: FormData) {
 
 export async function updateItem(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const stepsRaw = formData.get("steps") as string
     const steps = stepsRaw ? JSON.parse(stepsRaw) : null
@@ -402,7 +402,7 @@ export async function updateItem(id: string, formData: FormData) {
 
 export async function deleteItem(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase.from("help_items").delete().eq("id", id)
     if (error) throw error
 
@@ -419,7 +419,7 @@ export async function deleteItem(id: string) {
 
 export async function togglePublishItem(id: string, isPublished: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase
       .from("help_items")
       .update({ is_published: isPublished })
@@ -445,7 +445,7 @@ export async function togglePublishItem(id: string, isPublished: boolean) {
 
 export async function createVideo(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase
       .from("help_videos")
@@ -476,7 +476,7 @@ export async function createVideo(formData: FormData) {
 
 export async function updateVideo(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase
       .from("help_videos")
@@ -508,7 +508,7 @@ export async function updateVideo(id: string, formData: FormData) {
 
 export async function deleteVideo(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase.from("help_videos").delete().eq("id", id)
     if (error) throw error
 
@@ -525,7 +525,7 @@ export async function deleteVideo(id: string) {
 
 export async function togglePublishVideo(id: string, isPublished: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase
       .from("help_videos")
       .update({ is_published: isPublished })

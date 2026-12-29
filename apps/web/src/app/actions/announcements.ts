@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 
 export interface Announcement {
@@ -24,7 +24,7 @@ export interface Announcement {
 
 export async function createAnnouncement(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const description = formData.get("description") as string
@@ -73,7 +73,7 @@ export async function createAnnouncement(formData: FormData) {
 
 export async function updateAnnouncement(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const description = formData.get("description") as string
@@ -124,7 +124,7 @@ export async function updateAnnouncement(id: string, formData: FormData) {
 
 export async function deleteAnnouncement(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("announcements").delete().eq("id", id)
 
@@ -141,7 +141,7 @@ export async function deleteAnnouncement(id: string) {
 
 export async function toggleAnnouncementActive(id: string, isActive: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase
       .from("announcements")

@@ -34,6 +34,7 @@ import { EventBadgePanel } from "@/components/org-dashboard/EventBadgePanel"
 import { credentialsVisible } from "@/lib/credentials/client"
 import { updateOrgEvent } from "@/app/actions/org-events"
 import { deleteEvent } from "@/app/actions/manage-events"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 
 type Tab = "details" | "anmeldungen" | "statistik" | "abzeichen" | "flyer"
 
@@ -49,7 +50,8 @@ export default function EditOrgEventPage() {
   const router = useRouter()
   const eventId = params.id as string
   const { isOwnerOf } = useAccount()
-  const wallet = useActiveAccount()?.address
+  const account = useActiveAccount()
+  const wallet = account?.address
 
   const [tab, setTab] = useState<Tab>("details")
   const [loading, setLoading] = useState(true)
@@ -123,6 +125,7 @@ export default function EditOrgEventPage() {
 
   const handleSubmit = async (formData: FormData, publish: boolean) => {
     setSubmitting(true)
+    if (account) await ensureOwnerSession(account)
     const result = await updateOrgEvent(eventId, formData, wallet, publish)
     if (result.success) {
       toast.success(publish ? "Veröffentlicht" : "Als Entwurf gespeichert")
@@ -135,7 +138,8 @@ export default function EditOrgEventPage() {
 
   const handleDelete = async () => {
     const t = toast.loading("Event wird gelöscht...")
-    const r = await deleteEvent(eventId, wallet)
+    if (account) await ensureOwnerSession(account)
+    const r = await deleteEvent(eventId)
     if (r.success) {
       toast.success("Event gelöscht", { id: t })
       router.push("/dashboard/events")

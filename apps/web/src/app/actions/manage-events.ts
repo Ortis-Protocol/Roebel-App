@@ -1,14 +1,16 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { adminDb } from "@/lib/auth/admin-db"
+import { currentActor, reason } from "@/lib/venues/actor"
+import { assertEvent, deleteEvent as removeEvent } from "@/lib/venues/service"
 import { revalidatePath } from "next/cache"
 import { createAppNotification } from "@/app/actions/app-notifications"
-import { isAccountOwner } from "@/lib/supabase-accounts"
 
 export async function approveEvent(eventId: string) {
   try {
 
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     // Update event status to approved
     const { data, error } = await supabase
@@ -58,7 +60,7 @@ export async function approveEvent(eventId: string) {
 export async function rejectEvent(eventId: string) {
   try {
 
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     // Update event status to rejected
     const { data, error } = await supabase
@@ -91,37 +93,10 @@ export async function rejectEvent(eventId: string) {
   }
 }
 
-export async function deleteEvent(
-  eventId: string,
-  callerWallet?: string
-) {
+/** Administrators, and owners and admins of the event's organisation (owner session cookie). */
+export async function deleteEvent(eventId: string) {
   try {
-
-    const supabase = await createClient()
-
-    // If callerWallet is provided, verify ownership via account
-    if (callerWallet) {
-      const { data: event } = await supabase
-        .from("events")
-        .select("id, account_id")
-        .eq("id", eventId)
-        .single()
-
-      if (event?.account_id) {
-        const isOwner = await isAccountOwner(event.account_id, callerWallet)
-        if (!isOwner) {
-          return { success: false, error: "No permission to delete this event." }
-        }
-      }
-    }
-
-    // Delete the event
-    const { error } = await supabase.from("events").delete().eq("id", eventId)
-
-    if (error) {
-      console.error("Database error deleting event:", error)
-      return { success: false, error: "Failed to delete event. Please try again." }
-    }
+    await removeEvent(createAdminClient(), await currentActor(), eventId)
 
     // Revalidate pages to show updated data
     revalidatePath("/admin/dashboard")
@@ -130,33 +105,33 @@ export async function deleteEvent(
     return { success: true, message: "Event deleted successfully!" }
   } catch (error) {
     console.error("Server error deleting event:", error)
-    return { success: false, error: "An unexpected error occurred." }
+    return { success: false, error: reason(error, "An unexpected error occurred.") }
+  }
+}
+
+/** Status and "beliebt" from the admin lists. */
+export async function setEventFlags(eventId: string, flags: { status?: "approved" | "rejected" | "pending"; is_popular?: boolean }) {
+  try {
+    const supabase = await adminDb()
+    const changes: Record<string, unknown> = {}
+    if (flags.status && ["approved", "rejected", "pending"].includes(flags.status)) changes.status = flags.status
+    if (typeof flags.is_popular === "boolean") changes.is_popular = flags.is_popular
+    const { error } = await supabase.from("events").update(changes).eq("id", eventId)
+    if (error) throw error
+    revalidatePath("/")
+    return { success: true }
+  } catch (error) {
+    console.error("Server error changing event:", error)
+    return { success: false, error: reason(error, "Das Event konnte nicht geändert werden.") }
   }
 }
 
 export async function updateEvent(
   eventId: string,
-  formData: FormData,
-  callerWallet?: string
+  formData: FormData
 ) {
   try {
-    const supabase = await createClient()
-
-    // If callerWallet is provided, verify ownership via account
-    if (callerWallet) {
-      const { data: event } = await supabase
-        .from("events")
-        .select("id, account_id")
-        .eq("id", eventId)
-        .single()
-
-      if (event?.account_id) {
-        const isOwner = await isAccountOwner(event.account_id, callerWallet)
-        if (!isOwner) {
-          return { success: false, error: "No permission to update this event." }
-        }
-      }
-    }
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const description = formData.get("description") as string
@@ -225,9 +200,18 @@ export async function updateEvent(
 
 // Event Dates Management Actions
 
+/** Database access for one date, after checking that the caller may change its event. */
+async function dateDb(dateId: string) {
+  const db = createAdminClient()
+  const { data } = await db.from("event_dates").select("event_id").eq("id", dateId).maybeSingle()
+  await assertEvent(db, await currentActor(), data?.event_id)
+  return db
+}
+
 export async function addEventDates(eventId: string, dates: string[]) {
   try {
-    const supabase = await createClient()
+    const supabase = createAdminClient()
+    await assertEvent(supabase, await currentActor(), eventId)
 
     const eventDates = dates.map(date => ({
       event_id: eventId,
@@ -253,13 +237,13 @@ export async function addEventDates(eventId: string, dates: string[]) {
     return { success: true, message: "Termine erfolgreich hinzugefügt!" }
   } catch (error) {
     console.error("Server error adding event dates:", error)
-    return { success: false, error: "An unexpected error occurred." }
+    return { success: false, error: reason(error, "An unexpected error occurred.") }
   }
 }
 
 export async function cancelEventDate(dateId: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await dateDb(dateId)
 
     const { error } = await supabase
       .from("event_dates")
@@ -277,13 +261,13 @@ export async function cancelEventDate(dateId: string) {
     return { success: true, message: "Termin erfolgreich abgesagt!" }
   } catch (error) {
     console.error("Server error cancelling event date:", error)
-    return { success: false, error: "An unexpected error occurred." }
+    return { success: false, error: reason(error, "An unexpected error occurred.") }
   }
 }
 
 export async function deleteEventDate(dateId: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await dateDb(dateId)
 
     const { error } = await supabase
       .from("event_dates")
@@ -301,6 +285,6 @@ export async function deleteEventDate(dateId: string) {
     return { success: true, message: "Termin erfolgreich gelöscht!" }
   } catch (error) {
     console.error("Server error deleting event date:", error)
-    return { success: false, error: "An unexpected error occurred." }
+    return { success: false, error: reason(error, "An unexpected error occurred.") }
   }
 }

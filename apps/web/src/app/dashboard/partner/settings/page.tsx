@@ -1,10 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  RECHTSFORM_LABELS,
-  updatePartnerIban,
-} from "@/lib/supabase-roebel-card-partners";
+import { useActiveAccount } from "thirdweb/react";
+import { RECHTSFORM_LABELS } from "@/lib/supabase-roebel-card-partners";
+import { changePartnerIban } from "@/app/actions/roebel-card-partner";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import { usePartner } from "../_components/PartnerContext";
 import { formatIban, isValidIban, normalizeIban } from "@/lib/iban";
 import { Button } from "@/components/ui/button";
@@ -155,6 +155,7 @@ function UpdateIbanDialog({
   partnerId: string;
   onUpdated: (last4: string) => void;
 }) {
+  const account = useActiveAccount();
   const [ibanInput, setIbanInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -168,7 +169,9 @@ function UpdateIbanDialog({
     setSubmitting(true);
     const t = toast.loading("IBAN wird aktualisiert...");
     try {
-      await updatePartnerIban(partnerId, ibanNormalized);
+      if (account) await ensureOwnerSession(account);
+      const result = await changePartnerIban(partnerId, ibanNormalized);
+      if (!result.success) throw new Error(result.error);
       toast.success("IBAN aktualisiert", { id: t });
       onUpdated(ibanNormalized.slice(-4));
     } catch (err) {

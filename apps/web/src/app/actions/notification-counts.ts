@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 
 export interface NotificationCounts {
   events: number
@@ -23,7 +23,7 @@ export async function getNotificationCounts(): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const now = new Date()
     const cutoffDate = new Date(now.getTime() - 48 * 60 * 60 * 1000) // 48 hours ago
 

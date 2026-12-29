@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useActiveAccount } from "thirdweb/react"
 import { Button } from "@/components/ui/button"
 import { Users, Download, UserCheck } from "lucide-react"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import { getOrgEventInterests } from "@/app/actions/org-events"
 import type { EventInterest } from "@/lib/org-events-types"
 
@@ -14,15 +15,16 @@ export function EventInterestsPanel({
   eventId: string
   eventTitle: string
 }) {
-  const wallet = useActiveAccount()?.address
+  const account = useActiveAccount()
+  const wallet = account?.address
   const [interests, setInterests] = useState<EventInterest[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!wallet) return
+    if (!account || !wallet) return
     let active = true
-    getOrgEventInterests(eventId, wallet).then((r) => {
+    ensureOwnerSession(account).then(() => getOrgEventInterests(eventId, wallet)).then((r) => {
       if (!active) return
       if (r.success) setInterests(r.interests)
       else setError(r.error)
@@ -31,7 +33,7 @@ export function EventInterestsPanel({
     return () => {
       active = false
     }
-  }, [eventId, wallet])
+  }, [eventId, account, wallet])
 
   const exportCsv = () => {
     const header = "Name,Angemeldet am\n"

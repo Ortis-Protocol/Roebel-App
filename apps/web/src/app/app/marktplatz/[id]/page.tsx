@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import { useActiveAccount } from "thirdweb/react"
 import { getListingById, deleteListing, updateListingStatus } from "@/app/actions/marketplace"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import type { ListingWithSeller, ListingStatus } from "@/types/marketplace"
 import {
   formatListingPrice,
@@ -78,7 +79,8 @@ export default function ListingDetailPage({
 
   const handleStatusChange = async (status: ListingStatus) => {
     if (!listing || !account?.address) return
-    const result = await updateListingStatus(listing.id, account.address, status)
+    await ensureOwnerSession(account)
+    const result = await updateListingStatus(listing.id, status)
     if (result.success && result.data) {
       setListing({ ...listing, status: result.data.status })
     }
@@ -86,7 +88,8 @@ export default function ListingDetailPage({
 
   const handleDelete = async () => {
     if (!listing || !account?.address) return
-    const result = await deleteListing(listing.id, account.address)
+    await ensureOwnerSession(account)
+    const result = await deleteListing(listing.id)
     if (result.success) {
       router.push("/app/marktplatz/meine")
     }

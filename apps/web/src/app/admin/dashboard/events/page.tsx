@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Calendar, MapPin, User, Eye, Trash2, Search, Star, X, Pencil, Images } from "lucide-react"
 import Link from "next/link"
 import { createClient } from "@/lib/supabase/client"
+import { deleteEvent, setEventFlags } from "@/app/actions/manage-events"
 import { toast } from "sonner"
 import {
   AlertDialog,
@@ -135,10 +136,8 @@ export default function EventsManagementPage() {
     const loadingToast = toast.loading("Status wird aktualisiert...")
 
     try {
-      const supabase = createClient()
-      const { error } = await supabase.from("events").update({ status: newStatus }).eq("id", eventId)
-
-      if (error) throw error
+      const result = await setEventFlags(eventId, { status: newStatus })
+      if (!result.success) throw new Error(result.error)
 
       toast.success("Status aktualisiert", {
         id: loadingToast,
@@ -159,10 +158,8 @@ export default function EventsManagementPage() {
     const loadingToast = toast.loading("Event wird gelöscht...")
 
     try {
-      const supabase = createClient()
-      const { error } = await supabase.from("events").delete().eq("id", eventId)
-
-      if (error) throw error
+      const result = await deleteEvent(eventId)
+      if (!result.success) throw new Error(result.error)
 
       toast.success("Event gelöscht", {
         id: loadingToast,
@@ -183,8 +180,6 @@ export default function EventsManagementPage() {
     const loadingToast = toast.loading(isPopular ? "Event wird als beliebt markiert..." : "Beliebt-Status wird entfernt...")
 
     try {
-      const supabase = createClient()
-
       // Check if we're trying to add a 4th popular event
       const target = events.find((e) => e.id === eventId)
       const popularInPlace = events.filter((e) => e.is_popular && e.place_ags === target?.place_ags).length
@@ -196,9 +191,8 @@ export default function EventsManagementPage() {
         return
       }
 
-      const { error } = await supabase.from("events").update({ is_popular: isPopular }).eq("id", eventId)
-
-      if (error) throw error
+      const result = await setEventFlags(eventId, { is_popular: isPopular })
+      if (!result.success) throw new Error(result.error)
 
       toast.success(isPopular ? "Event markiert" : "Markierung entfernt", {
         id: loadingToast,

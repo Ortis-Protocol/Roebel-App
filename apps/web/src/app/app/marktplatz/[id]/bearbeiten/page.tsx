@@ -6,6 +6,7 @@ import Link from "next/link"
 import { ArrowLeft, ShoppingBag } from "lucide-react"
 import { useActiveAccount } from "thirdweb/react"
 import { getListingById, updateListing } from "@/app/actions/marketplace"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import type {
   ListingWithSeller,
   MarketplaceCategory,
@@ -64,6 +65,7 @@ export default function EditListingPage({
     if (!listing || !account?.address) return
     setIsSubmitting(true)
 
+    await ensureOwnerSession(account)
     const result = await updateListing(
       {
         id: listing.id,
@@ -75,8 +77,7 @@ export default function EditListingPage({
         condition: data.condition,
         neighborhood: data.neighborhood || undefined,
         media_urls: data.media_urls,
-      },
-      account.address
+      }
     )
 
     if (result.success) {

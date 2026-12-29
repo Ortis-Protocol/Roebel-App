@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { createAdminClient } from "./supabase/admin";
 import type {
   EventTicket,
   CreateTicketInput,
@@ -10,6 +10,9 @@ import { TICKET_CONFIG } from "./stripe";
 /**
  * Create a new ticket in the database
  */
+// Buyer names and addresses: the table is closed for the public key.
+const db = () => createAdminClient();
+
 export async function createTicket(
   input: CreateTicketInput
 ): Promise<{ success: boolean; data?: EventTicket; error?: string }> {
@@ -19,7 +22,7 @@ export async function createTicket(
   const dayConfig = TICKET_CONFIG.days[input.event_day];
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db()
       .from("event_tickets")
       .insert({
         ticket_code: input.ticket_code,
@@ -63,7 +66,7 @@ export async function getTicketByCode(
   console.log("🔍 [Supabase] Fetching ticket:", ticketCode);
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db()
       .from("event_tickets")
       .select("*")
       .eq("ticket_code", ticketCode.toUpperCase())
@@ -98,7 +101,7 @@ export async function getTicketBySessionId(
   console.log("🔍 [Supabase] Fetching ticket by session:", sessionId);
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db()
       .from("event_tickets")
       .select("*")
       .eq("stripe_session_id", sessionId)
@@ -133,7 +136,7 @@ export async function redeemTicket(
 
   try {
     // First, check current status
-    const { data: existingTicket, error: fetchError } = await supabase
+    const { data: existingTicket, error: fetchError } = await db()
       .from("event_tickets")
       .select("*")
       .eq("ticket_code", ticketCode.toUpperCase())
@@ -179,7 +182,7 @@ export async function redeemTicket(
     }
 
     // Redeem the ticket
-    const { data: updatedTicket, error: updateError } = await supabase
+    const { data: updatedTicket, error: updateError } = await db()
       .from("event_tickets")
       .update({
         status: "redeemed",
@@ -225,7 +228,7 @@ export async function getTicketsByEmail(
   console.log("📋 [Supabase] Fetching tickets for email:", email);
 
   try {
-    const { data, error } = await supabase
+    const { data, error } = await db()
       .from("event_tickets")
       .select("*")
       .eq("buyer_email", email.toLowerCase())
@@ -250,7 +253,7 @@ export async function getTicketsByEmail(
  * Check if a ticket code already exists
  */
 export async function ticketCodeExists(ticketCode: string): Promise<boolean> {
-  const { count } = await supabase
+  const { count } = await db()
     .from("event_tickets")
     .select("*", { count: "exact", head: true })
     .eq("ticket_code", ticketCode.toUpperCase());
@@ -275,16 +278,16 @@ export async function getTicketStats(): Promise<{
 
   try {
     const [totalRes, activeRes, redeemedRes, cancelledRes] = await Promise.all([
-      supabase.from("event_tickets").select("*", { count: "exact", head: true }),
-      supabase
+      db().from("event_tickets").select("*", { count: "exact", head: true }),
+      db()
         .from("event_tickets")
         .select("*", { count: "exact", head: true })
         .eq("status", "active"),
-      supabase
+      db()
         .from("event_tickets")
         .select("*", { count: "exact", head: true })
         .eq("status", "redeemed"),
-      supabase
+      db()
         .from("event_tickets")
         .select("*", { count: "exact", head: true })
         .in("status", ["cancelled", "refunded"]),

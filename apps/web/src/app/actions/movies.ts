@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 import { hasSupabase, recordClient } from "@/lib/record"
 import { listMovies, RecordUnavailableError } from "@ortis-protocol/record-client"
@@ -63,7 +64,7 @@ export async function getPublishedMovies(): Promise<Movie[]> {
 
 export async function createMovie(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const description = formData.get("description") as string
@@ -103,7 +104,7 @@ export async function createMovie(formData: FormData) {
 
 export async function updateMovie(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const title = formData.get("title") as string
     const description = formData.get("description") as string
@@ -144,7 +145,7 @@ export async function updateMovie(id: string, formData: FormData) {
 
 export async function deleteMovie(id: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("movies").delete().eq("id", id)
 
@@ -162,7 +163,7 @@ export async function deleteMovie(id: string) {
 
 export async function togglePublishMovie(id: string, currentStatus: string) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const newStatus = currentStatus === "published" ? "draft" : "published"
 

@@ -15,6 +15,7 @@ import {
   Copy,
   Loader2,
 } from "lucide-react"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import { getOrgEventStats, getEventQrStatus, createEventQr } from "@/app/actions/org-events"
 import type { OrgEventStats, EventQrStatus } from "@/lib/org-events-types"
 import { CIRCLES_PLAYGROUND_URL } from "@/components/org-dashboard/OrgEventForm"
@@ -43,16 +44,17 @@ function StatCard({
 }
 
 export function EventStatsQrPanel({ eventId }: { eventId: string }) {
-  const wallet = useActiveAccount()?.address
+  const account = useActiveAccount()
+  const wallet = account?.address
   const [stats, setStats] = useState<OrgEventStats | null>(null)
   const [qr, setQr] = useState<EventQrStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [creating, setCreating] = useState(false)
 
   useEffect(() => {
-    if (!wallet) return
+    if (!account || !wallet) return
     let active = true
-    Promise.all([getOrgEventStats(eventId, wallet), getEventQrStatus(eventId, wallet)]).then(
+    ensureOwnerSession(account).then(() => Promise.all([getOrgEventStats(eventId, wallet), getEventQrStatus(eventId, wallet)])).then(
       ([s, q]) => {
         if (!active) return
         if (s.success) setStats(s.stats)
@@ -63,10 +65,11 @@ export function EventStatsQrPanel({ eventId }: { eventId: string }) {
     return () => {
       active = false
     }
-  }, [eventId, wallet])
+  }, [eventId, account, wallet])
 
   const handleCreateQr = async () => {
     setCreating(true)
+    if (account) await ensureOwnerSession(account)
     const r = await createEventQr(eventId, wallet)
     if (r.success) {
       setQr(r.status)

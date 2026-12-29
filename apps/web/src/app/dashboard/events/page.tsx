@@ -41,6 +41,7 @@ import {
 } from "@/app/actions/org-events"
 import type { OrgEventRow, OrgEventsOverview } from "@/lib/org-events-types"
 import { deleteEvent } from "@/app/actions/manage-events"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 
 type TabKey = "upcoming" | "past" | "drafts"
 
@@ -58,7 +59,8 @@ function eventDateTime(e: OrgEventRow): number {
 
 export default function OrgEventsPage() {
   const { activeAccount } = useAccount()
-  const wallet = useActiveAccount()?.address
+  const account = useActiveAccount()
+  const wallet = account?.address
   const [events, setEvents] = useState<OrgEventRow[]>([])
   const [overview, setOverview] = useState<OrgEventsOverview | null>(null)
   const [loading, setLoading] = useState(true)
@@ -66,7 +68,8 @@ export default function OrgEventsPage() {
   const [busyId, setBusyId] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!activeAccount || !wallet) return
+    if (!activeAccount || !account || !wallet) return
+    await ensureOwnerSession(account)
     const r = await getOrgEventsDashboard(activeAccount.id, wallet)
     if (r.success) {
       setEvents(r.events)
@@ -75,7 +78,7 @@ export default function OrgEventsPage() {
       toast.error(r.error || "Events konnten nicht geladen werden.")
     }
     setLoading(false)
-  }, [activeAccount, wallet])
+  }, [activeAccount, account, wallet])
 
   useEffect(() => {
     load()
@@ -95,6 +98,7 @@ export default function OrgEventsPage() {
 
   const handlePublishToggle = async (e: OrgEventRow) => {
     setBusyId(e.id)
+    if (account) await ensureOwnerSession(account)
     const publish = e.status !== "approved"
     const r = await setEventPublished(e.id, publish, wallet)
     if (r.success) {
@@ -108,6 +112,7 @@ export default function OrgEventsPage() {
 
   const handleDuplicate = async (e: OrgEventRow) => {
     setBusyId(e.id)
+    if (account) await ensureOwnerSession(account)
     const r = await duplicateOrgEvent(e.id, wallet)
     if (r.success) {
       toast.success("Als Entwurf dupliziert")
@@ -120,7 +125,8 @@ export default function OrgEventsPage() {
 
   const handleDelete = async (e: OrgEventRow) => {
     setBusyId(e.id)
-    const r = await deleteEvent(e.id, wallet)
+    if (account) await ensureOwnerSession(account)
+    const r = await deleteEvent(e.id)
     if (r.success) {
       toast.success("Event gelöscht")
       await load()

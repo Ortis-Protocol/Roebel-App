@@ -6,9 +6,9 @@
 // admin-only flags (is_popular / "Event des Tages") and set `status` solely from
 // the draft/publish toggle (publish = go live immediately → 'approved').
 
-import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { isAccountOwner } from "@/lib/supabase-accounts"
+import { currentActor, reason } from "@/lib/venues/actor"
+import { assertAccount } from "@/lib/venues/service"
 import { revalidatePath } from "next/cache"
 import type {
   OrgEventFields,
@@ -68,13 +68,24 @@ function revalidateEvent(eventId?: string) {
   }
 }
 
+/** The caller proved a wallet (owner session cookie) that is owner or admin of the organisation. The wallet a page
+ *  passes along is only a name and never decides. */
+async function mayManage(accountId: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await assertAccount(createAdminClient(), await currentActor(), accountId)
+    return { ok: true }
+  } catch (e) {
+    return { ok: false, error: reason(e, "Keine Berechtigung für diese Organisation.") }
+  }
+}
+
 // ── Ownership guard ──────────────────────────────────────────
 async function assertOwnsEvent(
   eventId: string,
   callerWallet?: string
 ): Promise<{ ok: true; accountId: string | null } | { ok: false; error: string }> {
   if (!callerWallet) return { ok: false, error: "Nicht angemeldet." }
-  const supabase = await createClient()
+  const supabase = createAdminClient()
   const { data: event } = await supabase
     .from("events")
     .select("id, account_id")
@@ -82,8 +93,8 @@ async function assertOwnsEvent(
     .single()
   if (!event) return { ok: false, error: "Event nicht gefunden." }
   if (!event.account_id) return { ok: false, error: "Event ist keiner Organisation zugeordnet." }
-  const owner = await isAccountOwner(event.account_id, callerWallet)
-  if (!owner) return { ok: false, error: "Keine Berechtigung für dieses Event." }
+  const allowed = await mayManage(event.account_id)
+  if (!allowed.ok) return allowed
   return { ok: true, accountId: event.account_id }
 }
 
@@ -96,14 +107,14 @@ export async function createOrgEvent(
 ) {
   try {
     if (!callerWallet) return { success: false, error: "Nicht angemeldet." }
-    const owner = await isAccountOwner(accountId, callerWallet)
-    if (!owner) return { success: false, error: "Keine Berechtigung für diese Organisation." }
+    const allowed = await mayManage(accountId)
+    if (!allowed.ok) return { success: false, error: allowed.error }
 
     const fields = parseEventForm(formData)
     const invalid = validate(fields)
     if (invalid) return { success: false, error: invalid }
 
-    const supabase = await createClient()
+    const supabase = createAdminClient()
     const { data, error } = await supabase
       .from("events")
       .insert({
@@ -142,7 +153,7 @@ export async function updateOrgEvent(
     const invalid = validate(fields)
     if (invalid) return { success: false, error: invalid }
 
-    const supabase = await createClient()
+    const supabase = createAdminClient()
     const { error } = await supabase
       .from("events")
       .update({
@@ -175,7 +186,7 @@ export async function setEventPublished(
     const guard = await assertOwnsEvent(eventId, callerWallet)
     if (!guard.ok) return { success: false, error: guard.error }
 
-    const supabase = await createClient()
+    const supabase = createAdminClient()
     const { error } = await supabase
       .from("events")
       .update({
@@ -202,7 +213,7 @@ export async function duplicateOrgEvent(eventId: string, callerWallet?: string) 
     const guard = await assertOwnsEvent(eventId, callerWallet)
     if (!guard.ok) return { success: false, error: guard.error }
 
-    const supabase = await createClient()
+    const supabase = createAdminClient()
     const { data: src, error: srcErr } = await supabase
       .from("events")
       .select("*")
@@ -279,8 +290,8 @@ export async function duplicateOrgEvent(eventId: string, callerWallet?: string) 
 export async function getOrgEventsDashboard(accountId: string, callerWallet?: string) {
   try {
     if (!callerWallet) return { success: false as const, error: "Nicht angemeldet." }
-    const owner = await isAccountOwner(accountId, callerWallet)
-    if (!owner) return { success: false as const, error: "Keine Berechtigung." }
+    const allowed = await mayManage(accountId)
+    if (!allowed.ok) return { success: false as const, error: allowed.error }
 
     const admin = createAdminClient()
     const { data: events, error } = await admin
@@ -489,7 +500,7 @@ export async function getEventQrStatus(eventId: string, callerWallet?: string) {
     const guard = await assertOwnsEvent(eventId, callerWallet)
     if (!guard.ok) return { success: false as const, error: guard.error }
 
-    const supabase = await createClient()
+    const supabase = createAdminClient()
     const { data: ev } = await supabase.from("events").select("status").eq("id", eventId).single()
     const status = await loadQrStatus(eventId, ev?.status ?? null)
     return { success: true as const, status }
@@ -504,7 +515,7 @@ export async function createEventQr(eventId: string, callerWallet?: string) {
     const guard = await assertOwnsEvent(eventId, callerWallet)
     if (!guard.ok) return { success: false as const, error: guard.error }
 
-    const supabase = await createClient()
+    const supabase = createAdminClient()
     const { data: ev } = await supabase
       .from("events")
       .select("title, date, time, status, max_attendees")

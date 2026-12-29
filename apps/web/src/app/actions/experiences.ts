@@ -1,6 +1,8 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { ownerWallet } from "@/lib/venues/actor"
 import { revalidatePath } from "next/cache"
 import type { EventExperience, CreateExperienceInput } from "@/types/event-experience"
 
@@ -97,13 +99,15 @@ export async function createExperience(
   input: CreateExperienceInput
 ): Promise<{ success: boolean; data?: EventExperience; error?: string }> {
   try {
-    const supabase = await createClient()
+    const wallet = await ownerWallet()
+    if (!wallet) return { success: false, error: "Bitte melde dich erneut an." }
+    const supabase = createAdminClient()
 
     const { data: experience, error } = await supabase
       .from("event_experiences")
       .insert({
         event_id: input.event_id,
-        wallet_address: input.wallet_address.toLowerCase(),
+        wallet_address: wallet,
         content: input.content,
         media_urls: input.media_urls || [],
         video_url: input.video_url || null,
@@ -136,7 +140,7 @@ export async function createExperience(
     const { data: author } = await supabase
       .from("users")
       .select("username, profile_picture_url")
-      .eq("wallet_address", input.wallet_address.toLowerCase())
+      .eq("wallet_address", wallet)
       .single()
 
     revalidatePath(`/events/${input.event_id}`)
@@ -166,17 +170,18 @@ export async function createExperience(
 }
 
 export async function deleteExperience(
-  experienceId: string,
-  walletAddress: string
+  experienceId: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const supabase = await createClient()
+    const wallet = await ownerWallet()
+    if (!wallet) return { success: false, error: "Bitte melde dich erneut an." }
+    const supabase = createAdminClient()
 
     const { error } = await supabase
       .from("event_experiences")
       .update({ status: "deleted" })
       .eq("id", experienceId)
-      .eq("wallet_address", walletAddress.toLowerCase())
+      .eq("wallet_address", wallet)
 
     if (error) throw error
 
@@ -185,6 +190,7 @@ export async function deleteExperience(
       .from("posts")
       .update({ status: "deleted" })
       .eq("linked_experience_id", experienceId)
+      .ilike("wallet_address", wallet)
     if (postError) {
       console.error("Error soft-deleting paired feed post:", postError)
     }

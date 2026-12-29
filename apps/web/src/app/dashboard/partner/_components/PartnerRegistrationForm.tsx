@@ -3,11 +3,13 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  createRoebelCardPartner,
   RECHTSFORM_LABELS,
   type Rechtsform,
   type RoebelCardPartnerRow,
 } from "@/lib/supabase-roebel-card-partners";
+import { registerPartner } from "@/app/actions/roebel-card-partner";
+import { useActiveAccount } from "thirdweb/react";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import { buildAgreementMetadata } from "@/lib/roebel-card-agreement-metadata";
 import { formatIban, isValidIban, normalizeIban } from "@/lib/iban";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -57,6 +59,7 @@ export function PartnerRegistrationForm({
   subTypeLabel,
   onCreated,
 }: Props) {
+  const account = useActiveAccount();
   const [rechtsform, setRechtsform] = useState<Rechtsform | "">("");
   const [vatId, setVatId] = useState("");
   const [ibanInput, setIbanInput] = useState("");
@@ -99,7 +102,8 @@ export function PartnerRegistrationForm({
         agbAccepted,
         authorityAccepted,
       });
-      const row = await createRoebelCardPartner({
+      if (account) await ensureOwnerSession(account);
+      const result = await registerPartner({
         accountId,
         rechtsform: rechtsform as Rechtsform,
         vatId: vatIdTrimmed || null,
@@ -108,8 +112,9 @@ export function PartnerRegistrationForm({
         accountHolder: accountHolder.trim(),
         agreementMetadata,
       });
+      if (!result.success) throw new Error(result.error);
       toast.success("Antrag eingereicht", { id: t });
-      onCreated(row);
+      onCreated(result.data);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       const isUnique =

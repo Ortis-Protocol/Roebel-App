@@ -1,6 +1,6 @@
 "use server"
 
-import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 
 // ── Types ──────────────────────────────────────────────
@@ -92,7 +92,7 @@ function bumpAdmin() {
 // ── Tasks CRUD ─────────────────────────────────────────
 
 export async function listRewardTasks(): Promise<RewardTask[]> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
   const { data, error } = await supabase
     .from("rewards_tasks")
     .select("*")
@@ -106,7 +106,7 @@ export async function listRewardTasks(): Promise<RewardTask[]> {
 
 export async function createRewardTask(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { data, error } = await supabase
       .from("rewards_tasks")
       .insert({
@@ -134,7 +134,7 @@ export async function createRewardTask(formData: FormData) {
 
 export async function updateRewardTask(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const patch: Partial<RewardTask> = {
       title: formData.get("title") as string,
       description: formData.get("description") as string,
@@ -159,7 +159,7 @@ export async function updateRewardTask(id: string, formData: FormData) {
 export async function countRewardTaskDependencies(
   id: string
 ): Promise<{ completions: number }> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
   const { count } = await supabase
     .from("rewards_task_completions")
     .select("*", { count: "exact", head: true })
@@ -172,7 +172,7 @@ export async function deleteRewardTask(
   opts?: { force?: boolean }
 ) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     if (!opts?.force) {
       const { completions } = await countRewardTaskDependencies(id)
       if (completions > 0) {
@@ -195,7 +195,7 @@ export async function deleteRewardTask(
 
 export async function toggleRewardTaskPublished(id: string, next: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase
       .from("rewards_tasks")
       .update({ is_published: next })
@@ -211,7 +211,7 @@ export async function toggleRewardTaskPublished(id: string, next: boolean) {
 // ── Lootboxes CRUD ─────────────────────────────────────
 
 export async function listLootboxes(): Promise<Lootbox[]> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
   const { data, error } = await supabase
     .from("lootboxes")
     .select("*")
@@ -243,7 +243,7 @@ function parseGuaranteedType(
 
 export async function createLootbox(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { data, error } = await supabase
       .from("lootboxes")
       .insert({
@@ -267,7 +267,7 @@ export async function createLootbox(formData: FormData) {
 
 export async function updateLootbox(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const patch = {
       name: formData.get("name") as string,
       description: (formData.get("description") as string) || null,
@@ -289,7 +289,7 @@ export async function updateLootbox(id: string, formData: FormData) {
 export async function countLootboxDependencies(
   id: string
 ): Promise<{ ownedRewards: number; keys: number }> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
   const [ownedRes, keysRes] = await Promise.all([
     supabase
       .from("user_lootbox_rewards")
@@ -308,7 +308,7 @@ export async function countLootboxDependencies(
 
 export async function setLootboxPublished(id: string, next: boolean) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { error } = await supabase
       .from("lootboxes")
       .update({ is_published: next })
@@ -323,7 +323,7 @@ export async function setLootboxPublished(id: string, next: boolean) {
 
 export async function deleteLootbox(id: string, opts?: { force?: boolean }) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     if (!opts?.force) {
       const deps = await countLootboxDependencies(id)
       if (deps.ownedRewards > 0 || deps.keys > 0) {
@@ -347,7 +347,7 @@ export async function deleteLootbox(id: string, opts?: { force?: boolean }) {
 // ── Reward catalogue CRUD ──────────────────────────────
 
 export async function listLootboxRewards(): Promise<LootboxReward[]> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
   const { data, error } = await supabase
     .from("lootbox_rewards")
     .select("*")
@@ -361,7 +361,7 @@ export async function listLootboxRewards(): Promise<LootboxReward[]> {
 
 export async function createLootboxReward(formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const coinValueRaw = formData.get("coin_value") as string | null
     const { data, error } = await supabase
       .from("lootbox_rewards")
@@ -385,7 +385,7 @@ export async function createLootboxReward(formData: FormData) {
 
 export async function updateLootboxReward(id: string, formData: FormData) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const coinValueRaw = formData.get("coin_value") as string | null
     const patch = {
       type: formData.get("type") as LootboxRewardType,
@@ -407,7 +407,7 @@ export async function updateLootboxReward(id: string, formData: FormData) {
 export async function countLootboxRewardDependencies(
   id: string
 ): Promise<{ ownedRewards: number }> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
   const { count } = await supabase
     .from("user_lootbox_rewards")
     .select("*", { count: "exact", head: true })
@@ -420,7 +420,7 @@ export async function deleteLootboxReward(
   opts?: { force?: boolean }
 ) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     if (!opts?.force) {
       const { ownedRewards } = await countLootboxRewardDependencies(id)
       if (ownedRewards > 0) {
@@ -444,7 +444,7 @@ export async function deleteLootboxReward(
 // ── Lootbox reward pool (weights) ──────────────────────
 
 export async function listLootboxPool(lootboxId: string): Promise<LootboxRewardPoolRow[]> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
   const { data, error } = await supabase
     .from("lootbox_reward_pool")
     .select("*")
@@ -462,7 +462,7 @@ export async function upsertLootboxPoolRow(
   weight: number
 ) {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     if (weight <= 0) {
       const { error } = await supabase
         .from("lootbox_reward_pool")

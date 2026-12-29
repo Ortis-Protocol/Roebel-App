@@ -8,6 +8,7 @@ import {
   createExperience,
   deleteExperience,
 } from "@/app/actions/experiences";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import { PostMediaGrid } from "@/components/app/PostMediaGrid";
 import { VideoPlayer } from "@/components/app/VideoPlayer";
 import { MediaLightbox } from "@/components/app/MediaLightbox";
@@ -352,6 +353,7 @@ function ExperienceComposer({
       resetForm();
 
       startTransition(async () => {
+        await ensureOwnerSession(account!);
         const result = await createExperience({
           event_id: eventId,
           wallet_address: account!.address,
@@ -640,7 +642,8 @@ export function ExperienceSection({
     setExperiences((prev) => prev.filter((e) => e.id !== experienceId));
     setTotalCount((prev) => prev - 1);
 
-    const result = await deleteExperience(experienceId, account.address);
+    await ensureOwnerSession(account);
+    const result = await deleteExperience(experienceId);
     if (!result.success) {
       toast.error(result.error || "Fehler beim Löschen");
       // Reload to restore state

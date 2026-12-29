@@ -25,7 +25,7 @@ async function one(db: SupabaseClient, table: string, columns: string, id: unkno
   return data as unknown as Record<string, unknown>
 }
 
-async function assertAccount(db: SupabaseClient, actor: Actor, accountId: unknown): Promise<void> {
+export async function assertAccount(db: SupabaseClient, actor: Actor, accountId: unknown): Promise<void> {
   if (actor.admin) return
   if (!isUuid(accountId) || !canManage(await roleInAccount(db, accountId, actor.wallet))) throw denied()
 }
@@ -191,4 +191,58 @@ export async function restaurantForAccount(
 /** Administrators do not edit entries from public sources here: the refresh job would overwrite it. */
 export async function assertNotListing(db: SupabaseClient, table: "restaurants" | "businesses", id: unknown): Promise<void> {
   if (isListing(await one(db, table, "id, status, source_url", id))) throw listing()
+}
+
+/** An event belongs to its organisation. Events sent in without one are only changed by administrators. */
+export async function assertEvent(db: SupabaseClient, actor: Actor, id: unknown): Promise<void> {
+  const row = await one(db, "events", "id, account_id", id)
+  await assertAccount(db, actor, row.account_id)
+}
+
+/** Every change by the organiser goes back to review, as before. */
+export async function updateEvent(db: SupabaseClient, actor: Actor, id: unknown, raw: unknown): Promise<Row> {
+  await assertEvent(db, actor, id)
+  const fields = cleanFields("event", raw, "update")
+  const { data, error } = await db.from("events").update({ ...fields, status: "pending", updated_at: new Date().toISOString() })
+    .eq("id", String(id)).select().single()
+  if (error) throw error
+  return data as Row
+}
+
+export async function deleteEvent(db: SupabaseClient, actor: Actor, id: unknown): Promise<void> {
+  await assertEvent(db, actor, id)
+  const { error } = await db.from("events").delete().eq("id", String(id))
+  if (error) throw error
+}
+
+/** A listing belongs to its organisation's owners and admins and to the member who posted it. */
+export async function assertListing(db: SupabaseClient, actor: Actor, id: unknown): Promise<void> {
+  const row = await one(db, "marketplace_listings", "id, account_id, seller_wallet_address", id)
+  if (actor.admin) return
+  const seller = String(row.seller_wallet_address ?? "").toLowerCase() === actor.wallet.toLowerCase()
+  if (!row.account_id) {
+    if (!seller) throw denied()
+    return
+  }
+  const role = await roleInAccount(db, String(row.account_id), actor.wallet)
+  if (!canManage(role) && !(seller && role)) throw denied()
+}
+
+export async function createListing(db: SupabaseClient, wallet: string, raw: unknown, accountId?: unknown): Promise<Row> {
+  if (accountId && (!isUuid(accountId) || !(await roleInAccount(db, accountId, wallet)))) throw denied()
+  const { status: _status, ...fields } = cleanFields("listing", raw, "create")
+  const { data, error } = await db.from("marketplace_listings").insert({
+    ...fields, ...(accountId ? { account_id: accountId } : {}), seller_wallet_address: wallet.toLowerCase(), status: "active",
+  }).select().single()
+  if (error) throw error
+  return data as Row
+}
+
+export async function updateListing(db: SupabaseClient, actor: Actor, id: unknown, raw: unknown): Promise<Row> {
+  await assertListing(db, actor, id)
+  const { listing_type: _type, ...fields } = cleanFields("listing", raw, "update")
+  const { data, error } = await db.from("marketplace_listings").update({ ...fields, updated_at: new Date().toISOString() })
+    .eq("id", String(id)).select().single()
+  if (error) throw error
+  return data as Row
 }

@@ -10,6 +10,8 @@ import { Calendar, Plus, Trash2 } from "lucide-react"
 import { createClient } from "@/lib/supabase/client"
 import { formatDateForDisplay, isDatePast } from "@/lib/utils/recurring-events"
 import type { EventDate } from "@/types/event-dates"
+import { useActiveAccount } from "thirdweb/react"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import { addEventDates, cancelEventDate, deleteEventDate } from "@/app/actions/manage-events"
 
 // Multi-date management for recurring events. Reuses the same server actions as the
@@ -18,6 +20,7 @@ export function RecurringDatesEditor({ eventId }: { eventId: string }) {
   const [dates, setDates] = useState<EventDate[]>([])
   const [newDate, setNewDate] = useState("")
   const [loading, setLoading] = useState(true)
+  const account = useActiveAccount()
 
   const load = useCallback(async () => {
     const supabase = createClient()
@@ -37,6 +40,7 @@ export function RecurringDatesEditor({ eventId }: { eventId: string }) {
   const handleAdd = async () => {
     if (!newDate) return
     const t = toast.loading("Termin wird hinzugefügt...")
+    if (account) await ensureOwnerSession(account)
     const r = await addEventDates(eventId, [newDate])
     if (r.success) {
       toast.success("Termin hinzugefügt", { id: t })
@@ -49,6 +53,7 @@ export function RecurringDatesEditor({ eventId }: { eventId: string }) {
 
   const handleCancel = async (id: string) => {
     const t = toast.loading("Termin wird abgesagt...")
+    if (account) await ensureOwnerSession(account)
     const r = await cancelEventDate(id)
     if (r.success) {
       toast.success("Termin abgesagt", { id: t })
@@ -60,6 +65,7 @@ export function RecurringDatesEditor({ eventId }: { eventId: string }) {
 
   const handleDelete = async (id: string) => {
     const t = toast.loading("Termin wird gelöscht...")
+    if (account) await ensureOwnerSession(account)
     const r = await deleteEventDate(id)
     if (r.success) {
       toast.success("Termin gelöscht", { id: t })

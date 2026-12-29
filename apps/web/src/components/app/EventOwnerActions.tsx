@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useAccount } from "@/lib/context/AccountContext";
 import { useActiveAccount } from "thirdweb/react";
 import { deleteEvent } from "@/app/actions/manage-events";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { Pencil, Trash2, Loader2 } from "lucide-react";
@@ -44,7 +45,8 @@ export function EventOwnerActions({
   async function handleDelete() {
     setIsDeleting(true);
     try {
-      const result = await deleteEvent(eventId, thirdwebAccount?.address);
+      if (thirdwebAccount) await ensureOwnerSession(thirdwebAccount);
+      const result = await deleteEvent(eventId);
       if (result.success) {
         toast({
           title: "Veranstaltung gelöscht",

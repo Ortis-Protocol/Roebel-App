@@ -32,12 +32,12 @@ export const LISTING_SCOPE = "roebel-listing-v1" as const;
 export type ListingAction =
   | "claim_info" | "claim_start" | "claim_check" | "claim_confirm" | "claim_dispute" | "claim_release" | "profile_get" | "profile_save";
 
-/** Restaurants, menus, businesses and deals: writes of their owners. Mirrored in apps/expo/lib/signed-request.ts.
+/** Restaurants, menus, businesses, deals, events and marketplace listings: writes of their owners. Mirrored in apps/expo/lib/signed-request.ts.
  *  `owner_session` is only taken by the website (one signature, then a cookie). */
 export const VENUE_SCOPE = "roebel-venue-v1" as const;
 export type VenueAction =
   | "row_create" | "row_update" | "row_delete" | "deal_boost" | "business_create" | "business_update" | "business_link"
-  | "restaurant_create" | "owner_session";
+  | "restaurant_create" | "event_update" | "event_delete" | "listing_create" | "listing_update" | "owner_session";
 
 /** "Mitglied werden": citizens join an organisation as members; own scope like the others. Mirrored in
  *  apps/expo/lib/signed-request.ts. */

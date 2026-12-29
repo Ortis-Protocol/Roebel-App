@@ -12,12 +12,14 @@ import {
   EMPTY_EVENT_VALUES,
   type OrgEventFormValues,
 } from "@/components/org-dashboard/OrgEventForm"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import { createOrgEvent } from "@/app/actions/org-events"
 
 export default function NewOrgEventPage() {
   const router = useRouter()
   const { activeAccount } = useAccount()
-  const wallet = useActiveAccount()?.address
+  const account = useActiveAccount()
+  const wallet = account?.address
   const [submitting, setSubmitting] = useState(false)
 
   const initial: OrgEventFormValues = {
@@ -32,6 +34,7 @@ export default function NewOrgEventPage() {
       return
     }
     setSubmitting(true)
+    if (account) await ensureOwnerSession(account)
     const result = await createOrgEvent(activeAccount.id, formData, wallet, publish)
     if (result.success) {
       toast.success(publish ? "Event veröffentlicht" : "Entwurf gespeichert")

@@ -1,6 +1,10 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { ownerWallet, reason } from "@/lib/venues/actor"
+import { createListing as insertListing, updateListing as changeListing } from "@/lib/venues/service"
+import { VenueError } from "@/lib/venues/core"
 import { revalidatePath } from "next/cache"
 import type {
   MarketplaceListing,
@@ -280,33 +284,28 @@ export async function getListingsBySeller(
 // Write operations
 // ============================================
 
+/** The wallet that signed in on this browser (owner session cookie). */
+async function signedInWallet(): Promise<string> {
+  const wallet = await ownerWallet()
+  if (!wallet) throw new VenueError(401, "SIGNED_OUT", "Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu.")
+  return wallet
+}
+
 export async function createListing(
   input: CreateListingInput
 ): Promise<{ success: boolean; data?: MarketplaceListing; error?: string }> {
   try {
-    const supabase = await createClient()
-
-    const { data, error } = await supabase
-      .from("marketplace_listings")
-      .insert([
-        {
-          seller_wallet_address: input.seller_wallet_address.toLowerCase(),
-          account_id: input.account_id ?? null,
-          listing_type: input.listing_type || "product",
-          title: input.title,
-          description: input.description || null,
-          price: input.price,
-          price_type: input.price_type,
-          category: input.category,
-          condition: input.condition || null,
-          neighborhood: input.neighborhood || null,
-          media_urls: input.media_urls || [],
-        },
-      ])
-      .select()
-      .single()
-
-    if (error) throw error
+    const data = await insertListing(createAdminClient(), await signedInWallet(), {
+      listing_type: input.listing_type || "product",
+      title: input.title,
+      description: input.description || null,
+      price: input.price,
+      price_type: input.price_type,
+      category: input.category,
+      condition: input.condition || null,
+      neighborhood: input.neighborhood || null,
+      media_urls: input.media_urls || [],
+    }, input.account_id)
 
     // Create activity notification
     createAppNotification({
@@ -324,131 +323,40 @@ export async function createListing(
 
     revalidatePath("/app/marktplatz")
 
-    return { success: true, data: data as MarketplaceListing }
+    return { success: true, data: data as unknown as MarketplaceListing }
   } catch (error) {
     console.error("Error creating listing:", error)
-    return { success: false, error: "Fehler beim Erstellen des Inserats" }
+    return { success: false, error: reason(error, "Fehler beim Erstellen des Inserats") }
   }
 }
 
 export async function updateListing(
-  input: UpdateListingInput,
-  walletAddress: string
+  input: UpdateListingInput
 ): Promise<{ success: boolean; data?: MarketplaceListing; error?: string }> {
   try {
-    const supabase = await createClient()
-
-    // Verify ownership
-    const { data: existing } = await supabase
-      .from("marketplace_listings")
-      .select("seller_wallet_address")
-      .eq("id", input.id)
-      .single()
-
-    if (!existing || existing.seller_wallet_address !== walletAddress.toLowerCase()) {
-      return { success: false, error: "Nicht autorisiert" }
-    }
-
-    const updateData: Record<string, unknown> = { updated_at: new Date().toISOString() }
-    if (input.title !== undefined) updateData.title = input.title
-    if (input.description !== undefined) updateData.description = input.description || null
-    if (input.price !== undefined) updateData.price = input.price
-    if (input.price_type !== undefined) updateData.price_type = input.price_type
-    if (input.category !== undefined) updateData.category = input.category
-    if (input.condition !== undefined) updateData.condition = input.condition
-    if (input.neighborhood !== undefined) updateData.neighborhood = input.neighborhood || null
-    if (input.media_urls !== undefined) updateData.media_urls = input.media_urls
-    if (input.status !== undefined) updateData.status = input.status
-
-    const { data, error } = await supabase
-      .from("marketplace_listings")
-      .update(updateData)
-      .eq("id", input.id)
-      .select()
-      .single()
-
-    if (error) throw error
-
-    revalidatePath("/app/marktplatz")
-    revalidatePath(`/app/marktplatz/${input.id}`)
-
-    return { success: true, data: data as MarketplaceListing }
-  } catch (error) {
-    console.error("Error updating listing:", error)
-    return { success: false, error: "Fehler beim Aktualisieren des Inserats" }
-  }
-}
-
-export async function deleteListing(
-  id: string,
-  walletAddress: string
-): Promise<{ success: boolean; error?: string }> {
-  try {
-    const supabase = await createClient()
-
-    // Verify ownership
-    const { data: existing } = await supabase
-      .from("marketplace_listings")
-      .select("seller_wallet_address")
-      .eq("id", id)
-      .single()
-
-    if (!existing || existing.seller_wallet_address !== walletAddress.toLowerCase()) {
-      return { success: false, error: "Nicht autorisiert" }
-    }
-
-    const { error } = await supabase
-      .from("marketplace_listings")
-      .update({ status: "deleted", updated_at: new Date().toISOString() })
-      .eq("id", id)
-
-    if (error) throw error
-
-    revalidatePath("/app/marktplatz")
-
-    return { success: true }
-  } catch (error) {
-    console.error("Error deleting listing:", error)
-    return { success: false, error: "Fehler beim Löschen des Inserats" }
-  }
-}
-
-export async function updateListingStatus(
-  id: string,
-  walletAddress: string,
-  status: ListingStatus
-): Promise<{ success: boolean; data?: MarketplaceListing; error?: string }> {
-  try {
-    const supabase = await createClient()
-
-    // Verify ownership
-    const { data: existing } = await supabase
-      .from("marketplace_listings")
-      .select("seller_wallet_address")
-      .eq("id", id)
-      .single()
-
-    if (!existing || existing.seller_wallet_address !== walletAddress.toLowerCase()) {
-      return { success: false, error: "Nicht autorisiert" }
-    }
-
-    const { data, error } = await supabase
-      .from("marketplace_listings")
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .select()
-      .single()
-
-    if (error) throw error
+    const { id, ...fields } = input
+    const data = await changeListing(createAdminClient(), { admin: false, wallet: await signedInWallet() }, id, {
+      ...fields,
+      ...(fields.description !== undefined ? { description: fields.description || null } : {}),
+      ...(fields.neighborhood !== undefined ? { neighborhood: fields.neighborhood || null } : {}),
+    })
 
     revalidatePath("/app/marktplatz")
     revalidatePath(`/app/marktplatz/${id}`)
 
-    return { success: true, data: data as MarketplaceListing }
+    return { success: true, data: data as unknown as MarketplaceListing }
   } catch (error) {
-    console.error("Error updating listing status:", error)
-    return { success: false, error: "Fehler beim Aktualisieren des Status" }
+    console.error("Error updating listing:", error)
+    return { success: false, error: reason(error, "Fehler beim Aktualisieren des Inserats") }
   }
+}
+
+export async function updateListingStatus(id: string, status: ListingStatus) {
+  return updateListing({ id, status })
+}
+
+export async function deleteListing(id: string) {
+  return updateListing({ id, status: "deleted" })
 }
 
 // ============================================

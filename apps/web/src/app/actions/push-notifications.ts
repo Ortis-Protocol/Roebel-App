@@ -1,6 +1,7 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { adminDb } from "@/lib/auth/admin-db"
 import { revalidatePath } from "next/cache"
 import type {
   PushToken,
@@ -63,7 +64,7 @@ export async function getNotificationStats(): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
@@ -130,7 +131,7 @@ export async function getNotificationLog(filters?: NotificationLogFilter): Promi
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const limit = filters?.limit || 20
     const offset = filters?.offset || 0
 
@@ -171,7 +172,7 @@ export async function getRecentNotifications(limit: number = 5): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { data, error } = await supabase
       .from("notification_log")
@@ -196,7 +197,7 @@ export async function getDevices(filters?: DeviceFilter): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const limit = filters?.limit || 20
     const offset = filters?.offset || 0
 
@@ -233,7 +234,7 @@ export async function deactivateToken(deviceId: string): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("push_tokens").update({ is_active: false }).eq("device_id", deviceId)
 
@@ -254,7 +255,7 @@ export async function reactivateToken(deviceId: string): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     const { error } = await supabase.from("push_tokens").update({ is_active: true }).eq("device_id", deviceId)
 
@@ -273,7 +274,7 @@ export async function reactivateToken(deviceId: string): Promise<{
 async function getTokensForNotification(
   payload: SendNotificationPayload
 ): Promise<{ tokens: string[]; error?: string }> {
-  const supabase = await createClient()
+  const supabase = await adminDb()
 
   if (payload.type === "test" && payload.testToken) {
     return { tokens: [payload.testToken] }
@@ -337,7 +338,7 @@ export async function sendPushNotification(payload: SendNotificationPayload): Pr
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     // Get tokens
     const { tokens, error: tokensError } = await getTokensForNotification(payload)
@@ -470,7 +471,7 @@ export async function sendPushNotification(payload: SendNotificationPayload): Pr
 // Get count of failed notifications (for sidebar badge)
 export async function getFailedNotificationCount(): Promise<number> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
@@ -498,7 +499,7 @@ export async function getDeliveryStats(): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const sevenDaysAgo = new Date()
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
 
@@ -547,7 +548,7 @@ export async function getEventsForSelection(): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { data, error } = await supabase
       .from("events")
       .select("id, title, date")
@@ -571,7 +572,7 @@ export async function getNewsForSelection(): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
     const { data, error } = await supabase
       .from("news_articles")
       .select("id, title, slug, published_at")
@@ -596,7 +597,7 @@ export async function fetchDeliveryReceipts(notificationId: string): Promise<{
   error?: string
 }> {
   try {
-    const supabase = await createClient()
+    const supabase = await adminDb()
 
     // Get ticket IDs from log
     const { data: log, error: logError } = await supabase
