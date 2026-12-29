@@ -47,6 +47,7 @@ import { trackPostViews, setViewTrackerWallet } from '@/lib/viewTracker';
 import type { PostRecord, PostCommentRecord } from '@/lib/types/feed';
 import { Ionicons } from '@expo/vector-icons';
 import LinkifiedText from '@/components/feed/LinkifiedText';
+import { guestOriginAgs } from '@/lib/guest-posts';
 import PostAuthorRow from '@/components/feed/PostAuthorRow';
 import CommentThread from '@/components/feed/CommentThread';
 import AvatarStack from '@/components/AvatarStack';
@@ -686,6 +687,7 @@ export default function PostDetailScreen() {
         category={post.category}
         createdAt={post.created_at}
         viaApp={post.via_app}
+        guestFrom={guestOriginAgs(post)}
         onMore={() => setOptionsDrawerVisible(true)}
       />
 

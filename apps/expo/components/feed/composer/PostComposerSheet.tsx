@@ -46,6 +46,8 @@ import NamePromptSheet from '@/components/feed/NamePromptSheet';
 import ImageZoomModal from '@/components/ImageZoomModal';
 import StickerEmojiPicker from '@/components/pickers/StickerEmojiPicker';
 import UserAvatarWithFrame from '@/components/UserAvatarWithFrame';
+import { usePostPlace } from '@/hooks/usePostPlace';
+import { GUEST_POSTS_PER_DAY } from '@/lib/guest-posts';
 import { defaultScheduleDate, formatScheduleTime, minScheduleDate } from './schedule-format';
 
 import ImageIcon from '@/assets/icons/image-01.svg';
@@ -240,6 +242,7 @@ function ComposeView({
   const walletAddress = user?.wallet_address || '';
   const activeProfileImage = useActiveProfileImage();
   const draft = useCreatePost();
+  const { guestPlace } = usePostPlace(draft);
   const mediaFull = draft.media.length >= MAX_MEDIA;
   // Keys of uploaded slots, index-aligned with draft.mediaItems.
   const uploadedMediaKeys = draft.media.filter((m) => !!m.url).map((m) => m.key);
@@ -443,7 +446,7 @@ function ComposeView({
                 onPress={() => go('options')}
                 style={styles.authorLine}
                 accessibilityRole="button"
-                accessibilityLabel={`Sichtbar in ${FEED_TYPE_LABELS[draft.feedType]}, ändern`}
+                accessibilityLabel={`Sichtbar in ${FEED_TYPE_LABELS[draft.feedType]}${guestPlace ? `, ${guestPlace.name}` : ''}, ändern`}
               >
                 <Text style={[styles.authorName, { color: colors.textPrimary }]} numberOfLines={1}>
                   {activeProfileImage.displayName}
@@ -451,6 +454,7 @@ function ComposeView({
                 <Ionicons name="chevron-forward" size={14} color={colors.textTertiary} />
                 <Text style={[styles.authorFeed, { color: colors.textTertiary }]} numberOfLines={1}>
                   {FEED_TYPE_LABELS[draft.feedType]}
+                  {guestPlace ? ` · ${guestPlace.name}` : ''}
                   {draft.feedType === 'main' && draft.category !== 'generell'
                     ? ` · ${POST_CATEGORY_LABELS[draft.category]}`
                     : ''}
@@ -796,6 +800,7 @@ function OptionsView({ onBack }: { onBack: () => void }) {
   const draft = useCreatePost();
   // Quotes always land in "Für Alle"; non-citizens only post there.
   const canPickFeed = isCitizen && !draft.quotedPostId;
+  const { options: places, home, guestPlace } = usePostPlace(draft);
 
   return (
     <View style={styles.flex}>
@@ -818,6 +823,23 @@ function OptionsView({ onBack }: { onBack: () => void }) {
               onChange={draft.setFeedType}
               labels={FEED_TYPE_LABELS}
             />
+          </>
+        )}
+
+        {draft.feedType === 'main' && places.length > 1 && (
+          <>
+            <Text style={[styles.sectionLabel, { color: colors.textSecondary }]}>Ort</Text>
+            <RadioGroup
+              options={places.map((p) => p.ags)}
+              value={guestPlace?.ags ?? home.ags}
+              onChange={(ags) => draft.setPlaceAgs(ags === home.ags ? null : ags)}
+              labels={Object.fromEntries(places.map((p) => [p.ags, p.name]))}
+            />
+            {guestPlace && (
+              <Text style={[styles.disclaimer, { color: colors.textTertiary }]}>
+                Bei deinem Beitrag steht „aus {home.name}“. In anderen Orten sind {GUEST_POSTS_PER_DAY} Beiträge am Tag möglich.
+              </Text>
+            )}
           </>
         )}
 
@@ -994,7 +1016,7 @@ function ScheduleView({ onBack }: { onBack: () => void }) {
 
 function scheduledFailureText(error: string | null): string {
   if (!error) return 'Konnte nicht gepostet werden';
-  if (error.includes('RATE_LIMIT')) return 'Nicht gepostet: Limit erreicht';
+  if (error.includes('RATE_LIMIT') || error.includes('GUEST_LIMIT')) return 'Nicht gepostet: Limit erreicht';
   if (error.includes('LOCATION_REQUIRED')) return 'Nicht gepostet: Standort nicht bestätigt';
   if (error.includes('ACCOUNT_TOO_YOUNG')) return 'Nicht gepostet: Konto jünger als 24 Stunden';
   return 'Konnte nicht gepostet werden';

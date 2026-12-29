@@ -52,6 +52,8 @@ type CreatePostState = {
   replyAudience: ReplyAudience;
   /** Set = publish later at this time instead of now. */
   scheduledAt: Date | null;
+  /** Place the post appears in (AGS); null = the author's home town. */
+  placeAgs: string | null;
 };
 
 export type CreatePostDraft = CreatePostState;
@@ -76,6 +78,7 @@ type CreatePostActions = {
   setQuotedPost: (id: string, data: PostRecord | null) => void;
   setReplyAudience: (audience: ReplyAudience) => void;
   setScheduledAt: (date: Date | null) => void;
+  setPlaceAgs: (ags: string | null) => void;
   /** Put a whole draft back (posting failed after the sheet closed). */
   restore: (draft: CreatePostDraft) => void;
   reset: () => void;
@@ -118,6 +121,7 @@ const initialState: CreatePostState = {
   quotedPostData: null,
   replyAudience: 'everyone',
   scheduledAt: null,
+  placeAgs: null,
 };
 
 export function CreatePostProvider({ children }: { children: React.ReactNode }) {
@@ -326,6 +330,10 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
     setState((prev) => ({ ...prev, quotedPostId: id, quotedPostData: data, feedType: 'main' }));
   }, []);
 
+  const setPlaceAgs = useCallback((placeAgs: string | null) => {
+    setState((prev) => ({ ...prev, placeAgs }));
+  }, []);
+
   const setReplyAudience = useCallback((replyAudience: ReplyAudience) => {
     setState((prev) => ({ ...prev, replyAudience }));
   }, []);
@@ -374,6 +382,7 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       setQuotedPost,
       setReplyAudience,
       setScheduledAt,
+      setPlaceAgs,
       restore,
       draftState: state,
       reset,
@@ -399,6 +408,7 @@ export function CreatePostProvider({ children }: { children: React.ReactNode }) 
       setQuotedPost,
       setReplyAudience,
       setScheduledAt,
+      setPlaceAgs,
       restore,
       reset,
     ]

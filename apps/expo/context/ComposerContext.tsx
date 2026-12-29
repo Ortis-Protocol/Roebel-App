@@ -13,6 +13,9 @@ import {
   PostingDeniedError,
   type ScheduledPostPayload,
 } from '@/lib/supabase-posts';
+import { GUEST_POSTS_PER_DAY, postPlaceFields } from '@/lib/guest-posts';
+import { getPlacePrefsSnapshot } from '@/lib/place-prefs';
+import { contentPlaceAgs } from '@/lib/place-scope';
 import { mediaToPostColumns, type PostMediaItem } from '@/lib/utils/post-media';
 import type { FeedType, LinkedDealRef, LinkedMiniAppRef } from '@/lib/types/feed';
 import type { EventRecord, MarketplaceListingRecord } from '@/lib/types';
@@ -53,6 +56,10 @@ function denialMessage(err: PostingDeniedError): string {
       return 'Du hast dein Tageslimit erreicht.';
     case 'RATE_LIMIT_WEEK':
       return 'Du hast dein Wochenlimit erreicht.';
+    case 'GUEST_LIMIT_DAY':
+      return `In anderen Orten kannst du höchstens ${GUEST_POSTS_PER_DAY} Beiträge am Tag schreiben.`;
+    case 'GUEST_PLACE_UNKNOWN':
+      return 'In diesem Ort kannst du noch nicht posten.';
     default:
       return 'Beitrag konnte nicht erstellt werden.';
   }
@@ -161,6 +168,10 @@ function ComposerHost({ children }: { children: React.ReactNode }) {
         sticker_reward_id: snapshot.sticker?.id ?? null,
         stadtkasse_snapshot: snapshot.stadtkasseSnapshot ?? undefined,
         reply_audience: snapshot.replyAudience,
+        // Stadt and App belong to the own town; only "Für Alle" can go to another place.
+        ...(snapshot.feedType === 'main'
+          ? postPlaceFields(snapshot.placeAgs, getPlacePrefsSnapshot().homeAgs)
+          : {}),
       };
       const pollOptions = snapshot.isPoll
         ? snapshot.pollOptions.map((o) => o.trim()).filter((o) => o.length > 0)
@@ -171,7 +182,12 @@ function ComposerHost({ children }: { children: React.ReactNode }) {
         if (scheduledAt) {
           await schedulePost(
             walletAddress,
-            hasPoll ? { ...payload, poll: { poll_type: snapshot.pollType, options: pollOptions } } : payload,
+            {
+              ...payload,
+              // The server publishes it later and does not know the home town.
+              place_ags: payload.place_ags ?? contentPlaceAgs(),
+              ...(hasPoll ? { poll: { poll_type: snapshot.pollType, options: pollOptions } } : {}),
+            },
             scheduledAt,
           );
           setJob({ phase: 'scheduled', label: formatScheduleTime(scheduledAt) });

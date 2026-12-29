@@ -7,6 +7,7 @@ import { useTheme } from '@/context/ThemeContext';
 import type { PostRecord } from '@/lib/types/feed';
 import { isPostPinned } from '@/lib/utils/pin';
 import LinkifiedText from './LinkifiedText';
+import { guestOriginAgs } from '@/lib/guest-posts';
 import PostAuthorRow, { PostAuthorAvatar } from './PostAuthorRow';
 import PostMedia from './PostMedia';
 import PostLinkPreview from './PostLinkPreview';
@@ -144,6 +145,7 @@ function FeedPostCard({
           category={isMarketplacePost ? undefined : display.category}
           createdAt={display.created_at}
           viaApp={display.via_app}
+          guestFrom={guestOriginAgs(display)}
           onMore={onMore}
           hideAvatar
         />

@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-nati
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { fetchAccountPosts } from '@/lib/supabase-posts';
+import { guestOriginAgs } from '@/lib/guest-posts';
 import PostAuthorRow from '@/components/feed/PostAuthorRow';
 import PostImageGrid from '@/components/feed/PostImageGrid';
 import PostLinkedEventCard from '@/components/feed/PostLinkedEventCard';
@@ -110,6 +111,7 @@ export default function AccountPostsList({ accountId }: Props) {
               author={post.author}
               category={post.category}
               createdAt={post.created_at}
+              guestFrom={guestOriginAgs(post)}
             />
             {displayContent ? (
               <Text

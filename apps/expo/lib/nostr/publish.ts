@@ -1,3 +1,4 @@
+import { placeLabelTags } from '@/lib/guest-posts';
 import {
   buildCalendarEvent,
   type NostrEvent,
@@ -126,13 +127,17 @@ export async function publishPost(
   postId: string,
   content: string,
   createdAtSec?: number,
+  placeAgs?: string | null,
 ): Promise<PublicationStatus> {
   const identity = await loadStoredIdentity();
   if (!identity) return 'pending';
   // The post's ORIGINAL wall-clock, not "now": a backfilled post from March
   // must appear in March on every Nostr client, not on the day the sweep ran.
   return publish(
-    buildNoteEvent(identity.secretKey, content, createdAtSec ? { createdAt: createdAtSec } : {}),
+    buildNoteEvent(identity.secretKey, content, {
+      ...(createdAtSec ? { createdAt: createdAtSec } : {}),
+      tags: placeLabelTags(placeAgs),
+    }),
     'post',
     postId,
   );
@@ -674,7 +679,7 @@ async function repairMisdatedMirrors(identity: NostrIdentity): Promise<void> {
       if (!eventId || !onRelay.has(eventId)) continue;
       const { data: post } = await supabase
         .from('posts')
-        .select('id, content, media_urls, created_at, account:account_id(account_type)')
+        .select('id, content, media_urls, created_at, place_ags, account:account_id(account_type)')
         .eq('id', row.source_id)
         .maybeSingle();
       if (!post?.created_at) continue;
@@ -690,7 +695,7 @@ async function repairMisdatedMirrors(identity: NostrIdentity): Promise<void> {
       if (!isOrgPost) {
         const media = ((post.media_urls as string[] | null) ?? []).join('\n');
         const content = media ? `${post.content}\n\n${media}` : (post.content as string);
-        await publishPost(post.id as string, content, originalSec);
+        await publishPost(post.id as string, content, originalSec, post.place_ags as string | null);
       }
     }
   } catch {
@@ -877,7 +882,7 @@ export async function retryPendingPublications(walletAddress?: string): Promise<
     for (const row of [...sourceIds].map((source_id) => ({ source_id }))) {
       const { data: post } = await supabase
         .from('posts')
-        .select('id, content, media_urls, created_at, account:account_id(account_type)')
+        .select('id, content, media_urls, created_at, place_ags, account:account_id(account_type)')
         .eq('id', row.source_id)
         .maybeSingle();
       if (!post) continue;
@@ -885,7 +890,7 @@ export async function retryPendingPublications(walletAddress?: string): Promise<
       const media = ((post.media_urls as string[] | null) ?? []).join('\n');
       const content = media ? `${post.content}\n\n${media}` : (post.content as string);
       const originalSec = post.created_at ? Math.floor(Date.parse(post.created_at as string) / 1000) : undefined;
-      await publishPost(post.id as string, content, originalSec);
+      await publishPost(post.id as string, content, originalSec, post.place_ags as string | null);
     }
   } catch {
     // Best-effort; the next sweep tries again.

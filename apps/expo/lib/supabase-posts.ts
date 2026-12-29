@@ -401,6 +401,8 @@ export type PostingDenialCode =
   | 'ACCOUNT_TOO_YOUNG'
   | 'RATE_LIMIT_DAY'
   | 'RATE_LIMIT_WEEK'
+  | 'GUEST_LIMIT_DAY'
+  | 'GUEST_PLACE_UNKNOWN'
   | 'USER_NOT_FOUND';
 
 export class PostingDeniedError extends Error {
@@ -417,7 +419,7 @@ export class PostingDeniedError extends Error {
 function parsePostingDenial(message: string | undefined): PostingDeniedError | null {
   if (!message) return null;
   const m = message.match(
-    /\b(LOCATION_REQUIRED|ACCOUNT_TOO_YOUNG|RATE_LIMIT_DAY|RATE_LIMIT_WEEK|USER_NOT_FOUND)(?::(\S+))?/,
+    /\b(LOCATION_REQUIRED|ACCOUNT_TOO_YOUNG|RATE_LIMIT_DAY|RATE_LIMIT_WEEK|GUEST_LIMIT_DAY|GUEST_PLACE_UNKNOWN|USER_NOT_FOUND)(?::(\S+))?/,
   );
   if (!m) return null;
   const code = m[1] as PostingDenialCode;
@@ -451,8 +453,10 @@ export async function createPost(input: CreatePostInput): Promise<PostRecord | n
       linked_marketplace_id: input.linked_marketplace_id || null,
       linked_mecky_draft_id: input.linked_mecky_draft_id || null,
       sticker_reward_id: input.sticker_reward_id || null,
-      // Ortis: the post belongs to the selected place / Heimatort (column default = Röbel).
-      ...(contentPlaceAgs() ? { place_ags: contentPlaceAgs() } : {}),
+      // Ortis: the post belongs to the chosen place, else the Heimatort (column default = Röbel).
+      ...((input.place_ags ?? contentPlaceAgs()) ? { place_ags: input.place_ags ?? contentPlaceAgs() } : {}),
+      // Only sent on guest posts: the server limits them and never pushes them town-wide.
+      ...(input.author_place_ags ? { author_place_ags: input.author_place_ags } : {}),
       // Only reference the column when a snapshot is attached, so normal posting
       // keeps working even before the stadtkasse_snapshot migration is applied.
       ...(input.stadtkasse_snapshot ? { stadtkasse_snapshot: input.stadtkasse_snapshot } : {}),
@@ -530,7 +534,7 @@ async function mirrorPostToNostr(post: PostRecord): Promise<void> {
     const media = (post.media_urls ?? []).join('\n');
     const content = media ? `${post.content}\n\n${media}` : post.content;
     const createdSec = post.created_at ? Math.floor(Date.parse(post.created_at) / 1000) : undefined;
-    await publishPost(post.id, content, createdSec);
+    await publishPost(post.id, content, createdSec, post.place_ags);
   } catch (err) {
     console.warn('[nostr] post mirror skipped', (err as Error)?.message);
   }

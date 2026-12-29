@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-nati
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
 import { fetchUserPosts } from '@/lib/supabase-posts';
+import { guestOriginAgs } from '@/lib/guest-posts';
 import PostAuthorRow from '@/components/feed/PostAuthorRow';
 import PostImageGrid from '@/components/feed/PostImageGrid';
 import PostLinkedEventCard from '@/components/feed/PostLinkedEventCard';
@@ -102,6 +103,7 @@ export default function UserPostsList({ walletAddress }: Props) {
               category={display.category}
               createdAt={display.created_at}
               viaApp={display.via_app}
+              guestFrom={guestOriginAgs(display)}
             />
             {displayContent ? (
               <Text

@@ -118,6 +118,9 @@ export type PostRecord = {
   linked_mini_app_id?: string | null;
   /** Name of the connected app that wrote this post for the author (OSP-16). Null = written in Ortis. */
   via_app?: string | null;
+  place_ags?: string | null;
+  /** Author's home town when the post was written; differs from place_ags on a guest post. */
+  author_place_ags?: string | null;
   linked_mecky_draft_id: string | null;
   linked_experience_id: string | null;
   sticker_reward_id: string | null;
@@ -195,6 +198,10 @@ export type CreatePostInput = {
   sticker_reward_id?: string | null;
   stadtkasse_snapshot?: StadtkasseSnapshot | null;
   reply_audience?: ReplyAudience;
+  /** Place the post appears in (AGS). Omitted = the author's home town. */
+  place_ags?: string;
+  /** Author's home town (AGS), set on guest posts. */
+  author_place_ags?: string;
 };
 
 export type CreateCommentInput = {

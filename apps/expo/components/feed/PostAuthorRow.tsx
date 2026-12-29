@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { Image } from 'expo-image';
 import { AnimatedMascot } from '@/components/chat/AnimatedMascot';
 import { useRouter } from 'expo-router';
 import { useTheme } from '@/context/ThemeContext';
+import { gemeindeByAgs } from '@/lib/gemeinden';
 import { formatRelativeTimestamp } from '@/lib/utils';
 import { openAuthorProfile, canOpenProfile } from '@/lib/profile-navigation';
 import UserAvatarWithFrame from '@/components/UserAvatarWithFrame';
@@ -27,6 +28,8 @@ type Props = {
   badge?: string;
   /** Connected app that wrote the post for the author, shown as "über <Name>". */
   viaApp?: string | null;
+  /** Home town (AGS) of someone posting in another place, shown as "aus <Ort>". */
+  guestFrom?: string | null;
   /** Optional more (dots) button rendered at the right end of the row. */
   onMore?: () => void;
   /**
@@ -45,6 +48,7 @@ export default function PostAuthorRow({
   avatarAnimationUri,
   badge,
   viaApp,
+  guestFrom,
   onMore,
   hideAvatar = false,
 }: Props) {
@@ -58,6 +62,7 @@ export default function PostAuthorRow({
   const avatarSource = typeof avatarOverride === 'object' ? avatarOverride : undefined;
   const profilePic = avatarUri || (isOrgPost ? author!.account!.avatar_url : author?.profile_picture_url);
   const isVerified = author?.is_verified_citizen ?? false;
+  const guestTown = useMemo(() => (guestFrom ? gemeindeByAgs(guestFrom)?.name : undefined), [guestFrom]);
   const initial = displayName.charAt(0).toUpperCase();
 
   // Only route when this is a real user/org (not an override like "Mecky Bot" / "Gesponsert")
@@ -119,6 +124,17 @@ export default function PostAuthorRow({
           <Text style={[styles.time, { color: colors.textTertiary }]}>
             {formatRelativeTimestamp(createdAt)}
           </Text>
+          {guestTown ? (
+            <>
+              <Text style={[styles.dot, { color: colors.textTertiary }]}>·</Text>
+              <Text
+                style={[styles.time, styles.viaApp, { color: colors.textTertiary }]}
+                numberOfLines={1}
+              >
+                aus {guestTown}
+              </Text>
+            </>
+          ) : null}
           {viaApp ? (
             <>
               <Text style={[styles.dot, { color: colors.textTertiary }]}>·</Text>
