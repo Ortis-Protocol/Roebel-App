@@ -240,7 +240,7 @@ export async function createListing(db: SupabaseClient, wallet: string, raw: unk
 
 export async function updateListing(db: SupabaseClient, actor: Actor, id: unknown, raw: unknown): Promise<Row> {
   await assertListing(db, actor, id)
-  const { listing_type: _type, ...fields } = cleanFields("listing", raw, "update")
+  const { listing_type: _type, place_ags: _place, ...fields } = cleanFields("listing", raw, "update")
   const { data, error } = await db.from("marketplace_listings").update({ ...fields, updated_at: new Date().toISOString() })
     .eq("id", String(id)).select().single()
   if (error) throw error

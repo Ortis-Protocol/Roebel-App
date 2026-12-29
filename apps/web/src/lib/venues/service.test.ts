@@ -197,9 +197,9 @@ test("a listing is changed by its seller or the organisation's owners and admins
 
 test("a new listing belongs to the signer, and to an organisation only when they are in it", async () => {
   const { db } = fakeDb()
-  const fields = { title: "Stuhl", price: 10, price_type: "fixed", category: "moebel", status: "deleted", seller_wallet_address: STRANGER }
+  const fields = { title: "Stuhl", price: 10, price_type: "fixed", category: "moebel", status: "deleted", seller_wallet_address: STRANGER, place_ags: "13070064" }
   const row = await createListing(db, MEMBER, fields)
-  assert.deepEqual([row.seller_wallet_address, row.status], [MEMBER, "active"])
+  assert.deepEqual([row.seller_wallet_address, row.status, row.place_ags], [MEMBER, "active", "13070064"])
   assert.equal((await createListing(db, MEMBER, fields, ORG)).account_id, ORG)
   await assert.rejects(createListing(db, STRANGER, fields, ORG), refused("FORBIDDEN"))
 })

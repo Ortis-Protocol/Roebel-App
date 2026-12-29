@@ -72,6 +72,8 @@ const ITEM = {
 export type FieldKind = RowKind | "business" | "event" | "listing"
 
 const time: Check = (v) => (typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+)?)?$/.test(v) ? v : BAD)
+/** Official key of a town (AGS). */
+const ags: Check = (v) => (typeof v === "string" && /^\d{8}$/.test(v) ? v : BAD)
 const calendly: Check = (v) => (typeof v === "string" && /^https:\/\/api\.calendly\.com\/event_types\/[A-Za-z0-9-]+$/.test(v) ? v : BAD)
 
 const FIELDS: Record<FieldKind, Record<string, Check>> = {
@@ -113,6 +115,7 @@ const FIELDS: Record<FieldKind, Record<string, Check>> = {
     category: required(80), condition: nullable(oneOf("neu", "wie_neu", "gut", "akzeptabel")), neighborhood: nullable(text(200)),
     media_urls: mediaList(20), listing_type: oneOf("product", "service", "schwarzes_brett"),
     status: oneOf("active", "sold", "reserved", "paused", "deleted"), booking_event_type_uri: nullable(calendly),
+    place_ags: ags,
   },
 }
 
