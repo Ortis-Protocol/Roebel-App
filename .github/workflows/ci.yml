@@ -8,7 +8,8 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Runs on main always finish; only a pull request's outdated run is cancelled.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   ci:
@@ -36,3 +37,25 @@ jobs:
 
       - name: Build
         run: pnpm build
+
+  # Its own job: runs next to the checks above instead of making them longer.
+  expo-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Expo tests
+        run: pnpm --filter @roebel/expo test:ci
+
+      - name: Card design tests
+        run: pnpm --filter @roebel/card-design test
