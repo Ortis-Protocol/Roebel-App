@@ -1,4 +1,5 @@
 // Learn more https://docs.expo.io/guides/customizing-metro
+const path = require("path");
 const { getDefaultConfig } = require("expo/metro-config");
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getDefaultConfig(__dirname);
@@ -81,6 +82,12 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       moduleName.startsWith('react-native-quick-crypto/'))
   ) {
     return context.resolveRequest(context, 'crypto-browserify', platform);
+  }
+
+  // App code draws @expo/vector-icons as SVG: the icon fonts failed to load after an OTA and left
+  // buttons blank. The stand-in itself (its font fallback) and node_modules keep the real package.
+  if (moduleName === '@expo/vector-icons' && !/node_modules|[\\/]components[\\/]icons[\\/]vector[\\/]/.test(context.originModulePath)) {
+    return { type: 'sourceFile', filePath: path.join(__dirname, 'components/icons/vector/index.tsx') };
   }
 
   // Node-only worker pool in ox/tempo (reached through viem/chains). It is loaded with `import(id)`

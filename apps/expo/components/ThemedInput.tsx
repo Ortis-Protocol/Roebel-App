@@ -8,7 +8,7 @@ import {
 	ActivityIndicator,
 } from "react-native";
 import { ThemedView } from "./ThemedView";
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Ionicons } from "@expo/vector-icons";
 
 export type ThemedInputProps = {
 	lightColor?: string;
