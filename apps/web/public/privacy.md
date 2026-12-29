@@ -514,7 +514,7 @@ In the mobile app (Expo/React Native) we use two consent-based services. Both ar
 **Purpose:** Anonymous usage statistics (which screens are visited, where users drop off) to improve the app.
 
 **Data processed:**
-- Pseudonymous wallet address as distinct ID
+- Salted hash as distinct ID, different on each device — not your wallet address. Older app versions still send the pseudonymous wallet address
 - Tier (guest / tourist / citizen)
 - Screen views (paths) and timestamps
 - Device and app context (OS, app version, locale)

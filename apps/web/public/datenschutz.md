@@ -515,7 +515,7 @@ In der mobilen App (Expo/React Native) verwenden wir zwei einwilligungsbasierte 
 **Zweck:** Anonymisierte Nutzungsstatistiken (welche Bildschirme aufgerufen werden, wo Nutzer abbrechen) zur gezielten Verbesserung der App.
 
 **Verarbeitete Daten:**
-- Pseudonyme Wallet-Adresse als Distinct-ID
+- Kennung aus einem Hash mit Zufallswert als Distinct-ID, pro Gerät verschieden — nicht deine Wallet-Adresse. Ältere App-Versionen übermitteln noch die pseudonyme Wallet-Adresse
 - Tier (Gast / Tourist / Bürger)
 - Bildschirmaufrufe (Pfade) und Zeitstempel
 - Geräte- und App-Kontext (OS, App-Version, Sprache)

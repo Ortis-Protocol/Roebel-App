@@ -85,7 +85,7 @@ ist sie nur bei uns, und genau das sagt die Datenschutzerklärung (1.1) auch.
 | System | Aktion |
 |---|---|
 | **thirdweb** | Konto-/Datenlöschung anstoßen (E-Mail↔Wallet-Mapping liegt beim Prozessor) — Dashboard/Support |
-| **PostHog** | Person + Events zum Distinct-ID (Wallet) über die GDPR-Delete-API löschen |
+| **PostHog** | Person + Events zum Distinct-ID (Wallet) über die GDPR-Delete-API löschen — nur für Daten aus App-Versionen vor dem 29.12.2026. Seither ist die Distinct-ID ein Hash mit einem Zufallswert, der nur auf dem Gerät liegt: Wir können sie keiner Person zuordnen, die Events laufen mit der Speicherfrist (90 Tage) aus |
 | **Circles-Profildienst** | Profil (Name/Avatar) zum Account löschen/zurücksetzen |
 | **Resend** | Newsletter-Kontakt löschen (falls abonniert) |
 | **Cloudflare Stream** | Videos des Nutzers löschen (Upload-Historie prüfen) |
