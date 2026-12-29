@@ -39,7 +39,6 @@ import FeedAlertCard from './FeedAlertCard';
 import FeedMeckyCard from './FeedMeckyCard';
 import FeedExperienceCard from './FeedExperienceCard';
 import FeedSponsoredCard from './FeedSponsoredCard';
-import ChristmasGarland from '@/components/christmas/ChristmasGarland';
 import SupportBanner from '@/components/christmas/SupportBanner';
 import { useChristmasSeason, SUPPORT_CARD_FIRST_AFTER, SUPPORT_CARD_EVERY } from '@/lib/christmas';
 import FeedMarketplaceCard from './FeedMarketplaceCard';
@@ -735,13 +734,7 @@ const FeedList = forwardRef<FeedListHandle, Props>(function FeedList(
         // re-render when video visibility changes, since renderItem no longer
         // depends on visibleVideoIds directly (see visibleVideoIdsRef above).
         extraData={visibleVideoIds}
-        // One Christmas garland at the very top (renders nothing outside the season).
-        ListHeaderComponent={
-          <>
-            <ChristmasGarland />
-            {listHeader}
-          </>
-        }
+        ListHeaderComponent={<>{listHeader}</>}
         ItemSeparatorComponent={FeedSeparator}
         style={{ backgroundColor: colors.background }}
         refreshControl={

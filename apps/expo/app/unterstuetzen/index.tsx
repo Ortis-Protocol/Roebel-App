@@ -22,7 +22,6 @@ import { useAccount } from '@/context/AccountContext';
 import { isOrgAccount } from '@/lib/types';
 import { fontFamily } from '@/constants/theme';
 import { ChevronLeft } from '@/components/Icons';
-import ChristmasGarland from '@/components/christmas/ChristmasGarland';
 import {
   SUPPORT_MAX_EUR,
   SUPPORT_MESSAGE_MAX,
@@ -157,10 +156,7 @@ export default function UnterstuetzenScreen() {
         extraScrollHeight={Platform.OS === 'ios' ? 24 : 80}
         extraHeight={120}
       >
-          <View>
-            <Image source={hero.src} style={styles.hero} contentFit="cover" contentPosition={{ top: '40%', left: '50%' }} accessibilityLabel={hero.label} />
-            <ChristmasGarland always style={styles.heroGarland} />
-          </View>
+          <Image source={hero.src} style={styles.hero} contentFit="cover" contentPosition={{ top: '40%', left: '50%' }} accessibilityLabel={hero.label} />
 
           {(
             <>
@@ -369,7 +365,6 @@ const styles = StyleSheet.create({
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontFamily: fontFamily.heading, fontSize: 18 },
   hero: { width: '100%', height: 190 },
-  heroGarland: { position: 'absolute', left: 0, right: 0, bottom: -14 },
   intro: { alignItems: 'center', paddingHorizontal: 20, paddingTop: 30, gap: 6 },
   headline: { fontFamily: fontFamily.heading, fontSize: 28, letterSpacing: -0.2, textAlign: 'center' },
   sub: { fontFamily: fontFamily.regular, fontSize: 15, lineHeight: 21, textAlign: 'center' },

@@ -1,4 +1,4 @@
-// Christmas season: garland deco + the "Ortis unterstützen" card.
+// Christmas season: the "Ortis unterstützen" card.
 //
 // On between 15 Nov and 6 Jan by default, so it switches itself off after Heilige Drei Könige.
 // `app_settings.christmas_season_enabled` overrides the window without an app update:
@@ -34,8 +34,8 @@ async function loadSeason(): Promise<boolean> {
 }
 
 /**
- * One fetch per app start, shared by every garland and card on screen. Starts from the date window
- * so the deco paints on the first frame instead of popping in.
+ * One fetch per app start, shared by every card on screen. Starts from the date window
+ * so the cards paint on the first frame instead of popping in.
  */
 export function useChristmasSeason(): boolean {
   const [on, setOn] = useState<boolean>(cached ?? isInChristmasWindow());

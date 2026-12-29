@@ -43,7 +43,6 @@ import BadgesBanner from '@/components/profile/BadgesBanner';
 import OrgProfileBanners from '@/components/profile/OrgProfileBanners';
 import BannerCarousel from '@/components/profile/BannerCarousel';
 import SupportBanner from '@/components/christmas/SupportBanner';
-import ChristmasGarland from '@/components/christmas/ChristmasGarland';
 import { useChristmasSeason } from '@/lib/christmas';
 import CredentialDetailSheet from '@/components/profile/CredentialDetailSheet';
 import IdentityRow from '@/components/profile/IdentityRow';
@@ -308,7 +307,6 @@ export default function ProfileScreen() {
             showsVerticalScrollIndicator={false}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={colors.primary} />}
           >
-            <ChristmasGarland />
             {!isConnected ? (
               <GlassBackdrop style={styles.sheetBackdrop}>
               <ProfileSheet flat style={{ paddingBottom: sheetBottomPad }}>

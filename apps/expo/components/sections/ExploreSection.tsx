@@ -1,6 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useNavRail } from '@/lib/layout/useLayoutClass';
-import ChristmasGarland from '@/components/christmas/ChristmasGarland';
 import SupportBanner from '@/components/christmas/SupportBanner';
 import { useChristmasSeason } from '@/lib/christmas';
 import { View, Text, Pressable, StyleSheet, RefreshControl } from 'react-native';
@@ -566,7 +565,6 @@ export default function ExploreScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
         }
       >
-        <ChristmasGarland />
         {/* Search bar; the button beside it personalises Alles or opens the event calendar */}
         <ExploreSearchBar
           onPress={() => setShowSearchModal(true)}

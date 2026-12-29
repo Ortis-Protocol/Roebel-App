@@ -5,7 +5,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/context/ThemeContext';
 import { fontFamily } from '@/constants/theme';
-import ChristmasGarland from '@/components/christmas/ChristmasGarland';
 import { confirmAppSupport } from '@/lib/app-support';
 
 const ILLUSTRATION = require('@/assets/illustration/christmas/kasse_christmas.webp');
@@ -37,7 +36,6 @@ export default function UnterstuetzenDankeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 140 }} showsVerticalScrollIndicator={false}>
-        <ChristmasGarland always />
         <Image source={ILLUSTRATION} style={styles.illustration} contentFit="contain" accessible={false} />
 
         <View style={styles.body}>
