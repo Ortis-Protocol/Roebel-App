@@ -101,6 +101,7 @@ export default function UserPostsList({ walletAddress }: Props) {
               author={display.author}
               category={display.category}
               createdAt={display.created_at}
+              viaApp={display.via_app}
             />
             {displayContent ? (
               <Text

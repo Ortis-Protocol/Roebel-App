@@ -12,7 +12,8 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   isOwner: boolean;
-  onEdit: () => void;
+  /** Omit to hide the row, e.g. for posts a connected app signed: their text is fixed. */
+  onEdit?: () => void;
   onDelete: () => void;
   onReport: () => void;
   /** Owner only: opens the post's statistics. Omit to hide the row. */
@@ -135,20 +136,22 @@ export default function PostOptionsDrawer({
                 </Text>
               </Pressable>
             )}
-            <Pressable
-              onPress={() => {
-                onClose();
-                onEdit();
-              }}
-              style={({ pressed }) => [
-                styles.row,
-                { borderBottomColor: colors.border },
-                pressed && { backgroundColor: colors.pressedOverlay },
-              ]}
-            >
-              <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
-              <Text style={[styles.rowText, { color: colors.textPrimary }]}>Bearbeiten</Text>
-            </Pressable>
+            {onEdit && (
+              <Pressable
+                onPress={() => {
+                  onClose();
+                  onEdit();
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  { borderBottomColor: colors.border },
+                  pressed && { backgroundColor: colors.pressedOverlay },
+                ]}
+              >
+                <Ionicons name="create-outline" size={20} color={colors.textPrimary} />
+                <Text style={[styles.rowText, { color: colors.textPrimary }]}>Bearbeiten</Text>
+              </Pressable>
+            )}
             <Pressable
               onPress={() => {
                 onClose();

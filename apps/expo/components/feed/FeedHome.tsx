@@ -721,7 +721,7 @@ export default function FeedHome() {
         canPin={isOwnPost(selectedPost) && isCitizen}
         isPinned={isPostPinned(selectedPost?.pinned_until)}
         onTogglePin={handleTogglePin}
-        onEdit={handleEditPost}
+        onEdit={selectedPost?.via_app ? undefined : handleEditPost}
         onDelete={handleDeletePost}
         onReport={handleOpenReport}
         onInsights={selectedPost?.post_type === 'repost' ? undefined : () => setInsightsVisible(true)}

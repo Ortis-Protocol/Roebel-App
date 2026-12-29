@@ -685,6 +685,7 @@ export default function PostDetailScreen() {
         author={post.author}
         category={post.category}
         createdAt={post.created_at}
+        viaApp={post.via_app}
         onMore={() => setOptionsDrawerVisible(true)}
       />
 
@@ -925,7 +926,7 @@ export default function PostDetailScreen() {
         canPin={isOwnPost && isCitizen}
         isPinned={isPostPinned(post.pinned_until)}
         onTogglePin={handleTogglePin}
-        onEdit={handleEditPost}
+        onEdit={post.via_app ? undefined : handleEditPost}
         onDelete={handleDeletePost}
         onReport={() => setReportDrawerVisible(true)}
         onInsights={() => setInsightsVisible(true)}

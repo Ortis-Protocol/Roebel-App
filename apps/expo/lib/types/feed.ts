@@ -116,6 +116,8 @@ export type PostRecord = {
   linked_deal_id?: string | null;
   /** Undefined until the add_mini_app_share migration is applied. */
   linked_mini_app_id?: string | null;
+  /** Name of the connected app that wrote this post for the author (OSP-16). Null = written in Ortis. */
+  via_app?: string | null;
   linked_mecky_draft_id: string | null;
   linked_experience_id: string | null;
   sticker_reward_id: string | null;

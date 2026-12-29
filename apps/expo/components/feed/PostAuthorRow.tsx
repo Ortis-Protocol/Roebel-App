@@ -25,6 +25,8 @@ type Props = {
   avatarAnimationUri?: string;
   /** Extra label shown after the author name (e.g., "Gesponsert") */
   badge?: string;
+  /** Connected app that wrote the post for the author, shown as "über <Name>". */
+  viaApp?: string | null;
   /** Optional more (dots) button rendered at the right end of the row. */
   onMore?: () => void;
   /**
@@ -42,6 +44,7 @@ export default function PostAuthorRow({
   avatarOverride,
   avatarAnimationUri,
   badge,
+  viaApp,
   onMore,
   hideAvatar = false,
 }: Props) {
@@ -116,6 +119,17 @@ export default function PostAuthorRow({
           <Text style={[styles.time, { color: colors.textTertiary }]}>
             {formatRelativeTimestamp(createdAt)}
           </Text>
+          {viaApp ? (
+            <>
+              <Text style={[styles.dot, { color: colors.textTertiary }]}>·</Text>
+              <Text
+                style={[styles.time, styles.viaApp, { color: colors.textTertiary }]}
+                numberOfLines={1}
+              >
+                über {viaApp}
+              </Text>
+            </>
+          ) : null}
         </View>
       </View>
 
@@ -221,6 +235,9 @@ const styles = StyleSheet.create({
   time: {
     fontSize: 12,
     fontFamily: 'MonaSans-Regular',
+  },
+  viaApp: {
+    flexShrink: 1,
   },
   moreBtn: {
     marginLeft: 'auto',

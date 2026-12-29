@@ -143,6 +143,7 @@ function FeedPostCard({
           author={display.author}
           category={isMarketplacePost ? undefined : display.category}
           createdAt={display.created_at}
+          viaApp={display.via_app}
           onMore={onMore}
           hideAvatar
         />
