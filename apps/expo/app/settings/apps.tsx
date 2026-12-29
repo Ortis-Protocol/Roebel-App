@@ -6,7 +6,8 @@
  * member can end here. Three things happen on this screen:
  *   1. connect: paste or scan the app's link, then read what it asks for,
  *   2. decide: "Erlauben" is the only way a permission is ever signed,
- *   3. manage: stop an app (posts stay) or remove it (its posts are deleted).
+ *   3. manage: stop an app (posts stay), or open what it wrote to delete single
+ *      entries or the app with all of them (app-entries.tsx).
  *
  * The app key itself is never shown: it is a technical id, not something a
  * person can judge. Name, website, the list of rights and the end date are.
@@ -16,7 +17,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Clipboard from 'expo-clipboard';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { RelayClient } from '@ortis-protocol/nostr';
 
 import { useTheme } from '@/context/ThemeContext';
@@ -26,7 +27,7 @@ import { type NostrIdentity, getRegisteredAt, loadStoredIdentity } from '@/lib/n
 import { roebelRelayPort } from '@/lib/nostr/publish';
 import { fetchAppKeysEnabled } from '@/lib/supabase-app-settings';
 import { hostOf, parseConnectUri } from '@/lib/nostr/app-keys/connect';
-import { type GrantRow, formatDay, kindLabels, loadGrants, removeGrant, stopGrant } from '@/lib/nostr/app-keys/grants';
+import { type GrantRow, formatDay, kindLabels, loadGrants, stopGrant } from '@/lib/nostr/app-keys/grants';
 import { type GrantProposal, type SessionResult, runGrantSession } from '@/lib/nostr/app-keys/session';
 
 const BARCODE_SETTINGS: { barcodeTypes: 'qr'[] } = { barcodeTypes: ['qr'] };
@@ -105,6 +106,20 @@ export default function ConnectedAppsScreen() {
       decision.current?.(false);
     };
   }, [reload]);
+
+  // Coming back from an app's entries: it may have been removed there.
+  const left = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (left.current) {
+        left.current = false;
+        void loadStoredIdentity().then((stored) => (stored ? reload(stored) : undefined));
+      }
+      return () => {
+        left.current = true;
+      };
+    }, [reload]),
+  );
 
   const cancel = useCallback(() => {
     if (signal.current) signal.current.cancelled = true;
@@ -212,31 +227,6 @@ export default function ConnectedAppsScreen() {
               const done = await stopGrant(identity.secretKey, grant, roebelRelayPort(), unixNow()).catch(() => ({ ok: false, message: '' }));
               setBusyKey(null);
               setNotice(done.ok ? 'Beendet.' : 'Das hat nicht geklappt. Bitte später erneut versuchen.');
-              await reload(identity);
-            },
-          },
-        ],
-      );
-    },
-    [identity, reload],
-  );
-
-  const onRemove = useCallback(
-    (grant: GrantRow) => {
-      if (!identity) return;
-      Alert.alert(
-        'App entfernen und Beiträge löschen?',
-        `Alles, was ${grant.name ?? 'diese App'} in deinem Namen geschrieben hat, wird auf dem Röbeler Server gelöscht. Andere, die es schon geladen haben, können es behalten. Das lässt sich nicht rückgängig machen.`,
-        [
-          { text: 'Abbrechen', style: 'cancel' },
-          {
-            text: 'Entfernen und löschen',
-            style: 'destructive',
-            onPress: async () => {
-              setBusyKey(grant.appKey);
-              const done = await removeGrant(identity.secretKey, grant.appKey, roebelRelayPort(), unixNow()).catch(() => ({ ok: false, message: '' }));
-              setBusyKey(null);
-              setNotice(done.ok ? 'Entfernt. Das Löschen kann ein paar Minuten dauern.' : 'Das hat nicht geklappt. Bitte später erneut versuchen.');
               await reload(identity);
             },
           },
@@ -394,7 +384,7 @@ export default function ConnectedAppsScreen() {
               ) : (
                 <View style={styles.rowActions}>
                   {grant.running ? textButton('Beenden', () => onStop(grant), colors.primary) : null}
-                  {textButton('Entfernen und Beiträge löschen', () => onRemove(grant), colors.error)}
+                  {textButton('Geschriebenes ansehen', () => router.push({ pathname: '/settings/app-entries', params: { app: grant.appKey } } as any))}
                 </View>
               )}
             </View>
