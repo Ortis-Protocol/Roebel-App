@@ -5,6 +5,7 @@ import { View, Text, Pressable, TextInput, Alert, ActivityIndicator, StyleSheet 
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { supabase } from '@/lib/supabase';
@@ -25,6 +26,7 @@ export default function TableManagementScreen() {
   const ITEM_WIDTH = gridItemWidth(SCREEN_WIDTH, gridColumns(SCREEN_WIDTH), GRID_GAP, GRID_PAD);
   const router = useRouter();
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const { activeAccount } = useAccount();
 
   const [tables, setTables] = useState<RestaurantTable[]>([]);
@@ -37,7 +39,7 @@ export default function TableManagementScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const loadRestaurant = async () => {
-    if (!activeAccount?.id) return;
+    if (!activeAccount?.id || !signer) return;
     setError(null);
     setLoading(true);
 
@@ -54,7 +56,7 @@ export default function TableManagementScreen() {
       setTables(tbl);
     } else {
       try {
-        const restaurant = await createRestaurant({
+        const restaurant = await createRestaurant(signer, {
           name: activeAccount.name,
           account_id: activeAccount.id,
         });
@@ -70,7 +72,7 @@ export default function TableManagementScreen() {
 
   useEffect(() => {
     loadRestaurant();
-  }, [activeAccount?.id]);
+  }, [activeAccount?.id, signer?.address]);
 
   const handleAdd = async () => {
     if (!restaurantId || !newTableNumber.trim()) return;

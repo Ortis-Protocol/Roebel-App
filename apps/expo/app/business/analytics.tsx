@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { useAccount } from '@/context/AccountContext';
@@ -14,6 +15,7 @@ import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 export default function BusinessAnalyticsScreen() {
   const router = useRouter();
   const { colors, isDark } = useTheme();
+  const signer = useActiveAccount();
   const { user } = useUser();
   const { activeAccount } = useAccount();
 
@@ -25,7 +27,7 @@ export default function BusinessAnalyticsScreen() {
   const loadData = useCallback(async () => {
     if (!user?.wallet_address) return;
     try {
-      const primary = await fetchPrimaryBusinessForAccount(activeAccount?.id, user.wallet_address);
+      const primary = await fetchPrimaryBusinessForAccount(activeAccount?.id, user.wallet_address, signer);
       setUserBusiness(primary);
       if (primary) {
         const [analyticsData, dealsData] = await Promise.all([
@@ -38,7 +40,7 @@ export default function BusinessAnalyticsScreen() {
     } catch (error) {
       console.error('Error loading analytics:', error);
     }
-  }, [user?.wallet_address, activeAccount?.id]);
+  }, [user?.wallet_address, activeAccount?.id, signer]);
 
   useEffect(() => {
     loadData();
@@ -52,7 +54,7 @@ export default function BusinessAnalyticsScreen() {
 
   const handleEndBoost = async (dealId: string) => {
     try {
-      await toggleDealBoost(dealId, false);
+      await toggleDealBoost(signer, dealId, false);
       await loadData();
     } catch (error) {
       console.error('Error ending boost:', error);

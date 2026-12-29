@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { venueWriteOrAlert, type VenueSigner } from './venue-writes';
 import type {
   MenuCategoryRecord,
   MenuItemRecord,
@@ -18,24 +19,21 @@ export async function fetchMenuCategories(restaurantId: string): Promise<MenuCat
   return data as MenuCategoryRecord[];
 }
 
-export async function createMenuCategory(restaurantId: string, name: string): Promise<MenuCategoryRecord | null> {
-  const { data, error } = await supabase
-    .from('menu_categories')
-    .insert({ restaurant_id: restaurantId, name })
-    .select()
-    .single();
-  if (error) { console.error('Error creating category:', error); return null; }
-  return data as MenuCategoryRecord;
+export async function createMenuCategory(signer: VenueSigner, restaurantId: string, name: string): Promise<MenuCategoryRecord | null> {
+  const saved = await venueWriteOrAlert<MenuCategoryRecord>(signer, 'row_create', { kind: 'category', parent_id: restaurantId, fields: { name } });
+  return saved?.data ?? null;
 }
 
-export async function updateMenuCategory(categoryId: string, updates: Partial<Pick<MenuCategoryRecord, 'name' | 'is_active' | 'sort_order'>>): Promise<void> {
-  const { error } = await supabase.from('menu_categories').update(updates).eq('id', categoryId);
-  if (error) console.error('Error updating category:', error);
+/** False when it was not saved (the person has already been told). */
+export async function updateMenuCategory(
+  signer: VenueSigner,
+  categoryId: string, updates: Partial<Pick<MenuCategoryRecord, 'name' | 'is_active' | 'sort_order'>>,
+): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_update', { kind: 'category', id: categoryId, fields: updates }));
 }
 
-export async function deleteMenuCategory(categoryId: string): Promise<void> {
-  const { error } = await supabase.from('menu_categories').delete().eq('id', categoryId);
-  if (error) console.error('Error deleting category:', error);
+export async function deleteMenuCategory(signer: VenueSigner, categoryId: string): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_delete', { kind: 'category', id: categoryId }));
 }
 
 export async function fetchMenuItems(categoryId: string): Promise<MenuItemRecord[]> {
@@ -48,7 +46,7 @@ export async function fetchMenuItems(categoryId: string): Promise<MenuItemRecord
   return data as MenuItemRecord[];
 }
 
-export async function createMenuItem(input: {
+export async function createMenuItem(signer: VenueSigner, input: {
   restaurant_id: string;
   category_id: string;
   name: string;
@@ -63,16 +61,14 @@ export async function createMenuItem(input: {
   variants_label?: string;
   sort_order?: number;
 }): Promise<MenuItemRecord | null> {
-  const { data, error } = await supabase
-    .from('menu_items')
-    .insert(input)
-    .select()
-    .single();
-  if (error) { console.error('Error creating item:', error); return null; }
-  return data as MenuItemRecord;
+  const { restaurant_id, ...fields } = input;
+  const saved = await venueWriteOrAlert<MenuItemRecord>(signer, 'row_create', { kind: 'item', parent_id: restaurant_id, fields });
+  return saved?.data ?? null;
 }
 
+/** False when it was not saved (the person has already been told). */
 export async function updateMenuItem(
+  signer: VenueSigner,
   itemId: string,
   updates: Partial<
     Pick<
@@ -92,14 +88,12 @@ export async function updateMenuItem(
       | 'category_id'
     >
   >,
-): Promise<void> {
-  const { error } = await supabase.from('menu_items').update(updates).eq('id', itemId);
-  if (error) console.error('Error updating item:', error);
+): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_update', { kind: 'item', id: itemId, fields: updates }));
 }
 
-export async function deleteMenuItem(itemId: string): Promise<void> {
-  const { error } = await supabase.from('menu_items').delete().eq('id', itemId);
-  if (error) console.error('Error deleting item:', error);
+export async function deleteMenuItem(signer: VenueSigner, itemId: string): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_delete', { kind: 'item', id: itemId }));
 }
 
 export async function fetchMenuItemSides(menuItemId: string): Promise<MenuItemSide[]> {
@@ -170,7 +164,7 @@ export async function searchMenuItems(accountId: string, query: string): Promise
   return (data ?? []) as MenuItemRecord[];
 }
 
-export async function createMenuItemSide(input: {
+export async function createMenuItemSide(signer: VenueSigner, input: {
   menu_item_id: string;
   name: string;
   description?: string | null;
@@ -178,45 +172,45 @@ export async function createMenuItemSide(input: {
   is_default?: boolean;
   sort_order?: number;
 }): Promise<MenuItemSide | null> {
-  const { data, error } = await supabase.from('menu_item_sides').insert(input).select().single();
-  if (error) { console.error('Error creating side:', error); return null; }
-  return data as MenuItemSide;
+  const { menu_item_id, ...fields } = input;
+  const saved = await venueWriteOrAlert<MenuItemSide>(signer, 'row_create', { kind: 'side', parent_id: menu_item_id, fields });
+  return saved?.data ?? null;
 }
 
+/** False when it was not saved (the person has already been told). */
 export async function updateMenuItemSide(
+  signer: VenueSigner,
   sideId: string,
   updates: Partial<Pick<MenuItemSide, 'name' | 'description' | 'price_delta' | 'is_default' | 'sort_order'>>,
-): Promise<void> {
-  const { error } = await supabase.from('menu_item_sides').update(updates).eq('id', sideId);
-  if (error) console.error('Error updating side:', error);
+): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_update', { kind: 'side', id: sideId, fields: updates }));
 }
 
-export async function deleteMenuItemSide(sideId: string): Promise<void> {
-  const { error } = await supabase.from('menu_item_sides').delete().eq('id', sideId);
-  if (error) console.error('Error deleting side:', error);
+export async function deleteMenuItemSide(signer: VenueSigner, sideId: string): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_delete', { kind: 'side', id: sideId }));
 }
 
-export async function createMenuItemVariant(input: {
+export async function createMenuItemVariant(signer: VenueSigner, input: {
   menu_item_id: string;
   name: string;
   price: number;
   is_default?: boolean;
   sort_order?: number;
 }): Promise<MenuItemVariant | null> {
-  const { data, error } = await supabase.from('menu_item_variants').insert(input).select().single();
-  if (error) { console.error('Error creating variant:', error); return null; }
-  return data as MenuItemVariant;
+  const { menu_item_id, ...fields } = input;
+  const saved = await venueWriteOrAlert<MenuItemVariant>(signer, 'row_create', { kind: 'variant', parent_id: menu_item_id, fields });
+  return saved?.data ?? null;
 }
 
+/** False when it was not saved (the person has already been told). */
 export async function updateMenuItemVariant(
+  signer: VenueSigner,
   variantId: string,
   updates: Partial<Pick<MenuItemVariant, 'name' | 'price' | 'is_default' | 'sort_order'>>,
-): Promise<void> {
-  const { error } = await supabase.from('menu_item_variants').update(updates).eq('id', variantId);
-  if (error) console.error('Error updating variant:', error);
+): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_update', { kind: 'variant', id: variantId, fields: updates }));
 }
 
-export async function deleteMenuItemVariant(variantId: string): Promise<void> {
-  const { error } = await supabase.from('menu_item_variants').delete().eq('id', variantId);
-  if (error) console.error('Error deleting variant:', error);
+export async function deleteMenuItemVariant(signer: VenueSigner, variantId: string): Promise<boolean> {
+  return !!(await venueWriteOrAlert(signer, 'row_delete', { kind: 'variant', id: variantId }));
 }

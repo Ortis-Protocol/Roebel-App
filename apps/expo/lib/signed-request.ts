@@ -66,7 +66,12 @@ export type OrgSponsorsAction = 'admin_list' | 'admin_save' | 'admin_remove' | '
 /** Inhaberschaft übergeben (apps/web /api/org-handover); signed under ORG_HANDOVER_SCOPE. */
 export const ORG_HANDOVER_SCOPE = 'roebel-orghandover-v1';
 export type OrgHandoverAction = 'handover_status' | 'handover_start' | 'handover_cancel' | 'handover_view' | 'handover_accept' | 'handover_decline';
-export type SignedAction = TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction | OrgHandoverAction | ListingAction;
+/** Restaurants, menus, businesses and deals (apps/web /api/venues/manage); signed under VENUE_SCOPE. */
+export const VENUE_SCOPE = 'roebel-venue-v1';
+export type VenueAction =
+  | 'row_create' | 'row_update' | 'row_delete' | 'deal_boost' | 'business_create' | 'business_update' | 'business_link'
+  | 'restaurant_create';
+export type SignedAction = VenueAction | TicketAction | VorhabenAction | SponsoringAction | LiveAction | MiniAppAction | CredentialAction | BookingAction | OrganiserAction | OrgMembersAction | OrgFundAction | OrgCampaignsAction | OrgSpaceAction | OrgSponsorsAction | OrgHandoverAction | ListingAction;
 
 export interface SigningAccount {
   address: string;

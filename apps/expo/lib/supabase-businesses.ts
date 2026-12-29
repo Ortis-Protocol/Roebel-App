@@ -1,4 +1,6 @@
 import { supabase } from './supabase';
+import { canSignSilently } from './signed-request';
+import { venueWrite, type VenueSigner } from './venue-writes';
 import type { BusinessRecord, CreateBusinessInput } from './types';
 
 /**
@@ -64,7 +66,8 @@ export async function fetchBusinessesByOwner(walletAddress: string): Promise<Bus
  */
 export async function fetchPrimaryBusinessForAccount(
   accountId: string | null | undefined,
-  walletAddress: string | null | undefined
+  walletAddress: string | null | undefined,
+  signer?: VenueSigner
 ): Promise<BusinessRecord | null> {
   // `true` once we know businesses.account_id exists (no 42703), so links can be written.
   let linkColumn = false;
@@ -83,63 +86,30 @@ export async function fetchPrimaryBusinessForAccount(
   // Only businesses not linked to some OTHER org: never show org B's Anzeigen inside org A.
   const owned = (await fetchBusinessesByOwner(walletAddress)).filter((b: any) => !b.account_id);
   const pick = owned.find((b) => b.status === 'approved') ?? owned[0] ?? null;
-  if (pick && accountId && linkColumn) {
+  if (pick && accountId && linkColumn && signer) {
     // Opening the business while acting as this org claims it for the org (analytics need the link).
-    void Promise.resolve(supabase.from('businesses').update({ account_id: accountId } as any).eq('id', pick.id)).catch(() => {});
+    // Only without a fingerprint prompt: nobody asked for anything here.
+    void canSignSilently(signer)
+      .then((silent) => (silent ? venueWrite(signer, 'business_link', { id: pick.id, account_id: accountId }) : null))
+      .catch(() => {});
   }
   return pick;
 }
 
 /**
- * Create a new business profile (status = 'pending')
+ * Create a new business profile; the server sets status = 'pending' and the signer as owner
  */
-export async function createBusiness(input: CreateBusinessInput): Promise<BusinessRecord> {
-  const slug = input.name
-    .toLowerCase()
-    .replace(/[äÄ]/g, 'ae')
-    .replace(/[öÖ]/g, 'oe')
-    .replace(/[üÜ]/g, 'ue')
-    .replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-  const { data, error } = await supabase
-    .from('businesses')
-    .insert({
-      ...input,
-      owner_wallet_address: input.owner_wallet_address.toLowerCase(),
-      slug: `${slug}-${Date.now().toString(36)}`,
-      status: 'pending',
-    })
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error creating business:', error);
-    throw error;
-  }
-
-  return data as BusinessRecord;
+export async function createBusiness(signer: VenueSigner, input: CreateBusinessInput, accountId?: string): Promise<BusinessRecord> {
+  return venueWrite<BusinessRecord>(signer, 'business_create', { fields: input, account_id: accountId });
 }
 
 /**
  * Update an existing business profile
  */
 export async function updateBusiness(
+  signer: VenueSigner,
   businessId: string,
   updates: Partial<Pick<BusinessRecord, 'name' | 'description' | 'category' | 'phone' | 'email' | 'website_url' | 'address' | 'cover_image_url' | 'logo_url' | 'gallery_images' | 'opening_hours'>>
 ): Promise<BusinessRecord> {
-  const { data, error } = await supabase
-    .from('businesses')
-    .update(updates)
-    .eq('id', businessId)
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error updating business:', error);
-    throw error;
-  }
-
-  return data as BusinessRecord;
+  return venueWrite<BusinessRecord>(signer, 'business_update', { id: businessId, fields: updates });
 }

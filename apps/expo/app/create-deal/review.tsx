@@ -3,6 +3,7 @@ import { View, Text, Pressable, ScrollView, Alert, ActivityIndicator, StyleSheet
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useCreateDealWizard } from '@/context/CreateDealWizardContext';
 import { createDeal } from '@/lib/supabase-deals';
@@ -27,6 +28,7 @@ const STATUS_LABELS: Record<string, string> = {
 export default function CreateDealReviewScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const { state, dispatch } = useCreateDealWizard();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const celebrateSubmission = useSubmissionCelebration();
@@ -38,7 +40,7 @@ export default function CreateDealReviewScreen() {
     setIsSubmitting(true);
     dispatch({ type: 'SET_SUBMITTING', payload: true });
     try {
-      const deal = await createDeal({
+      const deal = await createDeal(signer, {
         business_id: state.businessId,
         title: state.title.trim(),
         deal_type: state.dealType,

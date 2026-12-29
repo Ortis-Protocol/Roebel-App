@@ -57,8 +57,7 @@ export default function BusinessRegisterScreen() {
 
     setSaving(true);
     try {
-      await createBusiness({
-        owner_wallet_address: account.address,
+      await createBusiness(account, {
         name: name.trim(),
         category,
         description: description.trim() || undefined,

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, Switch, StyleSheet, Alert } from 'react-native';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import type { MenuItemRecord } from '@/lib/types';
 import { createMenuItem, updateMenuItem, deleteMenuItem } from '@/lib/supabase-menu';
@@ -17,6 +18,7 @@ type Props = {
 
 export default function MenuItemEditor({ restaurantId, categoryId, item, onSaved, onDeleted }: Props) {
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const [name, setName] = useState(item?.name ?? '');
   const [description, setDescription] = useState(item?.description ?? '');
   const [price, setPrice] = useState(item?.price != null ? String(item.price) : '0');
@@ -56,10 +58,13 @@ export default function MenuItemEditor({ restaurantId, categoryId, item, onSaved
       variants_label: variantsLabel.trim() || 'Größe wählen',
     };
     if (savedItemId) {
-      await updateMenuItem(savedItemId, payload);
+      if (!(await updateMenuItem(signer, savedItemId, payload))) {
+        setSaving(false);
+        return;
+      }
       onSaved({ ...(item as MenuItemRecord), ...payload, id: savedItemId } as MenuItemRecord);
     } else {
-      const created = await createMenuItem({
+      const created = await createMenuItem(signer, {
         restaurant_id: restaurantId,
         category_id: categoryId,
         ...payload,
@@ -80,7 +85,7 @@ export default function MenuItemEditor({ restaurantId, categoryId, item, onSaved
         text: 'Löschen',
         style: 'destructive',
         onPress: async () => {
-          await deleteMenuItem(savedItemId);
+          if (!(await deleteMenuItem(signer, savedItemId))) return;
           onDeleted?.();
         },
       },

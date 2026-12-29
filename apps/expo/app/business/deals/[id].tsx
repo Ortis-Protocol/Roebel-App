@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, Pressable, TextInput, Alert, ActivityIndicator 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { useAccount } from '@/context/AccountContext';
@@ -23,6 +24,7 @@ export default function DealDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors, isDark } = useTheme();
+  const signer = useActiveAccount();
   const { user } = useUser();
   const { activeAccount } = useAccount();
 
@@ -77,7 +79,7 @@ export default function DealDetailScreen() {
     if (!deal) return;
     setSaving(true);
     try {
-      const updated = await updateDeal(deal.id, {
+      const updated = await updateDeal(signer, deal.id, {
         title: title.trim(),
         description: description.trim() || undefined,
         deal_value: dealValue.trim() || undefined,
@@ -104,7 +106,7 @@ export default function DealDetailScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await deleteDeal(deal!.id);
+              await deleteDeal(signer, deal!.id);
               router.back();
             } catch (error: any) {
               Alert.alert('Fehler', error?.message || 'Löschen fehlgeschlagen.');
@@ -118,12 +120,7 @@ export default function DealDetailScreen() {
   const handleToggleBoost = async () => {
     if (!deal) return;
     try {
-      const newBoosted = !deal.is_boosted;
-      const expiresAt = newBoosted
-        ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
-        : undefined;
-      await toggleDealBoost(deal.id, newBoosted, expiresAt);
-      setDeal(prev => prev ? { ...prev, is_boosted: newBoosted, boost_expires_at: expiresAt || null } : null);
+      setDeal(await toggleDealBoost(signer, deal.id, !deal.is_boosted));
     } catch (error: any) {
       Alert.alert('Fehler', error?.message || 'Boost-Status konnte nicht geändert werden.');
     }

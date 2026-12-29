@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import {
   fetchMenuItems,
@@ -54,6 +55,7 @@ export default function MenuItemsScreen() {
   const ITEM_WIDTH = gridItemWidth(SCREEN_WIDTH, gridColumns(SCREEN_WIDTH), GRID_GAP, GRID_PAD);
   const router = useRouter();
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const { categoryId, restaurantId, categoryName } =
     useLocalSearchParams<{ categoryId: string; restaurantId: string; categoryName: string }>();
 
@@ -103,13 +105,14 @@ export default function MenuItemsScreen() {
     if (isNaN(priceNum)) return;
 
     if (editingId) {
-      await updateMenuItem(editingId, {
+      const saved = await updateMenuItem(signer, editingId, {
         name: form.name.trim(),
         price: priceNum,
         description: form.description.trim() || null,
         is_vegetarian: form.is_vegetarian,
         is_vegan: form.is_vegan,
       });
+      if (!saved) return;
       setItems(prev =>
         prev.map(item =>
           item.id === editingId
@@ -125,7 +128,7 @@ export default function MenuItemsScreen() {
         )
       );
     } else {
-      const created = await createMenuItem({
+      const created = await createMenuItem(signer, {
         restaurant_id: restaurantId,
         category_id: categoryId,
         name: form.name.trim(),
@@ -134,9 +137,8 @@ export default function MenuItemsScreen() {
         is_vegetarian: form.is_vegetarian,
         is_vegan: form.is_vegan,
       });
-      if (created) {
-        setItems(prev => [...prev, created]);
-      }
+      if (!created) return;
+      setItems(prev => [...prev, created]);
     }
 
     handleCancel();
@@ -147,7 +149,9 @@ export default function MenuItemsScreen() {
     setItems(prev =>
       prev.map(i => (i.id === item.id ? { ...i, is_available: updated } : i))
     );
-    await updateMenuItem(item.id, { is_available: updated });
+    if (!(await updateMenuItem(signer, item.id, { is_available: updated }))) {
+      setItems(prev => prev.map(i => (i.id === item.id ? { ...i, is_available: !updated } : i)));
+    }
   };
 
   const handleDelete = async (itemId: string) => {
@@ -157,7 +161,7 @@ export default function MenuItemsScreen() {
         text: 'Entfernen',
         style: 'destructive',
         onPress: async () => {
-          await deleteMenuItem(itemId);
+          if (!(await deleteMenuItem(signer, itemId))) return;
           setItems(prev => prev.filter(i => i.id !== itemId));
           if (editingId === itemId) handleCancel();
         },

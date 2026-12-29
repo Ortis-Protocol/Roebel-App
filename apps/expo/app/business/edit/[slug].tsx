@@ -16,6 +16,7 @@ import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as FileSystem from 'expo-file-system/legacy';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { fetchBusinessBySlug, updateBusiness } from '@/lib/supabase-businesses';
 import MeckyNotFound from '@/components/MeckyNotFound';
@@ -79,6 +80,7 @@ export default function BusinessEditScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { colors } = useTheme();
+  const signer = useActiveAccount();
 
   const [business, setBusiness] = useState<BusinessRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -188,7 +190,7 @@ export default function BusinessEditScreen() {
         openingHours[day.key] = { open: h.open, close: h.close, closed: h.closed };
       }
 
-      await updateBusiness(business.id, {
+      await updateBusiness(signer, business.id, {
         name: name.trim(),
         category,
         description: description.trim() || null,
