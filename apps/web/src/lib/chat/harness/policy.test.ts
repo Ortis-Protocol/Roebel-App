@@ -28,6 +28,9 @@ test("decide: kill switch, pause and daily cap block gated tools", () => {
   assert.equal(cap.kind === "blocked" && cap.reason, "cap");
   assert.equal(decide("money", { ...open, usedToday: DAILY_GATED_CAP }).kind, "blocked");
   assert.equal(DAILY_GATED_CAP, 20);
+  // Events can always be submitted; the kill switch still applies.
+  assert.deepEqual(decide("public", { ...open, usedToday: DAILY_GATED_CAP }, "submit_event"), { kind: "approval" });
+  assert.equal(decide("public", { ...open, actionsEnabled: false }, "submit_event").kind, "blocked");
 });
 
 test("parseEnabledSetting: missing = enabled, only explicit false disables", () => {

@@ -7,6 +7,7 @@
 import { db } from "../store";
 import { startOfZonedDay } from "../time";
 import type { Risk } from "./types";
+import { isEventTool } from "../event-flow";
 
 /** Gated executions (public / external / money) per wallet and Berlin day. */
 export const DAILY_GATED_CAP = 20;
@@ -36,12 +37,12 @@ export const BLOCKED_MESSAGES = {
   cap: `Das Tageslimit von ${DAILY_GATED_CAP} freigabepflichtigen Aktionen ist erreicht. Morgen geht es weiter.`,
 } as const;
 
-/** Pure policy decision for one tool call. */
-export function decide(risk: Risk, opts: PolicyState): PolicyDecision {
+/** Pure policy decision for one tool call. Submitting events has no daily cap (event-flow.ts). */
+export function decide(risk: Risk, opts: PolicyState, tool?: string): PolicyDecision {
   if (!isGated(risk)) return { kind: "run" };
   if (!opts.actionsEnabled) return { kind: "blocked", reason: "disabled", message: BLOCKED_MESSAGES.disabled };
   if (opts.paused) return { kind: "blocked", reason: "paused", message: BLOCKED_MESSAGES.paused };
-  if (opts.usedToday >= (opts.cap ?? DAILY_GATED_CAP)) return { kind: "blocked", reason: "cap", message: BLOCKED_MESSAGES.cap };
+  if (!isEventTool(tool) && opts.usedToday >= (opts.cap ?? DAILY_GATED_CAP)) return { kind: "blocked", reason: "cap", message: BLOCKED_MESSAGES.cap };
   return { kind: "approval" };
 }
 

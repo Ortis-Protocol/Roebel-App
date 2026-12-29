@@ -210,7 +210,7 @@ export function wrapTool(
       try { summary = t.summarize(input, ctx) || t.name; } catch { /* keep name */ }
       // Re-count right before a gated run: several calls in one turn share the cap.
       const usedToday = isGated(t.risk) ? await gatedExecutionsToday(ctx.wallet) : 0;
-      const decision = decide(t.risk, { ...state.policy, usedToday });
+      const decision = decide(t.risk, { ...state.policy, usedToday }, t.name);
       if (decision.kind === "blocked") return { error: decision.message };
       if (decision.kind === "approval") return requestApproval(t, input, ctx, summary);
       return runAndAudit(t, input, ctx, summary);

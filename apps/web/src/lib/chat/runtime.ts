@@ -19,6 +19,7 @@ import { getProviderKey } from "./provider-keys";
 import { nextRunAt, validateSchedule } from "./schedule";
 import { sendChatPush } from "./push";
 import { SplitStreamer, splitBubbles } from "./split";
+import { EVENT_ONLY_BLOCK, eventToolsOnly, isEventFlow, isEventTool } from "./event-flow";
 import { attachMessage } from "./harness/audit";
 import { describeApproval } from "./harness/approvals";
 import { buildHarnessContext, formatActiveAccountBlock, harnessSystemBlock } from "./harness/context";
@@ -179,6 +180,8 @@ interface BotTurnContext {
   profile?: HarnessProfile | null;
   /** The turn arrived over SMS, WhatsApp or e-mail: plain answers, no cards. */
   channel?: Channel | null;
+  /** Over quota in an event submission: event tools only (event-flow.ts). */
+  eventOnly?: boolean;
 }
 
 /**
@@ -287,7 +290,7 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     harnessSystemBlock(h, { withMemory: enabled.has("memory") }),
     toolsFor({ bot: { ...bot, tools: toolKeys }, ctx: h }),
   ]));
-  const [resolved, rows, files, overlay, harness, [harnessBlock, tools]] = await Promise.all([
+  const [resolved, rows, files, overlay, harness, [harnessBlock, allTools]] = await Promise.all([
     resolveModelFor(wallet, route, { surface: ctx.surface }),
     store.recentMessageRows(threadId, CONTEXT_MESSAGES),
     store.listThreadFiles(threadId),
@@ -296,7 +299,8 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
     harnessExtras,
   ]);
   recentParts.push(...rows.slice(-10).flatMap((r) => store.partsOf(r.parts)));
-  const canSearch = enabled.has("web_search") && resolved.provider === "anthropic";
+  const tools: ToolSet = ctx.eventOnly ? eventToolsOnly(allTools) : allTools;
+  const canSearch = !ctx.eventOnly && enabled.has("web_search") && resolved.provider === "anthropic";
   const botNames = new Map(ctx.threadBots.map((b) => [b.id, b.name]));
   const messages = rowsToModelMessages(rows, bot.id, botNames, ctx.extraUserText, { imageUrls: enabled.has("images") || enabled.has("actions") });
   const place = harness.tenant.id !== "roebel" ? { name: harness.tenant.name } : undefined;
@@ -310,7 +314,7 @@ async function runBotTurn(ctx: BotTurnContext): Promise<BotTurnResult> {
   });
   const activeBlock = formatActiveAccountBlock(harness.profile, ctx.activeAccountId);
   // The clock comes last: everything before it stays the same between messages and can be cached.
-  const system = [baseSystem, harnessBlock, activeBlock, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, nowLine(new Date())]
+  const system = [baseSystem, harnessBlock, activeBlock, hasCalendar ? calendarPromptBlock(ctx.calendarContext) : null, ctx.eventOnly ? EVENT_ONLY_BLOCK : null, nowLine(new Date())]
     .filter(Boolean).join("\n\n");
 
   if (canSearch) {
@@ -520,7 +524,12 @@ export async function runUserTurn(opts: {
   }
 
   const [quota, threadBots] = await Promise.all([checkQuota(wallet), store.getThreadBotRows(thread.id)]);
-  if (quota.exceeded) {
+  // Submitting an event never stops at the usage limit.
+  const eventOnly = quota.exceeded && isEventFlow(
+    { text, hasImages: imageUrls.length > 0 },
+    (await store.recentMessageRows(thread.id, CONTEXT_MESSAGES)).map((r) => ({ role: r.role, parts: store.partsOf(r.parts) })),
+  );
+  if (quota.exceeded && !eventOnly) {
     await store.recordRun({ wallet, threadId: thread.id, botId: null, route: "-", inputTokens: 0, outputTokens: 0, costMicros: 0, status: "quota" });
     emit({ event: "error", data: { code: "quota", message: QUOTA_MESSAGE } });
     return;
@@ -576,6 +585,7 @@ export async function runUserTurn(opts: {
       placeAgs: input.placeAgs ?? null,
       surface: input.surface ?? null,
       channel: opts.channel ?? null,
+      eventOnly,
     });
     spent += res.inputTokens + res.outputTokens;
     if (res.messages.length) last = res.messages[res.messages.length - 1];
@@ -595,13 +605,16 @@ export async function runContinuationTurn(opts: {
   wallet: string; thread: ChatThread; botId: string | null; note: string; emit: Emit; initialParts?: ChatPart[];
   /** Town the decided action was asked for in (see splitActionPlace). */
   placeAgs?: string | null;
+  /** Tool of the decided action: event submissions go on over quota. */
+  tool?: string | null;
 }): Promise<void> {
   const { wallet, thread, emit } = opts;
   const threadBots = await store.getThreadBotRows(thread.id);
   const bot = threadBots.find((b) => b.id === opts.botId) ?? threadBots[0];
   if (bot) {
     const quota = await checkQuota(wallet);
-    if (quota.exceeded) {
+    const eventOnly = quota.exceeded && isEventTool(opts.tool);
+    if (quota.exceeded && !eventOnly) {
       emit({ event: "error", data: { code: "quota", message: QUOTA_MESSAGE } });
       return;
     }
@@ -610,6 +623,7 @@ export async function runContinuationTurn(opts: {
       extraUserText: `(Systemhinweis, nicht vom Menschen geschrieben: ${opts.note})`,
       initialParts: opts.initialParts,
       placeAgs: opts.placeAgs ?? null,
+      eventOnly,
     });
     const last = res.messages[res.messages.length - 1];
     if (last) await store.touchThread(thread.id, previewForThread(last, threadBots), last.createdAt, { read: true });

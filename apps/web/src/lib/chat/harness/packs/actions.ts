@@ -19,11 +19,12 @@ async function adminDb() {
   return createAdminClient();
 }
 
-/** Per-tool guardrails on top of the global daily cap (executed per Berlin day). */
+/**
+ * Per-tool guardrails on top of the global daily cap (executed per Berlin day).
+ * submit_event and create_org_event have none on purpose: submitting events is never limited.
+ */
 export const TOOL_DAILY_LIMITS: Record<string, number> = {
   create_feed_post: 3,
-  submit_event: 3,
-  create_org_event: 5,
   set_mittagstisch: 10,
   create_listing: 5,
   send_email: 5,
@@ -451,14 +452,12 @@ export const submitEvent: HarnessTool<EventInput> = {
     const e = normalizeEvent(input);
     await requirePersonalAccount(ctx);
     await organizerEmail(ctx);
-    await checkLimit("submit_event", ctx);
     return eventPreview(e, [{ label: "Veranstalter", value: authorName(ctx) }, { label: "Status", value: `Wird vom ${REVIEWER(ctx)} geprüft` }]);
   },
   execute: async (input, ctx) => {
     const e = normalizeEvent(input);
     const accountId = await requirePersonalAccount(ctx);
     const email = await organizerEmail(ctx);
-    await checkLimit("submit_event", ctx);
     const place = await geocode(e.location);
     const db = await adminDb();
     // Same pipeline as app/submit-event (+ web submit-event action): status 'pending' → moderation queue.
@@ -537,14 +536,12 @@ export const createOrgEvent: HarnessTool<OrgEventInput> = {
   preview: async (input, ctx) => {
     const e = normalizeEvent(input);
     const { org } = await loadOrg(input, ctx);
-    await checkLimit("create_org_event", ctx);
     const price = input.ticketPrice ? formatEuro(input.ticketPrice) : "frei";
     return eventPreview(e, [{ label: "Veranstalter", value: org.name }, { label: "Eintritt", value: price }, { label: "Status", value: inRoebel(ctx) ? "Sofort öffentlich" : `Wird vom ${REVIEWER(ctx)} geprüft` }]);
   },
   execute: async (input, ctx) => {
     const e = normalizeEvent(input);
     const { org, email } = await loadOrg(input, ctx);
-    await checkLimit("create_org_event", ctx);
     // Same insert as the web dashboard (app/actions/org-events createOrgEvent, publish = true).
     const res = await (await adminDb()).from("events").insert({
       title: e.title,

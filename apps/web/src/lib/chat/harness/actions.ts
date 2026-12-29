@@ -108,7 +108,7 @@ async function continueAfterDecision(opts: {
   }
   await runContinuationTurn({
     wallet, thread, botId: row.bot_id, note: opts.note, emit, initialParts: opts.initialParts,
-    placeAgs: splitActionPlace(row.input).placeAgs,
+    placeAgs: splitActionPlace(row.input).placeAgs, tool: row.tool,
   });
 }
 
@@ -124,7 +124,7 @@ export async function approveAction(opts: {
   }
   const policy = await loadPolicyState(wallet);
   // Approval = the human's yes; kill switch, pause and the daily cap still apply.
-  const verdict = decide(row.risk, policy);
+  const verdict = decide(row.risk, policy, row.tool);
   if (verdict.kind === "blocked") {
     emit({ event: "error", data: { code: verdict.reason, message: BLOCKED_MESSAGES[verdict.reason] } });
     return;
