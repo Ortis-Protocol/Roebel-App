@@ -766,11 +766,11 @@ export default function VoteButtons({
         const receipt = sent;
         // Participation only — the CHOICE never leaves the device in plaintext
         // (MACI encrypts it on-chain; mirroring it to analytics would undo that).
+        // No tx_hash either: the transaction names the voter's account.
         track(Events.PROPOSAL_VOTED, {
           proposal_id: proposalId.toString(),
           poll_id: pid.toString(),
           nonce: nonce.toString(),
-          tx_hash: receipt.transactionHash,
           encrypted: true,
         });
         // Persist the choice locally (replaces the optimistic record).
