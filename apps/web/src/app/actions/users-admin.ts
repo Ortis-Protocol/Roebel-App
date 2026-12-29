@@ -1,6 +1,6 @@
 "use server"
 
-import { createAdminClient } from "@/lib/supabase/admin"
+import { adminDb } from "@/lib/auth/admin-db"
 import {
   getCitizenRegistry,
   type CitizenRegistry,
@@ -194,7 +194,7 @@ export async function getUsersAdminData(): Promise<{
   error?: string
 }> {
   try {
-    const supabase = createAdminClient()
+    const supabase = await adminDb()
     const since60 = new Date(Date.now() - 60 * DAY_MS).toISOString()
 
     const [

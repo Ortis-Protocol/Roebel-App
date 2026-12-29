@@ -1,6 +1,6 @@
 "use server";
 
-import { createAdminClient } from "@/lib/supabase/admin";
+import { adminDb } from "@/lib/auth/admin-db";
 import { revalidatePath } from "next/cache";
 import type {
   OverviewStats,
@@ -36,7 +36,7 @@ export async function listRoebelCardPurchases(
   page: number = 1,
   pageSize: number = DEFAULT_PAGE_SIZE,
 ): Promise<ListPurchasesResult> {
-  const supabase = createAdminClient();
+  const supabase = await adminDb();
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
@@ -159,7 +159,7 @@ async function attachPurchaserProfiles<
 }
 
 export async function getRoebelCardOverviewStats(): Promise<OverviewStats> {
-  const supabase = createAdminClient();
+  const supabase = await adminDb();
 
   // Purchases aggregates (single query, tally paid + pending by status).
   const { data: allPurchases, error: paidErr } = await supabase
@@ -244,7 +244,7 @@ export async function getRoebelCardOverviewStats(): Promise<OverviewStats> {
 export async function listVereineContributions(): Promise<
   VereineContributionWithAccount[]
 > {
-  const supabase = createAdminClient();
+  const supabase = await adminDb();
   const { data, error } = await supabase
     .from("roebel_verein_contributions")
     .select(
@@ -289,7 +289,7 @@ export interface RoebelerTopfSummary {
 }
 
 export async function getRoebelerTopf(): Promise<RoebelerTopfSummary> {
-  const supabase = createAdminClient();
+  const supabase = await adminDb();
 
   const { data: fund } = await supabase
     .from("roebel_verein_fund")
@@ -334,7 +334,7 @@ export async function getRoebelerTopf(): Promise<RoebelerTopfSummary> {
 export async function listRoebelCardPartners(
   statusFilter?: PartnerStatus | "all",
 ): Promise<PartnerWithAccount[]> {
-  const supabase = createAdminClient();
+  const supabase = await adminDb();
 
   let query = supabase
     .from("roebel_card_partners")
@@ -377,7 +377,7 @@ export async function listRoebelCardPartners(
 export async function approveRoebelCardPartner(
   partnerId: string,
 ): Promise<{ success: boolean; error?: string }> {
-  const supabase = createAdminClient();
+  const supabase = await adminDb();
 
   const { error } = await supabase
     .from("roebel_card_partners")
@@ -400,7 +400,7 @@ export async function approveRoebelCardPartner(
 export async function rejectRoebelCardPartner(
   partnerId: string,
 ): Promise<{ success: boolean; error?: string }> {
-  const supabase = createAdminClient();
+  const supabase = await adminDb();
 
   const { error } = await supabase
     .from("roebel_card_partners")
