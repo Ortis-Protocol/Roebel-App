@@ -49,6 +49,19 @@ jobs:
           # Skip vendored / generated paths to save tokens and noise.
           exclude-directories: "node_modules,.next,dist,ios,android,pnpm-lock.yaml"
 
+      # The action stays green when Claude could not run at all (no credit, bad
+      # key). Without this step that looks like "reviewed, nothing found".
+      - name: Fail if the review did not run
+        if: always()
+        run: |
+          f=claudecode-results.json
+          if [ ! -f "$f" ]; then
+            echo "::notice::No new review: this pull request was already reviewed once."
+          elif [ ! -s "$f" ] || jq -e '.error' "$f" >/dev/null; then
+            echo "::error::The security review did not run. Check the credit and validity of ANTHROPIC_API_KEY."
+            exit 1
+          fi
+
   weekly-audit:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
