@@ -97,7 +97,8 @@ REGELN:
 - Eine Veranstaltungsreihe mit mehreren Terminen: jeder Termin ein eigener Eintrag, höchstens die nächsten drei.
 - Jahreszahl fehlt: nimm das nächste Vorkommen des Datums ab heute.
 - Titel ohne vorangestellten Veranstalter ("Karpfenessen", nicht "Landfrauenverein: Karpfenessen"); der Veranstalter gehört in das Feld Veranstalter.
-- Beschreibung auf Deutsch, sachlich, ohne Werbesprache und ohne Gedankenstriche als Stilmittel.
+${source.place_ags === ROEBEL_AGS ? "" : `- Veranstalter ist immer eine Organisation, Einrichtung oder Firma. Namen einzelner Personen lässt du dort weg; ist nur eine Person genannt, ist das Feld null.
+`}- Beschreibung auf Deutsch, sachlich, ohne Werbesprache und ohne Gedankenstriche als Stilmittel.
 
 SEITENTEXT:
 ${text}`,
