@@ -1,6 +1,6 @@
 import { RecordClient, type EventFilters, type RecordEvent } from "@ortis-protocol/record-client";
 import { resolveDelegated } from "./delegation";
-import { verifyEvent } from "./verify";
+import { idMatches, signatureMatches } from "./verify";
 
 const STORAGE_KEY = "ortis-lite:node";
 export const DEFAULT_NODE_URL = import.meta.env.VITE_NODE_INDEX_URL ?? "https://index.roebel.app";
@@ -41,11 +41,14 @@ async function keepVerified(events: RecordEvent[]): Promise<RecordEvent[]> {
   const kept: RecordEvent[] = [];
   let fresh = 0;
   for (const ev of events) {
+    // Only the signature verdict is remembered. The content is checked every time:
+    // otherwise a known id and signature would vouch for any text put next to them.
+    const intact = idMatches(ev);
     const key = ev.id + ev.sig;
-    let ok = verdicts.get(key);
-    if (ok === undefined) {
-      ok = verifyEvent(ev);
-      verdicts.set(key, ok);
+    let ok = intact ? verdicts.get(key) : false;
+    if (ok === undefined || !intact) {
+      ok = intact && signatureMatches(ev);
+      if (intact) verdicts.set(key, ok);
       // Several requests verify at once, so count on the shared object, never on a copy.
       stats = ok ? { ...stats, verified: stats.verified + 1 } : { ...stats, rejected: stats.rejected + 1 };
       // Signature checks are CPU work; yield so a long list does not freeze the page.
