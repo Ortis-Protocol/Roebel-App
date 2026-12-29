@@ -15,11 +15,9 @@ migration file.
 ## ✅ Closed 2026-12-29: findings 1 and 2
 
 `supabase/migrations/20261229c_account_write_lockdown.sql` is applied: the anon key can no longer write
-`accounts`, `account_owners` or `invite_tokens`. Still open: `invite_tokens` is readable with the anon key.
-Since `20261229j_invite_status_function.sql` the current code no longer reads the table (the invitation card asks
-`get_invite_status` for one invite). Next step, once that app version is out: drop the policy `invite_tokens_select`
-and revoke the table's anon grants. App versions before it then keep showing the buttons on answered invitations;
-accepting is still checked on the server. The sections below describe the state before.
+`accounts`, `account_owners` or `invite_tokens`. `invite_tokens` can no longer be read with it either (`20261229k_invite_tokens_read_lockdown.sql`, same day):
+the apps ask `get_invite_status` or `get_invite_by_token` for one invite. App versions before `08c8016b` show the
+buttons on answered invitations again; accepting is still checked on the server. The sections below describe the state before.
 
 ## ⚠️ Verified against production 2026-08-12 — still open, and wider than written
 
