@@ -12,6 +12,12 @@ migration file.
 
 ---
 
+## ✅ Closed 2026-12-29: findings 1 and 2
+
+`supabase/migrations/20261229c_account_write_lockdown.sql` is applied: the anon key can no longer write
+`accounts`, `account_owners` or `invite_tokens`. Still open: `invite_tokens` is readable with the anon key,
+because the app's invitation card reads it. The sections below describe the state before.
+
 ## ⚠️ Verified against production 2026-08-12 — still open, and wider than written
 
 That verification was finally done, 15 days later. Results, read from `pg_policies`

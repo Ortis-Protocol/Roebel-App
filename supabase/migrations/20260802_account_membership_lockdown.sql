@@ -1,4 +1,6 @@
 -- 20260802_account_membership_lockdown.sql
+-- NOT APPLIED. Replaced by 20261229c_account_write_lockdown.sql: do not run this file, it would also close
+-- reads on invite_tokens, which the live app still needs.
 -- Closes SECURITY_FINDINGS_2026-07-28 §1 (+ the forgeable/enumerable invite_tokens
 -- corollary) and §2. Anon-key writes on accounts/account_owners/invite_tokens are
 -- replaced by the functions in 20260801_membership_functions.sql (which must
