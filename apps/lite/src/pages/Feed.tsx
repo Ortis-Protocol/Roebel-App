@@ -1,6 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useState, useSyncExternalStore } from "react";
 import type { RecordPost } from "@ortis-protocol/record-client";
 import { feed, profiles, thread } from "../lib/data";
+import { charsLeft, POST_LIMIT, REPLY_LIMIT } from "../lib/limits";
 import { outbox } from "../lib/outbox";
 import { client } from "../lib/record";
 import { APP_NAME, connectionStore, publishAs, publishError, refreshStatus } from "../lib/session";
@@ -23,6 +24,9 @@ function Composer({ parent, placeholder, action }: { parent?: string; placeholde
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const counterId = useId();
+  const limit = parent ? REPLY_LIMIT : POST_LIMIT;
+  const left = charsLeft(text, limit);
 
   if (!conn) {
     return (
@@ -36,7 +40,7 @@ function Composer({ parent, placeholder, action }: { parent?: string; placeholde
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const content = text.trim();
-    if (!content || busy) return;
+    if (!content || left < 0 || busy) return;
     setBusy(true);
     setError(null);
     const result = await publishAs(1, content, parent ? [["e", parent, "", "root"]] : []);
@@ -56,11 +60,15 @@ function Composer({ parent, placeholder, action }: { parent?: string; placeholde
 
   return (
     <form className="composer" onSubmit={submit}>
-      <textarea value={text} onChange={(e) => { setText(e.target.value); setError(null); }} placeholder={placeholder} aria-label={placeholder} maxLength={2000} disabled={busy} />
+      <textarea value={text} onChange={(e) => { setText(e.target.value); setError(null); }} placeholder={placeholder} aria-label={placeholder} aria-describedby={counterId} aria-invalid={left < 0} disabled={busy} />
       {error && <p className="error" role="alert">{error}</p>}
+      {/* No maxLength on the field: it would silently cut pasted text. */}
+      <p id={counterId} className={left < 0 ? "counter error" : "counter muted"} hidden={!text.trim()}>
+        {left < 0 ? `${-left} Zeichen zu viel, höchstens ${limit}` : `${limit - left} von ${limit} Zeichen`}
+      </p>
       <div className="composer-foot">
         <span className="muted">Als {name ?? "Mitglied"}, öffentlich</span>
-        <button className="button button-primary" type="submit" disabled={busy || !text.trim()}>{busy ? "Wird gesendet" : action}</button>
+        <button className="button button-primary" type="submit" disabled={busy || !text.trim() || left < 0}>{busy ? "Wird gesendet" : action}</button>
       </div>
     </form>
   );

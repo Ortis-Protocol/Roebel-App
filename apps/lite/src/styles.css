@@ -214,6 +214,7 @@ a.row { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: va
 .composer:focus-within { border-color: var(--ink); }
 .composer-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .composer-foot .muted { min-width: 0; }
+.counter { margin: 0; font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; background: var(--rail); border-radius: var(--r); font-size: 0.875rem; color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .pulse { animation: none; } }
 .post-actions { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; }
