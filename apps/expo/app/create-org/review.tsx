@@ -95,8 +95,7 @@ export default function CreateOrgReviewScreen() {
         state.orgType === 'restaurant' || state.orgType === 'unternehmen';
 
       if (needsBusinessRecord) {
-        await createBusiness({
-          owner_wallet_address: account.address,
+        await createBusiness(account, {
           name: state.name.trim(),
           category: state.category || 'sonstiges',
           description: state.description.trim() || undefined,
@@ -106,10 +105,10 @@ export default function CreateOrgReviewScreen() {
           address: state.formattedAddress || state.address.trim() || undefined,
           logo_url: state.logoUrl || undefined,
           cover_image_url: state.coverImageUrl || undefined,
-        });
+        }, orgAccount.id);
 
         if (state.orgType === 'restaurant') {
-          await createRestaurant({
+          await createRestaurant(account, {
             name: state.name.trim(),
             account_id: orgAccount.id,
             description: state.description.trim() || null,

@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { venueWrite, type VenueSigner } from './venue-writes';
 import type { BusinessDealRecord, CreateDealInput, DealAnalytics } from './types';
 import { trackEvent } from './analytics/track';
 
@@ -41,60 +42,29 @@ export async function fetchDealById(dealId: string): Promise<BusinessDealRecord 
 /**
  * Create a new deal
  */
-export async function createDeal(deal: CreateDealInput): Promise<BusinessDealRecord> {
-  const { data, error } = await supabase
-    .from('business_deals')
-    .insert({
-      ...deal,
-      status: deal.status || 'draft',
-      is_active: deal.status === 'active',
-    })
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error creating deal:', error);
-    throw error;
-  }
-
-  return data as BusinessDealRecord;
+export async function createDeal(signer: VenueSigner, deal: CreateDealInput): Promise<BusinessDealRecord> {
+  const { business_id, ...fields } = deal;
+  return venueWrite<BusinessDealRecord>(signer, 'row_create', {
+    kind: 'deal', parent_id: business_id, fields: { ...fields, status: fields.status || 'draft' },
+  });
 }
 
 /**
  * Update a deal
  */
 export async function updateDeal(
+  signer: VenueSigner,
   dealId: string,
   updates: Partial<Pick<BusinessDealRecord, 'title' | 'description' | 'deal_type' | 'deal_value' | 'image_url' | 'start_date' | 'end_date' | 'status' | 'is_active'>>
 ): Promise<BusinessDealRecord> {
-  const { data, error } = await supabase
-    .from('business_deals')
-    .update(updates)
-    .eq('id', dealId)
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error updating deal:', error);
-    throw error;
-  }
-
-  return data as BusinessDealRecord;
+  return venueWrite<BusinessDealRecord>(signer, 'row_update', { kind: 'deal', id: dealId, fields: updates });
 }
 
 /**
  * Delete a deal
  */
-export async function deleteDeal(dealId: string): Promise<void> {
-  const { error } = await supabase
-    .from('business_deals')
-    .delete()
-    .eq('id', dealId);
-
-  if (error) {
-    console.error('Error deleting deal:', error);
-    throw error;
-  }
+export async function deleteDeal(signer: VenueSigner, dealId: string): Promise<void> {
+  await venueWrite(signer, 'row_delete', { kind: 'deal', id: dealId });
 }
 
 /**
@@ -102,18 +72,7 @@ export async function deleteDeal(dealId: string): Promise<void> {
  */
 export async function incrementDealViews(dealId: string, surface = 'deal'): Promise<void> {
   trackEvent({ objectType: 'deal', objectId: dealId, metric: 'view', surface });
-  const { data } = await supabase
-    .from('business_deals')
-    .select('views_count')
-    .eq('id', dealId)
-    .single();
-
-  if (data) {
-    await supabase
-      .from('business_deals')
-      .update({ views_count: (data.views_count || 0) + 1 })
-      .eq('id', dealId);
-  }
+  await supabase.rpc('increment_deal_views', { deal_id: dealId } as never);
 }
 
 /**
@@ -121,40 +80,14 @@ export async function incrementDealViews(dealId: string, surface = 'deal'): Prom
  */
 export async function incrementDealClicks(dealId: string, surface = 'deal'): Promise<void> {
   trackEvent({ objectType: 'deal', objectId: dealId, metric: 'click', surface });
-  const { data } = await supabase
-    .from('business_deals')
-    .select('clicks_count')
-    .eq('id', dealId)
-    .single();
-
-  if (data) {
-    await supabase
-      .from('business_deals')
-      .update({ clicks_count: (data.clicks_count || 0) + 1 })
-      .eq('id', dealId);
-  }
+  await supabase.rpc('increment_deal_clicks', { deal_id: dealId } as never);
 }
 
 /**
- * Toggle deal boost status
+ * Toggle deal boost status; the server sets the end (seven days)
  */
-export async function toggleDealBoost(
-  dealId: string,
-  isBoosted: boolean,
-  boostExpiresAt?: string
-): Promise<void> {
-  const { error } = await supabase
-    .from('business_deals')
-    .update({
-      is_boosted: isBoosted,
-      boost_expires_at: isBoosted ? (boostExpiresAt || null) : null,
-    })
-    .eq('id', dealId);
-
-  if (error) {
-    console.error('Error toggling deal boost:', error);
-    throw error;
-  }
+export async function toggleDealBoost(signer: VenueSigner, dealId: string, isBoosted: boolean): Promise<BusinessDealRecord> {
+  return venueWrite<BusinessDealRecord>(signer, 'deal_boost', { id: dealId, on: isBoosted });
 }
 
 /**

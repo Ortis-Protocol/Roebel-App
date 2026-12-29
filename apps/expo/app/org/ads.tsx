@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { ScrollView, View, Text, StyleSheet, Pressable, RefreshControl, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { useUser } from '@/context/UserContext';
@@ -16,6 +17,7 @@ import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 export default function OrgAdsScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const { activeAccount } = useAccount();
   const { user } = useUser();
   const [deals, setDeals] = useState<BusinessDealRecord[]>([]);
@@ -35,7 +37,7 @@ export default function OrgAdsScreen() {
     if (!user?.wallet_address) return;
 
     try {
-      const primary = await fetchPrimaryBusinessForAccount(activeAccount?.id, user.wallet_address);
+      const primary = await fetchPrimaryBusinessForAccount(activeAccount?.id, user.wallet_address, signer);
       if (primary) {
         const [dealsData, analyticsData] = await Promise.all([
           fetchDealsByBusiness(primary.id),
@@ -47,7 +49,7 @@ export default function OrgAdsScreen() {
     } catch (error) {
       console.error('Error loading ads data:', error);
     }
-  }, [user?.wallet_address, activeAccount?.id]);
+  }, [user?.wallet_address, activeAccount?.id, signer]);
 
   useEffect(() => {
     loadData();
@@ -70,10 +72,10 @@ export default function OrgAdsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              await deleteDeal(dealId);
+              await deleteDeal(signer, dealId);
               setDeals(prev => prev.filter(d => d.id !== dealId));
             } catch (error) {
-              console.error('Error deleting deal:', error);
+              Alert.alert('Nicht gelöscht', error instanceof Error ? error.message : 'Bitte versuche es erneut.');
             }
           },
         },

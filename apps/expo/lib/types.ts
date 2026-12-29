@@ -709,9 +709,7 @@ export type CreateDealInput = Pick<BusinessDealRecord, 'business_id' | 'title' |
   Partial<Pick<BusinessDealRecord, 'description' | 'deal_value' | 'image_url' | 'start_date' | 'end_date' | 'status'>>;
 
 export type CreateBusinessInput = Pick<BusinessRecord, 'name' | 'category'> &
-  Partial<Pick<BusinessRecord, 'description' | 'phone' | 'email' | 'website_url' | 'address' | 'cover_image_url' | 'logo_url'>> & {
-  owner_wallet_address: string;
-};
+  Partial<Pick<BusinessRecord, 'description' | 'phone' | 'email' | 'website_url' | 'address' | 'cover_image_url' | 'logo_url'>>;
 
 export type DealAnalytics = {
   totalDeals: number;

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, Pressable, Switch, StyleSheet } from 'react-native';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import type { MenuItemSide } from '@/lib/types';
 import {
@@ -37,6 +38,7 @@ function toDraft(s: MenuItemSide): Draft {
 
 export default function SidesEditor({ menuItemId }: Props) {
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const [drafts, setDrafts] = useState<Draft[]>([]);
 
   useEffect(() => {
@@ -72,17 +74,17 @@ export default function SidesEditor({ menuItemId }: Props) {
       sort_order: d.sort_order,
     };
     if (d.isNew) {
-      const created = await createMenuItemSide({ menu_item_id: menuItemId, ...payload });
+      const created = await createMenuItemSide(signer, { menu_item_id: menuItemId, ...payload });
       if (created) setDrafts((prev) => prev.map((p, i) => (i === idx ? { ...toDraft(created) } : p)));
     } else if (d.id) {
-      await updateMenuItemSide(d.id, payload);
+      if (!(await updateMenuItemSide(signer, d.id, payload))) return;
       setDrafts((prev) => prev.map((p, i) => (i === idx ? { ...p, isDirty: false } : p)));
     }
   }
 
   async function removeRow(idx: number) {
     const d = drafts[idx];
-    if (d.id && !d.isNew) await deleteMenuItemSide(d.id);
+    if (d.id && !d.isNew && !(await deleteMenuItemSide(signer, d.id))) return;
     setDrafts((prev) => prev.filter((_, i) => i !== idx));
   }
 

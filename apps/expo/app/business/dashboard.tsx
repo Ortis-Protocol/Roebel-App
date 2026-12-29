@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, FlatList } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useUser } from '@/context/UserContext';
 import { useAccount } from '@/context/AccountContext';
@@ -16,6 +17,7 @@ import ChevronLeftIcon from '@/assets/icons/chevron-left.svg';
 export default function BusinessDashboardScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const { user } = useUser();
   const { activeAccount } = useAccount();
 
@@ -28,7 +30,7 @@ export default function BusinessDashboardScreen() {
   const loadData = useCallback(async () => {
     if (!user?.wallet_address) return;
     try {
-      const primary = await fetchPrimaryBusinessForAccount(activeAccount?.id, user.wallet_address);
+      const primary = await fetchPrimaryBusinessForAccount(activeAccount?.id, user.wallet_address, signer);
       setUserBusiness(primary);
       if (primary) {
         const [dealsData, analyticsData] = await Promise.all([
@@ -43,7 +45,7 @@ export default function BusinessDashboardScreen() {
     } finally {
       setLoading(false);
     }
-  }, [user?.wallet_address, activeAccount?.id]);
+  }, [user?.wallet_address, activeAccount?.id, signer]);
 
   useEffect(() => {
     loadData();

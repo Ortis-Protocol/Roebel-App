@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, Switch, StyleSheet, Alert } from 'react-native';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import type { MenuCategoryRecord } from '@/lib/types';
 import {
@@ -17,6 +18,7 @@ type Props = {
 
 export default function CategoryEditor({ restaurantId, category, onSaved, onDeleted }: Props) {
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const [name, setName] = useState(category?.name ?? '');
   const [sortOrder, setSortOrder] = useState(String(category?.sort_order ?? 0));
   const [isActive, setIsActive] = useState(category?.is_active ?? true);
@@ -29,17 +31,21 @@ export default function CategoryEditor({ restaurantId, category, onSaved, onDele
     }
     setSaving(true);
     if (category) {
-      await updateMenuCategory(category.id, {
+      const saved = await updateMenuCategory(signer, category.id, {
         name: name.trim(),
         sort_order: Number(sortOrder) || 0,
         is_active: isActive,
       });
+      if (!saved) {
+        setSaving(false);
+        return;
+      }
       onSaved({ ...category, name: name.trim(), sort_order: Number(sortOrder) || 0, is_active: isActive });
     } else {
-      const created = await createMenuCategory(restaurantId, name.trim());
+      const created = await createMenuCategory(signer, restaurantId, name.trim());
       if (created) {
-        if (!isActive || Number(sortOrder) !== 0) {
-          await updateMenuCategory(created.id, { sort_order: Number(sortOrder) || 0, is_active: isActive });
+        if (!isActive || Number(sortOrder) !== created.sort_order) {
+          await updateMenuCategory(signer, created.id, { sort_order: Number(sortOrder) || 0, is_active: isActive });
         }
         onSaved({ ...created, sort_order: Number(sortOrder) || 0, is_active: isActive });
       }
@@ -55,7 +61,7 @@ export default function CategoryEditor({ restaurantId, category, onSaved, onDele
         text: 'Löschen',
         style: 'destructive',
         onPress: async () => {
-          await deleteMenuCategory(category.id);
+          if (!(await deleteMenuCategory(signer, category.id))) return;
           onDeleted?.();
         },
       },

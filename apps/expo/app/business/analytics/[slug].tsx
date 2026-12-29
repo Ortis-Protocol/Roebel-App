@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, RefreshControl, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Stack, useRouter, useLocalSearchParams } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { fetchBusinessBySlug } from '@/lib/supabase-businesses';
 import { fetchDealsByBusiness, fetchDealAnalytics, toggleDealBoost } from '@/lib/supabase-deals';
@@ -13,6 +14,7 @@ export default function BusinessAnalyticsSlugScreen() {
   const router = useRouter();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { colors, isDark } = useTheme();
+  const signer = useActiveAccount();
 
   const [business, setBusiness] = useState<BusinessRecord | null>(null);
   const [analytics, setAnalytics] = useState<DealAnalytics | null>(null);
@@ -52,7 +54,7 @@ export default function BusinessAnalyticsSlugScreen() {
 
   const handleEndBoost = async (dealId: string) => {
     try {
-      await toggleDealBoost(dealId, false);
+      await toggleDealBoost(signer, dealId, false);
       await loadData();
     } catch (error) {
       console.error('Error ending boost:', error);

@@ -12,6 +12,7 @@ import {
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAccount } from '@/context/AccountContext';
 import { supabase } from '@/lib/supabase';
@@ -29,6 +30,7 @@ import MeckyNotFound from '@/components/MeckyNotFound';
 export default function MenuCategoriesScreen() {
   const router = useRouter();
   const { colors } = useTheme();
+  const signer = useActiveAccount();
   const { activeAccount } = useAccount();
 
   const [categories, setCategories] = useState<MenuCategoryRecord[]>([]);
@@ -38,7 +40,7 @@ export default function MenuCategoriesScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const loadRestaurant = async () => {
-    if (!activeAccount?.id) return;
+    if (!activeAccount?.id || !signer) return;
     setError(null);
     setLoading(true);
 
@@ -55,7 +57,7 @@ export default function MenuCategoriesScreen() {
     } else {
       // Auto-create restaurant record if missing
       try {
-        const restaurant = await createRestaurant({
+        const restaurant = await createRestaurant(signer, {
           name: activeAccount.name,
           account_id: activeAccount.id,
         });
@@ -70,16 +72,14 @@ export default function MenuCategoriesScreen() {
 
   useEffect(() => {
     loadRestaurant();
-  }, [activeAccount?.id]);
+  }, [activeAccount?.id, signer?.address]);
 
   const handleAdd = async () => {
     if (!restaurantId || !newCategoryName.trim()) return;
-    const cat = await createMenuCategory(restaurantId, newCategoryName.trim());
+    const cat = await createMenuCategory(signer, restaurantId, newCategoryName.trim());
     if (cat) {
       setCategories(prev => [...prev, cat]);
       setNewCategoryName('');
-    } else {
-      Alert.alert('Fehler', 'Kategorie konnte nicht erstellt werden.');
     }
   };
 
@@ -88,7 +88,9 @@ export default function MenuCategoriesScreen() {
     setCategories(prev =>
       prev.map(c => (c.id === cat.id ? { ...c, is_active: updated } : c))
     );
-    await updateMenuCategory(cat.id, { is_active: updated });
+    if (!(await updateMenuCategory(signer, cat.id, { is_active: updated }))) {
+      setCategories(prev => prev.map(c => (c.id === cat.id ? { ...c, is_active: !updated } : c)));
+    }
   };
 
   const handleDelete = async (categoryId: string) => {
@@ -98,7 +100,7 @@ export default function MenuCategoriesScreen() {
         text: 'Entfernen',
         style: 'destructive',
         onPress: async () => {
-          await deleteMenuCategory(categoryId);
+          if (!(await deleteMenuCategory(signer, categoryId))) return;
           setCategories(prev => prev.filter(c => c.id !== categoryId));
         },
       },

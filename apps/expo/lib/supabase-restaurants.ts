@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { venueWrite, type VenueSigner } from './venue-writes';
 import type {
   RestaurantRecord,
   RestaurantWithMenus,
@@ -201,9 +202,9 @@ export async function fetchFeaturedRestaurants(): Promise<RestaurantRecord[]> {
 }
 
 /**
- * Create a new restaurant (status = 'pending', linked to account)
+ * The restaurant of this organisation; created with status = 'pending' when there is none
  */
-export async function createRestaurant(input: {
+export async function createRestaurant(signer: VenueSigner, input: {
   name: string;
   account_id: string;
   description?: string | null;
@@ -215,30 +216,6 @@ export async function createRestaurant(input: {
   latitude?: number | null;
   longitude?: number | null;
 }): Promise<RestaurantRecord> {
-  const slug = input.name
-    .toLowerCase()
-    .replace(/[äÄ]/g, 'ae')
-    .replace(/[öÖ]/g, 'oe')
-    .replace(/[üÜ]/g, 'ue')
-    .replace(/ß/g, 'ss')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
-
-  const { data, error } = await supabase
-    .from('restaurants')
-    .insert({
-      ...input,
-      slug: `${slug}-${Date.now().toString(36)}`,
-      status: 'pending',
-      background_color: '#00498B',
-    })
-    .select()
-    .single();
-
-  if (error) {
-    console.error('Error creating restaurant:', error);
-    throw error;
-  }
-
-  return data as RestaurantRecord;
+  const { account_id, ...fields } = input;
+  return venueWrite<RestaurantRecord>(signer, 'restaurant_create', { account_id, fields });
 }
