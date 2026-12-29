@@ -2,17 +2,16 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useActiveAccount } from "thirdweb/react"
 import { submitBusiness } from "@/app/actions/submit-business"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import { BUSINESS_CATEGORIES } from "@/types/business"
 import type { BusinessCategory, OpeningHours } from "@/types/business"
 import { OpeningHoursEditor } from "./OpeningHoursEditor"
 import { BusinessImageUpload } from "./BusinessImageUpload"
 
-interface BusinessSubmissionFormProps {
-  walletAddress: string
-}
-
-export function BusinessSubmissionForm({ walletAddress }: BusinessSubmissionFormProps) {
+export function BusinessSubmissionForm() {
+  const account = useActiveAccount()
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -61,7 +60,6 @@ export function BusinessSubmissionForm({ walletAddress }: BusinessSubmissionForm
 
     try {
       const formData = new FormData()
-      formData.set("owner_wallet_address", walletAddress)
       formData.set("name", name)
       formData.set("description", description)
       formData.set("category", category)
@@ -78,6 +76,7 @@ export function BusinessSubmissionForm({ walletAddress }: BusinessSubmissionForm
         formData.set("cover_file", coverFile)
       }
 
+      if (account) await ensureOwnerSession(account)
       const result = await submitBusiness(formData)
 
       if (result.success) {

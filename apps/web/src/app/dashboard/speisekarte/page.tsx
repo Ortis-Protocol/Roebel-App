@@ -3,22 +3,27 @@
 import { useEffect, useState } from "react";
 import { Loader2, UtensilsCrossed } from "lucide-react";
 import { useAccount } from "@/lib/context/AccountContext";
+import { useActiveAccount } from "thirdweb/react";
 import { getOrCreateRestaurantForAccount } from "@/app/actions/restaurants";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import type { Restaurant } from "@/types/restaurant";
 import { SpeisekarteShell } from "@/components/dashboard/speisekarte/speisekarte-shell";
 
 export default function SpeisekartePage() {
   const { activeAccount } = useAccount();
+  const wallet = useActiveAccount();
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!activeAccount) return;
+    if (!activeAccount || !wallet) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
-    getOrCreateRestaurantForAccount(activeAccount.id)
+    // Sign in once: the menu, picture and lunch actions on this page check that cookie.
+    ensureOwnerSession(wallet)
+      .then(() => getOrCreateRestaurantForAccount(activeAccount.id))
       .then((res) => {
         if (cancelled) return;
         if (res.success && res.data) {
@@ -33,7 +38,8 @@ export default function SpeisekartePage() {
     return () => {
       cancelled = true;
     };
-  }, [activeAccount]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeAccount, wallet?.address]);
 
   if (activeAccount?.sub_type !== "restaurant") {
     return (

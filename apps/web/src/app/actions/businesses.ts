@@ -1,13 +1,15 @@
 "use server"
 
 import { createClient } from "@/lib/supabase/server"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { currentActor, reason } from "@/lib/venues/actor"
+import { createRow, deleteRow, updateBusiness as saveBusiness, updateRow } from "@/lib/venues/service"
 import { revalidatePath } from "next/cache"
 import type {
   Business,
   BusinessDeal,
   BusinessCategory,
   OpeningHours,
-  CreateBusinessInput,
   UpdateBusinessInput,
   CreateDealInput,
   UpdateDealInput,
@@ -78,6 +80,7 @@ function parseOpeningHours(raw: string | null): OpeningHours {
 export async function uploadBusinessImage(formData: FormData) {
   try {
     const supabase = await createClient()
+    await currentActor()
     const file = formData.get("file") as File
     const type = formData.get("type") as string // "logo" or "cover"
 
@@ -102,7 +105,7 @@ export async function uploadBusinessImage(formData: FormData) {
     return { success: true, url: urlData.publicUrl }
   } catch (error) {
     console.error("Upload error:", error)
-    return { success: false, error: "Fehler beim Hochladen." }
+    return { success: false, error: reason(error, "Fehler beim Hochladen.") }
   }
 }
 
@@ -154,7 +157,7 @@ export async function getApprovedBusinesses(
     return { success: true, data: data as Business[] }
   } catch (error) {
     console.error("Error fetching businesses:", error)
-    return { success: false, error: "Fehler beim Laden der Gewerbe" }
+    return { success: false, error: reason(error, "Fehler beim Laden der Gewerbe") }
   }
 }
 
@@ -199,54 +202,22 @@ export async function getBusinessesByOwner(walletAddress: string) {
     return { success: true, data: data as Business[] }
   } catch (error) {
     console.error("Error fetching owner businesses:", error)
-    return { success: false, error: "Fehler beim Laden der Gewerbe" }
-  }
-}
-
-export async function createBusiness(input: CreateBusinessInput) {
-  try {
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from("businesses")
-      .insert({
-        ...input,
-        owner_wallet_address: input.owner_wallet_address.toLowerCase(),
-        status: "pending",
-      })
-      .select()
-      .single()
-
-    if (error) throw error
-
-    revalidatePath("/app/gewerbe")
-    revalidatePath("/app/profile")
-    return { success: true, data: data as Business, message: "Gewerbe eingereicht" }
-  } catch (error) {
-    console.error("Error creating business:", error)
-    return { success: false, error: "Fehler beim Erstellen des Gewerbes" }
+    return { success: false, error: reason(error, "Fehler beim Laden der Gewerbe") }
   }
 }
 
 export async function updateBusiness(input: UpdateBusinessInput) {
   try {
-    const { id, ...updateData } = input
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from("businesses")
-      .update({ ...updateData, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .select()
-      .single()
-
-    if (error) throw error
+    const { id, ...fields } = input
+    const data = (await saveBusiness(createAdminClient(), await currentActor(), id, fields)) as unknown as Business
 
     revalidatePath("/app/gewerbe")
     revalidatePath(`/app/gewerbe/${data.slug}`)
     revalidatePath("/app/gewerbe/bearbeiten")
-    return { success: true, data: data as Business, message: "Gewerbe aktualisiert" }
+    return { success: true, data, message: "Gewerbe aktualisiert" }
   } catch (error) {
     console.error("Error updating business:", error)
-    return { success: false, error: "Fehler beim Aktualisieren des Gewerbes" }
+    return { success: false, error: reason(error, "Fehler beim Aktualisieren des Gewerbes") }
   }
 }
 
@@ -267,7 +238,7 @@ export async function getBusinessDeals(businessId: string) {
     return { success: true, data: data as BusinessDeal[] }
   } catch (error) {
     console.error("Error fetching deals:", error)
-    return { success: false, error: "Fehler beim Laden der Angebote" }
+    return { success: false, error: reason(error, "Fehler beim Laden der Angebote") }
   }
 }
 
@@ -335,28 +306,16 @@ export async function getActiveDeals(businessId: string) {
     return { success: true, data: data as BusinessDeal[] }
   } catch (error) {
     console.error("Error fetching active deals:", error)
-    return { success: false, error: "Fehler beim Laden der Angebote" }
+    return { success: false, error: reason(error, "Fehler beim Laden der Angebote") }
   }
 }
 
 export async function createDeal(input: CreateDealInput) {
   try {
-    const supabase = await createClient()
-    const status = input.status || "active"
-    const { data, error } = await supabase
-      .from("business_deals")
-      .insert({
-        ...input,
-        media_urls: input.media_urls || [],
-        video_url: input.video_url || null,
-        status,
-        image_url: input.media_urls?.[0] || input.image_url || null,
-        is_active: status === "active",
-      })
-      .select()
-      .single()
-
-    if (error) throw error
+    const { business_id, ...fields } = input
+    const data = (await createRow(createAdminClient(), await currentActor(), "deal", business_id, {
+      ...fields, status: fields.status || "active",
+    })) as unknown as BusinessDeal
 
     // Create activity notification
     createAppNotification({
@@ -369,40 +328,23 @@ export async function createDeal(input: CreateDealInput) {
     }).catch(console.error)
 
     revalidatePath("/dashboard/ads")
-    return { success: true, data: data as BusinessDeal, message: "Angebot erstellt" }
+    return { success: true, data: data, message: "Angebot erstellt" }
   } catch (error) {
     console.error("Error creating deal:", error)
-    return { success: false, error: "Fehler beim Erstellen des Angebots" }
+    return { success: false, error: reason(error, "Fehler beim Erstellen des Angebots") }
   }
 }
 
 export async function updateDeal(input: UpdateDealInput) {
   try {
-    const { id, ...updateData } = input
-    // Sync backward-compat fields
-    const syncedData: Record<string, unknown> = { ...updateData, updated_at: new Date().toISOString() }
-    if (updateData.media_urls !== undefined) {
-      syncedData.image_url = updateData.media_urls[0] || null
-    }
-    if (updateData.status !== undefined) {
-      syncedData.is_active = updateData.status === "active"
-    }
-
-    const supabase = await createClient()
-    const { data, error } = await supabase
-      .from("business_deals")
-      .update(syncedData)
-      .eq("id", id)
-      .select()
-      .single()
-
-    if (error) throw error
+    const { id, ...fields } = input
+    const data = await updateRow(createAdminClient(), await currentActor(), "deal", id, fields)
 
     revalidatePath("/dashboard/ads")
-    return { success: true, data: data as BusinessDeal, message: "Angebot aktualisiert" }
+    return { success: true, data: data as unknown as BusinessDeal, message: "Angebot aktualisiert" }
   } catch (error) {
     console.error("Error updating deal:", error)
-    return { success: false, error: "Fehler beim Aktualisieren des Angebots" }
+    return { success: false, error: reason(error, "Fehler beim Aktualisieren des Angebots") }
   }
 }
 
@@ -425,18 +367,12 @@ export async function getDealById(dealId: string) {
 
 export async function deleteDeal(id: string) {
   try {
-    const supabase = await createClient()
-    const { error } = await supabase
-      .from("business_deals")
-      .delete()
-      .eq("id", id)
-
-    if (error) throw error
+    await deleteRow(createAdminClient(), await currentActor(), "deal", id)
 
     revalidatePath("/dashboard/ads")
     return { success: true, message: "Angebot gelöscht" }
   } catch (error) {
     console.error("Error deleting deal:", error)
-    return { success: false, error: "Fehler beim Löschen des Angebots" }
+    return { success: false, error: reason(error, "Fehler beim Löschen des Angebots") }
   }
 }

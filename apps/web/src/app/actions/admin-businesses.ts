@@ -2,6 +2,9 @@
 
 import { createClient } from "@/lib/supabase/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+import type { SupabaseClient } from "@supabase/supabase-js"
+import { reason, requireAdminActor } from "@/lib/venues/actor"
+import { assertNotListing } from "@/lib/venues/service"
 import { revalidatePath } from "next/cache"
 import type { Business, BusinessStatus } from "@/types/business"
 import type { OrgSubType, ExternStatus } from "@/types/account"
@@ -52,7 +55,7 @@ export async function getAdminBusinesses(status?: BusinessStatus) {
     return { success: true, data: data as Business[] }
   } catch (error) {
     console.error("Error fetching admin businesses:", error)
-    return { success: false, error: "Fehler beim Laden der Gewerbe" }
+    return { success: false, error: reason(error, "Fehler beim Laden der Gewerbe") }
   }
 }
 
@@ -75,7 +78,9 @@ export async function getAdminBusiness(id: string) {
 
 export async function approveBusiness(id: string) {
   try {
-    const supabase = await createClient()
+    await requireAdminActor()
+    const supabase = createAdminClient()
+    await assertNotListing(supabase, "businesses", id)
     const { data, error } = await supabase
       .from("businesses")
       .update({
@@ -106,14 +111,14 @@ export async function approveBusiness(id: string) {
     return { success: true, data: data as Business, message: "Gewerbe genehmigt" }
   } catch (error) {
     console.error("Error approving business:", error)
-    return { success: false, error: "Fehler beim Genehmigen des Gewerbes" }
+    return { success: false, error: reason(error, "Fehler beim Genehmigen des Gewerbes") }
   }
 }
 
 // Mirror approval/rejection state into the new accounts system.
 // businesses ↔ accounts have no FK; match by owner wallet + name.
 async function syncBusinessVerification(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: ReturnType<typeof createAdminClient>,
   business: { owner_wallet_address?: string | null; name?: string | null },
   isVerified: boolean
 ) {
@@ -131,11 +136,7 @@ async function syncBusinessVerification(
 
   if (matchedIds.length === 0) return
 
-  // Service-role client: the account-membership lockdown migration drops
-  // anon-key UPDATE policies on `accounts`. The account_owners read above
-  // stays on the caller's anon client — only this write needs the swap.
-  const admin = createAdminClient()
-  await admin
+  await supabase
     .from("accounts")
     .update({ is_verified: isVerified, updated_at: new Date().toISOString() })
     .in("id", matchedIds)
@@ -143,7 +144,9 @@ async function syncBusinessVerification(
 
 export async function rejectBusiness(id: string, notes?: string) {
   try {
-    const supabase = await createClient()
+    await requireAdminActor()
+    const supabase = createAdminClient()
+    await assertNotListing(supabase, "businesses", id)
     const { data, error } = await supabase
       .from("businesses")
       .update({
@@ -164,7 +167,7 @@ export async function rejectBusiness(id: string, notes?: string) {
     return { success: true, data: data as Business, message: "Gewerbe abgelehnt" }
   } catch (error) {
     console.error("Error rejecting business:", error)
-    return { success: false, error: "Fehler beim Ablehnen des Gewerbes" }
+    return { success: false, error: reason(error, "Fehler beim Ablehnen des Gewerbes") }
   }
 }
 
@@ -173,7 +176,9 @@ export async function updateAdminBusinessLocation(
   data: { latitude: number | null; longitude: number | null }
 ) {
   try {
-    const supabase = await createClient()
+    await requireAdminActor()
+    const supabase = createAdminClient()
+    await assertNotListing(supabase, "businesses", id)
     const { data: updated, error } = await supabase
       .from("businesses")
       .update({
@@ -192,7 +197,7 @@ export async function updateAdminBusinessLocation(
     return { success: true, data: updated as Business, message: "Standort aktualisiert" }
   } catch (error) {
     console.error("Error updating business location:", error)
-    return { success: false, error: "Fehler beim Aktualisieren des Standorts" }
+    return { success: false, error: reason(error, "Fehler beim Aktualisieren des Standorts") }
   }
 }
 
@@ -217,7 +222,7 @@ export async function getPendingBusinessCount() {
 // Match an `accounts` row to a `businesses` row by owner wallet + name,
 // same heuristic as syncBusinessVerification (the two tables have no FK).
 async function findMatchingBusiness(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: SupabaseClient,
   accountId: string,
   name: string
 ): Promise<{ id: string; status: BusinessStatus } | null> {
@@ -279,7 +284,7 @@ export async function getAdminOrgRequests(
     return { success: true, data: filtered }
   } catch (error) {
     console.error("Error fetching admin org requests:", error)
-    return { success: false, error: "Fehler beim Laden der Konto-Anträge" }
+    return { success: false, error: reason(error, "Fehler beim Laden der Konto-Anträge") }
   }
 }
 
@@ -288,7 +293,8 @@ export async function approveOrgRequest(
   reviewerWallet?: string
 ): Promise<{ success: boolean; data?: OrgRequestRow; error?: string }> {
   try {
-    const supabase = await createClient()
+    await requireAdminActor()
+    const supabase = createAdminClient()
 
     const { data: account, error: fetchErr } = await supabase
       .from("accounts")
@@ -310,10 +316,7 @@ export async function approveOrgRequest(
       update.extern_reviewed_at = new Date().toISOString()
     }
 
-    // Service-role client: the account-membership lockdown migration drops
-    // anon-key UPDATE policies on `accounts`.
-    const admin = createAdminClient()
-    const { error: updateErr } = await admin
+    const { error: updateErr } = await supabase
       .from("accounts")
       .update(update)
       .eq("id", accountId)
@@ -359,7 +362,7 @@ export async function approveOrgRequest(
     return { success: true, data: row }
   } catch (error) {
     console.error("Error approving org request:", error)
-    return { success: false, error: "Fehler beim Freigeben" }
+    return { success: false, error: reason(error, "Fehler beim Freigeben") }
   }
 }
 
@@ -369,7 +372,8 @@ export async function rejectOrgRequest(
   notes?: string
 ): Promise<{ success: boolean; data?: OrgRequestRow; error?: string }> {
   try {
-    const supabase = await createClient()
+    await requireAdminActor()
+    const supabase = createAdminClient()
 
     const { data: account, error: fetchErr } = await supabase
       .from("accounts")
@@ -383,10 +387,7 @@ export async function rejectOrgRequest(
 
     // extern_status is the only review-state column on `accounts` today.
     // Widening it to cover non-extern rejections avoids a schema migration.
-    // Service-role client: the account-membership lockdown migration drops
-    // anon-key UPDATE policies on `accounts`.
-    const admin = createAdminClient()
-    const { error: updateErr } = await admin
+    const { error: updateErr } = await supabase
       .from("accounts")
       .update({
         extern_status: "rejected",
@@ -429,6 +430,6 @@ export async function rejectOrgRequest(
     return { success: true, data: row }
   } catch (error) {
     console.error("Error rejecting org request:", error)
-    return { success: false, error: "Fehler beim Ablehnen" }
+    return { success: false, error: reason(error, "Fehler beim Ablehnen") }
   }
 }

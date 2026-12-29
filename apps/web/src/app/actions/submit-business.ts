@@ -3,10 +3,15 @@
 import { createClient } from "@/lib/supabase/server"
 import { revalidatePath } from "next/cache"
 import { geocodeLocation } from "@/lib/utils/geocoding"
-import { generateSlug } from "@/types/business"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { ownerWallet, reason } from "@/lib/venues/actor"
+import { createBusiness } from "@/lib/venues/service"
 
 export async function submitBusiness(formData: FormData) {
   try {
+    // The new entry belongs to the wallet that signed in, never to an address from the form.
+    const wallet = await ownerWallet()
+    if (!wallet) return { success: false, error: "Deine Anmeldung ist abgelaufen. Bitte lade die Seite neu." }
     const supabase = await createClient()
 
     // Handle logo upload
@@ -87,35 +92,14 @@ export async function submitBusiness(formData: FormData) {
       }
     }
 
-    // Extract form data
-    const name = formData.get("name") as string
-    const ownerWallet = formData.get("owner_wallet_address") as string
-
-    if (!name || !ownerWallet) {
-      return { success: false, error: "Name und Wallet-Adresse sind erforderlich." }
-    }
-
-    // Generate unique slug
-    let slug = generateSlug(name)
-    const { data: existing } = await supabase
-      .from("businesses")
-      .select("slug")
-      .eq("slug", slug)
-      .maybeSingle()
-
-    if (existing) {
-      slug = `${slug}-${Date.now().toString(36)}`
-    }
-
-    const businessData = {
-      owner_wallet_address: ownerWallet.toLowerCase(),
-      name,
-      slug,
-      description: (formData.get("description") as string) || null,
-      category: (formData.get("category") as string) || "sonstiges",
-      phone: (formData.get("phone") as string) || null,
-      email: (formData.get("email") as string) || null,
-      website_url: (formData.get("website_url") as string) || null,
+    const text = (key: string) => (formData.get(key) as string) || null
+    const data = await createBusiness(createAdminClient(), wallet, {
+      name: text("name"),
+      description: text("description"),
+      category: text("category") ?? "sonstiges",
+      phone: text("phone"),
+      email: text("email"),
+      website_url: text("website_url"),
       address: address || null,
       latitude,
       longitude,
@@ -123,19 +107,7 @@ export async function submitBusiness(formData: FormData) {
       cover_image_url: coverImageUrl,
       logo_url: logoUrl,
       gallery_images: [],
-      status: "pending",
-    }
-
-    const { data, error } = await supabase
-      .from("businesses")
-      .insert([businessData])
-      .select()
-      .single()
-
-    if (error) {
-      console.error("Database error:", error)
-      return { success: false, error: "Fehler beim Einreichen des Gewerbes." }
-    }
+    })
 
     revalidatePath("/app/gewerbe")
     revalidatePath("/app/profile")
@@ -143,6 +115,6 @@ export async function submitBusiness(formData: FormData) {
     return { success: true, data }
   } catch (error) {
     console.error("Server error:", error)
-    return { success: false, error: "Ein unerwarteter Fehler ist aufgetreten." }
+    return { success: false, error: reason(error, "Ein unerwarteter Fehler ist aufgetreten.") }
   }
 }

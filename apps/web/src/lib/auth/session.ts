@@ -12,7 +12,7 @@ const SESSION_DURATION = 24 * 60 * 60 * 1000; // 1 day in milliseconds
  * Resolve the signing secret. Required in production; a dev-only fallback
  * keeps local development working without extra setup.
  */
-function getSecret(): string {
+export function sessionSecret(): string {
   const secret = process.env.SESSION_SECRET;
   if (secret && secret.length >= 16) {
     return secret;
@@ -44,7 +44,7 @@ function fromBase64Url(value: string): Uint8Array {
 async function getKey(): Promise<CryptoKey> {
   return crypto.subtle.importKey(
     "raw",
-    new TextEncoder().encode(getSecret()),
+    new TextEncoder().encode(sessionSecret()),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign", "verify"]

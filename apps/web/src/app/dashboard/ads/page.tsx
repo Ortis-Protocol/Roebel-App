@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react";
 import { useActiveAccount } from "thirdweb/react";
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client";
 import {
   getBusinessesByOwner,
   getBusinessDeals,
@@ -112,8 +113,9 @@ export default function DashboardAdsPage() {
     video_url: string | null;
     status: DealStatus;
   }) => {
-    if (!business) return;
+    if (!business || !account) return;
     setIsSubmitting(true);
+    await ensureOwnerSession(account);
 
     const result = await createDeal({
       business_id: business.id,
@@ -137,6 +139,8 @@ export default function DashboardAdsPage() {
 
   const handleToggleStatus = async (deal: BusinessDeal) => {
     const newStatus = deal.status === "active" ? "paused" : "active";
+    if (!account) return;
+    await ensureOwnerSession(account);
     const result = await updateDeal({ id: deal.id, status: newStatus });
     if (result.success && result.data) {
       setDeals(deals.map((d) => (d.id === deal.id ? result.data! : d)));
@@ -144,6 +148,8 @@ export default function DashboardAdsPage() {
   };
 
   const handleDeleteDeal = async (dealId: string) => {
+    if (!account) return;
+    await ensureOwnerSession(account);
     const result = await deleteDeal(dealId);
     if (result.success) {
       setDeals(deals.filter((d) => d.id !== dealId));

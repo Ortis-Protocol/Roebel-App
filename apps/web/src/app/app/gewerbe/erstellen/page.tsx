@@ -21,5 +21,5 @@ export default function CreateBusinessPage() {
     )
   }
 
-  return <OrgRegistrationWizard walletAddress={account.address} />
+  return <OrgRegistrationWizard />
 }

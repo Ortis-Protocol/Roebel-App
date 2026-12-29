@@ -6,6 +6,7 @@ import Link from "next/link"
 import Image from "next/image"
 import { ArrowLeft, Store, Upload, Camera } from "lucide-react"
 import { useActiveAccount } from "thirdweb/react"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import { getBusinessesByOwner, updateBusiness, uploadBusinessImage } from "@/app/actions/businesses"
 import type { Business, BusinessCategory, OpeningHours } from "@/types/business"
 import { BUSINESS_CATEGORIES, getCategoryLabel } from "@/types/business"
@@ -91,6 +92,8 @@ export default function EditBusinessPage() {
       // Upload images if changed
       let newLogoUrl = logoUrl
       let newCoverUrl = coverUrl
+
+      if (account) await ensureOwnerSession(account)
 
       if (logoFile) {
         const formData = new FormData()

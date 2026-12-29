@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { ArrowLeft, Store } from "lucide-react"
 import { useActiveAccount } from "thirdweb/react"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import {
   getDealById,
   getBusinessesByOwner,
@@ -100,8 +101,9 @@ export default function EditDealPage({
     video_url: string | null
     status: DealStatus
   }) => {
-    if (!deal) return
+    if (!deal || !account) return
     setIsSubmitting(true)
+    await ensureOwnerSession(account)
 
     const result = await updateDeal({
       id: deal.id,

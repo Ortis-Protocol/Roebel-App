@@ -2,9 +2,11 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { useActiveAccount } from "thirdweb/react"
 import Link from "next/link"
 import { Loader2, MapPin, Check } from "lucide-react"
 import { submitBusiness } from "@/app/actions/submit-business"
+import { ensureOwnerSession } from "@/lib/venues/owner-session-client"
 import {
   BUSINESS_CATEGORIES,
   ORG_TYPES,
@@ -17,10 +19,6 @@ import type {
 } from "@/types/business"
 import { OpeningHoursEditor } from "./OpeningHoursEditor"
 import { BusinessImageUpload } from "./BusinessImageUpload"
-
-interface OrgRegistrationWizardProps {
-  walletAddress: string
-}
 
 type WizardState = {
   orgType: OrgTypeChoice | null
@@ -43,7 +41,8 @@ type WizardState = {
 
 const TOTAL_STEPS = 8
 
-export function OrgRegistrationWizard({ walletAddress }: OrgRegistrationWizardProps) {
+export function OrgRegistrationWizard() {
+  const account = useActiveAccount()
   const router = useRouter()
   const [step, setStep] = useState(1)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -85,7 +84,6 @@ export function OrgRegistrationWizard({ walletAddress }: OrgRegistrationWizardPr
 
     try {
       const formData = new FormData()
-      formData.set("owner_wallet_address", walletAddress)
       formData.set("name", state.name)
       formData.set("description", state.description)
       formData.set("category", state.category || (state.orgType === "restaurant" ? "gastronomie" : "sonstiges"))
@@ -98,6 +96,7 @@ export function OrgRegistrationWizard({ walletAddress }: OrgRegistrationWizardPr
       if (state.logoFile) formData.set("logo_file", state.logoFile)
       if (state.coverFile) formData.set("cover_file", state.coverFile)
 
+      if (account) await ensureOwnerSession(account)
       const result = await submitBusiness(formData)
 
       if (result.success) {
