@@ -2,12 +2,12 @@
  * Widget sync: logged-out users get no unread query, failed icons fall back to letter tiles.
  */
 const mockPushed: any[] = [];
-const mockNotificationsFrom = jest.fn();
+const mockCallPrivate = jest.fn();
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
-jest.mock('../supabase', () => ({ supabase: { from: (...a: any[]) => mockNotificationsFrom(...a) } }));
+jest.mock('../private-api', () => ({ callPrivate: (...a: any[]) => mockCallPrivate(...a) }));
 jest.mock('../miniapps', () => ({
   fetchLiveMiniApps: jest.fn(async () => [
     { slug: 'a', name: 'A', iconUrl: 'https://x/a.png', primaryColor: '#111', featured: true },
@@ -33,12 +33,12 @@ import { syncWidget, setWidgetSelection, readStoredPayload } from '../widget-syn
 
 beforeEach(() => {
   mockPushed.length = 0;
-  mockNotificationsFrom.mockReset();
+  mockCallPrivate.mockReset();
 });
 
 it('logged out: no notification query, no dots (Review Focus 4)', async () => {
   const p = await syncWidget(null);
-  expect(mockNotificationsFrom).not.toHaveBeenCalled();
+  expect(mockCallPrivate).not.toHaveBeenCalled();
   expect(p?.apps.map((a) => a.unread)).toEqual([false, false]);
   expect(mockPushed).toHaveLength(1);
 });
@@ -50,10 +50,9 @@ it('a failed icon download still syncs with a letter tile (Review Focus 3)', asy
 });
 
 it('logged in: unread slugs come from mini_app notifications', async () => {
-  const q: any = { select: () => q, eq: () => q, limit: async () => ({ data: [{ metadata: { slug: 'b' } }], error: null }) };
-  mockNotificationsFrom.mockReturnValue(q);
+  mockCallPrivate.mockResolvedValue({ slugs: ['b'] });
   const p = await syncWidget('0xABC');
-  expect(mockNotificationsFrom).toHaveBeenCalledWith('notifications');
+  expect(mockCallPrivate).toHaveBeenCalledWith('mini_app_unread', {}, { wallet: '0xABC' });
   expect(p?.apps.find((a) => a.slug === 'b')?.unread).toBe(true);
   expect(p?.apps.find((a) => a.slug === 'a')?.unread).toBe(false);
 });

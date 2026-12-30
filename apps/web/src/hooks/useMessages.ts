@@ -7,7 +7,7 @@ import {
   sendMessage as apiSendMessage,
   markConversationRead,
 } from "@/lib/messaging/api";
-import { supabase } from "@/lib/supabase";
+import { subscribePrivateChanges } from "@/lib/private/client";
 import type { Message } from "@/lib/messaging/types";
 
 export function useMessages(conversationId: string | null) {
@@ -42,32 +42,28 @@ export function useMessages(conversationId: string | null) {
     };
   }, [conversationId, activeAccountId]);
 
-  // Subscribe to Realtime for new messages in this conversation.
+  // Fetch new messages of this conversation when they arrive.
   useEffect(() => {
     if (!conversationId) return;
 
-    const channel = supabase
-      .channel(`messages:${conversationId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "direct_messages",
-          filter: `conversation_id=eq.${conversationId}`,
-        },
-        (payload) => {
-          const newMsg = payload.new as Message;
+    let cancelled = false;
+    const unsubscribe = subscribePrivateChanges((change) => {
+      if (change.type === "notification") return;
+      if (change.type === "message" && change.conversationId && change.conversationId !== conversationId) return;
+      getMessages(conversationId, 30)
+        .then((newest) => {
+          if (cancelled) return;
           setMessages((prev) => {
-            if (prev.some((m) => m.id === newMsg.id)) return prev;
-            return [...prev, newMsg];
+            const known = new Set(prev.map((m) => m.id));
+            const added = newest.filter((m) => !known.has(m.id));
+            return added.length === 0 ? prev : [...prev, ...added];
           });
-        }
-      )
-      .subscribe();
-
+        })
+        .catch((err) => console.warn("Error updating messages:", err));
+    });
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      unsubscribe();
     };
   }, [conversationId]);
 
@@ -81,7 +77,8 @@ export function useMessages(conversationId: string | null) {
   const sendMessage = useCallback(
     async (text: string) => {
       if (!conversationId || !activeAccountId || !text.trim()) return;
-      await apiSendMessage(conversationId, activeAccountId, text.trim());
+      const sent = await apiSendMessage(conversationId, activeAccountId, text.trim());
+      setMessages((prev) => (prev.some((m) => m.id === sent.id) ? prev : [...prev, sent]));
     },
     [conversationId, activeAccountId]
   );

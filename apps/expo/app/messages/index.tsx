@@ -42,6 +42,7 @@ import {
   type MessagingContact,
 } from '@/lib/supabase-messages';
 import { safeDisplayName } from '@/lib/supabase-messages';
+import { needsPrivateSignIn } from '@/lib/private-api';
 import { ChatSheetsProvider, useChatSheets } from '@/components/chat/ChatSheetsProvider';
 import { useChatHomeChrome } from '@/components/chat/ChatHomeChrome';
 import { useChatPane } from '@/components/chat/ChatPane';
@@ -206,6 +207,9 @@ function MessagesInbox() {
   );
 
   const isConnected = !!account;
+  useEffect(() => {
+    if (isConnected) void needsPrivateSignIn().then((needed) => (needed ? refreshConversations() : undefined));
+  }, [isConnected, refreshConversations]);
 
   // While this device hasn't registered its XMTP inbox yet, a banner offers
   // the one-time "Private Nachrichten aktivieren" — the inbox itself (Supabase

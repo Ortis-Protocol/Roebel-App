@@ -240,6 +240,7 @@ serve(async (req: Request) => {
       { table: 'nostr_identities', column: 'wallet_address' },
       { table: 'phone_verification_sessions', column: 'wallet_address' },
       { table: 'poll_votes', column: 'wallet_address' },
+      { table: 'private_channels', column: 'wallet_address' },
       { table: 'proposal_comment_likes', column: 'wallet_address' },
       { table: 'push_tokens', column: 'wallet_address', ilike: true },
       { table: 'referral_codes', column: 'wallet_address' },

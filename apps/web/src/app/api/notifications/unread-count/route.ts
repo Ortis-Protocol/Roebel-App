@@ -1,12 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { bearerToken, verifySessionToken } from "@/lib/chat/session";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { countUnreadNotifications } from "@/lib/notifications/unread-count";
 import { createSupabaseUnreadCountSources } from "@/lib/notifications/supabase-unread-count";
 
 export const dynamic = "force-dynamic";
 
-const WALLET_PATTERN = /^0x[0-9a-fA-F]{40}$/;
 const NO_STORE_HEADERS = {
   "Cache-Control": "private, no-store, max-age=0",
 };
@@ -29,20 +30,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const payload = body as { since?: unknown; wallet?: unknown };
+  const payload = body as { since?: unknown };
   const sinceParam = payload.since;
-  const walletParam = payload.wallet;
 
   if (sinceParam !== undefined && typeof sinceParam !== "string") {
     return NextResponse.json(
       { error: "Invalid since timestamp" },
-      { status: 400, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  if (walletParam !== undefined && typeof walletParam !== "string") {
-    return NextResponse.json(
-      { error: "Invalid wallet address" },
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }
@@ -59,19 +52,14 @@ export async function POST(request: NextRequest) {
     after = since.toISOString();
   }
 
-  if (walletParam && !WALLET_PATTERN.test(walletParam)) {
-    return NextResponse.json(
-      { error: "Invalid wallet address" },
-      { status: 400, headers: NO_STORE_HEADERS }
-    );
-  }
-
   try {
     const supabase = await createClient();
+    // Personal notifications count only for the signed-in person; everyone else gets the public part.
+    const wallet = await verifySessionToken(bearerToken(request.headers.get("authorization")));
     const count = await countUnreadNotifications({
       after,
-      walletAddress: walletParam,
-      sources: createSupabaseUnreadCountSources(supabase),
+      walletAddress: wallet,
+      sources: createSupabaseUnreadCountSources(supabase, wallet ? createAdminClient() : null),
     });
     return NextResponse.json({ count }, { headers: NO_STORE_HEADERS });
   } catch (error) {

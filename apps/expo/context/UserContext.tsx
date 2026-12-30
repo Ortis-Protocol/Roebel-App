@@ -10,7 +10,8 @@ import { useConsent } from '@/context/ConsentContext';
 import { analyticsIdFor } from '@/lib/analytics-id';
 import { setSentryUser } from '@/lib/sentry-init';
 import { Events, track } from '@/lib/analytics';
-import { upsertUser, updateUserProfile, updateUserTier, fetchUserByWallet, updateUserOnboarding } from '@/lib/supabase-users';
+import { syncOwnContact, withOwnContact, upsertUser, updateUserProfile, updateUserTier, fetchUserByWallet, updateUserOnboarding } from '@/lib/supabase-users';
+import { bindPrivateIdentity } from '@/lib/private-api';
 import { consumeWelcomeDeferral } from '@/lib/onboarding-deferral';
 import { logActivity } from '@/lib/supabase-activity';
 import { loadCachedUser, saveCachedUser } from '@/lib/user-cache';
@@ -61,6 +62,12 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
   const onboardingTriggeredFor = useRef<string | null>(null);
   const sentryIdentifiedFor = useRef<string | null>(null);
   const grandfatherCheckedFor = useRef<string | null>(null);
+
+  // Private data requests (lib/private-api.ts) use this account; the cached wallet lets them start early.
+  const knownWallet = account?.address ?? (autoConnectFinished && !restoreFailed ? null : user?.wallet_address ?? null);
+  useEffect(() => {
+    bindPrivateIdentity({ wallet: knownWallet, account: account ?? null });
+  }, [knownWallet, account]);
 
   // Optimistic hydration: restore the last synced user from local storage on
   // mount so the personalized feed (tier / citizen tabs / likes) renders
@@ -132,8 +139,11 @@ export function UserProvider({ children }: { children: React.ReactNode }) {
             : 'passkey';
         }
 
-        const userRecord = await upsertUser(account!.address, email, authProvider, account!);
+        const userRecord = await upsertUser(account!.address, authProvider, account!);
         setUser(userRecord);
+        void syncOwnContact(account!.address, email).then((contact) => {
+          if (contact) setUser((prev) => withOwnContact(prev));
+        });
 
         // Record daily activity + device platform for DAU/platform analytics.
         // Fire-and-forget; never blocks login. Captures platform for ALL

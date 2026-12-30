@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useActiveAccount } from 'thirdweb/react';
-import { supabase } from '@/lib/supabase';
+import { subscribePrivateChanges } from '@/lib/private-live';
 import { useUser } from '@/context/UserContext';
 import { useAccount } from '@/context/AccountContext';
 import {
@@ -26,56 +26,53 @@ export default function useUserNotifications() {
   const [hasMore, setHasMore] = useState(true);
   const pageRef = useRef(0);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (interactive = false) => {
     if (!walletAddress) return;
-
-    const [{ data, hasMore: more }, count] = await Promise.all([
-      fetchUserNotifications(walletAddress, 0),
-      getUnreadNotificationCount(walletAddress),
-    ]);
-
-    setNotifications(data);
-    setHasMore(more);
-    setUnreadCount(count);
-    pageRef.current = 0;
+    try {
+      const { data, hasMore: more } = await fetchUserNotifications(0, { interactive });
+      const count = await getUnreadNotificationCount();
+      setNotifications(data);
+      setHasMore(more);
+      setUnreadCount(count);
+      pageRef.current = 0;
+    } catch (err) {
+      // Keep what is on screen; the next check or a pull to refresh tries again.
+      console.warn('Notifications not loaded:', err);
+    }
   }, [walletAddress]);
 
   // Initial load
   useEffect(() => {
+    // Never show one person's list to the next one who signs in.
+    setNotifications([]);
+    setUnreadCount(0);
     setIsLoading(true);
     load().finally(() => setIsLoading(false));
   }, [load]);
 
-  // Realtime subscription
+  // Live updates
   useEffect(() => {
     if (!walletAddress) return;
-
-    const channel = supabase
-      .channel('user-notifications')
-      .on(
-        'postgres_changes',
-        {
-          event: 'INSERT',
-          schema: 'public',
-          table: 'notifications',
-          filter: `recipient_wallet=eq.${walletAddress.toLowerCase()}`,
-        },
-        (payload) => {
-          const newNotif = payload.new as UserNotification;
-          setNotifications((prev) => [newNotif, ...prev]);
-          setUnreadCount((prev) => prev + 1);
+    return subscribePrivateChanges((change) => {
+      if (change.type === 'message') return;
+      void (async () => {
+        try {
+          const { data } = await fetchUserNotifications(0);
+          const count = await getUnreadNotificationCount();
+          const fresh = new Set(data.map((n) => n.id));
+          // Older pages the person has already scrolled to stay.
+          setNotifications((prev) => [...data, ...prev.filter((n) => !fresh.has(n.id))]);
+          setUnreadCount(count);
+        } catch (err) {
+          console.warn('Notifications not updated:', err);
         }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+      })();
+    });
   }, [walletAddress]);
 
   const refresh = useCallback(async () => {
     setIsRefreshing(true);
-    await load();
+    await load(true);
     setIsRefreshing(false);
   }, [load]);
 
@@ -84,16 +81,28 @@ export default function useUserNotifications() {
 
     setIsLoadingMore(true);
     const nextPage = pageRef.current + 1;
-    const { data, hasMore: more } = await fetchUserNotifications(walletAddress, nextPage);
-
-    setNotifications((prev) => [...prev, ...data]);
-    setHasMore(more);
-    pageRef.current = nextPage;
-    setIsLoadingMore(false);
+    try {
+      const { data, hasMore: more } = await fetchUserNotifications(nextPage);
+      setNotifications((prev) => {
+        const known = new Set(prev.map((n) => n.id));
+        return [...prev, ...data.filter((n) => !known.has(n.id))];
+      });
+      setHasMore(more);
+      pageRef.current = nextPage;
+    } catch (err) {
+      console.warn('More notifications not loaded:', err);
+    } finally {
+      setIsLoadingMore(false);
+    }
   }, [walletAddress, isLoadingMore, hasMore]);
 
   const markAsRead = useCallback(async (id: string) => {
-    await markNotificationRead(id);
+    try {
+      await markNotificationRead(id);
+    } catch (err) {
+      console.error('Failed to mark notification as read:', err);
+      return;
+    }
     setNotifications((prev) =>
       prev.map((n) => (n.id === id ? { ...n, is_read: true } : n))
     );
@@ -114,7 +123,7 @@ export default function useUserNotifications() {
       return remainingUnreadInvites;
     });
     try {
-      await markAllNotificationsRead(walletAddress);
+      await markAllNotificationsRead();
     } catch (err) {
       console.error('Failed to mark all notifications as read:', err);
     }

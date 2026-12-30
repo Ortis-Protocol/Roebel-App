@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readPrivateFields } from "@/lib/private/fields";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getPublicProfile } from "@/lib/supabase-users";
 
 /**
@@ -26,5 +28,13 @@ export async function GET(
     return NextResponse.json({ error: result.error }, { status: 404 });
   }
 
-  return NextResponse.json({ success: true, profile: result.data });
+  const { email_public: emailPublic, ...profile } = result.data!;
+  if (emailPublic) {
+    try {
+      profile.email = (await readPrivateFields(createAdminClient(), wallet_address)).email;
+    } catch (error) {
+      console.error("[users/profile] email not read", error);
+    }
+  }
+  return NextResponse.json({ success: true, profile });
 }
