@@ -28,7 +28,7 @@
     "@modelcontextprotocol/sdk": "^1.29.0",
     "@ortis-protocol/credential-registry": "^0.1.0",
     "@ortis-protocol/miniapp-sdk": "^0.5.1",
-    "@ortis-protocol/nostr": "^0.1.0",
+    "@ortis-protocol/nostr": "^0.2.1",
     "@ortis-protocol/protocol": "^0.1.0",
     "@ortis-protocol/record-client": "^0.1.0",
     "@ortis-protocol/workspace": "^0.1.0",

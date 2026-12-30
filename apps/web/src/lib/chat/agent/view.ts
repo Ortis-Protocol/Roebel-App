@@ -3,6 +3,7 @@
 import { channelNumber, listChannels } from "./channels";
 import type { ChannelRow } from "./channels";
 import { characterById, characterRoleLine } from "./characters";
+import { agentKeysEnabled } from "./keys";
 import { agentAddress, mailEnabled } from "./mail";
 import { PERSONALITIES, agentBot, getAgentProfile, setOwnerEmail } from "./profile";
 import type { AgentProfileRow } from "./profile";
@@ -63,10 +64,11 @@ async function agentList(wallet: string, main: store.BotRow, profile: AgentProfi
 
 export async function agentView(wallet: string) {
   const profile = await adoptGoogleAddress(wallet, await getAgentProfile(wallet));
-  const [bot, channels] = await Promise.all([agentBot(profile), listChannels(wallet)]);
+  const [bot, channels, agentKeys] = await Promise.all([agentBot(profile), listChannels(wallet), agentKeysEnabled(wallet)]);
   const mainAvatar = store.normalizeAvatar(bot.avatar);
   const character = characterById(mainAvatar.character);
   return {
+    agentKeys,
     agents: await agentList(wallet, bot, profile),
     agent: {
       botId: bot.id, name: profile.name || bot.name, defaultName: character?.name ?? bot.name, description: character ? characterRoleLine(character) : bot.description,

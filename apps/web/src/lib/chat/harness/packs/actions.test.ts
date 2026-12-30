@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { isToolInputError } from "../errors";
+import { ToolInputError, isToolInputError } from "../errors";
 import { pickRecipient } from "../recipients";
 import type { HarnessContext } from "../types";
 import {
@@ -31,6 +31,7 @@ function stub(over: Partial<typeof actionsDeps> = {}) {
     ], q, SELF),
     post: async () => ({ id: "5f0c3c8e-1d2b-4c3a-9e8f-0a1b2c3d4e5f", content: "Wer kennt einen Klempner?", status: "published" }),
     orgForManager: async () => ({ id: "org-1", name: "Heimatverein", contact_email: "verein@example.org" }),
+    agentSigner: async () => null,
     ...over,
   });
   return () => Object.assign(actionsDeps, saved);
@@ -181,4 +182,27 @@ test("published content carries the person's home town; org events outside Röbe
   assert.equal(orgEventStatus(waren), "pending");
   assert.match(createFeedPost.summarize({ text: "Hallo" }, waren), /Heimatort/);
   assert.match(createFeedPost.summarize({ text: "Hallo" }, ctx()), /Röbel-Feed/);
+});
+
+test("agent key: a post is signed and labelled, an ended permission stops posts and comments", async () => {
+  const rows: Record<string, unknown>[] = [];
+  let restore = stub({
+    agentSigner: async () => ({ name: "Mecky (KI)", sign: (p) => ({ id: "e", content: p.content, tags: [["place", p.placeAgs]] }) as never }),
+    createAgentPost: async (row) => { rows.push(row); return "post-1"; },
+  });
+  try {
+    const preview = await createFeedPost.preview!({ text: "Hallo Röbel" }, ctx());
+    assert.ok(preview.fields?.some((f) => f.value === "über Mecky (KI)"));
+    const out = await createFeedPost.execute({ text: " Hallo Röbel " }, ctx()) as { postId: string };
+    assert.equal(out.postId, "post-1");
+    assert.equal(rows[0].p_via, "Mecky (KI)");
+    assert.equal(rows[0].p_content, "Hallo Röbel");
+    assert.equal((rows[0].p_event as { content: string }).content, "Hallo Röbel");
+  } finally { restore(); }
+  restore = stub({ agentSigner: async () => { throw new ToolInputError("Der Mensch hat dir die Erlaubnis entzogen."); } });
+  try {
+    await assert.rejects(async () => createFeedPost.preview!({ text: "Hallo" }, ctx()), inputError(/entzogen/));
+    await assert.rejects(async () => createFeedPost.execute({ text: "Hallo" }, ctx()), inputError(/entzogen/));
+    await assert.rejects(async () => commentOnPost.execute({ postId: "5f0c3c8e-1d2b-4c3a-9e8f-0a1b2c3d4e5f", text: "Hi" }, ctx()), inputError(/entzogen/));
+  } finally { restore(); }
 });

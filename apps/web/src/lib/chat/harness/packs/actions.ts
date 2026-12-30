@@ -4,6 +4,8 @@
 // DB triggers (pushes, counters, notifications) fire as they do for the app.
 // preview() validates gates + input before a card exists; execute() re-checks.
 // Wallet addresses never appear in summaries, previews or tool outputs.
+import { agentSigner } from "../../agent/keys";
+import type { AgentSigner } from "../../agent/keys";
 import { z } from "zod";
 import { startOfZonedDay } from "../../time";
 import { ToolInputError } from "../errors";
@@ -105,6 +107,16 @@ export const actionsDeps = {
     if (acc.error) throw new Error(`[actions] accounts: ${acc.error.message}`);
     const row = acc.data as { id: string; name: string; contact_email: string | null; account_type: string } | null;
     return row && row.account_type === "organisation" ? row : null;
+  },
+  /** The agent's own key when the person allowed one; throws when they ended it (agent/keys.ts). */
+  agentSigner(ctx: HarnessContext): Promise<AgentSigner | null> {
+    return agentSigner(ctx.wallet, ctx.botId);
+  },
+  /** A post signed by the agent: feed row, signed event and ledgers in one transaction. */
+  async createAgentPost(row: Record<string, unknown>): Promise<string> {
+    const res = await (await adminDb()).rpc("create_agent_post", row);
+    if (res.error) throw new Error(`[actions] create agent post: ${res.error.message}`);
+    return res.data as string;
   },
 };
 
@@ -297,10 +309,14 @@ export const createFeedPost: HarnessTool<FeedInput> = {
     validateFeed(input);
     const org = input.org?.trim() ? await managedOrgFor(input.org, ctx) : null;
     if (!org) await requireCitizen(ctx);
+    const signer = org ? null : await actionsDeps.agentSigner(ctx);
     await checkLimit("create_feed_post", ctx);
     return {
       kind: "post",
-      fields: [{ label: "Wo", value: `${feedName(ctx)} (öffentlich)` }, { label: "Von", value: org?.name ?? authorName(ctx) }],
+      fields: [
+        { label: "Wo", value: `${feedName(ctx)} (öffentlich)` }, { label: "Von", value: org?.name ?? authorName(ctx) },
+        ...(signer ? [{ label: "Kennzeichnung", value: `über ${signer.name}` }] : []),
+      ],
       body: input.text.trim(),
       ...(input.imageUrl ? { imageUrl: input.imageUrl } : {}),
     } satisfies ApprovalPreview;
@@ -312,6 +328,18 @@ export const createFeedPost: HarnessTool<FeedInput> = {
     await checkLimit("create_feed_post", ctx);
     // Org posts: account_id = the org (as the app's account switcher does); author wallet stays the person.
     const accountId = org?.id ?? (await requirePersonalAccount(ctx));
+    // An organisation's posts are signed by the node for the organisation, never by a person's agent.
+    const signer = org ? null : await actionsDeps.agentSigner(ctx);
+    if (signer) {
+      const content = input.text.trim();
+      const media = input.imageUrl ? [(await durableImageUrl(input.imageUrl, ctx))!] : [];
+      const placeAgs = contentPlace(ctx);
+      const id = await actionsDeps.createAgentPost({
+        p_wallet: ctx.wallet.toLowerCase(), p_account_id: accountId, p_content: content, p_media: media,
+        p_place_ags: placeAgs, p_via: signer.name, p_event: signer.sign({ content, media, placeAgs }),
+      });
+      return { ok: true, postId: id, url: `${ctx.tenant.appOrigin}/app/posts/${id}`, info: `Beitrag im ${feedName(ctx)} veröffentlicht.` };
+    }
     // Same row as apps/expo lib/supabase-posts createPost (citizen → no client moderation call).
     const res = await (await adminDb()).from("posts").insert({
       wallet_address: ctx.wallet.toLowerCase(),
@@ -359,6 +387,7 @@ export const commentOnPost: HarnessTool<CommentInput> = {
     assertNoAddress(text);
     const post = await loadCommentablePost(postId);
     await requirePersonalAccount(ctx);
+    await actionsDeps.agentSigner(ctx); // throws when the person ended this agent's permission
     return {
       kind: "post",
       fields: [{ label: "Zu", value: clip(post.content || "Beitrag", 90) }, { label: "Von", value: authorName(ctx) }],
@@ -369,6 +398,7 @@ export const commentOnPost: HarnessTool<CommentInput> = {
     assertNoAddress(text);
     const post = await loadCommentablePost(postId);
     const accountId = await requirePersonalAccount(ctx);
+    await actionsDeps.agentSigner(ctx);
     // Same row as apps/expo lib/supabase-posts createComment; counts + notifications are triggers.
     const res = await (await adminDb()).from("post_comments").insert({
       post_id: post.id,
