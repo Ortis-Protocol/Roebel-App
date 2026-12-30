@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { manifest } from "./lib/data";
 import { verificationStore } from "./lib/record";
 import { useRoute, type Route } from "./lib/router";
-import { refreshStatus } from "./lib/session";
+import { deliverPending, refreshStatus } from "./lib/session";
 import { useData } from "./lib/useData";
 import { CalendarPage, EventPage } from "./pages/Calendar";
 import { FeedPage, PostPage } from "./pages/Feed";
@@ -66,6 +66,7 @@ export function App() {
       if (document.visibilityState === "visible") void refreshStatus();
     };
     check();
+    void deliverPending();
     document.addEventListener("visibilitychange", check);
     return () => document.removeEventListener("visibilitychange", check);
   }, []);

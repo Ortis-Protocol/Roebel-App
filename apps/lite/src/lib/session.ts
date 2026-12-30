@@ -18,6 +18,10 @@ import { publishEvent, subscribe, type RelayAnswer } from "./relay";
 
 const KEY_STORE = "ortis-lite:appkey";
 const GRANT_STORE = "ortis-lite:grant";
+/** Set when the account was opened here with 12 words, not connected through the Ortis app. */
+const OWN_STORE = "ortis-lite:own";
+/** Signed events the town's relay has not taken yet: it has to list a new member first. */
+const PENDING_STORE = "ortis-lite:pending";
 
 export const APP_NAME = "Ortis Lite";
 export const APP_URL = import.meta.env.VITE_APP_URL ?? "https://ortis-lite.vercel.app";
@@ -32,7 +36,14 @@ const toHex = (bytes: Uint8Array) => Array.from(bytes, (b) => b.toString(16).pad
 const fromHex = (hex: string) => new Uint8Array((hex.match(/.{2}/g) ?? []).map((h) => parseInt(h, 16)));
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
-export type Connection = { member: string; appKey: string; until: number; grant: NostrEvent };
+export type Connection = {
+  member: string;
+  appKey: string;
+  until: number;
+  grant: NostrEvent;
+  /** Present for an account opened here with 12 words. `name` until the index has the profile. */
+  own?: { name: string | null };
+};
 
 let current: Connection | null = read();
 const listeners = new Set<() => void>();
@@ -48,7 +59,11 @@ function read(): Connection | null {
     // Stored data is checked like data from the network: a grant for another key or a past date is no grant.
     const usable = usableGrant(grant, appKey, nowSeconds());
     if ("problem" in usable) return null;
-    return { member: usable.member, appKey, until: usable.until, grant };
+    const own = JSON.parse(localStorage.getItem(OWN_STORE) ?? "null") as { name?: unknown } | null;
+    return {
+      member: usable.member, appKey, until: usable.until, grant,
+      ...(own ? { own: { name: typeof own.name === "string" ? own.name : null } } : {}),
+    };
   } catch {
     return null;
   }
@@ -98,6 +113,8 @@ export function disconnect(): void {
   outbox.clear();
   localStorage.removeItem(KEY_STORE);
   localStorage.removeItem(GRANT_STORE);
+  localStorage.removeItem(OWN_STORE);
+  localStorage.removeItem(PENDING_STORE);
   current = null;
   emit();
 }
@@ -126,6 +143,8 @@ export function startPairing(onMemberSeen: () => void): Pairing {
     if (outcome.status === "granted") {
       localStorage.setItem(KEY_STORE, toHex(secretKey));
       localStorage.setItem(GRANT_STORE, JSON.stringify(outcome.event));
+      localStorage.removeItem(OWN_STORE);
+      localStorage.removeItem(PENDING_STORE);
       current = read();
       endedBy = null;
       status = "pending";
@@ -142,7 +161,51 @@ export function startPairing(onMemberSeen: () => void): Pairing {
   };
 }
 
-async function townRelay(): Promise<string | null> {
+/** Begin writing for an account opened here. `events` go to the relay as soon as it lists the member. */
+export function startOwn(appSecret: Uint8Array, grant: NostrEvent, name: string | null, events: NostrEvent[]): void {
+  localStorage.setItem(KEY_STORE, toHex(appSecret));
+  localStorage.setItem(GRANT_STORE, JSON.stringify(grant));
+  localStorage.setItem(OWN_STORE, JSON.stringify({ name }));
+  localStorage.setItem(PENDING_STORE, JSON.stringify(events));
+  current = read();
+  endedBy = null;
+  status = "pending";
+  emit();
+  void deliverPending();
+}
+
+const pendingEvents = (): NostrEvent[] => {
+  try {
+    return JSON.parse(localStorage.getItem(PENDING_STORE) ?? "[]") as NostrEvent[];
+  } catch {
+    return [];
+  }
+};
+
+let delivering = false;
+/** Hand over what the relay has not taken yet, and keep trying while this page is open. */
+export async function deliverPending(): Promise<void> {
+  if (delivering) return;
+  delivering = true;
+  try {
+    while (current?.own && pendingEvents().length) {
+      const relay = await townRelay().catch(() => null);
+      for (const event of relay ? pendingEvents() : []) {
+        const answer = await publishEvent(relay!, event);
+        if (!answer.ok) break;
+        // Read again: the person may have signed out while we waited.
+        const rest = pendingEvents().filter((e) => e.id !== event.id);
+        if (rest.length) localStorage.setItem(PENDING_STORE, JSON.stringify(rest));
+        else localStorage.removeItem(PENDING_STORE);
+      }
+      if (pendingEvents().length) await new Promise((done) => setTimeout(done, 15_000));
+    }
+  } finally {
+    delivering = false;
+  }
+}
+
+export async function townRelay(): Promise<string | null> {
   const m = (await manifest()) as { services?: { chat?: { nostr?: { relay?: string } } } };
   const url = m.services?.chat?.nostr?.relay;
   return url && /^wss:\/\//.test(url) ? url : null;

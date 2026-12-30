@@ -223,3 +223,12 @@ a.row { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: va
 .more summary { min-height: 36px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 0.875rem; }
 .more summary::before { content: "+"; width: 16px; }
 .more[open] summary::before { content: "−"; }
+
+/* Account made here */
+.words { margin: 0; padding: 12px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); counter-reset: word; }
+.words li { counter-increment: word; font-weight: 600; }
+.words li::before { content: counter(word) "."; display: inline-block; width: 1.75em; color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.words-field { min-height: 88px; padding: 10px 12px; resize: vertical; }
+.check-line { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9375rem; }
+.check-line input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
+.back-button { margin-left: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 0.875rem; cursor: pointer; }

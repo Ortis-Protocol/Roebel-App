@@ -16,7 +16,7 @@ function useAuthor() {
   const conn = useSyncExternalStore(connectionStore.subscribe, connectionStore.get);
   const people = useData("profiles", profiles);
   const me = conn ? people.data?.people.get(conn.member) : undefined;
-  return { conn, name: me?.name ?? null, avatar: me?.picture ?? null };
+  return { conn, name: me?.name ?? conn?.own?.name ?? null, avatar: me?.picture ?? null };
 }
 
 function Composer({ parent, placeholder, action }: { parent?: string; placeholder: string; action: string }) {
@@ -31,8 +31,8 @@ function Composer({ parent, placeholder, action }: { parent?: string; placeholde
   if (!conn) {
     return (
       <div className="hint">
-        <span>{parent ? "Zum Antworten verbindest du Ortis Lite mit der Ortis App." : "Zum Schreiben verbindest du Ortis Lite mit der Ortis App."}</span>
-        <a href="#/konto">Verbinden</a>
+        <span>{parent ? "Zum Antworten brauchst du ein Konto." : "Zum Schreiben brauchst du ein Konto."}</span>
+        <a href="#/konto">Zum Konto</a>
       </div>
     );
   }

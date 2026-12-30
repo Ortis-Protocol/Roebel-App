@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import qrcode from "qrcode-generator";
 import { profiles } from "../lib/data";
 import { dateFromUnix } from "../lib/format";
 import { connectionStore, disconnect, endedReason, grantStatusStore, HANDSHAKE_RELAY, refreshStatus, startPairing, type Pairing } from "../lib/session";
+import { signupUrl } from "../lib/signup";
 import { useData } from "../lib/useData";
-import { Avatar, Section } from "../ui";
+import { Avatar, Section, Skeleton } from "../ui";
 
 function QrCode({ value }: { value: string }) {
   const qr = qrcode(0, "M");
@@ -19,6 +20,48 @@ function QrCode({ value }: { value: string }) {
       <rect width="100%" height="100%" fill="#fff" />
       <path d={path} fill="#000" />
     </svg>
+  );
+}
+
+// The key code is most of the app's size, and most visitors only read.
+const SignUp = lazy(() => import("./SignUp").then((m) => ({ default: m.SignUp })));
+const SignIn = lazy(() => import("./SignUp").then((m) => ({ default: m.SignIn })));
+const DeleteAccount = lazy(() => import("./SignUp").then((m) => ({ default: m.DeleteAccount })));
+
+type Way = "start" | "new" | "words" | "app";
+
+/** How to get in: an account made here, 12 words from before, or the Ortis app. */
+function Ways() {
+  const signup = useData("signup", signupUrl);
+  const [way, setWay] = useState<Way>("start");
+  const back = () => setWay("start");
+  if (signup.loading) return <Skeleton rows={2} />;
+  // A node without sign-up, or one we cannot reach: the Ortis app is the only way.
+  if (!signup.data) return <Connect />;
+  if (way === "start") {
+    return (
+      <>
+        <p>Lesen geht hier ohne Konto. Zum Schreiben erstellst du eines, direkt in diesem Browser: ohne E-Mail, ohne Telefonnummer und ohne Anbieter dazwischen.</p>
+        <div className="form-actions">
+          <button className="button button-primary" onClick={() => setWay("new")}>Konto erstellen</button>
+          <button className="button" onClick={() => setWay("words")}>Mit 12 Wörtern anmelden</button>
+        </div>
+        <Section title="Du nutzt schon die Ortis App?">
+          <p className="muted">Dann schreibst du hier mit deinem bestehenden Konto weiter.</p>
+          <div className="form-actions" style={{ marginTop: 8 }}>
+            <button className="button" onClick={() => setWay("app")}>Mit Ortis App verbinden</button>
+          </div>
+        </Section>
+      </>
+    );
+  }
+  return (
+    <>
+      <button className="back back-button" onClick={back}>Zurück</button>
+      <Suspense fallback={<Skeleton rows={2} />}>
+        {way === "new" ? <SignUp /> : way === "words" ? <SignIn onCreate={() => setWay("new")} /> : <Connect />}
+      </Suspense>
+    </>
   );
 }
 
@@ -136,19 +179,20 @@ export function AccountPage() {
               : "Du hast die Erlaubnis in der Ortis App beendet. Deine bisherigen Beiträge bleiben stehen."}
           </p>
         )}
-        <Connect />
+        <Ways />
       </article>
     );
   }
 
   const me = people.data?.people.get(conn.member);
+  const name = me?.name ?? conn.own?.name ?? null;
   return (
     <article className="detail">
-      <h1>Verbunden</h1>
+      <h1>{conn.own ? "Dein Konto" : "Verbunden"}</h1>
       <div className="place-head">
-        <Avatar src={me?.picture} name={me?.name ?? null} />
+        <Avatar src={me?.picture} name={name} />
         <div>
-          <p className="row-title">{me?.name ?? "Mitglied"}</p>
+          <p className="row-title">{name ?? "Mitglied"}</p>
           <p className="muted">Ortis Lite schreibt in diesem Namen</p>
         </div>
       </div>
@@ -156,10 +200,37 @@ export function AccountPage() {
         <dt>Darf</dt><dd>Beiträge und Antworten schreiben, auf Beiträge reagieren</dd>
         <dt>Gilt bis</dt><dd>{dateFromUnix(conn.until)}</dd>
       </dl>
-      {status === "pending" && <p className="note" role="status">Der Knoten übernimmt deine Erlaubnis gerade. Das dauert bis zu sechs Minuten, danach kannst du schreiben.</p>}
-      {status === "unknown" && <p className="note" role="status">Der Knoten kennt diese Erlaubnis nicht. Trenne die Verbindung und verbinde Ortis Lite neu.</p>}
+      {status === "pending" && conn.own && <p className="note" role="status">Der Knoten trägt dein Konto gerade ein. Das dauert meist zwei bis drei Minuten. Lass diese Seite so lange offen, danach kannst du schreiben.</p>}
+      {status === "pending" && !conn.own && <p className="note" role="status">Der Knoten übernimmt deine Erlaubnis gerade. Das dauert bis zu sechs Minuten, danach kannst du schreiben.</p>}
+      {status === "unknown" && (
+        <p className="note" role="status">
+          {conn.own
+            ? "Der Knoten kennt die Erlaubnis für diesen Browser nicht. Melde dich ab und mit deinen 12 Wörtern wieder an."
+            : "Der Knoten kennt diese Erlaubnis nicht. Trenne die Verbindung und verbinde Ortis Lite neu."}
+        </p>
+      )}
       <p><a href="#/feed">Zu den Beiträgen</a></p>
-      <Section title="Verbindung trennen">
+      {conn.own ? (
+        <>
+          <Section title="Abmelden">
+            <p className="muted">
+              Dieser Browser vergisst dann seinen Schlüssel. Zum Anmelden brauchst du deine 12 Wörter. Ohne sie kommst
+              du nicht mehr an dein Konto, auch wir können es nicht wiederherstellen.
+            </p>
+            <div className="form-actions" style={{ marginTop: 8 }}>
+              {confirming ? (
+                <>
+                  <button className="button button-danger" onClick={() => { disconnect(); setConfirming(false); }}>Ich habe meine Wörter, abmelden</button>
+                  <button className="button" onClick={() => setConfirming(false)}>Angemeldet bleiben</button>
+                </>
+              ) : (
+                <button className="button" onClick={() => setConfirming(true)}>Abmelden</button>
+              )}
+            </div>
+          </Section>
+          <Suspense fallback={null}><DeleteAccount member={conn.member} /></Suspense>
+        </>
+      ) : <Section title="Verbindung trennen">
         <p className="muted">
           Trennen löscht den Schlüssel auf diesem Gerät. Die Erlaubnis selbst beendest du in der Ortis App unter
           Verbundene Apps. Dort kannst du auch alles entfernen, was Ortis Lite in deinem Namen geschrieben hat.
@@ -174,7 +245,7 @@ export function AccountPage() {
             <button className="button" onClick={() => setConfirming(true)}>Auf diesem Gerät trennen</button>
           )}
         </div>
-      </Section>
+      </Section>}
     </article>
   );
 }

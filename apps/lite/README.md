@@ -1,8 +1,8 @@
 # Ortis Lite
 
-A client for a town's public record: reading needs nothing, writing needs one approval in
-the Ortis app. It is a folder of static files: no account,
-no API key, no backend of its own. It reads signed events from an Ortis Protocol node index
+A client for a town's public record. Reading needs nothing. For writing, a person creates an
+account here or approves this app once in the Ortis app. It is a folder of static files: no
+API key, no backend of its own. It reads signed events from an Ortis Protocol node index
 and checks every signature in the browser before showing anything.
 
 It exists for two reasons:
@@ -59,7 +59,7 @@ snapshot the node published. The two can differ; the chain wins.
 These keep it a real protocol client. Please do not relax them in a pull request.
 
 - **No private backend.** Only the node index (`/events`, `/manifest`, `/stats`, `/media`),
-  the town's relay for writing, a public Gnosis RPC, and links out. No Supabase, no
+  the node's sign-up endpoint, the town's relay for writing, a public Gnosis RPC, and links out. No Supabase, no
   thirdweb, no `roebel.app/api`.
 - **No secrets.** Nothing in the build may need a key.
 - **Verify, then render.** All reads go through `client` in
@@ -141,9 +141,38 @@ Things to know before changing it:
 - **Deleting** works for what this installation wrote. Anything older, or written with
   another app, is deleted in the Ortis app.
 
+## Accounts
+
+A person can create an account in the browser, with no email, no wallet provider and no other
+app. This is the client side of OSP-4, sections 3.1 and 3.2.
+
+1. The browser makes 12 words (BIP-39). The account address and the posting key both come from
+   them, the same way as in the Ortis app, so the same words give the same account there.
+2. The person writes the words down and confirms some of them.
+3. The member's own key registers with the node and signs a 90-day grant for this browser's key,
+   the same grant the Ortis app would give. Then the words and the member's key are dropped.
+4. The node lists the new member, usually within three minutes. Until then
+   the grant and the profile wait in the browser and are sent as soon as the relay takes them.
+
+| File | Role |
+|---|---|
+| [`src/lib/words.ts`](src/lib/words.ts) | words, account address, signatures; tested against the Ortis app's vectors |
+| [`src/lib/signup.ts`](src/lib/signup.ts) | register, sign in, delete, error texts |
+| [`src/pages/SignUp.tsx`](src/pages/SignUp.tsx) | the screens, loaded only when opened |
+
+- **The buttons appear only when the node takes sign-ups**, that is when its manifest has
+  `services.signup.url`. Otherwise the page offers the Ortis app only.
+- **The words are never stored or sent.** After signing out, or when the 90 days end, the person
+  needs them again. Nobody can reset them.
+- **Deleting the account** needs the words too. It asks the relay to delete everything the key
+  wrote and the node to forget the account.
+- **Not covered:** an Ortis account whose 12 words were added later as a recovery key has a
+  different address. Entering those words here says the account is unknown.
+- **In the Ortis app's feed**, posts of such an account show up only after the person has signed
+  in to the Ortis app once.
+
 ## Still not possible
 
-- **Sign-up.** A person needs an Ortis account and the Ortis app to approve the key.
 - **Images.** `/media` is read-only; uploads need a member-gated endpoint on the node.
 - **Events, articles, listings.** OSP-16 excludes replaceable kinds for now.
 - **Organisation content.** Whether an organisation grants app keys is undecided in OSP-16.
