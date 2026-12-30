@@ -11,6 +11,7 @@ import { inspirationQuery, type InspirationFeed } from './inspiration';
 import type { TaskSnapshot } from './reducer';
 import { normalizeAgentView, type AgentView } from './agents';
 import { normalizeLibrary, type Library } from './library';
+import type { DataAccess, DataAccessRequest } from './data-access';
 import {
   normalizeBriefing,
   normalizeStatus,
@@ -33,6 +34,8 @@ export interface ChatBootstrap {
   threads: ChatThread[];
   tier: ChatTier;
   quota: { used: number; limit: number };
+  /** The person's chats are stored encrypted, so the "Datenzugriff" screen applies. */
+  dataAccess?: boolean;
 }
 
 export interface CreateBotInput {
@@ -760,6 +763,17 @@ export async function buildPersona(account: SigningAccount, mode: 'full' | 'refr
 
 export async function fetchLibrary(account: SigningAccount): Promise<Library> {
   return normalizeLibrary(await request<Partial<Library> | null>(account, 'GET', '/api/chat/library'));
+}
+
+// ---- "Datenzugriff": may the server open the person's encrypted chats? ----------------------------
+
+export function fetchDataAccess(account: SigningAccount): Promise<DataAccess> {
+  return request<DataAccess>(account, 'GET', '/api/chat/data-access');
+}
+
+/** Withdrawing encrypts older chats first, which can take a while. */
+export function postDataAccess(account: SigningAccount, body: DataAccessRequest): Promise<DataAccess> {
+  return request<DataAccess>(account, 'POST', '/api/chat/data-access', { json: body, timeoutMs: 70_000 });
 }
 
 // ---- AI plans (Stripe subscription) ----------------------------------------------

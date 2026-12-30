@@ -89,10 +89,11 @@ export default function ChatIndexScreen() {
   else if (boot.hasSession === null) body = <CenterLoader />;
   else if (!boot.hasSession) body = <Welcome onStart={boot.startSession} error={boot.error} />;
   else if (boot.status === 'error') body = <ErrorState message={boot.error} onRetry={boot.refresh} />;
+  else if (boot.status === 'paused') body = <ChatList threads={NO_THREADS} presets={NO_BOTS} bots={NO_BOTS} paused />;
   else if (boot.status !== 'ready' || wanted) body = <CenterLoader />;
   else if (boot.threads.length === 0 && !skippedOnboarding && !(inTab && hasDirectChats))
     body = <Onboarding presets={boot.presets} onSkip={() => setSkippedOnboarding(true)} />;
-  else body = <ChatList threads={boot.threads} presets={boot.presets} bots={boot.bots} />;
+  else body = <ChatList threads={boot.threads} presets={boot.presets} bots={boot.bots} dataAccess={boot.hasDataAccess} />;
 
   return <View style={[styles.root, { backgroundColor: t.background }]}>{body}</View>;
 }
@@ -309,15 +310,23 @@ type ListEntry =
   | { kind: 'agent'; key: string; at: string; thread: ChatThread }
   | { kind: 'direct'; key: string; at: string; convo: ConversationWithLastMessage };
 const EMPTY_DIRECT: ConversationWithLastMessage[] = [];
+const NO_THREADS: ChatThread[] = [];
+const NO_BOTS: ChatBot[] = [];
 
 function ChatList({
   threads,
   presets,
   bots,
+  dataAccess,
+  paused,
 }: {
   threads: ChatThread[];
   presets: ChatBot[];
   bots: ChatBot[];
+  /** Offers "Datenzugriff" in the menu. */
+  dataAccess?: boolean;
+  /** The person paused the assistant: chats with people stay, everything about agents steps back. */
+  paused?: boolean;
 }) {
   const t = useChatTokens();
   const router = useRouter();
@@ -380,32 +389,39 @@ function ChatList({
           <GlassCircleButton accessibilityLabel={searchOpen ? 'Suche schließen' : 'Suchen'} onPress={toggleSearch}>
             <Feather name={searchOpen ? 'x' : 'search'} size={22} color={t.icon} />
           </GlassCircleButton>
-          <GlassCircleButton accessibilityLabel="Neuer Chat" onPress={() => setSheetOpen(true)}>
-            <Feather name="plus" size={26} color={t.icon} />
-          </GlassCircleButton>
-          <GlassCircleButton
-            accessibilityLabel="Mehr"
-            onPress={(e) =>
-              openSheetMenu({
-                anchor: e,
-                items: [
-                  [
-                    { label: 'Meine Agenten', icon: 'people-outline', onPress: () => router.push('/chat/agents' as Href) },
-                    { label: 'Dein Tag', icon: 'sunny-outline', onPress: () => router.push('/chat/today' as Href) },
-                    { label: 'Bibliothek', icon: 'folder-open-outline', onPress: () => router.push('/chat/library' as Href) },
-                  ],
-                  [
-                    { label: 'Gedächtnis', icon: 'bulb-outline', onPress: () => router.push('/chat/settings/memory' as Href) },
-                    { label: 'Aktivität', icon: 'pulse-outline', onPress: () => router.push('/chat/settings/activity' as Href) },
-                    { label: 'Verbindungen', icon: 'link-outline', onPress: () => router.push('/chat/settings/connections' as Href) },
-                  ],
-                  [{ label: 'Mecky Ultra', icon: 'diamond-outline', onPress: () => router.push('/chat/ultra' as Href) }],
-                ],
-              })
-            }
-          >
-            <Feather name="more-horizontal" size={24} color={t.icon} />
-          </GlassCircleButton>
+          {paused ? null : (
+            <>
+              <GlassCircleButton accessibilityLabel="Neuer Chat" onPress={() => setSheetOpen(true)}>
+                <Feather name="plus" size={26} color={t.icon} />
+              </GlassCircleButton>
+              <GlassCircleButton
+                accessibilityLabel="Mehr"
+                onPress={(e) =>
+                  openSheetMenu({
+                    anchor: e,
+                    items: [
+                      [
+                        { label: 'Meine Agenten', icon: 'people-outline', onPress: () => router.push('/chat/agents' as Href) },
+                        { label: 'Dein Tag', icon: 'sunny-outline', onPress: () => router.push('/chat/today' as Href) },
+                        { label: 'Bibliothek', icon: 'folder-open-outline', onPress: () => router.push('/chat/library' as Href) },
+                      ],
+                      [
+                        { label: 'Gedächtnis', icon: 'bulb-outline', onPress: () => router.push('/chat/settings/memory' as Href) },
+                        { label: 'Aktivität', icon: 'pulse-outline', onPress: () => router.push('/chat/settings/activity' as Href) },
+                        { label: 'Verbindungen', icon: 'link-outline', onPress: () => router.push('/chat/settings/connections' as Href) },
+                        ...(dataAccess
+                          ? [{ label: 'Datenzugriff', icon: 'lock-closed-outline' as const, onPress: () => router.push('/chat/settings/data-access' as Href) }]
+                          : []),
+                      ],
+                      [{ label: 'Mecky Ultra', icon: 'diamond-outline', onPress: () => router.push('/chat/ultra' as Href) }],
+                    ],
+                  })
+                }
+              >
+                <Feather name="more-horizontal" size={24} color={t.icon} />
+              </GlassCircleButton>
+            </>
+          )}
         </View>
       </View>
 
@@ -438,7 +454,9 @@ function ChatList({
           paddingBottom: insets.bottom + 24 + chrome.bottomExtra,
         }}
         ListHeaderComponent={
-          query.trim() ? null : (
+          query.trim() ? null : paused ? (
+            <PausedCard />
+          ) : (
             <>
               <ChatShortcuts />
               <SubmissionTiles />
@@ -475,11 +493,13 @@ function ChatList({
           );
         }}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Text style={[styles.emptyText, { color: t.textSecondary }]}>
-              {query.trim() ? 'Keine Treffer' : 'Noch keine Chats. Tippe auf +, um zu starten.'}
-            </Text>
-          </View>
+          paused && !query.trim() ? null : (
+            <View style={styles.empty}>
+              <Text style={[styles.emptyText, { color: t.textSecondary }]}>
+                {query.trim() ? 'Keine Treffer' : 'Noch keine Chats. Tippe auf +, um zu starten.'}
+              </Text>
+            </View>
+          )
         }
       />
 
@@ -494,6 +514,21 @@ function ChatList({
           }}
         />
       ) : null}
+    </View>
+  );
+}
+
+/** Shown in place of the assistant's entries while the person has withdrawn its access. */
+function PausedCard() {
+  const t = useChatTokens();
+  const router = useRouter();
+  return (
+    <View style={[styles.pausedCard, { backgroundColor: t.bubbleBot }]}>
+      <Text style={[styles.pausedTitle, { color: t.textPrimary }]}>Dein Assistent ist pausiert</Text>
+      <Text style={[styles.pausedText, { color: t.textSecondary }]}>
+        Du hast ihm den Zugriff auf deine Daten entzogen. Deine Chats mit ihm sind verschlüsselt gespeichert und wieder da, sobald du den Zugriff erlaubst.
+      </Text>
+      <BlackPillButton label="Datenzugriff öffnen" onPress={() => router.push('/chat/settings/data-access' as Href)} style={styles.pausedBtn} />
     </View>
   );
 }
@@ -697,6 +732,10 @@ function ForYouEntry() {
 }
 
 const styles = StyleSheet.create({
+  pausedCard: { marginHorizontal: 18, marginTop: 4, marginBottom: 12, borderRadius: 24, padding: 20, gap: 6 },
+  pausedTitle: { fontFamily: chatFont.semiBold, fontSize: 18 },
+  pausedText: { fontFamily: chatFont.regular, fontSize: 15, lineHeight: 21 },
+  pausedBtn: { marginTop: 12 },
   root: { flex: 1 },
   flex: { flex: 1 },
   center: {

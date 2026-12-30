@@ -82,7 +82,8 @@ import {
 import type { SigningAccount } from '@/lib/signed-request';
 import type { ChatStreamEvent } from '@/lib/chat/stream';
 
-export type BootstrapStatus = 'idle' | 'loading' | 'ready' | 'error';
+/** 'paused' = the person has withdrawn the server's access to their chats ("Datenzugriff"). */
+export type BootstrapStatus = 'idle' | 'loading' | 'ready' | 'error' | 'paused';
 
 export interface SendInput {
   text: string;
@@ -103,6 +104,7 @@ type StoreAction =
   | { type: 'bootstrap_start' }
   | { type: 'bootstrap_ok'; data: ChatBootstrap }
   | { type: 'bootstrap_failed'; error: string }
+  | { type: 'paused' }
   | { type: 'upsert_thread'; thread: ChatThread }
   | { type: 'thread_read'; threadId: string; lastReadAt?: string }
   | { type: 'merge_thread'; thread: ChatThread }
@@ -119,11 +121,14 @@ function storeReducer(state: StoreState, action: StoreAction): StoreState {
     case 'reset':
       return initialStore;
     case 'bootstrap_start':
-      return { ...state, status: state.data ? state.status : 'loading', error: null };
+      return { ...state, status: state.data || state.status === 'paused' ? state.status : 'loading', error: null };
     case 'bootstrap_ok':
       return { ...state, status: 'ready', data: action.data, error: null };
     case 'bootstrap_failed':
       return { ...state, status: state.data ? 'ready' : 'error', error: action.error };
+    // Nothing that was loaded before stays on screen: "no access" must look like it.
+    case 'paused':
+      return { ...initialStore, status: 'paused' };
     case 'upsert_thread': {
       if (!state.data) return state;
       const rest = state.data.threads.filter((t) => t.id !== action.thread.id);
@@ -254,7 +259,8 @@ export function ChatProvider({ children }: { children: React.ReactNode }) {
         dispatch({ type: 'bootstrap_ok', data });
         setHasSession(true);
       } catch (err) {
-        dispatch({ type: 'bootstrap_failed', error: errorMessage(err) });
+        if (errorCode(err) === 'access_withdrawn') dispatch({ type: 'paused' });
+        else dispatch({ type: 'bootstrap_failed', error: errorMessage(err) });
       }
     })().finally(() => {
       bootstrapInFlight.current = null;
@@ -318,6 +324,8 @@ export function useChatBootstrap() {
     threads: data?.threads ?? [],
     tier: (data?.tier ?? 'free') as ChatTier,
     quota: data?.quota ?? { used: 0, limit: 0 },
+    /** Whether the "Datenzugriff" screen applies to this person. */
+    hasDataAccess: store.status === 'paused' || data?.dataAccess === true,
     refresh: refreshBootstrap,
     /** Signs the chat session (Welcome → "Los geht's") and loads the bootstrap. */
     startSession,
