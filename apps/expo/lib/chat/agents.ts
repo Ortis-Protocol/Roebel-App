@@ -49,6 +49,8 @@ export interface AgentView {
   agents: AgentSummary[];
   agent: AgentProfile;
   personalities: AgentPersonality[];
+  /** "In deinem Namen veröffentlichen" is offered to this person. */
+  agentKeys?: boolean;
 }
 
 export const MAX_AGENT_NAME = 30;
@@ -103,6 +105,7 @@ export function normalizeAgentView(raw: Partial<AgentView> | null | undefined): 
       tools: Array.isArray(agent.tools) ? agent.tools : [],
     },
     personalities: Array.isArray(raw.personalities) ? raw.personalities.filter((p) => p && typeof p.key === 'string') : [],
+    agentKeys: raw.agentKeys === true,
   };
 }
 

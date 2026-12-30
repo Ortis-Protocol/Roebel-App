@@ -11,7 +11,7 @@ import type { DataAccessDeps } from './data-access';
  * So a normal account derives its key afresh (the same one on every phone) and uses the stored key
  * only as a second try. A passkey cannot derive; its key comes from the phone or the key backup.
  */
-async function secretKeys(account: SigningAccount): Promise<Uint8Array[]> {
+export async function secretKeys(account: SigningAccount): Promise<Uint8Array[]> {
   if (passkeySessionOf(account)) return [(await deriveAndStoreIdentity(account)).secretKey];
   const derived = deriveNostrIdentity(await account.signMessage({ message: NOSTR_KEY_DERIVATION_MESSAGE }));
   const stored = await loadStoredIdentity();

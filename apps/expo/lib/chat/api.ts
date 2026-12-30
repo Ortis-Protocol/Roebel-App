@@ -12,6 +12,7 @@ import type { TaskSnapshot } from './reducer';
 import { normalizeAgentView, type AgentView } from './agents';
 import { normalizeLibrary, type Library } from './library';
 import type { DataAccess, DataAccessRequest } from './data-access';
+import type { AgentKey, AgentKeyRequest, GrantRequest } from './agent-key';
 import {
   normalizeBriefing,
   normalizeStatus,
@@ -717,6 +718,19 @@ export async function patchCharacterAgent(account: SigningAccount, botId: string
   return agentViewOrThrow(
     await request<Partial<AgentView> | null>(account, 'PATCH', `/api/chat/agent/agents/${enc(botId)}`, { json: patch }),
   );
+}
+
+/** May this agent publish for the person with a key of its own (OSP-16)? */
+export function fetchAgentKey(account: SigningAccount, botId: string): Promise<AgentKey> {
+  return request<AgentKey>(account, 'GET', `/api/chat/agent/agents/${enc(botId)}/key`);
+}
+
+export function prepareAgentKey(account: SigningAccount, botId: string): Promise<GrantRequest> {
+  return request<GrantRequest>(account, 'POST', `/api/chat/agent/agents/${enc(botId)}/key`, { json: { action: 'prepare' } });
+}
+
+export function postAgentKey(account: SigningAccount, botId: string, body: AgentKeyRequest): Promise<AgentKey> {
+  return request<AgentKey>(account, 'POST', `/api/chat/agent/agents/${enc(botId)}/key`, { json: body });
 }
 
 /** Removes an own agent; the server moves its threads and routines to the default assistant first. */

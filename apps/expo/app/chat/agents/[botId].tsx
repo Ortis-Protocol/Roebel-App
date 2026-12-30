@@ -40,6 +40,7 @@ import {
 } from '@/lib/chat/agents';
 import { agentShareUrl, characterById } from '@/lib/chat/characters';
 import { findDirectThread } from '@/lib/chat/inspiration';
+import { withdrawAgentGrant } from '@/lib/chat/agent-key-runtime';
 import {
   AgentPictureError,
   BlackPillButton,
@@ -259,6 +260,8 @@ function AgentDetail({ agent, view }: { agent: AgentSummary; view: AgentView }) 
     if (busy) return;
     setBusy('remove');
     try {
+      // The server destroys the agent's key with the agent; this also ends the public permission.
+      if (view.agentKeys) await withdrawAgentGrant(account, agent.botId);
       const next = await deleteCharacterAgent(account, agent.botId);
       // Leave first: this screen has nothing to show once the agent is gone.
       if (router.canGoBack()) router.back();
@@ -322,6 +325,14 @@ function AgentDetail({ agent, view }: { agent: AgentSummary; view: AgentView }) 
       rows.push({ key: 'picture', icon: 'image', label: 'Bild ändern', onPress: () => void changePicture() });
       rows.push({ key: 'character', icon: 'smile', label: 'Stattdessen eine Figur wählen', onPress: openCharacterPicker });
     }
+  }
+  if (view.agentKeys) {
+    rows.push({
+      key: 'publish',
+      icon: 'edit',
+      label: 'In deinem Namen veröffentlichen',
+      onPress: () => router.push({ pathname: '/chat/agents/publishing', params: { botId: agent.botId } } as unknown as Href),
+    });
   }
   if (!agent.isMain) rows.push({ key: 'main', icon: 'star', label: 'Zum Hauptassistenten machen', onPress: () => void makeMain() });
   // The public share page only exists for illustrated characters.
