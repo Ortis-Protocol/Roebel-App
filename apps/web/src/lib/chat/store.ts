@@ -12,7 +12,7 @@ import type {
 import { effectiveTier, quotaWindowStart, sumTokens } from "./quota";
 import { patchImagePart } from "./harness/parts";
 import type { GeneratedImagePart } from "./harness/parts";
-import { openRows, openText, sealParts, sealText } from "./sealed";
+import { assertDataAccess, openRows, openText, sealParts, sealText, withdrawnWallets } from "./sealed";
 
 let client: SupabaseClient | null = null;
 export function db(): SupabaseClient {
@@ -29,7 +29,7 @@ function must<T>(res: { data: T | null; error: { message: string } | null }, wha
 // (sealed.ts). They are opened here, so everything outside this file sees plain values.
 const ownerByThread = new Map<string, string>();
 
-async function threadOwner(threadId: string): Promise<string> {
+export async function threadOwner(threadId: string): Promise<string> {
   const hit = ownerByThread.get(threadId);
   if (hit) return hit;
   const res = await db().from("chat_threads").select("owner_wallet").eq("id", threadId).maybeSingle();
@@ -308,19 +308,21 @@ export async function updateBot(wallet: string, id: string, patch: Partial<{
 const THREAD_SELECT = "*, chat_thread_bots(bot_id, chat_bots(*))";
 
 export async function listThreads(wallet: string): Promise<ChatThread[]> {
+  await assertDataAccess(wallet);
   const res = await db().from("chat_threads").select(THREAD_SELECT)
     .eq("owner_wallet", wallet).eq("archived", false)
     .order("last_message_at", { ascending: false }).limit(200);
-  const rows = await openRows(must(res, "threads") as ThreadRow[], [], ["last_message_preview"]);
+  const rows = await openRows(must(res, "threads") as ThreadRow[], [], ["last_message_preview", "topic"]);
   const routines = await activeRoutinesByThread(wallet);
   return rows.map((r) => rowToThread(r, routines));
 }
 
 export async function getThread(wallet: string, id: string): Promise<ChatThread | null> {
   if (!isUuid(id)) return null;
+  await assertDataAccess(wallet);
   const res = await db().from("chat_threads").select(THREAD_SELECT).eq("id", id).eq("owner_wallet", wallet).maybeSingle();
   const row = must(res, "thread") as ThreadRow | null;
-  if (row) await openRows([row], [], ["last_message_preview"]);
+  if (row) await openRows([row], [], ["last_message_preview", "topic"]);
   return row ? rowToThread(row, await activeRoutinesByThread(wallet, id)) : null;
 }
 
@@ -334,6 +336,7 @@ export async function getThreadBotRows(threadId: string): Promise<BotRow[]> {
 }
 
 export async function createThread(wallet: string, bots: BotRow[]): Promise<ChatThread> {
+  await assertDataAccess(wallet);
   const kind = bots.length > 1 ? "group" : "direct";
   const title = bots.map((b) => b.name).join(", ").slice(0, 80);
   const now = new Date().toISOString();
@@ -355,7 +358,8 @@ export async function touchThread(threadId: string, preview: string, at: string,
 }
 
 export async function setThreadTopic(threadId: string, topic: string | null): Promise<void> {
-  must(await db().from("chat_threads").update({ topic }).eq("id", threadId), "thread topic");
+  const sealed = topic === null ? null : await sealText(await threadOwner(threadId), topic);
+  must(await db().from("chat_threads").update({ topic: sealed }).eq("id", threadId), "thread topic");
 }
 
 /** Marks the thread read; returns the stored last_read_at, or null when the thread is not the wallet's. */
@@ -476,6 +480,9 @@ export async function listThreadFiles(threadId: string) {
 }
 
 // ---- routines --------------------------------------------------------------
+// Title and prompt are stored sealed under the owner's data key (sealed.ts).
+
+const openRoutines = (rows: RoutineRow[]): Promise<RoutineRow[]> => openRows(rows, [], ["title", "prompt"]);
 
 function rowToRoutine(r: RoutineRow): ChatRoutine {
   return {
@@ -486,30 +493,30 @@ function rowToRoutine(r: RoutineRow): ChatRoutine {
 
 export async function listRoutines(wallet: string): Promise<ChatRoutine[]> {
   const res = await db().from("chat_routines").select("*").eq("owner_wallet", wallet).order("created_at");
-  return (must(res, "routines") as RoutineRow[]).map(rowToRoutine);
+  return (await openRoutines(must(res, "routines") as RoutineRow[])).map(rowToRoutine);
 }
 
 export async function createRoutine(wallet: string, input: {
   threadId: string; botId: string; title: string; schedule: RoutineSchedule; prompt: string; nextRunAt: string;
 }): Promise<ChatRoutine> {
   const res = await db().from("chat_routines").insert({
-    owner_wallet: wallet, thread_id: input.threadId, bot_id: input.botId, title: input.title,
-    schedule: input.schedule, prompt: input.prompt, enabled: true, next_run_at: input.nextRunAt,
+    owner_wallet: wallet, thread_id: input.threadId, bot_id: input.botId, title: await sealText(wallet, input.title),
+    schedule: input.schedule, prompt: await sealText(wallet, input.prompt), enabled: true, next_run_at: input.nextRunAt,
   }).select("*").single();
-  return rowToRoutine(must(res, "create routine") as RoutineRow);
+  return rowToRoutine((await openRoutines([must(res, "create routine") as RoutineRow]))[0]);
 }
 
 export async function getRoutine(wallet: string, id: string): Promise<ChatRoutine | null> {
   if (!isUuid(id)) return null;
   const res = await db().from("chat_routines").select("*").eq("id", id).eq("owner_wallet", wallet).maybeSingle();
   const row = must(res, "routine") as RoutineRow | null;
-  return row ? rowToRoutine(row) : null;
+  return row ? rowToRoutine((await openRoutines([row]))[0]) : null;
 }
 
 export async function listThreadRoutines(wallet: string, threadId: string): Promise<ChatRoutine[]> {
   const res = await db().from("chat_routines").select("*")
     .eq("owner_wallet", wallet).eq("thread_id", threadId).order("created_at");
-  return (must(res, "thread routines") as RoutineRow[]).map(rowToRoutine);
+  return (await openRoutines(must(res, "thread routines") as RoutineRow[])).map(rowToRoutine);
 }
 
 export async function updateRoutine(wallet: string, id: string, patch: Partial<{
@@ -517,15 +524,15 @@ export async function updateRoutine(wallet: string, id: string, patch: Partial<{
 }>): Promise<ChatRoutine | null> {
   if (!isUuid(id)) return null;
   const update: Record<string, unknown> = {};
-  if (patch.title !== undefined) update.title = patch.title;
-  if (patch.prompt !== undefined) update.prompt = patch.prompt;
+  if (patch.title !== undefined) update.title = await sealText(wallet, patch.title);
+  if (patch.prompt !== undefined) update.prompt = await sealText(wallet, patch.prompt);
   if (patch.schedule !== undefined) update.schedule = patch.schedule;
   if (patch.enabled !== undefined) update.enabled = patch.enabled;
   if (patch.nextRunAt !== undefined) update.next_run_at = patch.nextRunAt;
   const res = await db().from("chat_routines").update(update)
     .eq("id", id).eq("owner_wallet", wallet).select("*").maybeSingle();
   const row = must(res, "update routine") as RoutineRow | null;
-  return row ? rowToRoutine(row) : null;
+  return row ? rowToRoutine((await openRoutines([row]))[0]) : null;
 }
 
 /** Deletes a routine; a thread topic that only named this routine is cleared. */
@@ -533,17 +540,31 @@ export async function deleteRoutine(wallet: string, id: string): Promise<boolean
   if (!isUuid(id)) return false;
   const res = await db().from("chat_routines").delete().eq("id", id).eq("owner_wallet", wallet).select("thread_id, title");
   const rows = must(res, "delete routine") as { thread_id: string; title: string }[];
-  for (const r of rows) {
+  // Sealed values cannot be compared in the database: read the topic, compare here.
+  for (const r of await openRows(rows, [], ["title"])) {
+    const at = must(await db().from("chat_threads").select("topic").eq("id", r.thread_id).eq("owner_wallet", wallet).maybeSingle(), "read topic") as { topic: string | null } | null;
+    if (!at?.topic || (await openText(at.topic)) !== r.title) continue;
     must(await db().from("chat_threads").update({ topic: null })
-      .eq("id", r.thread_id).eq("owner_wallet", wallet).eq("topic", r.title), "clear topic");
+      .eq("id", r.thread_id).eq("owner_wallet", wallet).eq("topic", at.topic), "clear topic");
   }
   return rows.length > 0;
 }
 
 export async function dueRoutineRows(now: Date, limit = 20): Promise<RoutineRow[]> {
-  const res = await db().from("chat_routines").select("*").eq("enabled", true)
-    .lte("next_run_at", now.toISOString()).order("next_run_at").limit(limit);
-  return must(res, "due routines") as RoutineRow[];
+  let q = db().from("chat_routines").select("*").eq("enabled", true).lte("next_run_at", now.toISOString());
+  const away = await withdrawnWallets();
+  if (away.length) q = q.not("owner_wallet", "in", `(${away.join(",")})`);
+  const res = await q.order("next_run_at").limit(limit);
+  // One at a time: a row that cannot be opened must not stop everybody else's routines.
+  const out: RoutineRow[] = [];
+  for (const row of must(res, "due routines") as RoutineRow[]) {
+    try {
+      out.push((await openRoutines([row]))[0]);
+    } catch (err) {
+      console.error("[chat/store] due routine cannot be opened", row.id, err instanceof Error ? err.message : err);
+    }
+  }
+  return out;
 }
 
 /** Claims a due routine by moving next_run_at forward (optimistic lock on the old value). */
@@ -562,7 +583,7 @@ async function activeRoutinesByThread(wallet: string, threadId?: string): Promis
     .eq("owner_wallet", wallet).eq("enabled", true).order("created_at");
   if (threadId) q = q.eq("thread_id", threadId);
   const out: ThreadRoutineInfo = new Map();
-  for (const r of must(await q, "active routines") as { thread_id: string; title: string }[]) {
+  for (const r of await openRows(must(await q, "active routines") as { thread_id: string; title: string }[], [], ["title"])) {
     if (!out.has(r.thread_id)) out.set(r.thread_id, { title: r.title });
   }
   return out;

@@ -12,7 +12,12 @@
 // because the master key is not in the database. What it does not protect: the running server can
 // read a person's data for as long as their delegation exists. That is the chosen trade-off.
 //
-// Old rows stay readable: every open* function passes plain values through unchanged.
+// Old rows stay readable: every open* function passes plain values through unchanged, and
+// sealed-backfill.ts seals them once their owner's sealing is on.
+//
+// Still readable in the database, on purpose: who owns a row, when it was written, which bot and
+// tool, statuses and schedules (the queues and daily limits filter on them), the names of chat
+// files, wiki page slugs (the key pages are found by) and the list of removed wiki entries.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getConversationKey, getPublicKeyHex, nip44Encrypt } from "@ortis-protocol/nostr";
@@ -22,12 +27,20 @@ const TEXT_PREFIX = "sealed:v1:";
 const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const KEY_BYTES = 32;
-const KEY_TTL_MS = 5 * 60_000;
+// Short on purpose: it is how long another server instance may still open data after a withdrawal.
+const KEY_TTL_MS = 10_000;
 const FLAG_TTL_MS = 60_000;
 const FLAG_KEY = "user_data_sealing";
 const WALLET_RE = /^0x[0-9a-f]{40}$/;
 
 export class SealedDataError extends Error {}
+
+/** The person has withdrawn the server's access (data-access.ts). The message is shown in the app. */
+export class AccessWithdrawnError extends SealedDataError {
+  constructor() {
+    super("Dein Assistent ist pausiert, weil du ihm den Zugriff auf deine Daten entzogen hast. In der Ortis-App kannst du ihn im Chat unter „Datenzugriff“ wieder erlauben.");
+  }
+}
 
 let client: SupabaseClient | null = null;
 const db = (): SupabaseClient => (client ??= createAdminClient());
@@ -108,6 +121,8 @@ export function openTextWith(key: Buffer, sealed: string): string {
 // ---- data keys ----------------------------------------------------------------------------
 
 const keyCache = new Map<string, { key: Buffer; at: number }>();
+/** When we last saw that a person has no key yet. */
+const noKeyAt = new Map<string, number>();
 
 function cached(wallet: string): Buffer | null {
   const hit = keyCache.get(wallet);
@@ -144,38 +159,70 @@ async function addUserWrap(wallet: string, key: Buffer): Promise<void> {
   }
 }
 
+async function readKeyRow(wallet: string): Promise<KeyRow | null> {
+  const res = await db().from("user_data_keys").select("wallet, server_wrap, user_wrap").eq("wallet", wallet).maybeSingle();
+  if (res.error) throw new SealedDataError(`user_data_keys: ${res.error.message}`);
+  return res.data as KeyRow | null;
+}
+
 /**
  * The person's data key. `create` makes one on first use. Returns null when there is none (and
- * `create` is off); throws when the key exists but the server may no longer open it.
+ * `create` is off); throws AccessWithdrawnError when the person took the server's copy away.
  */
-async function dataKey(wallet: string, create: boolean): Promise<Buffer | null> {
+export async function dataKey(wallet: string, create: boolean): Promise<Buffer | null> {
   const hit = cached(wallet);
   if (hit) return hit;
+  if (!create && Date.now() - (noKeyAt.get(wallet) ?? 0) < KEY_TTL_MS) return null;
+  let row = await readKeyRow(wallet);
+  if (row && !row.server_wrap) throw new AccessWithdrawnError();
+  if (!row && !create) {
+    if (noKeyAt.size > 5000) noKeyAt.clear();
+    noKeyAt.set(wallet, Date.now());
+    return null;
+  }
   const master = masterKey();
   if (!master) {
-    if (create) return null;
+    if (!row) return null;
     throw new SealedDataError("Der Schlüssel für versiegelte Daten fehlt auf dem Server.");
   }
-  const read = async (): Promise<KeyRow | null> => {
-    const res = await db().from("user_data_keys").select("wallet, server_wrap, user_wrap").eq("wallet", wallet).maybeSingle();
-    if (res.error) throw new SealedDataError(`user_data_keys: ${res.error.message}`);
-    return res.data as KeyRow | null;
-  };
-  let row = await read();
   if (!row) {
-    if (!create) return null;
     const fresh = randomBytes(KEY_BYTES);
     // Two requests at once: the primary key keeps one row, the loser reads the winner's key.
     const ins = await db().from("user_data_keys")
       .upsert({ wallet, server_wrap: encryptBytes(master, fresh, wallet) }, { onConflict: "wallet", ignoreDuplicates: true });
     if (ins.error) throw new SealedDataError(`user_data_keys: ${ins.error.message}`);
-    row = await read();
+    row = await readKeyRow(wallet);
     if (!row) throw new SealedDataError("Datenschlüssel konnte nicht angelegt werden.");
+    if (!row.server_wrap) throw new AccessWithdrawnError();
   }
-  if (!row.server_wrap) throw new SealedDataError("Der Zugriff des Servers auf diese Daten wurde entzogen.");
-  const key = decryptBytes(master, row.server_wrap, wallet);
+  const key = decryptBytes(master, row.server_wrap!, wallet);
   if (!row.user_wrap) await addUserWrap(wallet, key);
+  noKeyAt.delete(wallet);
   return remember(wallet, key);
+}
+
+/** Drops this server instance's copy of a key; other instances drop theirs after KEY_TTL_MS. */
+export function forgetKey(wallet: string): void {
+  keyCache.delete(wallet);
+  noKeyAt.delete(wallet);
+}
+
+/** Throws AccessWithdrawnError when the person has taken the server's access away. */
+export async function assertDataAccess(wallet: string): Promise<void> {
+  if (!WALLET_RE.test(wallet)) return;
+  try {
+    await dataKey(wallet, false);
+  } catch (err) {
+    // Anything else (missing master key, database hiccup) surfaces where data is opened.
+    if (err instanceof AccessWithdrawnError) throw err;
+  }
+}
+
+/** People whose data the server may not open. Background jobs leave them out. */
+export async function withdrawnWallets(): Promise<string[]> {
+  const res = await db().from("user_data_keys").select("wallet").is("server_wrap", null).limit(1000);
+  if (res.error) throw new SealedDataError(`user_data_keys: ${res.error.message}`);
+  return (res.data as { wallet: string }[]).map((r) => r.wallet);
 }
 
 // ---- switch -------------------------------------------------------------------------------
@@ -183,7 +230,7 @@ async function dataKey(wallet: string, create: boolean): Promise<Buffer | null> 
 let flag: { value: string; at: number } | null = null;
 
 /** app_settings.user_data_sealing: 'true' = everyone, a comma list = those wallets, else off. */
-async function sealingOn(wallet: string): Promise<boolean> {
+export async function sealingOn(wallet: string): Promise<boolean> {
   if (!flag || Date.now() - flag.at > FLAG_TTL_MS) {
     const { data, error } = await db().from("app_settings").select("value").eq("key", FLAG_KEY).maybeSingle();
     flag = { value: !error && typeof data?.value === "string" ? data.value.trim().toLowerCase() : "", at: Date.now() };
@@ -196,11 +243,13 @@ async function sealingOn(wallet: string): Promise<boolean> {
 async function writeKey(wallet: string): Promise<Buffer | null> {
   if (!WALLET_RE.test(wallet)) return null;
   try {
+    // Before the switch: a person who withdrew the server's access must never get plain rows
+    // written behind their back, not even after sealing was switched off for everyone.
+    const existing = await dataKey(wallet, false);
     if (!(await sealingOn(wallet))) return null;
-    return await dataKey(wallet, true);
+    return existing ?? (await dataKey(wallet, true));
   } catch (err) {
-    // A person who withdrew the delegation must not get plain rows written behind their back.
-    if (err instanceof SealedDataError && /entzogen/.test(err.message)) throw err;
+    if (err instanceof AccessWithdrawnError) throw err;
     console.error("[chat/sealed] sealing unavailable, writing plain", err instanceof Error ? err.message : err);
     return null;
   }
@@ -269,8 +318,22 @@ export async function openRows<R extends object>(rows: R[], jsonFields: (keyof R
   return rows;
 }
 
+/** True for a value this module wrote sealed (text or json column). */
+export const isSealedValue = (v: unknown): boolean => isSealedText(v) || sealedCell(v) !== null;
+
+/** sealText for a column that may be null. */
+export async function sealTextOrNull(wallet: string, text: string | null | undefined): Promise<string | null> {
+  return text == null ? null : sealText(wallet, text);
+}
+
+/** sealJson for a column that may be null. */
+export async function sealJsonOrNull(wallet: string, value: unknown): Promise<unknown> {
+  return value == null ? null : sealJson(wallet, value);
+}
+
 /** Tests only. */
 export function resetSealedCaches(): void {
   keyCache.clear();
+  noKeyAt.clear();
   flag = null;
 }

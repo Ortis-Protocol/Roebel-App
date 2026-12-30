@@ -2,6 +2,7 @@
 // read/private → 'executed' immediately; gated → 'pending' until the human
 // approves/rejects via /api/chat/actions/:id/*.
 import { db } from "../store";
+import { openRows, sealJson, sealJsonOrNull, sealText, sealTextOrNull } from "../sealed";
 import type { Risk } from "./types";
 
 export type ActionStatus = "pending" | "approved" | "rejected" | "executed" | "failed" | "expired";
@@ -54,6 +55,10 @@ export function compactResult(result: unknown): unknown {
   return { truncated: true, preview: json.slice(0, MAX_RESULT_CHARS) };
 }
 
+// Input, summary, result and error of an action are stored sealed under the person's data key
+// (../sealed.ts); tool, risk and status stay readable for the daily limits.
+const openActions = (rows: ActionRow[]): Promise<ActionRow[]> => openRows(rows, ["input", "result"], ["summary", "error"]);
+
 export function toListItem(r: ActionRow): ActionListItem {
   return {
     id: r.id, tool: r.tool, risk: r.risk, summary: r.summary, status: r.status,
@@ -75,16 +80,16 @@ export async function insertAction(input: {
     task_id: input.taskId ?? null,
     tool: input.tool,
     risk: input.risk,
-    input: compactResult(input.input) ?? {},
-    summary: input.summary.slice(0, 300),
+    input: await sealJson(input.wallet, compactResult(input.input) ?? {}),
+    summary: await sealText(input.wallet, input.summary.slice(0, 300)),
     status: input.status,
-    result: input.result === undefined ? null : compactResult(input.result),
-    error: input.error?.slice(0, 1000) ?? null,
+    result: input.result === undefined ? null : await sealJsonOrNull(input.wallet, compactResult(input.result)),
+    error: await sealTextOrNull(input.wallet, input.error?.slice(0, 1000) ?? null),
     executed_at: input.executed ? now : null,
     decided_at: input.executed && input.status !== "pending" ? now : null,
   }).select("*").single();
   if (res.error) throw new Error(`[harness/audit] insert: ${res.error.message}`);
-  return res.data as ActionRow;
+  return (await openActions([res.data as ActionRow]))[0];
 }
 
 /** Best-effort audit for read/private calls: never fails the tool call. */
@@ -95,7 +100,7 @@ export async function auditExecuted(input: Parameters<typeof insertAction>[0]): 
 export async function getAction(wallet: string, id: string): Promise<ActionRow | null> {
   const res = await db().from("agent_actions").select("*").eq("id", id).eq("wallet", wallet).maybeSingle();
   if (res.error) throw new Error(`[harness/audit] get: ${res.error.message}`);
-  return res.data as ActionRow | null;
+  return res.data ? (await openActions([res.data as ActionRow]))[0] : null;
 }
 
 /**
@@ -109,14 +114,14 @@ export async function transitionAction(
 ): Promise<ActionRow | null> {
   const now = new Date().toISOString();
   const update: Record<string, unknown> = { status: patch.status };
-  if (patch.result !== undefined) update.result = compactResult(patch.result);
-  if (patch.error !== undefined) update.error = patch.error?.slice(0, 1000) ?? null;
+  if (patch.result !== undefined) update.result = await sealJsonOrNull(wallet, compactResult(patch.result));
+  if (patch.error !== undefined) update.error = await sealTextOrNull(wallet, patch.error?.slice(0, 1000) ?? null);
   if (patch.decided) update.decided_at = now;
   if (patch.executed) update.executed_at = now;
   const res = await db().from("agent_actions").update(update)
     .eq("id", id).eq("wallet", wallet).eq("status", from).select("*").maybeSingle();
   if (res.error) throw new Error(`[harness/audit] transition: ${res.error.message}`);
-  return res.data as ActionRow | null;
+  return res.data ? (await openActions([res.data as ActionRow]))[0] : null;
 }
 
 /** Links pending approvals to the bot message that carries their card. */
@@ -131,5 +136,5 @@ export async function listActions(wallet: string, limit = 50): Promise<ActionLis
   const res = await db().from("agent_actions").select("*").eq("wallet", wallet)
     .order("created_at", { ascending: false }).limit(n);
   if (res.error) throw new Error(`[harness/audit] list: ${res.error.message}`);
-  return (res.data as ActionRow[]).map(toListItem);
+  return (await openActions(res.data as ActionRow[])).map(toListItem);
 }

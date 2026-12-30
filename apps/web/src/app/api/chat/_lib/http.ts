@@ -2,6 +2,7 @@
 import { NextResponse } from "next/server";
 import { bearerToken, verifySessionToken } from "@/lib/chat/session";
 import { ChatInputError } from "@/lib/chat/runtime";
+import { AccessWithdrawnError } from "@/lib/chat/sealed";
 
 export function jsonError(status: number, code: string, message: string) {
   return NextResponse.json({ error: { code, message } }, { status });
@@ -29,6 +30,7 @@ export async function readJson(request: Request): Promise<Record<string, unknown
 /** Maps thrown errors to the JSON error shape. */
 export function handleError(err: unknown, where: string) {
   if (err instanceof ChatInputError) return jsonError(err.status, err.code, err.message);
+  if (err instanceof AccessWithdrawnError) return jsonError(423, "access_withdrawn", err.message);
   console.error(`[api/chat/${where}]`, err);
   return jsonError(500, "internal", "Da ist etwas schiefgelaufen. Bitte versuch es gleich noch einmal.");
 }
