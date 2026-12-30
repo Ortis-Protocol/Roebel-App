@@ -12,7 +12,7 @@ import type {
 import { effectiveTier, quotaWindowStart, sumTokens } from "./quota";
 import { patchImagePart } from "./harness/parts";
 import type { GeneratedImagePart } from "./harness/parts";
-import { openRows, openText, sealParts, sealText } from "./sealed";
+import { assertDataAccess, openRows, openText, sealParts, sealText, withdrawnWallets } from "./sealed";
 
 let client: SupabaseClient | null = null;
 export function db(): SupabaseClient {
@@ -308,6 +308,7 @@ export async function updateBot(wallet: string, id: string, patch: Partial<{
 const THREAD_SELECT = "*, chat_thread_bots(bot_id, chat_bots(*))";
 
 export async function listThreads(wallet: string): Promise<ChatThread[]> {
+  await assertDataAccess(wallet);
   const res = await db().from("chat_threads").select(THREAD_SELECT)
     .eq("owner_wallet", wallet).eq("archived", false)
     .order("last_message_at", { ascending: false }).limit(200);
@@ -318,6 +319,7 @@ export async function listThreads(wallet: string): Promise<ChatThread[]> {
 
 export async function getThread(wallet: string, id: string): Promise<ChatThread | null> {
   if (!isUuid(id)) return null;
+  await assertDataAccess(wallet);
   const res = await db().from("chat_threads").select(THREAD_SELECT).eq("id", id).eq("owner_wallet", wallet).maybeSingle();
   const row = must(res, "thread") as ThreadRow | null;
   if (row) await openRows([row], [], ["last_message_preview", "topic"]);
@@ -334,6 +336,7 @@ export async function getThreadBotRows(threadId: string): Promise<BotRow[]> {
 }
 
 export async function createThread(wallet: string, bots: BotRow[]): Promise<ChatThread> {
+  await assertDataAccess(wallet);
   const kind = bots.length > 1 ? "group" : "direct";
   const title = bots.map((b) => b.name).join(", ").slice(0, 80);
   const now = new Date().toISOString();
@@ -548,9 +551,20 @@ export async function deleteRoutine(wallet: string, id: string): Promise<boolean
 }
 
 export async function dueRoutineRows(now: Date, limit = 20): Promise<RoutineRow[]> {
-  const res = await db().from("chat_routines").select("*").eq("enabled", true)
-    .lte("next_run_at", now.toISOString()).order("next_run_at").limit(limit);
-  return openRoutines(must(res, "due routines") as RoutineRow[]);
+  let q = db().from("chat_routines").select("*").eq("enabled", true).lte("next_run_at", now.toISOString());
+  const away = await withdrawnWallets();
+  if (away.length) q = q.not("owner_wallet", "in", `(${away.join(",")})`);
+  const res = await q.order("next_run_at").limit(limit);
+  // One at a time: a row that cannot be opened must not stop everybody else's routines.
+  const out: RoutineRow[] = [];
+  for (const row of must(res, "due routines") as RoutineRow[]) {
+    try {
+      out.push((await openRoutines([row]))[0]);
+    } catch (err) {
+      console.error("[chat/store] due routine cannot be opened", row.id, err instanceof Error ? err.message : err);
+    }
+  }
+  return out;
 }
 
 /** Claims a due routine by moving next_run_at forward (optimistic lock on the old value). */

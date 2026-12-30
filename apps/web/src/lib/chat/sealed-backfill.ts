@@ -2,7 +2,7 @@
 // One pass reads every table in sealed.ts's scope and rewrites the plain fields of people whose
 // sealing is on. Safe to run again at any time: sealed fields are skipped, and a row that changed
 // between reading and writing is left for the next run.
-import { isSealedValue, sealJson, sealParts, sealText } from "./sealed";
+import { AccessWithdrawnError, isSealedValue, sealJson, sealParts, sealText } from "./sealed";
 import { db, threadOwner } from "./store";
 
 interface Spec {
@@ -62,9 +62,9 @@ export interface BackfillResult {
 
 /**
  * `left` = rows that still hold plain content after this run: their owner has sealing off, or the
- * server has no key. `changed` = rows somebody wrote to while we were sealing; the next run takes them.
+ * server has no key or no access. `wallet` limits the run to one person. `changed` = rows somebody wrote to while we were sealing; the next run takes them.
  */
-export async function sealBacklog(opts: { budgetMs?: number; dryRun?: boolean } = {}): Promise<BackfillResult> {
+export async function sealBacklog(opts: { budgetMs?: number; dryRun?: boolean; wallet?: string } = {}): Promise<BackfillResult> {
   const deadline = Date.now() + (opts.budgetMs ?? 45_000);
   const result: BackfillResult = { done: true, tables: {} };
   for (const spec of BACKFILL_SPECS) {
@@ -77,7 +77,9 @@ export async function sealBacklog(opts: { budgetMs?: number; dryRun?: boolean } 
         result.done = false;
         return result;
       }
-      let q = db().from(spec.table).select(cols);
+      const scoped = opts.wallet && spec.owner === "thread" ? `${cols}, chat_threads!inner(owner_wallet)` : cols;
+      let q = db().from(spec.table).select(scoped);
+      if (opts.wallet) q = q.eq(spec.owner === "thread" ? "chat_threads.owner_wallet" : spec.owner, opts.wallet);
       for (const k of spec.key) q = q.order(k);
       const res = await q.range(from, from + PAGE - 1);
       if (res.error) throw new Error(`[sealed-backfill] ${spec.table}: ${res.error.message}`);
@@ -86,7 +88,10 @@ export async function sealBacklog(opts: { budgetMs?: number; dryRun?: boolean } 
         stat.rows += 1;
         if (!fields.some((f) => hasContent(row[f]) && !isSealedValue(row[f]))) continue;
         const wallet = spec.owner === "thread" ? await threadOwner(String(row.thread_id)) : String(row[spec.owner]);
-        const patch = await sealedPatch(spec, row, wallet);
+        const patch = await sealedPatch(spec, row, wallet).catch((err): Record<string, unknown> => {
+          if (err instanceof AccessWithdrawnError) return {};
+          throw err;
+        });
         // Nothing sealable: sealing is off for this person, or the server has no key.
         if (Object.keys(patch).length === 0) {
           stat.left += 1;

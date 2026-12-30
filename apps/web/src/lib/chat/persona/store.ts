@@ -1,6 +1,6 @@
 // Persona data access (service role). Every function scopes by wallet.
 import { db, isUuid } from "../store";
-import { openJson, openRows, sealJson, sealJsonOrNull, sealText } from "../sealed";
+import { openJson, openRows, sealJson, sealJsonOrNull, sealText, withdrawnWallets } from "../sealed";
 import type { RoutineSchedule } from "../types";
 import type {
   Checkpoint, ImportMeta, Page, PageFact, PageKind, PageMeta, PageSource, PersonMeta, PersonaStage, PersonaState,
@@ -140,15 +140,21 @@ export async function patchJob(wallet: string, patch: Partial<{
 }
 
 export async function dueJobWallets(now: Date, limit = 5): Promise<string[]> {
-  const res = await db().from("persona_jobs").select("wallet").eq("state", "building")
-    .or(`lease_until.is.null,lease_until.lt.${now.toISOString()}`).order("updated_at").limit(limit);
+  let q = db().from("persona_jobs").select("wallet").eq("state", "building")
+    .or(`lease_until.is.null,lease_until.lt.${now.toISOString()}`);
+  const away = await withdrawnWallets();
+  if (away.length) q = q.not("wallet", "in", `(${away.join(",")})`);
+  const res = await q.order("updated_at").limit(limit);
   return (must(res, "due jobs") as { wallet: string }[]).map((r) => r.wallet);
 }
 
 /** Wallets whose wiki is older than `olderThan` (for the daily refresh). */
 export async function staleWallets(olderThan: Date, limit = 3): Promise<string[]> {
-  const res = await db().from("persona_jobs").select("wallet").eq("state", "ready")
-    .lt("built_at", olderThan.toISOString()).lt("updated_at", olderThan.toISOString()).order("built_at").limit(limit);
+  let q = db().from("persona_jobs").select("wallet").eq("state", "ready")
+    .lt("built_at", olderThan.toISOString()).lt("updated_at", olderThan.toISOString());
+  const away = await withdrawnWallets();
+  if (away.length) q = q.not("wallet", "in", `(${away.join(",")})`);
+  const res = await q.order("built_at").limit(limit);
   return (must(res, "stale jobs") as { wallet: string }[]).map((r) => r.wallet);
 }
 

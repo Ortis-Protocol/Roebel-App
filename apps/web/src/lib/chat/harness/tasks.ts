@@ -3,7 +3,7 @@
 // task-mode note for the model) + the agent_tasks store. The worker that runs
 // a tick lives in task-worker.ts; the tools in packs/tasks.ts.
 import { db } from "../store";
-import { openRows, sealJson, sealText } from "../sealed";
+import { openRows, sealJson, sealText, withdrawnWallets } from "../sealed";
 import * as store from "../store";
 import type { ChatPart } from "../types";
 
@@ -302,9 +302,11 @@ export async function runningTaskCount(wallet: string, now: Date = new Date()): 
 
 /** Ids of tasks a worker should look at: due queued + running with an expired lease. */
 export async function dueTaskIds(now: Date, limit = 10): Promise<string[]> {
-  const res = await db().from("agent_tasks").select("id")
-    .in("status", ["queued", "running"]).lte("next_tick_at", now.toISOString())
-    .order("next_tick_at").limit(limit);
+  let q = db().from("agent_tasks").select("id")
+    .in("status", ["queued", "running"]).lte("next_tick_at", now.toISOString());
+  const away = await withdrawnWallets();
+  if (away.length) q = q.not("wallet", "in", `(${away.join(",")})`);
+  const res = await q.order("next_tick_at").limit(limit);
   return (must(res, "due") as { id: string }[]).map((r) => r.id);
 }
 
