@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore, type ReactNode } from "react";
 import { manifest } from "./lib/data";
+import { getPlace } from "./lib/place";
 import { verificationStore } from "./lib/record";
 import { useRoute, type Route } from "./lib/router";
 import { deliverPending, refreshStatus } from "./lib/session";
@@ -9,6 +10,7 @@ import { FeedPage, PostPage } from "./pages/Feed";
 import { ListingPage, MarketPage } from "./pages/Market";
 import { AccountPage } from "./pages/Account";
 import { NodePage } from "./pages/Node";
+import { PlaceChoicePage } from "./pages/PlaceChoice";
 import { PlacePage, PlacesPage } from "./pages/Places";
 import { SearchPage } from "./pages/Search";
 import { ArticlePage, MenuPage, ProposalPage, TopicPage, TownPage } from "./pages/Town";
@@ -48,6 +50,7 @@ function page(route: Route): { title: string; body: ReactNode } {
     case "thema": return { title: "Thema", body: <TopicPage id={id} /> };
     case "speisekarte": return { title: "Speisekarte", body: <MenuPage id={id} /> };
     case "suche": return { title: "Suche", body: <SearchPage route={route} /> };
+    case "gemeinde": return { title: "Gemeinde", body: <PlaceChoicePage /> };
     case "knoten": return { title: "Knoten", body: <NodePage /> };
     case "konto": return { title: "Konto", body: <AccountPage /> };
     default: return { title: "Beiträge", body: <FeedPage /> };
@@ -71,14 +74,17 @@ export function App() {
     return () => document.removeEventListener("visibilitychange", check);
   }, []);
   const active = OWNER[route.parts[0] ?? "feed"];
-  const town = (node.data as { name?: string } | undefined)?.name;
+  const place = getPlace();
+  const town = place?.name ?? (node.data as { name?: string } | undefined)?.name;
 
   return (
     <div className="app">
       <header className="top">
         <div className="top-title">
           <span className="top-page">{title}</span>
-          {town && <span className="top-town">{town}</span>}
+          {town && (place
+            ? <a className="top-town" href="#/gemeinde" aria-label={`${town}, Gemeinde wechseln`}>{town}<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg></a>
+            : <span className="top-town">{town}</span>)}
         </div>
         <a className="check" href="#/knoten" title="Im Browser geprüfte Einträge">
           <svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>

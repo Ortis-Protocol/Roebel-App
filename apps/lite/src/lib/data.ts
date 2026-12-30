@@ -20,6 +20,7 @@ import {
   type OrgRow,
   type RecordEvent,
 } from "@ortis-protocol/record-client";
+import { getPlace, placeOf } from "./place";
 import { client, fetchAll, fromEvents } from "./record";
 import { load } from "./useData";
 
@@ -41,7 +42,10 @@ export type Profiles = { orgs: OrgRow[]; orgByPubkey: Map<string, OrgRow>; peopl
 export const profiles = () =>
   load("profiles", async (): Promise<Profiles> => {
     const raw = await fetchAll({ kinds: [0] });
-    const orgs = (await listOrgs(fromEvents(raw))).sort((a, b) => a.name.localeCompare(b.name, "de"));
+    const place = getPlace();
+    // Profiles are loaded for every place, because names are needed everywhere. The list of organisations is not.
+    const here = place ? raw.filter((ev) => placeOf(ev.tags) === place.ags) : raw;
+    const orgs = (await listOrgs(fromEvents(here))).sort((a, b) => a.name.localeCompare(b.name, "de"));
     const people = new Map<string, Person>();
     for (const ev of raw) {
       try {

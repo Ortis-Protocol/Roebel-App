@@ -57,6 +57,8 @@ main { padding: 12px 16px 0; display: flex; flex-direction: column; gap: 12px; }
 .top-title { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .top-page { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; }
 .top-town { font-size: 0.75rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+a.top-town { display: inline-flex; align-items: center; gap: 3px; align-self: flex-start; max-width: 100%; margin: -4px 0 -6px; padding: 4px 0 6px; text-decoration: none; }
+@media (hover: hover) { a.top-town:hover { color: var(--ink); } }
 .check {
   display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 10px;
   border: 1px solid var(--line); border-radius: var(--r);
@@ -232,3 +234,10 @@ a.row { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: va
 .check-line { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9375rem; }
 .check-line input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
 .back-button { margin-left: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 0.875rem; cursor: pointer; }
+
+/* Choosing a town, and its figures */
+.row-button { width: 100%; min-height: 48px; align-items: center; border-width: 0 0 1px; border-radius: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.row-button .tag { align-self: center; }
+@media (hover: hover) { .row-button:hover { background: var(--rail); } }
+.figure { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.figure-value { flex: none; max-width: 45%; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }

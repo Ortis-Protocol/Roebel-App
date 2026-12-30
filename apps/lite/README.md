@@ -37,6 +37,7 @@ with the other apps.
 | `VITE_NODE_INDEX_URL` | `https://index.roebel.app` | The node index to read. Can also be changed in the app under "Knoten". |
 | `VITE_GNOSIS_RPC_URL` | public Gnosis RPCs | Used only to read a proposal's live state. |
 | `VITE_HANDSHAKE_RELAY` | `wss://relay.primal.net` | Public relay for the one-time approval exchange. |
+| `VITE_TOWN_DATA_URL` | not set | Optional source of figures about a municipality, see "Places". |
 | `VITE_APP_URL` | `https://ortis-lite.vercel.app` | The address shown to the member on the approval screen. |
 
 ## What it reads
@@ -140,6 +141,43 @@ Things to know before changing it:
   becomes visible, and after a refused post.
 - **Deleting** works for what this installation wrote. Anything older, or written with
   another app, is deleted in the Ortis app.
+
+## Keys and third parties
+
+The app needs no key, and no company's service to work. Out of the box it talks to the node
+(index, media, sign-up) and the node's relay. The rest is optional:
+
+| Contact | When | Without it |
+|---|---|---|
+| Public Gnosis RPC | a proposal is shown | the status published by the node is shown |
+| Handshake relay | "Mit Ortis App verbinden" | create an account here instead |
+| Figures source | only if `VITE_TOWN_DATA_URL` is set | no "Zahlen" tab |
+| Image hosts | an entry names an image outside the node | the image is missing, the entry is there |
+
+## Places
+
+The name under the page title opens the choice of town. One node can serve several: an entry
+says which one with a `de.ags` label
+([OSP-18](https://github.com/Ortis-Protocol/osps/blob/main/osps/osp-0018-posts-and-places.md)),
+and an entry without a label belongs to the node's home place. The filter sits in the client
+([`src/lib/place.ts`](src/lib/place.ts), [`src/lib/record.ts`](src/lib/record.ts)), so pages do
+not deal with it. Posts written for another town get its label.
+
+The list of towns is in `place.ts` until the manifest has a field for it. So far the node
+publishes almost nothing for towns other than Röbel, so their pages are mostly empty.
+
+**Trying out a data source such as Stadtstack.** Name an address when starting the app:
+
+```bash
+VITE_TOWN_DATA_URL=https://example.org/town-data pnpm dev
+```
+
+It gets `?ags=<8 digits>` and answers with `TownData` from
+[`src/lib/townData.ts`](src/lib/townData.ts); every part except `ags`, `name` and `provider` may
+be `null`. The "Stadt" tab then has a "Zahlen" page
+([`src/pages/Figures.tsx`](src/pages/Figures.tsx)), and any German municipality can be opened by
+its key. The address must work without a secret: everything in this app is readable by anyone. If
+the source needs a key, put a small server in front of it.
 
 ## Accounts
 

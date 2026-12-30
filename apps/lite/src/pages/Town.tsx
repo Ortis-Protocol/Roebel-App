@@ -3,7 +3,10 @@ import { articles, manifest, menus, notices, profiles, proposals, topics } from 
 import { PROPOSAL_STATES, proposalState } from "../lib/chain";
 import { dateFromUnix, price } from "../lib/format";
 import { href, type Route } from "../lib/router";
+import { getPlace, HOME } from "../lib/place";
+import { TOWN_DATA_URL } from "../lib/townData";
 import { useData } from "../lib/useData";
+import { Figures } from "./Figures";
 import { Markdown } from "../markdown";
 import { Async, Back, Empty, Img, Row, Section, Segmented, Tag, Thumb } from "../ui";
 
@@ -82,18 +85,22 @@ function Menus() {
   );
 }
 
-const TABS = [{ value: "nachrichten", label: "Nachrichten" }, { value: "beteiligung", label: "Beteiligung" }, { value: "speisekarten", label: "Speisekarten" }] as const;
+const TABS = [{ value: "nachrichten", label: "Nachrichten" }, { value: "beteiligung", label: "Beteiligung" }, { value: "speisekarten", label: "Speisekarten" }, { value: "zahlen", label: "Zahlen" }] as const;
 type Tab = (typeof TABS)[number]["value"];
 
 export function TownPage({ route }: { route: Route }) {
   const wanted = route.query.get("tab");
-  const tab: Tab = TABS.find((t) => t.value === wanted)?.value ?? "nachrichten";
+  const place = getPlace();
+  const tabs = TABS.filter((t) => t.value !== "zahlen" || (place && TOWN_DATA_URL));
+  // Other places have figures before anyone has published news for them.
+  const tab: Tab = tabs.find((t) => t.value === wanted)?.value ?? (TOWN_DATA_URL && place && place.ags !== HOME.ags ? "zahlen" : "nachrichten");
   return (
     <>
-      <Segmented label="Stadt" value={tab} options={[...TABS]} onChange={(v) => location.replace(`#/stadt?tab=${v}`)} />
+      <Segmented label="Stadt" value={tab} options={tabs} onChange={(v) => location.replace(`#/stadt?tab=${v}`)} />
       {tab === "nachrichten" && <News />}
       {tab === "beteiligung" && <Participation />}
       {tab === "speisekarten" && <Menus />}
+      {tab === "zahlen" && place && <Figures place={place} />}
     </>
   );
 }

@@ -1,7 +1,8 @@
 import { Fragment, useState, useSyncExternalStore } from "react";
 import { manifest } from "../lib/data";
 import { dateFromUnix, shortKey } from "../lib/format";
-import { DEFAULT_NODE_URL, getNodeUrl, nodeStats, setNodeUrl, verificationStore } from "../lib/record";
+import { DEFAULT_NODE_URL, getNodeUrl, setNodeUrl } from "../lib/node";
+import { nodeStats, verificationStore } from "../lib/record";
 import { useData } from "../lib/useData";
 import { Async, Section } from "../ui";
 

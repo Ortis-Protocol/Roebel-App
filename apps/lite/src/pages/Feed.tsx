@@ -3,6 +3,7 @@ import type { RecordPost } from "@ortis-protocol/record-client";
 import { feed, profiles, thread } from "../lib/data";
 import { charsLeft, POST_LIMIT, REPLY_LIMIT } from "../lib/limits";
 import { outbox } from "../lib/outbox";
+import { getPlace, isServed, placeTags } from "../lib/place";
 import { client } from "../lib/record";
 import { APP_NAME, connectionStore, publishAs, publishError, refreshStatus } from "../lib/session";
 import { appNameOf, signerOf } from "../lib/delegation";
@@ -28,6 +29,10 @@ function Composer({ parent, placeholder, action }: { parent?: string; placeholde
   const limit = parent ? REPLY_LIMIT : POST_LIMIT;
   const left = charsLeft(text, limit);
 
+  const place = getPlace();
+  if (!parent && !isServed(place)) {
+    return <div className="hint"><span>In {place!.name} kann man hier noch nicht schreiben.</span><a href="#/gemeinde">Gemeinde wechseln</a></div>;
+  }
   if (!conn) {
     return (
       <div className="hint">
@@ -43,7 +48,7 @@ function Composer({ parent, placeholder, action }: { parent?: string; placeholde
     if (!content || left < 0 || busy) return;
     setBusy(true);
     setError(null);
-    const result = await publishAs(1, content, parent ? [["e", parent, "", "root"]] : []);
+    const result = await publishAs(1, content, parent ? [["e", parent, "", "root"]] : placeTags(place));
     setBusy(false);
     if (!result.ok || !result.event) {
       // A refusal may mean the member ended the permission: find out now.
@@ -203,7 +208,7 @@ function PostCard({ post, linked }: { post: RecordPost; linked?: boolean }) {
 
 function FeedList({ posts }: { posts: RecordPost[] }) {
   const all = useMerged(posts, null);
-  if (all.length === 0) return <Empty title="Noch keine Beiträge">Sobald jemand in dieser Stadt öffentlich schreibt, steht es hier.</Empty>;
+  if (all.length === 0) return <Empty title="Noch keine Beiträge">Sobald jemand öffentlich für {getPlace()?.name ?? "diese Stadt"} schreibt, steht es hier.</Empty>;
   const served = new Set(posts.map((p) => p.event_id));
   // A post the index does not have yet has no page to open.
   return <div className="stack">{all.map((p) => <PostCard key={p.event_id} post={p} linked={served.has(p.event_id)} />)}</div>;

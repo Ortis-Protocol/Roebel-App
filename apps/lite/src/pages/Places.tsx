@@ -3,6 +3,7 @@ import type { OrgRow } from "@ortis-protocol/record-client";
 import { articles, calendar, deals, listings, menus, profiles } from "../lib/data";
 import { price, shortTime, todayBerlin, longDate } from "../lib/format";
 import { href } from "../lib/router";
+import { getPlace } from "../lib/place";
 import { useData } from "../lib/useData";
 import { Text } from "../markdown";
 import { Async, Avatar, Back, Empty, Img, Row, Section, Tag, Thumb } from "../ui";
@@ -22,9 +23,11 @@ export function PlacesPage() {
   const state = useData("profiles", profiles);
   const [filter, setFilter] = useState("Alle");
   const [q, setQ] = useState("");
+  const place = getPlace();
   return (
     <Async state={state}>
       {({ orgs }) => {
+        if (orgs.length === 0) return <Empty title="Noch keine Orte">Für {place?.name ?? "diese Stadt"} ist noch kein Verein, Laden oder Lokal veröffentlicht.</Empty>;
         const groups = ["Alle", ...new Set(orgs.map(kindOf))];
         const needle = q.trim().toLowerCase();
         const shown = orgs.filter((o) => (filter === "Alle" || kindOf(o) === filter) && (!needle || o.name.toLowerCase().includes(needle)));

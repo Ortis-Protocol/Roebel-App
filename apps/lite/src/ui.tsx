@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { Loaded } from "./lib/useData";
-import { getNodeUrl } from "./lib/record";
+import { getNodeUrl } from "./lib/node";
 
 export function Img({ src, alt = "", className }: { src: string | null | undefined; alt?: string; className?: string }) {
   const [broken, setBroken] = useState(false);

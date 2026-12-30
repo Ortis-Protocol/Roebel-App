@@ -1,24 +1,8 @@
 import { RecordClient, type EventFilters, type RecordEvent } from "@ortis-protocol/record-client";
 import { resolveDelegated } from "./delegation";
+import { getNodeUrl } from "./node";
+import { getPlace, inPlace } from "./place";
 import { idMatches, signatureMatches } from "./verify";
-
-const STORAGE_KEY = "ortis-lite:node";
-export const DEFAULT_NODE_URL = import.meta.env.VITE_NODE_INDEX_URL ?? "https://index.roebel.app";
-
-export function getNodeUrl(): string {
-  try {
-    return localStorage.getItem(STORAGE_KEY) || DEFAULT_NODE_URL;
-  } catch {
-    return DEFAULT_NODE_URL;
-  }
-}
-
-/** Point the client at another community's node. Reloads so no cached data survives. */
-export function setNodeUrl(url: string | null): void {
-  if (url) localStorage.setItem(STORAGE_KEY, url.replace(/\/+$/, ""));
-  else localStorage.removeItem(STORAGE_KEY);
-  location.reload();
-}
 
 // --- verification bookkeeping, shown in the header and on the node page ---
 
@@ -82,21 +66,32 @@ class VerifiedRecordClient extends RecordClient {
 // so hand it a wrapper. Node does not care, which is why a Node test cannot catch this.
 const browserFetch: typeof fetch = (input, init) => fetch(input, init);
 
-export const client = new VerifiedRecordClient(getNodeUrl(), browserFetch);
+/** Everything the node has, whatever place it belongs to. */
+const allPlaces = new VerifiedRecordClient(getNodeUrl(), browserFetch);
+const place = getPlace();
+
+/** What pages read from: verified, and only for the place the person chose. */
+class PlaceClient extends VerifiedRecordClient {
+  override async events(filters: EventFilters): Promise<RecordEvent[]> {
+    return (await super.events(filters)).filter((ev) => inPlace(ev, place));
+  }
+}
+export const client = new PlaceClient(getNodeUrl(), browserFetch);
 
 /** The index caps a page at 200; walk backwards with `until` to get a whole dataset. */
 export async function fetchAll(filters: EventFilters, maxPages = 6): Promise<RecordEvent[]> {
   const seen = new Map<string, RecordEvent>();
   let until = filters.until;
   for (let page = 0; page < maxPages; page += 1) {
-    const batch = await client.events({ ...filters, limit: 200, until });
+    // Unfiltered: a page made shorter by the place filter would look like the last one.
+    const batch = await allPlaces.events({ ...filters, limit: 200, until });
     for (const ev of batch) seen.set(ev.id, ev);
     if (batch.length < 200) break;
     const oldest = Math.min(...batch.map((ev) => ev.created_at));
     // Same second can hold more events than one page shows; step back by one.
     until = oldest - 1;
   }
-  return [...seen.values()];
+  return [...seen.values()].filter((ev) => inPlace(ev, place));
 }
 
 /**
