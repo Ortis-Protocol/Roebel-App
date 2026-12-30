@@ -65,6 +65,7 @@ export interface PublicProfile {
   interests?: string[];
   vereine?: string[];
   email?: string | null;
+  email_public?: boolean;
   total_votes_cast?: number;
   voting_streak?: number;
   gamification_points?: number;

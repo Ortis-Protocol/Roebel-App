@@ -7,7 +7,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { supabase } from './supabase';
+import { callPrivate } from './private-api';
 import { fetchLiveMiniApps, type MiniApp } from './miniapps';
 import { getRecentMiniAppSlugs } from './miniapp-installs';
 import {
@@ -73,19 +73,7 @@ export async function getStoredWidgetWallet(): Promise<string | null> {
 /** Slugs of mini apps with unread notifications for this wallet (one query). */
 export async function fetchUnreadMiniAppSlugs(wallet: string): Promise<Set<string>> {
   try {
-    const { data, error } = await (supabase.from('notifications') as any)
-      .select('metadata')
-      .eq('recipient_wallet', wallet.toLowerCase())
-      .eq('type', 'mini_app')
-      .eq('is_read', false)
-      .limit(500);
-    if (error || !Array.isArray(data)) return new Set();
-    const slugs = new Set<string>();
-    for (const row of data as { metadata?: { slug?: unknown } | null }[]) {
-      const slug = row.metadata?.slug;
-      if (typeof slug === 'string') slugs.add(slug);
-    }
-    return slugs;
+    return new Set((await callPrivate<{ slugs: string[] }>('mini_app_unread', {}, { wallet })).slugs);
   } catch {
     return new Set();
   }
@@ -94,12 +82,7 @@ export async function fetchUnreadMiniAppSlugs(wallet: string): Promise<Set<strin
 /** Opening a mini app clears its dot. */
 export async function markMiniAppNotificationsRead(wallet: string, slug: string): Promise<void> {
   try {
-    await (supabase.from('notifications') as any)
-      .update({ is_read: true })
-      .eq('recipient_wallet', wallet.toLowerCase())
-      .eq('type', 'mini_app')
-      .eq('is_read', false)
-      .eq('metadata->>slug', slug);
+    await callPrivate('mini_app_read', { slug }, { wallet });
   } catch {
     // The dot simply stays until the next successful open.
   }

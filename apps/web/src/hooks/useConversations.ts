@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useMessagingContext } from "@/components/messages/MessagingProvider";
 import { getConversationsForUser } from "@/lib/messaging/api";
-import { supabase } from "@/lib/supabase";
+import { subscribePrivateChanges } from "@/lib/private/client";
 import type { ConversationWithMeta } from "@/lib/messaging/types";
 import { UNREAD_EVENT, emitUnreadUpdate } from "@/lib/messaging/unread";
 
@@ -43,29 +43,13 @@ export function useConversations() {
     fetchConversations();
   }, [fetchConversations]);
 
-  // Subscribe to Realtime for new messages. The channel name is keyed on the
-  // account id so switching account creates a fresh subscription.
+  // Reload the list when a message arrives.
   useEffect(() => {
     if (!activeAccountId) return;
 
-    const channel = supabase
-      .channel(`conversations-listener:${activeAccountId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "direct_messages",
-        },
-        () => {
-          fetchConversations();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    return subscribePrivateChanges((change) => {
+      if (change.type !== "notification") fetchConversations();
+    });
   }, [activeAccountId, fetchConversations]);
 
   // Drop the global unread count when there is no active account.

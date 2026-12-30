@@ -28,6 +28,7 @@ import {
   notificationActionLabel,
   notificationPreview,
 } from '@/lib/notification-display';
+import { needsPrivateSignIn } from '@/lib/private-api';
 import { fetchActorProfiles, type ActorProfile } from '@/lib/supabase-member-notifications';
 import type { NotificationLogEntry, UserNotification } from '@/lib/types';
 import { useTheme } from '@/context/ThemeContext';
@@ -100,6 +101,10 @@ export default function NotificationsInboxScreen() {
       markAllAsRead();
     }, [markAllAsRead])
   );
+  const refreshOwn = userNotifs.refresh;
+  useEffect(() => {
+    void needsPrivateSignIn().then((needed) => (needed ? refreshOwn() : undefined));
+  }, [refreshOwn]);
 
   const { index } = useRelations();
   const isLoading = pushInbox.isLoading || userNotifs.isLoading;

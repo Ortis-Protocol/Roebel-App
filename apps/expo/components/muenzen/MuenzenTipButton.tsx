@@ -4,7 +4,7 @@ import { useActiveAccount } from 'thirdweb/react';
 import { useTheme } from '@/context/ThemeContext';
 import { useRoebelTaler } from '@/hooks/useRoebelTaler';
 import MuenzenSendSheet from '@/components/messages/MuenzenSendSheet';
-import { supabase } from '@/lib/supabase';
+import { callPrivate } from '@/lib/private-api';
 import {
   recordTip,
   sumTipsForContext,
@@ -80,16 +80,9 @@ export default function MuenzenTipButton({ contextType, contextId, authorAccount
         contextId,
         txHash,
       }).catch(() => {});
-      supabase
-        .from('notifications' as any)
-        .insert({
-          recipient_wallet: recipientWallet.toLowerCase(),
-          type: 'muenzen_tip',
-          title: 'Danke für deine Geschichte! 💛',
-          body: `Du hast ${amountDecimal} Röbel Münzen erhalten.`,
-          metadata: { context_type: contextType, context_id: contextId },
-        })
-        .then(undefined, (e: unknown) => console.error('tip notify failed:', e));
+      callPrivate('tip_thanks', { to: recipientWallet, context_type: contextType, context_id: contextId }).catch(
+        (e: unknown) => console.error('tip notify failed:', e),
+      );
       setShowSheet(false);
       await refreshTally();
       Alert.alert('Danke gesendet 💛', `Du hast ${amountDecimal} Röbel Münzen gesendet.`);
