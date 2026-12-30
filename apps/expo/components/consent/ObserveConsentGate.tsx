@@ -16,40 +16,13 @@
  *      previous session stays in force, but a stale `true` would too, which is
  *      why we re-assert `false` on every mount until consent has been read back.
  *
- * NOTE: `configure()` is a FULL REPLACEMENT — fields absent from the call reset
- * to their defaults. Always restate every option we care about.
+ * The startup call (integrations, dispatch off) lives in `@/lib/observe-config`,
+ * NOT here: this module can be evaluated only after the layout's first render.
  */
 
 import { useEffect, useRef } from 'react';
-import { Observe } from 'expo-observe';
+import { configureObserve } from '@/lib/observe-config';
 import { useConsent } from '@/context/ConsentContext';
-
-// Restated on every configure() call (full replacement).
-// - Errors stay OUT of Observe: SDK 59 records unhandled JS errors by default, but this gate only
-//   covers the `analytics` consent. Crash data belongs to the `crash` consent (Sentry).
-// - JS-thread freezes over half a second are reported, to find the screens that feel stuck.
-const OBSERVE_LIMITS = {
-  errorHandlingEnabled: false,
-  ignoredEvents: ['exception'],
-  longTaskThreshold: 500,
-} satisfies Parameters<typeof Observe.configure>[0];
-
-// The expo-router integration (per-route cold_ttr/warm_ttr/tti) must be
-// enabled ONCE, before any screen mounts — expo-observe throws a fatal if it
-// is toggled during a screen's lifecycle (first SDK 56 OTA, update 5d370d2f).
-// Module scope runs at import time, ahead of the first render. Dispatch
-// starts OFF here — consent is unknown until the effect below reads it back,
-// matching the gate's "unknown = denied" rule.
-try {
-  Observe.configure({
-    dispatchingEnabled: false,
-    dispatchInDebug: false,
-    integrations: { 'expo-router': true },
-    ...OBSERVE_LIMITS,
-  });
-} catch {
-  // Native module absent (Expo Go, or a runtime built before expo-observe).
-}
 
 export function ObserveConsentGate() {
   const { preferences, ready } = useConsent();
@@ -61,21 +34,7 @@ export function ObserveConsentGate() {
     if (lastValueRef.current === dispatchingEnabled) return;
     lastValueRef.current = dispatchingEnabled;
 
-    try {
-      // configure() is a FULL REPLACEMENT, so the router integration must be
-      // restated with the exact value set at module scope above — same value,
-      // so it does not count as a lifecycle toggle. Recording is local; what
-      // leaves the device is governed by `dispatchingEnabled`.
-      Observe.configure({
-        dispatchingEnabled,
-        dispatchInDebug: false,
-        integrations: { 'expo-router': true },
-        ...OBSERVE_LIMITS,
-      });
-    } catch {
-      // Native module absent (Expo Go, or a runtime built before expo-observe
-      // was added). Nothing is being collected, so there is nothing to gate.
-    }
+    configureObserve(dispatchingEnabled);
   }, [ready, preferences.analytics]);
 
   return null;

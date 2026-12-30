@@ -1,3 +1,5 @@
+// Bare import, first: must run before useObserve() below, also with inline requires.
+import '@/lib/observe-config';
 import React, { useEffect, useMemo } from 'react';
 import { DarkTheme, DefaultTheme, ThemeProvider as NavigationThemeProvider, usePathname, useRouter } from 'expo-router';
 import * as Linking from 'expo-linking';
