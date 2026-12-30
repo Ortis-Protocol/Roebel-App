@@ -11,6 +11,7 @@ import { sha256, sha512 } from '@noble/hashes/sha2';
 import type { Address, Hex } from 'viem';
 import { HDKey, english, hdKeyToAccount, type HDAccount } from 'viem/accounts';
 import { bytesToHex } from 'viem';
+import { NOSTR_KEY_DERIVATION_MESSAGE, deriveNostrIdentity } from '@ortis-protocol/nostr';
 import { utf8Encode } from './encoding';
 import { randomBytes } from './random';
 
@@ -79,6 +80,12 @@ export type WordsKit = {
   account(index: number): HDAccount;
   addresses(count?: number): Address[];
   vaultKey(): Hex;
+  /**
+   * The person's public posting key: OSP-4 section 3.1 with the account key (index 0) as the
+   * signer. Ortis Lite derives the same key from the same words (apps/lite/src/lib/words.ts), so
+   * one person is one author in every client. Pinned by a shared vector in both test suites.
+   */
+  nostrSecret(): Promise<Uint8Array>;
 };
 
 /**
@@ -100,6 +107,10 @@ export function wordsFromSeed(phrase: string): WordsKit {
       const ikm = hdKeyToAccount(root, { changeIndex: 1 }).getHdKey().privateKey;
       if (!ikm) throw new Error('no private key');
       return bytesToHex(hkdf(sha256, ikm, utf8Encode(WORDS_VAULT_SALT), new Uint8Array(0), 32));
+    },
+    nostrSecret: async () => {
+      const signature = await hdKeyToAccount(root, { addressIndex: 0 }).signMessage({ message: NOSTR_KEY_DERIVATION_MESSAGE });
+      return deriveNostrIdentity(signature).secretKey;
     },
   };
 }

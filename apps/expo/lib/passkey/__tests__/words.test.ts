@@ -105,4 +105,9 @@ describe('recovery words primitives', () => {
     expect(confirmMatches(LEGAL, { 0: 'Legal ', 3: 'year', 11: 'yellow' })).toBe(true);
     expect(confirmMatches(LEGAL, { 0: 'legal', 3: 'wave', 11: 'yellow' })).toBe(false);
   });
+
+  it('the posting key is derived from the words and is the one Ortis Lite derives', async () => {
+    const { getPublicKeyHex } = jest.requireActual('@ortis-protocol/nostr');
+    expect(getPublicKeyHex(await wordsFromSeed(vector.phrase).nostrSecret())).toBe(vector.nostrPublicKey);
+  });
 });

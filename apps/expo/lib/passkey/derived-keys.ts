@@ -8,7 +8,8 @@
  *       "Schlüssel schützen") or in the server backup       → unwrap with the passkey PRF,
  *       persist locally like today
  *   (c) nothing anywhere and the identity has NO legacy history (a passkey-only person)
- *                                                            → a RANDOM key, wrapped under the PRF,
+ *                                                            → a RANDOM key (12-word accounts: the
+ *       Nostr key comes from the words, so every client finds the same one), wrapped under the PRF,
  *       backed up, then persisted
  *   (d) otherwise (a migrated person on a new device, no blob) → `KeyBackupNeededError` with a
  *       German explanation. A key is NEVER derived from a passkey signature: a wrong MACI key =
@@ -97,8 +98,8 @@ export type ResolveDeps = {
   remote?: RemoteBackup;
   /** true for a migrated person (legacy identity, or a Safe identity that administers a legacy account). */
   hasLegacyHistory: () => Promise<boolean>;
-  /** A fresh random secret in the slot's stored format (case (c) only). */
-  generate: () => Uint8Array;
+  /** The first secret of this slot, in its stored format (case (c) only): random, or derived from 12 words. */
+  generate: () => Uint8Array | Promise<Uint8Array>;
   wrap: (prf: Hex, label: string, secret: Uint8Array) => Promise<string>;
   unwrap: (prf: Hex, label: string, blob: string) => Promise<Uint8Array>;
   /**
@@ -283,7 +284,7 @@ export async function resolvePasskeySecret(d: ResolveDeps): Promise<ResolveResul
   if (await d.hasLegacyHistory()) throw new KeyBackupNeededError(d.slot);
 
   // (c) passkey-only: random key, wrapped + backed up BEFORE it is used
-  const secret = d.generate();
+  const secret = await d.generate();
   if (prf === undefined) prf = await d.getPrf();
   if (!prf) {
     // No PRF: usable on this device only. Still never derived from a signature.

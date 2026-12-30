@@ -32,6 +32,8 @@ export type SessionSigner = {
   signDigest: (digest: Hex) => Promise<{ safeSignature: Hex; vaultKey?: Hex }>;
   /** The key-backup vault key (passkey: PRF; words: derived from the phrase), null when none. */
   vaultKey: () => Promise<Hex | null>;
+  /** Words only: the Nostr key the words derive (same in Ortis Lite). A passkey cannot derive one. */
+  nostrSecret?: () => Promise<Uint8Array>;
   /** The Safe this signer deploys counterfactually, and its factory call. */
   counterfactual: { factoryData: Hex; predicted: Address };
 };
@@ -89,6 +91,7 @@ function wordsSigner(session: PasskeySession, deps: SessionSignerDeps): SessionS
       return { safeSignature, vaultKey: kit.vaultKey() };
     },
     vaultKey: async () => (await unlock()).kit.vaultKey(),
+    nostrSecret: async () => (await unlock()).kit.nostrSecret(),
     counterfactual: { factoryData: ecdsaSafeFactoryData(owner), predicted: predictEcdsaSafeAddress(owner) },
   };
 }

@@ -161,12 +161,13 @@ export function keyDepsForSession(session: PasskeySession): {
   getPrf: () => Promise<Hex | null>;
   remote: RemoteBackup;
   wordsVaultKey?: typeof resolveWordsVaultKey;
+  nostrSecret?: () => Promise<Uint8Array>;
 } {
   const signer = signerForSession(session);
   return {
     getPrf: () => signer.vaultKey(),
     remote: keyBackupFor(session, signer),
-    ...(isWordsOwner(session) ? {} : { wordsVaultKey: resolveWordsVaultKey }),
+    ...(isWordsOwner(session) ? { nostrSecret: signer.nostrSecret } : { wordsVaultKey: resolveWordsVaultKey }),
   };
 }
 
@@ -197,14 +198,17 @@ function resolveOnce(
   slot: KeyBackupSlot,
   local: { load: () => Promise<Uint8Array | null>; save: (secret: Uint8Array) => Promise<void> },
 ): Promise<ResolveResult> {
+  const { nostrSecret, ...keyDeps } = keyDepsForSession(session);
   return resolvePasskeySecret({
     slot,
     loadLocal: local.load,
     saveLocal: local.save,
     storage,
-    ...keyDepsForSession(session),
+    ...keyDeps,
     hasLegacyHistory: () => hasLegacyHistory(session),
-    generate: SLOT_GENERATORS[slot],
+    // 12 words: the posting key comes from the words, not from chance. The person may already post
+    // with it from Ortis Lite, and a second key would take over the first one's registration.
+    generate: slot === 'nostr' && nostrSecret ? nostrSecret : SLOT_GENERATORS[slot],
     wrap: wrapSecret,
     unwrap: unwrapSecret,
   });
