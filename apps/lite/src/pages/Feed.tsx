@@ -59,6 +59,7 @@ function Composer({ parent, placeholder, action }: { parent?: string; placeholde
       id: result.event.id, event_id: result.event.id, author_pubkey: conn.member, author_name: name, author_avatar: avatar,
       is_org: false, is_agent: false, content, media_urls: [], created_at: new Date(result.event.created_at * 1000).toISOString(),
       likes_count: 0, comments_count: 0, parent_event_id: parent ?? null, quoted_event_id: null,
+      place: place?.ags ?? null,
     });
     setText("");
   };
@@ -162,7 +163,7 @@ function useMerged(posts: RecordPost[], parent: string | null): RecordPost[] {
   const box = useSyncExternalStore(outbox.subscribe, outbox.get);
   const gone = new Set(box.deleted.map((d) => d.id));
   const known = new Set(posts.map((p) => p.event_id));
-  const fresh = box.posts.filter((p) => p.parent_event_id === parent && !known.has(p.event_id));
+  const fresh = box.posts.filter((p) => p.parent_event_id === parent && (parent !== null || p.place === (getPlace()?.ags ?? null)) && !known.has(p.event_id));
   return [...fresh, ...posts].filter((p) => !gone.has(p.event_id));
 }
 

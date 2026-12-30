@@ -9,7 +9,9 @@ import type { RecordPost } from "@ortis-protocol/record-client";
 const STORE = "ortis-lite:outbox";
 const KEEP_MS = 15 * 60_000;
 
-type Outbox = { posts: RecordPost[]; deleted: { id: string; at: number }[] };
+/** `place` is the town a post was written for, so it does not follow the person to the next one. */
+export type OwnPost = RecordPost & { place: string | null };
+type Outbox = { posts: OwnPost[]; deleted: { id: string; at: number }[] };
 
 function read(): Outbox {
   try {
@@ -42,7 +44,7 @@ export const outbox = {
     return () => listeners.delete(fn);
   },
   get: () => state,
-  addPost: (post: RecordPost) => update({ ...state, posts: [post, ...state.posts] }),
+  addPost: (post: OwnPost) => update({ ...state, posts: [post, ...state.posts] }),
   markDeleted: (id: string) =>
     update({ posts: state.posts.filter((p) => p.event_id !== id), deleted: [...state.deleted, { id, at: Date.now() }] }),
   clear: () => update({ posts: [], deleted: [] }),
