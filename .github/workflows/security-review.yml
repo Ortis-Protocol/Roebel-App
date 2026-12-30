@@ -7,9 +7,7 @@ name: Security review
 #                     tracking issue when it finds something.
 #
 # Required repo secret:
-#   CLAUDE_API_KEY    — Anthropic API key (Settings → Secrets → Actions).
-#                       (ANTHROPIC_API_KEY also referenced by the audit job;
-#                        set both to the same value, or rename to taste.)
+#   ANTHROPIC_API_KEY — Anthropic API key (Settings → Secrets → Actions).
 #
 # Prompt-injection note: fork PRs do NOT receive secrets, so pr-review is
 # guarded to same-repo PRs only. Review external contributions manually or
@@ -33,8 +31,13 @@ concurrency:
 
 jobs:
   pr-review:
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    # Dependabot runs do not receive the repo's Actions secrets.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      actions: write # delete the "already reviewed" marker after a failed review
     steps:
       - uses: actions/checkout@v4
         with:
@@ -44,24 +47,49 @@ jobs:
       - uses: anthropics/claude-code-security-review@main
         with:
           comment-pr: true
-          claude-api-key: ${{ secrets.CLAUDE_API_KEY }}
+          claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
           # Single line to bump for a model upgrade (e.g. a future model):
           claude-model: claude-opus-4-8
           # Skip vendored / generated paths to save tokens and noise.
           exclude-directories: "node_modules,.next,dist,ios,android,pnpm-lock.yaml"
 
+      # The action stays green when Claude could not run at all (no credit, bad
+      # key). Without this step that looks like "reviewed, nothing found".
+      - name: Fail if the review did not run
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MARKER: claudecode-${{ github.repository_id }}-pr-${{ github.event.pull_request.number }}-
+        run: |
+          f=claudecode-results.json
+          if [ ! -f "$f" ]; then
+            echo "::notice::No new review: this pull request was already reviewed once."
+          elif [ ! -s "$f" ] || jq -e '.error' "$f" >/dev/null; then
+            # The action marks a pull request as reviewed before it starts. Undo that,
+            # or the next push would skip the review and turn green.
+            gh cache list -R "$GITHUB_REPOSITORY" --key "$MARKER" --json id -q '.[].id' \
+              | xargs -r -n1 gh cache delete -R "$GITHUB_REPOSITORY" || true
+            echo "::error::The security review did not run. Check the credit and validity of ANTHROPIC_API_KEY."
+            exit 1
+          fi
+
   weekly-audit:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
       - name: Full-repo security sweep
         uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          model: claude-opus-4-8
-          allowed_tools: "Bash(gh issue:*),Bash(git log:*),Read,Grep,Glob"
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: |
+            --model claude-opus-4-8
+            --allowedTools "Bash(gh issue list:*),Bash(gh issue view:*),Bash(gh issue create:*),Bash(gh issue comment:*),Bash(gh label create:*),Bash(git log:*),Read,Grep,Glob"
           prompt: |
             You are the scheduled security agent for the public AGPL-licensed
             Roebel civic-tech monorepo (Next.js web, Expo mobile, Supabase,
@@ -80,6 +108,15 @@ jobs:
             Use `gh issue list --label security-audit` first. If you find one or
             more real, high-confidence issues, create a single GitHub issue
             titled "Weekly security audit — <date>" labelled `security-audit`
-            summarising findings with file:line references and severity. If you
-            find nothing material, do NOT open an issue — print "clean" and stop.
+            (create the label if it is missing; if an open audit issue already
+            exists, comment there instead).
+
+            The issue and this run's log are PUBLIC and the findings are not
+            fixed yet. For each finding give only the severity and the broad
+            area (for example "high — apps/web, authentication"). Never write
+            file names, line numbers, code, secrets, or how to exploit it, not
+            in the issue and not in your output. A maintainer re-runs the
+            review privately to get the details.
+
+            If you find nothing material, do NOT open an issue — print "clean" and stop.
             Be precise; avoid false positives.
