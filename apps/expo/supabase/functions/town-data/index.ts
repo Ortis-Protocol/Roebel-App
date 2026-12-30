@@ -22,6 +22,7 @@
 
 import { serve } from 'https://deno.land/std@0.177.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.0';
+import { shapeBus, shapeSolar, type Source } from './shape.ts';
 
 const STADTSTACK_MCP = 'https://mcp.stadtstack.eu/mcp';
 const TTL_MS = 12 * 60 * 60 * 1000;
@@ -30,14 +31,14 @@ const AGS_RE = /^\d{8}$/;
 const MAX_REFRESHES_PER_MIN = 4;
 /** Stadtstack calls one refresh makes (profile, solar, compare, heat, bus). */
 const REFRESH_CALLS = 5;
+/** Raise when the payload is shaped differently, so cached rows of the old shape are refreshed. */
+const PAYLOAD_VERSION = 2;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
-
-type Source = { label: string; url: string | null };
 
 const SOURCE_LABELS: Record<string, string> = {
   'destatis-gv': 'Destatis, Gemeindeverzeichnis',
@@ -96,7 +97,7 @@ async function buildPayload(ags: string) {
   const today = berlinDate();
   const [profileRes, energyRes, gapsRes, heatRes, busRes] = await Promise.allSettled([
     callTool('municipality_profile', { ags }),
-    callTool('energy_indicators', { ags }),
+    callTool('energy_indicators', { ags, limit: 100 }),
     callTool('compass_gaps', { ags, k: 5 }),
     callTool('heat_planning', { ags }),
     callTool('departures', { ags, date: today, limit: 500 }),
@@ -118,35 +119,7 @@ async function buildPayload(ags: string) {
   }
 
   // ── Solar + storage (Marktstammdatenregister) ──────────────────────────
-  let solar = null;
-  if (energyRes.status === 'fulfilled') {
-    // deno-lint-ignore no-explicit-any
-    const rows: any[] = energyRes.value.indicators ?? [];
-    const live = rows.filter((r) => r.status === 'in_operation');
-    const solarLive = live.filter((r) => r.technology === 'solar');
-    const storageLive = live.filter((r) => r.technology === 'storage');
-    const byYearMap = new Map<number, number>();
-    for (const r of solarLive) {
-      if (typeof r.year === 'number') byYearMap.set(r.year, (byYearMap.get(r.year) ?? 0) + (r.units ?? 0));
-    }
-    const thisYear = Number(today.slice(0, 4));
-    const by_year = [];
-    for (let y = thisYear - 7; y <= thisYear; y++) by_year.push({ year: y, units: byYearMap.get(y) ?? 0 });
-    const sum = (xs: typeof rows, f: string) => xs.reduce((a, r) => a + (Number(r[f]) || 0), 0);
-    if (solarLive.length) {
-      solar = {
-        units: sum(solarLive, 'units'),
-        kw: Math.round(sum(solarLive, 'net_kw')),
-        kw_is_lower_bound: sum(solarLive, 'units_missing_kw') > 0,
-        storage_units: sum(storageLive, 'units'),
-        new_this_year: byYearMap.get(thisYear) ?? 0,
-        year: thisYear,
-        by_year,
-        source: { label: sourceLabel('mastr'), url: rows[0]?.source_url ?? null } as Source,
-        licence: rows[0]?.licence ?? null,
-      };
-    }
-  }
+  const solar = energyRes.status === 'fulfilled' ? shapeSolar(energyRes.value, today, sourceLabel('mastr')) : null;
 
   // ── Compared with similar towns (compass_gaps) ─────────────────────────
   let compare = null;
@@ -188,35 +161,14 @@ async function buildPayload(ags: string) {
   }
 
   // ── Buses today (GTFS timetable) ───────────────────────────────────────
-  let bus = null;
-  if (busRes.status === 'fulfilled') {
-    const b = busRes.value;
-    // deno-lint-ignore no-explicit-any
-    const deps: any[] = b.departures ?? [];
-    const trips = new Set(deps.map((d) => d.trip_id));
-    const lines = [...new Set(deps.map((d) => d.route_short_name).filter(Boolean))].sort();
-    const times = deps.map((d) => String(d.departure_time).slice(0, 5)).sort();
-    const feed = b.feeds?.[0];
-    bus = {
-      date: b.date ?? today,
-      trips: trips.size,
-      lines,
-      first: times[0] ?? null,
-      last: times[times.length - 1] ?? null,
-      truncated: !!b.truncated,
-      note: 'Sollfahrplan, keine Echtzeit.',
-      source: {
-        label: feed?.publisher ? `${feed.publisher} · ${feed.licence ?? ''}`.trim() : 'GTFS.DE / DELFI · CC BY 4.0',
-        url: feed?.source_url ?? 'https://gtfs.de/de/feeds/de_nv/',
-      } as Source,
-    };
-  }
+  const bus = busRes.status === 'fulfilled' ? shapeBus(busRes.value, today) : null;
 
   const m = profileRes.status === 'fulfilled' ? (profileRes.value.municipality ?? profileRes.value) : null;
   return {
     ags,
     name: (m?.name as string | undefined) ?? ags,
     generated_for: today,
+    version: PAYLOAD_VERSION,
     profile,
     solar,
     compare,
@@ -255,7 +207,8 @@ serve(async (req) => {
   const fresh =
     cached &&
     Date.now() - new Date(cached.fetched_at).getTime() < TTL_MS &&
-    cached.payload?.generated_for === berlinDate();
+    cached.payload?.generated_for === berlinDate() &&
+    cached.payload?.version === PAYLOAD_VERSION;
   if (fresh) return json({ ...cached.payload, fetched_at: cached.fetched_at });
 
   // Quota guard (Stadtstack: 30 requests/min for the whole key). Primary: the shared token
