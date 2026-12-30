@@ -20,6 +20,8 @@ export interface PrivateCallOptions {
   interactive?: boolean;
   /** Background work that knows its wallet (home-screen widget): never waits for a login. */
   wallet?: string;
+  /** Another session route than /api/me with the same answer format, e.g. '/api/town-council'. */
+  path?: string;
 }
 
 interface Identity {
@@ -88,11 +90,11 @@ async function tokenFor(wallet: string, opts: PrivateCallOptions, force: boolean
   return ensureChatSession(account, { force, background: !opts.interactive });
 }
 
-async function post(token: string, body: string): Promise<{ status: number; json: any }> {
+async function post(path: string, token: string, body: string): Promise<{ status: number; json: any }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
-    const res = await fetch(`${getApiBaseUrl()}/api/me`, {
+    const res = await fetch(`${getApiBaseUrl()}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body,
@@ -106,18 +108,19 @@ async function post(token: string, body: string): Promise<{ status: number; json
   }
 }
 
-/** Runs one action of /api/me; throws when it did not succeed. */
+/** Runs one action of /api/me (or `opts.path`); throws when it did not succeed. */
 export async function callPrivate<T = null>(
   action: string,
   payload: Record<string, unknown> = {},
   opts: PrivateCallOptions = {},
 ): Promise<T> {
   const wallet = opts.wallet?.toLowerCase() ?? (await waitFor(() => identity.wallet));
+  const path = opts.path ?? '/api/me';
   const body = JSON.stringify({ ...payload, action });
-  let res = await post(await tokenFor(wallet, opts, false), body);
+  let res = await post(path, await tokenFor(wallet, opts, false), body);
   if (res.status === 401) {
     await clearChatSession(wallet);
-    res = await post(await tokenFor(wallet, opts, true), body);
+    res = await post(path, await tokenFor(wallet, opts, true), body);
   }
   if (!res.json?.ok) {
     throw new PrivateApiError(res.json?.code ?? `http_${res.status}`, res.json?.message ?? 'Da ist etwas schiefgelaufen.');

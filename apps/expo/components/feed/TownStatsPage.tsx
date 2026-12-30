@@ -21,6 +21,7 @@ import {
   type TownIndicator,
   type TownSource,
 } from '@/lib/town-data';
+import TownCouncilCards from './TownCouncilCards';
 import { useFeedChromeScroll } from './useFeedChromeScroll';
 
 type Props = {
@@ -57,6 +58,7 @@ export default function TownStatsPage({
   const [data, setData] = useState<TownData | null>(null);
   const [error, setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshCount, setRefreshCount] = useState(0);
   // AGS that was last requested; a Heimatort change while the tab is open loads the new place.
   const requested = useRef<string | null>(null);
 
@@ -81,6 +83,7 @@ export default function TownStatsPage({
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
+    setRefreshCount((n) => n + 1);
     await load();
     setRefreshing(false);
   }, [load]);
@@ -107,6 +110,8 @@ export default function TownStatsPage({
       <Text style={[styles.pageLead, { color: colors.textSecondary }]}>
         Öffentliche Daten über deinen Ort – jede Zahl mit Quelle.
       </Text>
+
+      <TownCouncilCards active={active} ags={ags} refreshCount={refreshCount} />
 
       {!data && !error && (
         <View style={styles.center}>
